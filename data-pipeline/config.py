@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pandas as pd
 
-# ---------- Paths (relative to the repository root) ----------
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RAW_XLSX = REPO_ROOT / "data" / "raw" / "online_retail_II.xlsx"   # never committed
 PROCESSED_DIR = REPO_ROOT / "data" / "processed"                  # never committed
