@@ -1,11 +1,16 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+
+from fastapi.routing import APIRoute
 
 from backend.app.core.config import settings
 from backend.app.core.logging import configure_logging, get_logger
-from backend.app.core.exceptions import handle_unhandled_exception
+from backend.app.core.exceptions import (
+    handle_unhandled_exception,
+    handle_http_exception,
+)
 from backend.app.api.routes.health import router as health_router
 from backend.app.api.router import api_router
 
@@ -13,10 +18,17 @@ configure_logging()
 logger = get_logger(__name__)
 
 
+def custom_generate_unique_id(route: APIRoute) -> str:
+    tag = route.tags[0].lower().replace(" ", "_") if route.tags else "api"
+    clean_path = route.path_format.strip("/").replace("/", "_").replace("{", "").replace("}", "")
+    return f"{tag}_{route.name}_{clean_path}"
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("Application startup: %s", settings.app_name)
+    logger.info("Application starting up: %s (v%s)", settings.app_name, settings.app_version)
     yield
+    logger.info("Application shutting down: %s", settings.app_name)
 
 
 app = FastAPI(
@@ -24,12 +36,14 @@ app = FastAPI(
     description=settings.app_description,
     version=settings.app_version,
     lifespan=lifespan,
+    generate_unique_id_function=custom_generate_unique_id,
 )
 
-app.include_router(api_router, prefix="/api/v1")
-
+# Exception handlers
+app.add_exception_handler(HTTPException, handle_http_exception)
 app.add_exception_handler(Exception, handle_unhandled_exception)
 
+# Middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
@@ -38,23 +52,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Include API router under /api/v1 and root for maximum client compatibility
+app.include_router(api_router, prefix="/api/v1")
+app.include_router(api_router)
+
 
 @app.get("/")
 def root():
     logger.info("Root endpoint accessed")
     return {"message": f"{settings.app_name} is running"}
-
-
-@app.get("/health")
-def health_check():
-    return {"status": "healthy"}
-
-
-@app.get("/api/v1/system")
-def system_info():
-    return {
-        "app_name": settings.app_name,
-        "version": settings.app_version,
-        "status": "healthy",
-    }
-app.include_router(health_router)

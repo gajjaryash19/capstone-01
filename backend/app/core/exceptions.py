@@ -1,9 +1,24 @@
 import logging
-
-from fastapi import Request
+from fastapi import Request, HTTPException
 from fastapi.responses import JSONResponse
 
 logger = logging.getLogger(__name__)
+
+
+async def handle_http_exception(request: Request, exc: HTTPException) -> JSONResponse:
+    """Format HTTPException with standardized error contract if detail is a dict, or wrap it."""
+    if isinstance(exc.detail, dict) and "error" in exc.detail:
+        return JSONResponse(status_code=exc.status_code, content=exc.detail)
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "error": {
+                "code": f"HTTP_{exc.status_code}",
+                "message": str(exc.detail),
+                "field": None,
+            }
+        },
+    )
 
 
 async def handle_unhandled_exception(
@@ -11,14 +26,19 @@ async def handle_unhandled_exception(
     exc: Exception,
 ) -> JSONResponse:
     logger.exception(
-        "Unhandled exception: %s %s",
+        "Unhandled server exception on %s %s: %s",
         request.method,
         request.url.path,
+        exc,
     )
 
     return JSONResponse(
         status_code=500,
         content={
-            "detail": "An unexpected server error occurred.",
+            "error": {
+                "code": "INTERNAL_SERVER_ERROR",
+                "message": "An unexpected server error occurred. Please try again later.",
+                "field": None,
+            }
         },
     )
