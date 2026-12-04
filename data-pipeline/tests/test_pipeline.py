@@ -82,15 +82,30 @@ def test_config_cutoffs_do_not_overlap():
 def test_cleaning_rules():
     d = pd.Timestamp("2011-01-01")
     raw = pd.DataFrame({
-        "invoice": ["1", "2", "3", "4", "5", "5", "C6"],
-        "stock_code": ["10001", "10002", "10003", "POST", "10005", "10005", "10001"],
-        "description": "x", "quantity": [1, 1, 1, 1, 2, 2, -1],
-        "invoice_date": d, "unit_price": [5.0, 5.0, 0.0, 5.0, 5.0, 5.0, 5.0],
-        "customer_id": [1.0, None, 1.0, 1.0, 1.0, 1.0, 1.0], "country": "UK", "source_sheet": "s",
+        "invoice": ["1", "2", "3", "4", "5", "5", "C6", "7"],
+        "stock_code": ["10001", "10002", "10003", "POST", "10005", "10005", "10001", "10006"],
+        "description": "x", "quantity": [1, 1, 1, 1, 2, 2, -1, 0],
+        "invoice_date": d, "unit_price": [5.0, 5.0, 0.0, 5.0, 5.0, 5.0, 5.0, 8.0],
+        "customer_id": [1.0, None, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0], "country": "UK", "source_sheet": "s",
     })
     raw["line_revenue"] = raw["quantity"] * raw["unit_price"]
     raw["is_cancellation"] = raw["invoice"].str.startswith("C")
     cleaned, report = clean.profile_and_clean(raw)
     # dropped: missing ID (inv 2), zero price (inv 3), POST (inv 4), duplicate (second inv 5)
-    assert sorted(cleaned["invoice"]) == ["1", "5", "C6"]
+    assert sorted(cleaned["invoice"]) == ["1", "5", "7", "C6"]
     assert cleaned.loc[cleaned["invoice"] == "C6", "line_revenue"].iloc[0] == -5.0   # return kept as negative
+    assert cleaned.loc[cleaned["invoice"] == "7", "line_revenue"].iloc[0] == 0.0   # zero quantity remains with zero revenue
+
+
+def test_duplicate_rule_does_not_remove_same_sku_with_different_description():
+    d = pd.Timestamp("2011-01-01")
+    raw = pd.DataFrame({
+        "invoice": ["10", "10"], "stock_code": ["10001", "10001"],
+        "description": ["ITEM A", "ITEM B"], "quantity": [1, 1],
+        "invoice_date": [d, d], "unit_price": [5.0, 5.0],
+        "customer_id": [1.0, 1.0], "country": ["UK", "UK"],
+        "source_sheet": ["s", "s"], "line_revenue": [5.0, 5.0],
+        "is_cancellation": [False, False],
+    })
+    cleaned, _ = clean.profile_and_clean(raw)
+    assert len(cleaned) == 2
