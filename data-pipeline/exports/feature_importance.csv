@@ -1,0 +1,12 @@
+feature,importance
+rev_last_180d,0.5559
+net_revenue,0.1577
+sales_revenue,0.088
+rev_last_90d,0.0838
+avg_order_value,0.0418
+tenure_days,0.0223
+recency_days,0.0182
+return_revenue,0.0101
+orders_last_180d,0.0096
+orders_last_90d,0.0077
+frequency,0.005
