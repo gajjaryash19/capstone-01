@@ -1,0 +1,7 @@
+stage,cutoff_date,model,n_customers,zero_spend_share,mae,rmse,bias,model_version
+validation,2011-06-01,RandomForestRegressor,4908,0.6628,272.5884,1043.6873,-7.0473,m2-rf-v1
+validation,2011-06-01,baseline_prev90,4908,0.6628,265.7457,1118.5284,-3.7437,m2-rf-v1
+validation,2011-06-01,baseline_rate,4908,0.6628,351.7078,954.1734,183.4257,m2-rf-v1
+test,2011-09-09,RandomForestRegressor,5253,0.561,382.6526,1935.8674,-168.3902,m2-rf-v1
+test,2011-09-09,baseline_prev90,5253,0.561,402.9697,2069.0763,-180.6409,m2-rf-v1
+test,2011-09-09,baseline_rate,5253,0.561,412.8696,1884.6888,-35.7154,m2-rf-v1

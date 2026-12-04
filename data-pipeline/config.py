@@ -49,6 +49,7 @@ COLUMN_RENAMES = {
 RANDOM_STATE = 42
 MODEL_NAME = "RandomForestRegressor"
 MODEL_VERSION = "m2-rf-v1"
+POLICY_VERSION = "m2-cleaning-policy-proposed-v1"
 
 FEATURE_COLUMNS = [
     "recency_days", "tenure_days", "frequency", "net_revenue", "sales_revenue",
