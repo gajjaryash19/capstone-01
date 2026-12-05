@@ -1,11 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  flexRender,
-  getCoreRowModel,
-  useReactTable,
-  type ColumnDef,
-} from '@tanstack/react-table'
+import { flexRender, getCoreRowModel, useReactTable, type ColumnDef } from '@tanstack/react-table'
 import { ArrowUpDown, ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { useCustomersList } from '@/hooks/useClvQueries'
 import { useDebounce } from '@/hooks/useDebounce'
@@ -288,7 +283,8 @@ export function CustomersPage() {
               {/* Pagination Footer */}
               <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-foreground-muted">
                 <span>
-                  Showing page {data.page} of {Math.max(1, data.totalPages)} ({data.total} customers)
+                  Showing page {data.page} of {Math.max(1, data.totalPages)} ({data.total}{' '}
+                  customers)
                 </span>
                 <div className="flex items-center gap-2">
                   <Button

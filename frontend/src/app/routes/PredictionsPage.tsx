@@ -148,7 +148,10 @@ export function PredictionsPage() {
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.comparison} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+                <BarChart
+                  data={data.comparison}
+                  margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
+                >
                   <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} />
                   <XAxis dataKey="metric" stroke={chart.axis} fontSize={11} tickLine={false} />
                   <YAxis stroke={chart.axis} fontSize={11} tickLine={false} axisLine={false} />
@@ -160,7 +163,12 @@ export function PredictionsPage() {
                       fontSize: '12px',
                     }}
                   />
-                  <Bar dataKey="baseline" name="Baseline" fill={chart.series4} radius={[4, 4, 0, 0]} />
+                  <Bar
+                    dataKey="baseline"
+                    name="Baseline"
+                    fill={chart.series4}
+                    radius={[4, 4, 0, 0]}
+                  />
                   <Bar dataKey="model" name="Model" fill={chart.series2} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -174,9 +182,7 @@ export function PredictionsPage() {
               <Layers className="h-4 w-4 text-accent" />
               Metrics by Chronological Split
             </CardTitle>
-            <CardDescription>
-              Train, validation, and untouched final test metrics
-            </CardDescription>
+            <CardDescription>Train, validation, and untouched final test metrics</CardDescription>
           </CardHeader>
           <CardContent>
             {splitNames.length === 0 ? (

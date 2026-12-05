@@ -157,14 +157,13 @@ export function LandingView({ isRevealed = true }: LandingViewProps) {
               </div>
 
               <h1 className="hero-animate text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-foreground leading-[1.08]">
-                Customer Lifetime Value,{' '}
-                <span className="text-accent">measured honestly.</span>
+                Customer Lifetime Value, <span className="text-accent">measured honestly.</span>
               </h1>
 
               <p className="hero-animate text-base sm:text-lg text-foreground-muted leading-relaxed max-w-2xl">
                 Turn raw retail invoice lines into clean RFM metrics, searchable customer profiles,
-                and batch-produced 90-day revenue forecasts—with transparent baseline evaluation
-                and zero data leakage.
+                and batch-produced 90-day revenue forecasts—with transparent baseline evaluation and
+                zero data leakage.
               </p>
 
               <div className="hero-animate flex flex-wrap items-center gap-3 pt-2">
@@ -183,7 +182,10 @@ export function LandingView({ isRevealed = true }: LandingViewProps) {
         </section>
 
         {/* Architecture / Data Pipeline Flow */}
-        <section id="pipeline-section" className="py-20 sm:py-24 bg-background border-b border-border">
+        <section
+          id="pipeline-section"
+          className="py-20 sm:py-24 bg-background border-b border-border"
+        >
           <div className="mx-auto max-w-6xl px-6 space-y-12">
             <div className="max-w-2xl space-y-3">
               <p className="font-mono text-xs uppercase tracking-wider text-accent font-semibold">
@@ -233,7 +235,10 @@ export function LandingView({ isRevealed = true }: LandingViewProps) {
         </section>
 
         {/* Capabilities Section */}
-        <section id="capabilities-section" className="py-20 sm:py-24 bg-surface border-b border-border">
+        <section
+          id="capabilities-section"
+          className="py-20 sm:py-24 bg-surface border-b border-border"
+        >
           <div className="mx-auto max-w-6xl px-6 space-y-12">
             <div className="max-w-2xl space-y-3">
               <p className="font-mono text-xs uppercase tracking-wider text-accent font-semibold">
@@ -243,8 +248,8 @@ export function LandingView({ isRevealed = true }: LandingViewProps) {
                 Built for marketing &amp; CRM analysts
               </h2>
               <p className="text-sm sm:text-base text-foreground-muted leading-relaxed">
-                Every number in the dashboard is labeled with its cutoff date, currency, and
-                whether it is observed history or a 90-day batch forecast.
+                Every number in the dashboard is labeled with its cutoff date, currency, and whether
+                it is observed history or a 90-day batch forecast.
               </p>
             </div>
 

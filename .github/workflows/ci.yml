@@ -19,8 +19,8 @@ jobs:
         with:
           python-version: "3.14"
 
-      - name: Install backend dependencies
-        run: pip install -r backend/requirements.txt
+      - name: Install backend and data-pipeline dependencies
+        run: pip install -r backend/requirements.txt -r data-pipeline/requirements.txt
 
       - name: Run backend tests
         run: python -m pytest

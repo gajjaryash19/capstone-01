@@ -189,9 +189,7 @@ export function OverviewPage() {
             <div className="text-2xl font-semibold tabular-nums">
               {data.repeatPurchaseRate.toFixed(1)}%
             </div>
-            <p className="text-[11px] text-foreground-muted mt-1">
-              Accounts with frequency &ge; 1
-            </p>
+            <p className="text-[11px] text-foreground-muted mt-1">Accounts with frequency &ge; 1</p>
           </CardContent>
         </Card>
       </div>
@@ -226,7 +224,10 @@ export function OverviewPage() {
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data.trajectory} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                <AreaChart
+                  data={data.trajectory}
+                  margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+                >
                   <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} />
                   <XAxis
                     dataKey="month"

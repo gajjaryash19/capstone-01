@@ -21,9 +21,7 @@ function toQueryString(params: Record<string, string | number | undefined>): str
 
 export const clvService = {
   getDashboardSummary: (horizon = '90d', segment = 'all') =>
-    apiClient<DashboardSummaryResponse>(
-      `/api/v1/summary${toQueryString({ horizon, segment })}`,
-    ),
+    apiClient<DashboardSummaryResponse>(`/api/v1/summary${toQueryString({ horizon, segment })}`),
 
   listCustomers: (params: CustomersQueryParams = {}) =>
     apiClient<PaginatedResponse<CustomerSummary>>(
@@ -42,6 +40,5 @@ export const clvService = {
   getCustomerDetail: (customerId: string) =>
     apiClient<CustomerDetail>(`/api/v1/customers/${encodeURIComponent(customerId)}`),
 
-  getModelEvaluation: () =>
-    apiClient<ModelEvaluationResponse>('/api/v1/model-evaluation'),
+  getModelEvaluation: () => apiClient<ModelEvaluationResponse>('/api/v1/model-evaluation'),
 }
