@@ -59,19 +59,24 @@ def get_model_evaluation(db: Session = Depends(get_db)):
             )
         )
         if m.split_name == "test":
+            metric_key = m.metric_name.rsplit(".", 1)[-1].lower()
+            if metric_key not in {"mae", "rmse"}:
+                continue
             if m.is_baseline:
-                baseline_metrics[m.metric_name] = float(m.metric_value)
+                baseline_metrics[metric_key] = float(m.metric_value)
             else:
-                model_metrics[m.metric_name] = float(m.metric_value)
+                model_metrics[metric_key] = float(m.metric_value)
 
     comparisons: list[MetricComparison] = []
-    for metric_name, model_val in model_metrics.items():
-        base_val = baseline_metrics.get(metric_name, model_val * 1.25)
-        # Improvement in error metric: lower is better
-        improvement = round(((base_val - model_val) / base_val) * 100, 1) if base_val > 0 else 0.0
+    for metric_name in ("mae", "rmse"):
+        model_val = model_metrics.get(metric_name)
+        base_val = baseline_metrics.get(metric_name)
+        if model_val is None or base_val is None or base_val <= 0:
+            continue
+        improvement = round(((base_val - model_val) / base_val) * 100, 1)
         comparisons.append(
             MetricComparison(
-                metric=metric_name,
+                metric=metric_name.upper(),
                 baseline=base_val,
                 model=model_val,
                 improvementPct=improvement,

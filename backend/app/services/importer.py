@@ -1,9 +1,11 @@
 import json
 import logging
 from datetime import date, datetime
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
-from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field, ValidationError
+from typing import Any, Dict, Optional
+
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
@@ -16,6 +18,34 @@ from backend.app.db.models import (
 )
 
 logger = logging.getLogger(__name__)
+MONEY_PRECISION = Decimal("0.01")
+METRIC_PRECISION = Decimal("0.0001")
+
+
+def _values_match(record: Any, values: Dict[str, Any]) -> bool:
+    for field, expected in values.items():
+        current = getattr(record, field)
+        if current is None or expected is None:
+            if current is not expected:
+                return False
+            continue
+
+        if isinstance(current, (Decimal, float, int)) and isinstance(
+            expected, (Decimal, float, int)
+        ):
+            precision = (
+                METRIC_PRECISION
+                if field in {"churn_probability", "p_active", "metric_value"}
+                else MONEY_PRECISION
+            )
+            current_value = Decimal(str(current)).quantize(precision)
+            expected_value = Decimal(str(expected)).quantize(precision)
+            if current_value != expected_value:
+                return False
+        elif current != expected:
+            return False
+
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -33,14 +63,30 @@ class CustomerMetricRecord(BaseModel):
     snapshot_date: date
     frequency: int = Field(..., ge=0)
     recency_days: int = Field(..., ge=0)
-    monetary_value: float = Field(..., ge=0.0)
-    historical_revenue: float = Field(..., ge=0.0)
+    monetary_value: Decimal
+    historical_revenue: Decimal
     total_orders: int = Field(..., ge=0)
     last_purchase_date: Optional[date] = None
     segment: Optional[str] = "Standard"
     churn_risk: Optional[str] = "low"
-    churn_probability: Optional[float] = Field(None, ge=0.0, le=1.0)
-    p_active: Optional[float] = Field(None, ge=0.0, le=1.0)
+    churn_probability: Optional[Decimal] = Field(None, ge=0.0, le=1.0)
+    p_active: Optional[Decimal] = Field(None, ge=0.0, le=1.0)
+
+    @field_validator("monetary_value", "historical_revenue")
+    @classmethod
+    def normalize_money(cls, value: Decimal) -> Decimal:
+        if not value.is_finite():
+            raise ValueError("Monetary values must be finite.")
+        return value.quantize(MONEY_PRECISION, rounding=ROUND_HALF_UP)
+
+    @field_validator("churn_probability", "p_active")
+    @classmethod
+    def normalize_probability(cls, value: Optional[Decimal]) -> Optional[Decimal]:
+        if value is None:
+            return None
+        if not value.is_finite():
+            raise ValueError("Probability values must be finite.")
+        return value.quantize(METRIC_PRECISION, rounding=ROUND_HALF_UP)
 
 
 class ModelRunRecord(BaseModel):
@@ -57,18 +103,39 @@ class ModelRunRecord(BaseModel):
 
 class PredictionRecord(BaseModel):
     customer_id: str = Field(..., min_length=1, max_length=64)
-    predicted_90d_revenue: float = Field(..., ge=0.0)
-    predicted_orders: Optional[float] = Field(None, ge=0.0)
-    confidence_low: Optional[float] = Field(None, ge=0.0)
-    confidence_high: Optional[float] = Field(None, ge=0.0)
+    predicted_90d_revenue: Decimal
+    predicted_orders: Optional[Decimal] = Field(None, ge=0.0)
+    confidence_low: Optional[Decimal] = None
+    confidence_high: Optional[Decimal] = None
+
+    @field_validator(
+        "predicted_90d_revenue",
+        "predicted_orders",
+        "confidence_low",
+        "confidence_high",
+    )
+    @classmethod
+    def normalize_prediction(cls, value: Optional[Decimal]) -> Optional[Decimal]:
+        if value is None:
+            return None
+        if not value.is_finite():
+            raise ValueError("Prediction values must be finite.")
+        return value.quantize(MONEY_PRECISION, rounding=ROUND_HALF_UP)
 
 
 class EvaluationMetricRecord(BaseModel):
     split_name: str = Field(..., pattern="^(train|validation|test)$")
     metric_name: str = Field(..., min_length=1)
-    metric_value: float
+    metric_value: Decimal
     sample_count: int = Field(..., ge=1)
     is_baseline: bool = False
+
+    @field_validator("metric_value")
+    @classmethod
+    def normalize_metric(cls, value: Decimal) -> Decimal:
+        if not value.is_finite():
+            raise ValueError("Evaluation metric values must be finite.")
+        return value.quantize(METRIC_PRECISION, rounding=ROUND_HALF_UP)
 
 
 class ImportReport(BaseModel):
@@ -132,7 +199,8 @@ class PipelineImporter:
         validated_eval_metrics = []
         if raw_eval_data:
             validated_eval_metrics = [
-                EvaluationMetricRecord(**item) for item in raw_eval_data.get("splits", [])
+                EvaluationMetricRecord(**item)
+                for item in raw_eval_data.get("splits", [])
             ]
 
         # 3. Perform atomic database ingestion inside a transaction
@@ -173,60 +241,67 @@ class PipelineImporter:
                     )
                 )
 
+                metric_values = {
+                    "frequency": rec.frequency,
+                    "recency_days": rec.recency_days,
+                    "monetary_value": rec.monetary_value,
+                    "historical_revenue": rec.historical_revenue,
+                    "total_orders": rec.total_orders,
+                    "last_purchase_date": rec.last_purchase_date,
+                    "segment": rec.segment,
+                    "churn_risk": rec.churn_risk,
+                    "churn_probability": rec.churn_probability,
+                    "p_active": rec.p_active,
+                }
                 if existing_metric:
-                    existing_metric.frequency = rec.frequency
-                    existing_metric.recency_days = rec.recency_days
-                    existing_metric.monetary_value = rec.monetary_value
-                    existing_metric.historical_revenue = rec.historical_revenue
-                    existing_metric.total_orders = rec.total_orders
-                    existing_metric.last_purchase_date = rec.last_purchase_date
-                    existing_metric.segment = rec.segment
-                    existing_metric.churn_risk = rec.churn_risk
-                    existing_metric.churn_probability = rec.churn_probability
-                    existing_metric.p_active = rec.p_active
+                    if not _values_match(existing_metric, metric_values):
+                        raise ValueError(
+                            "Customer metric already exists with different values."
+                        )
                 else:
-                    new_metric = CustomerMetric(
-                        customer_id=rec.customer_id,
-                        snapshot_date=rec.snapshot_date,
-                        frequency=rec.frequency,
-                        recency_days=rec.recency_days,
-                        monetary_value=rec.monetary_value,
-                        historical_revenue=rec.historical_revenue,
-                        total_orders=rec.total_orders,
-                        last_purchase_date=rec.last_purchase_date,
-                        segment=rec.segment,
-                        churn_risk=rec.churn_risk,
-                        churn_probability=rec.churn_probability,
-                        p_active=rec.p_active,
+                    self.db.add(
+                        CustomerMetric(
+                            customer_id=rec.customer_id,
+                            snapshot_date=rec.snapshot_date,
+                            **metric_values,
+                        )
                     )
-                    self.db.add(new_metric)
 
                 report.metrics_imported += 1
-                report.total_historical_revenue += rec.historical_revenue
+                report.total_historical_revenue += float(rec.historical_revenue)
 
             # Flush Step A changes so customer master records are available for Step C
             self.db.flush()
 
             # Step B: Ingest Model Run (Preserves historical runs)
             existing_run = self.db.get(ModelRun, model_run_meta.model_run_id)
-            if not existing_run:
-                eval_summary_str = (
+            run_values = {
+                "model_name": model_run_meta.model_name,
+                "version": model_run_meta.version,
+                "cutoff_date": model_run_meta.cutoff_date,
+                "horizon_days": model_run_meta.horizon_days,
+                "data_source_version": model_run_meta.data_source_version,
+                "training_cohort_size": model_run_meta.training_cohort_size
+                or len(validated_metrics),
+                "status": model_run_meta.status,
+                "evaluation_summary": (
                     json.dumps(model_run_meta.evaluation_summary)
-                    if model_run_meta.evaluation_summary
+                    if model_run_meta.evaluation_summary is not None
                     else None
+                ),
+            }
+            if existing_run:
+                if not _values_match(existing_run, run_values):
+                    raise ValueError(
+                        "Model run already exists with different values; use a new model_run_id."
+                    )
+            else:
+                self.db.add(
+                    ModelRun(
+                        model_run_id=model_run_meta.model_run_id,
+                        **run_values,
+                    )
                 )
-                run_entity = ModelRun(
-                    model_run_id=model_run_meta.model_run_id,
-                    model_name=model_run_meta.model_name,
-                    version=model_run_meta.version,
-                    cutoff_date=model_run_meta.cutoff_date,
-                    horizon_days=model_run_meta.horizon_days,
-                    data_source_version=model_run_meta.data_source_version,
-                    training_cohort_size=model_run_meta.training_cohort_size or len(validated_metrics),
-                    status=model_run_meta.status,
-                    evaluation_summary=eval_summary_str,
-                )
-                self.db.add(run_entity)
             self.db.flush()
             report.model_run_id = model_run_meta.model_run_id
 
@@ -236,8 +311,7 @@ class PipelineImporter:
                 cust = self.db.get(Customer, pred.customer_id)
                 if not cust:
                     logger.warning(
-                        "Skipping prediction for unmatched customer_id '%s' (not present in customers table)",
-                        pred.customer_id,
+                        "Skipping prediction for unmatched customer (not present in customers table)."
                     )
                     report.unmatched_predictions_skipped += 1
                     continue
@@ -249,24 +323,28 @@ class PipelineImporter:
                     )
                 )
 
+                prediction_values = {
+                    "predicted_90d_revenue": pred.predicted_90d_revenue,
+                    "predicted_orders": pred.predicted_orders,
+                    "confidence_low": pred.confidence_low,
+                    "confidence_high": pred.confidence_high,
+                }
                 if existing_pred:
-                    existing_pred.predicted_90d_revenue = pred.predicted_90d_revenue
-                    existing_pred.predicted_orders = pred.predicted_orders
-                    existing_pred.confidence_low = pred.confidence_low
-                    existing_pred.confidence_high = pred.confidence_high
+                    if not _values_match(existing_pred, prediction_values):
+                        raise ValueError(
+                            "Prediction already exists with different values."
+                        )
                 else:
-                    new_pred = Prediction(
-                        customer_id=pred.customer_id,
-                        model_run_id=model_run_meta.model_run_id,
-                        predicted_90d_revenue=pred.predicted_90d_revenue,
-                        predicted_orders=pred.predicted_orders,
-                        confidence_low=pred.confidence_low,
-                        confidence_high=pred.confidence_high,
+                    self.db.add(
+                        Prediction(
+                            customer_id=pred.customer_id,
+                            model_run_id=model_run_meta.model_run_id,
+                            **prediction_values,
+                        )
                     )
-                    self.db.add(new_pred)
 
                 report.predictions_imported += 1
-                report.total_predicted_revenue += pred.predicted_90d_revenue
+                report.total_predicted_revenue += float(pred.predicted_90d_revenue)
 
             # Step D: Ingest Evaluation Metrics
             for em in validated_eval_metrics:
@@ -279,19 +357,25 @@ class PipelineImporter:
                     )
                 )
 
+                evaluation_values = {
+                    "metric_value": em.metric_value,
+                    "sample_count": em.sample_count,
+                }
                 if existing_em:
-                    existing_em.metric_value = em.metric_value
-                    existing_em.sample_count = em.sample_count
+                    if not _values_match(existing_em, evaluation_values):
+                        raise ValueError(
+                            "Evaluation metric already exists with different values."
+                        )
                 else:
-                    new_em = EvaluationMetric(
-                        model_run_id=model_run_meta.model_run_id,
-                        split_name=em.split_name,
-                        metric_name=em.metric_name,
-                        metric_value=em.metric_value,
-                        sample_count=em.sample_count,
-                        is_baseline=em.is_baseline,
+                    self.db.add(
+                        EvaluationMetric(
+                            model_run_id=model_run_meta.model_run_id,
+                            split_name=em.split_name,
+                            metric_name=em.metric_name,
+                            is_baseline=em.is_baseline,
+                            **evaluation_values,
+                        )
                     )
-                    self.db.add(new_em)
 
                 report.eval_metrics_imported += 1
 
@@ -303,5 +387,8 @@ class PipelineImporter:
 
         except Exception as exc:
             self.db.rollback()
-            logger.error("Import failed! Rolled back transaction. Error: %s", exc)
-            raise exc
+            logger.error(
+                "Import failed and transaction was rolled back (%s).",
+                type(exc).__name__,
+            )
+            raise
