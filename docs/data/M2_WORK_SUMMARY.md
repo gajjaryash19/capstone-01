@@ -1,6 +1,7 @@
 # M2 Work Summary
 
-**Role:** M2 ? data pipeline, cleaning policy, customer metrics, forecasting, and data handoff  
+**Role:** M2 — data pipeline, cleaning policy, customer metrics, forecasting, and data handoff
+
 **Feature branch:** `feature/m2-pipeline-handoff`  
 **Status:** Three new commits are on the feature branch. The earlier pipeline implementation was merged into `main` through PR #11. The data policy and M3 contract remain proposals pending team review.
 
@@ -12,9 +13,9 @@ The follow-on work is organized as three commits on `feature/m2-pipeline-handoff
 
 | Commit | Purpose |
 |---|---|
-| `88ccaaa` ? `docs(data): align M2 pipeline scope and contracts` | Updates project and pipeline documentation, adds proposed data-policy and output-contract documents, records dependencies, and ignores processed data. |
-| `b183831` ? `feat(data): audit workbook and publish cleaning report` | Extends cleaning diagnostics and adds the generated workbook quality report and data dictionary. |
-| `cd9a45b` ? `feat(data): export evaluated forecasts for M3` | Adds the JSON handoff, evaluation exports/report, and tests for M3 output mapping. |
+| `88ccaaa` — `docs(data): align M2 pipeline scope and contracts` | Updates project and pipeline documentation, adds proposed data-policy and output-contract documents, records dependencies, and ignores processed data. |
+| `b183831` — `feat(data): audit workbook and publish cleaning report` | Extends cleaning diagnostics and adds the generated workbook quality report and data dictionary. |
+| `cd9a45b` — `feat(data): export evaluated forecasts for M3` | Adds the JSON handoff, evaluation exports/report, and tests for M3 output mapping. |
 
 The latest recorded Git status was clean on `feature/m2-pipeline-handoff`, with that branch tracking `origin/feature/m2-pipeline-handoff`. No commit was made directly on `main` as part of these three commits.
 
@@ -31,7 +32,7 @@ Commit `ad38c5b` created the first end-to-end offline analysis pipeline:
 
 This work provides the core pipeline on which the newer audit and M3 handoff work builds.
 
-## 3. New commit 1 ? documentation and policy contract
+## 3. New commit 1 — documentation and policy contract
 
 Commit `88ccaaa` makes the project description match what the M2 pipeline actually measures and produces:
 
@@ -44,14 +45,14 @@ Commit `88ccaaa` makes the project description match what the M2 pipeline actual
 
 The policy is intentionally marked **proposed**. It should not be treated as the team's final business definition until reviewed and approved.
 
-## 4. New commit 2 ? workbook audit and data dictionary
+## 4. New commit 2 — workbook audit and data dictionary
 
 Commit `b183831` expands `data-pipeline/clean.py` diagnostics and records the measured results in:
 
-- `docs/data/data_quality_report.md` ? readable summary of dataset coverage, row-rule counts, revenue impact, and caveats.
-- `docs/data/data_quality_report.csv` ? tabular version of the cleaning-rule audit.
-- `docs/data/data_dictionary.csv` ? source/output field descriptions.
-- `data-pipeline/tests/test_pipeline.py` ? additional checks for the cleaning and audit behavior.
+- `docs/data/data_quality_report.md` — readable summary of dataset coverage, row-rule counts, revenue impact, and caveats.
+- `docs/data/data_quality_report.csv` — tabular version of the cleaning-rule audit.
+- `docs/data/data_dictionary.csv` — source/output field descriptions.
+- `data-pipeline/tests/test_pipeline.py` — additional checks for the cleaning and audit behavior.
 
 The audit records worksheet/source-row provenance and distinguishes exact duplicate copies within one worksheet from copies repeated across the two overlapping worksheets. Repeated invoice/stock-code groups are reported as a diagnostic and are not automatically deleted as duplicates.
 
@@ -71,7 +72,7 @@ The report describes the supplied UCI Online Retail II workbook, with **1,067,37
 
 These counts describe the current implementation and workbook. They do not constitute approval of the underlying business rules.
 
-## 5. New commit 3 ? model evaluation and M3 handoff
+## 5. New commit 3 — model evaluation and M3 handoff
 
 Commit `cd9a45b` adds `data-pipeline/handoff.py`, extends `config.py` and `modeling.py`, adds `data-pipeline/tests/test_handoff.py`, and commits model/evaluation outputs under `data-pipeline/exports/`.
 
@@ -99,7 +100,7 @@ The customer-level JSON export is large because it stores a record for each elig
 
 The prediction target is signed net revenue in GBP during the 90 days after a cutoff. The final test cutoff is 2011-09-09. Results in the evaluation report are:
 
-| Split | Model | Customers | Zero-target share | MAE (?) | RMSE (?) | Bias (?) |
+| Split | Model | Customers | Zero-target share | MAE (£) | RMSE (£) | Bias (£) |
 |---|---|---:|---:|---:|---:|---:|
 | Validation | Random Forest | 4,908 | 66.28% | 272.59 | 1,043.69 | -7.05 |
 | Validation | Previous-90-day baseline | 4,908 | 66.28% | 265.75 | 1,118.53 | -3.74 |
@@ -123,7 +124,7 @@ The Random Forest has the lowest test MAE; the rate baseline has the lowest test
 2. **M3 resolves signed-revenue validation.** The supplied importer/schema was found to reject negative `monetary_value`, `historical_revenue`, and `predicted_90d_revenue`, while this policy can legitimately produce negative values. Do not clip values to bypass that mismatch; update and test the importer/database constraints or agree on another explicit contract.
 3. **M3 resolves unsupported fields/defaults.** The pipeline does not calculate status, segment, churn risk, confidence intervals, customer contact data, or predicted order counts. The importer should not silently invent these values through defaults unless the team agrees to defensible derivation rules.
 4. **M3 confirms idempotency.** Re-importing a model run should be keyed by customer, run/cutoff, and model version so it does not create duplicate predictions.
-5. **Review the model limitation.** The final test is one historical window, September?December 2011, and may reflect seasonality. Forecasts are revenue estimates, not profit or causal marketing impact.
+5. **Review the model limitation.** The final test is one historical window, September–December 2011, and may reflect seasonality. Forecasts are revenue estimates, not profit or causal marketing impact.
 
 ## 8. Running the pipeline
 

@@ -8,12 +8,12 @@
 
 ## 1. Project Overview & Objectives
 
-**Valora** is a customer analytics capstone built around historical retail transactions. The M2 offline pipeline prepares customer metrics and evaluates a forecast of signed net revenue over the next 90 days. This forecast is a revenue proxy, not lifetime profit, churn probability, or evidence of campaign effectiveness.
+**Valora** is a customer analytics capstone built around historical retail transactions. Its M2 offline pipeline prepares customer metrics and evaluates a forecast of signed net revenue over the next 90 days. This forecast is a revenue proxy, not lifetime profit, churn probability, or evidence of campaign effectiveness.
 
 1. Prepare and audit the UCI Online Retail II workbook.
 2. Calculate customer-level recency, frequency, and monetary metrics.
 3. Compare a Random Forest regression model with historical-spend baselines using time-ordered 90-day windows.
-4. Expose customer and model results through the backend and dashboard with explicit estimate labels and limitations.
+4. Prepare customer and model results for backend/dashboard integration, with explicit estimate labels and limitations.
 
 ---
 
@@ -51,7 +51,7 @@ flowchart TD
         Workspace --> Engine
     end
 
-    Model -.->|"Batch Export (Implemented)"| API
+    Model -.->|"Artifact export implemented; API ingestion target"| API
     API -.->|"REST Ingestion (Target)"| Workspace
 ```
 
@@ -66,12 +66,12 @@ flowchart TD
 | **Workspace Overview Dashboard** | **Complete** | Real-time KPI cards, CLV distribution histograms, 90-day trajectory forecasts, segment health breakdown. |
 | **Customer Directory & Profile** | **Complete** | Multi-attribute search, RFM metrics, $P(\text{Active})$ gauge, purchase history timeline, cohort analytics. |
 | **Customer Segmentation** | **Complete** | 6 behavioral cohorts, revenue contribution charts, segment drilldown, migration risk matrix. |
-| **CLV & Predictive Intelligence** | **Demo UI + offline M2 pipeline** | Frontend values are demo/mock data. The offline pipeline evaluates Random Forest regression against historical-spend baselines for 90-day signed net revenue; cleaning-policy approval remains pending. |
+| **CLV & Predictive Intelligence** | **Demo UI + offline M2 pipeline** | Frontend values remain demo/mock data. The offline pipeline evaluates Random Forest regression against historical-spend baselines for 90-day signed net revenue; cleaning-policy approval remains pending. |
 | **Actionable Insights & Prescriptions** | **Complete (Demo/Mock Engine)** | Automated priority cards, churn intervention playbook, expected ROI calculation, dismiss/action workflows. |
 | **Backend System Endpoints** | **Complete** | FastAPI service with `/health`, `/api/v1/system`, CORS middleware, structured logging, error handling. |
 | **Backend Business Endpoints** | **Not Implemented** | `/api/customers`, `/api/predictions`, and `/api/segments` pending database migration. |
 | **Database & Persistence** | **Not Implemented** | PostgreSQL schemas and Alembic migrations planned for post-evaluation phase. |
-| **Offline Data & Training Pipeline** | **Implemented; policy pending approval** | `data-pipeline/` audits and cleans both workbook sheets, creates leakage-safe snapshots, evaluates the model, and exports CSV/JSON artifacts. See `docs/data/`. |
+| **Offline Data & Training Pipeline** | **Implemented offline; policy pending approval** | `data-pipeline/` audits and cleans both workbook sheets, creates leakage-safe snapshots, evaluates the model, and exports CSV/JSON artifacts. See `docs/data/data_quality_report.md`, `docs/data/data_dictionary.csv`, and `docs/data/model_evaluation_report.md`. |
 
 > **Note on Evaluation Environment:**  
 > The client currently operates in **Evaluation / Demo Mode**. All figures and forecasts in the workspace are generated deterministically by the frontend intelligence engine (`segmentAnalytics.ts`, `predictionAnalytics.ts`, `insightsAnalytics.ts`) over a representative 36-account cohort. The application functions completely standalone without requiring database provisioning.
@@ -87,18 +87,20 @@ graph LR
     A["Raw Transaction Logs\n(InvoiceDate, CustomerID, UnitPrice, Quantity)"] --> B["Customer features\n(recency, frequency, revenue)"]
     B --> C["Historical-spend baselines"]
     B --> D["Random Forest regressor"]
-    C & D --> E["Later-period evaluation\n(MAE, RMSE, bias)"]
+    C & D --> E["Later-period evaluation\n(MAE, RMSE, bias, zero-target share, segment errors)"]
     E --> F["Versioned batch forecasts"]
 ```
 
 ### Prediction and evaluation
 
-- **Target:** customer-attributed signed net revenue in the 90 days after a cutoff.
+- **Target:** customer-attributed signed net revenue during `[cutoff, cutoff + 90 days)`.
 - **Features:** recency, tenure, purchase frequency, past sales and returns, average order value, and recent revenue/order counts.
 - **Baselines:** prior-90-day revenue and historical daily revenue scaled to 90 days.
 - **Model:** scikit-learn `RandomForestRegressor`, assessed on chronological validation and final test windows.
-- **Metrics:** MAE, RMSE, prediction bias, zero-spend share, and segment errors.
-- **Limits:** GBP units, signed returns remain negative, and the test covers one historical retailer window; no claim of generalization or campaign impact is made.
+- **Metrics:** MAE, RMSE, prediction bias, zero-spend share, and errors by recency/frequency group.
+- **Units and limits:** GBP. Negative values are preserved. The evaluation covers one retailer and a single final test window; it does not establish generalization or campaign impact.
+
+Cleaning and identity rules remain proposals pending M1/M3 approval. Do not present the generated metrics as officially accepted until the policy and integration contract are approved.
 
 ---
 
