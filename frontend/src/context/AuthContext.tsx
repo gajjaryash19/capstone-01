@@ -12,16 +12,12 @@ export interface AuthContextValue {
   session: Session | null
   isLoading: boolean
   isConfigured: boolean
-  authEvent: string | null
-  authError: string | null
-  clearAuthError: () => void
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>
-  signInWithGoogle: (redirectTo?: string) => Promise<{ error: Error | null }>
   signUp: (
     email: string,
     password: string,
     fullName?: string,
-  ) => Promise<{ error: Error | null; user: User | null; session: Session | null }>
+  ) => Promise<{ error: Error | null; user: User | null }>
   signOut: () => Promise<{ error: Error | null }>
   resetPasswordForEmail: (email: string) => Promise<{ error: Error | null }>
   updatePassword: (newPassword: string) => Promise<{ error: Error | null }>

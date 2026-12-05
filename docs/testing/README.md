@@ -1,1 +1,63 @@
-# docs/testing
+# Backend Testing and Database Verification
+
+Run commands from the repository root unless specified otherwise.
+
+## Install backend dependencies
+
+```powershell
+python -m pip install -r backend\requirements.txt
+```
+
+The requirements pin pytest, AnyIO, and Starlette together, and install `httpx2` for
+Starlette's test client. If the test client reports a dependency deprecation warning,
+verify the active environment matches these requirements (`python -m pip check`) before
+changing project dependencies.
+
+## Run tests
+
+```powershell
+python -m pytest -q
+```
+
+The suite covers API behavior, database-backed contracts, signed monetary values, and
+non-committing pipeline dry runs. The tests use temporary SQLite databases and do not
+modify the configured development database.
+
+## Verify migrations on PostgreSQL
+
+Point `DATABASE_URL` at a disposable, empty PostgreSQL database before running migrations:
+
+```powershell
+$env:DATABASE_URL = "postgresql+psycopg2://USER:PASSWORD@HOST:5432/DATABASE"
+python -m alembic upgrade head
+python -m alembic current
+```
+
+To verify rollback, use only a disposable database; `downgrade base` removes the migrated
+application schema:
+
+```powershell
+python -m alembic downgrade base
+```
+
+The PostgreSQL migrations should leave `customers.status` nullable without a server default
+and `evaluation_metrics.is_baseline` with a portable `false` default.
+
+## Validate and import pipeline artifacts
+
+```powershell
+python -m backend.app.cli.import_pipeline --dry-run
+```
+
+The dry run parses and validates the real JSON exports, performs database-level checks in a
+transaction, and rolls it back. Omit `--dry-run` only when you intend to persist the batch.
+
+The database diagnostic can apply migrations and seed an empty database from
+`data-pipeline\exports`:
+
+```powershell
+python -m backend.app.cli.verify_supabase --migrate --seed
+```
+
+Use that command only with the intended database. It returns a non-zero process status when
+connection, migrations, required tables, or seeding fail.

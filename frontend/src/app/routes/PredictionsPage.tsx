@@ -1,259 +1,230 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { AlertCircle, CheckCircle2, Info, Layers } from 'lucide-react'
-import { useModelEvaluation } from '@/hooks/useClvQueries'
-import { useChartTheme } from '@/hooks/useChartTheme'
+import { useMemo, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { motion, useReducedMotion } from 'motion/react'
+import { Download, Check, Sparkles, Database } from 'lucide-react'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { Button } from '@/components/ui/Button'
+import { getStaggerContainer, getItemVariants } from '@/styles/motion'
 import {
-  Badge,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  PageHeader,
-  Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/components/ui'
-import { EmptyState, ErrorState } from '@/components/feedback'
+  usePredictionsDirectory,
+  PredictionKpiCards,
+  PredictionDistributionChart,
+  ModelEvaluationCard,
+  PredictionFilterBar,
+  PredictionTable,
+  PredictionCardList,
+  PredictionPagination,
+  calculatePredictionDistribution,
+  calculateSegmentPredictionBreakdown,
+  MODEL_METADATA,
+  type EnrichedPredictionCustomer,
+} from '@/features/predictions'
+import { MOCK_CUSTOMERS } from '@/features/customers/mockData'
 
 export function PredictionsPage() {
-  const { data, isLoading, isError, error, refetch } = useModelEvaluation()
-  const chart = useChartTheme()
+  const navigate = useNavigate()
+  const shouldReduceMotion = useReducedMotion()
 
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-64" />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Skeleton className="h-28 rounded-lg" />
-          <Skeleton className="h-28 rounded-lg" />
-          <Skeleton className="h-28 rounded-lg" />
-        </div>
-        <Skeleton className="h-80 rounded-lg" />
-      </div>
-    )
-  }
+  const {
+    customers,
+    totalItems,
+    totalPages,
+    page,
+    pageSize,
+    startIndex,
+    endIndex,
+    globalKpis,
+    filteredKpis,
+    searchQuery,
+    segmentFilter,
+    tierFilter,
+    deltaFilter,
+    sortField,
+    sortDirection,
+    hasActiveFilters,
+    exportSuccess,
+    setSearchQuery,
+    setSegmentFilter,
+    setTierFilter,
+    setDeltaFilter,
+    setSort,
+    setPage,
+    setPageSize,
+    resetFilters,
+    exportToCsv,
+  } = usePredictionsDirectory()
 
-  if (isError) {
-    return (
-      <ErrorState
-        title="Unable to load model evaluation"
-        message={error instanceof Error ? error.message : 'Request failed'}
-        onRetry={() => refetch()}
-      />
-    )
-  }
+  // Deterministic chart data
+  const distributionBins = useMemo(() => calculatePredictionDistribution(MOCK_CUSTOMERS), [])
+  const segmentBreakdown = useMemo(() => calculateSegmentPredictionBreakdown(MOCK_CUSTOMERS), [])
 
-  if (!data) {
-    return (
-      <EmptyState
-        title="No model evaluation found"
-        description="Run the offline ML pipeline and import evaluation metrics to view baseline comparisons."
-      />
-    )
-  }
+  const handleSelectCustomer = useCallback(
+    (customer: EnrichedPredictionCustomer) => {
+      navigate(`/app/customers/${customer.id}`)
+    },
+    [navigate],
+  )
 
-  const splitNames = Object.keys(data.splits)
+  const containerVariants = getStaggerContainer(shouldReduceMotion, 0.04)
+  const itemVariants = getItemVariants(shouldReduceMotion)
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="90-Day Forecast & Model Evaluation"
-        description="Honest out-of-time evaluation comparing the batch model against a naive historical baseline."
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline" className="font-mono text-[11px]">
-              Cutoff: {data.cutoffDate}
-            </Badge>
-            <Badge variant="accent" className="font-mono text-[11px]">
-              {data.version}
-            </Badge>
-          </div>
-        }
-      />
-
-      {/* Model Run Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-foreground-muted">Model</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-sm font-semibold text-foreground">{data.modelName}</div>
-            <p className="text-[11px] font-mono text-foreground-muted mt-1">{data.modelRunId}</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-foreground-muted">
-              Forecast Horizon
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold tabular-nums">{data.horizonDays} days</div>
-            <p className="text-[11px] text-foreground-muted mt-1">Fixed-horizon CLV proxy</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-foreground-muted">
-              Training Cohort
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold tabular-nums">
-              {data.trainingCohortSize.toLocaleString()}
+    <motion.div
+      variants={containerVariants}
+      initial="hidden"
+      animate="show"
+      className="space-y-5 sm:space-y-6 max-w-7xl mx-auto"
+    >
+      {/* Page Title & Context Header */}
+      <motion.div variants={itemVariants}>
+        <PageHeader
+          title="CLV Predictions"
+          description="Forecast customer lifetime value, value distributions, and model accuracy."
+          badge={
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-xs text-muted-foreground bg-surface px-2.5 py-1 rounded-md border border-border">
+                Sample Data • 36 Accounts
+              </span>
+              <span className="font-mono text-xs text-foreground/80 bg-surface-elevated px-2 py-0.5 rounded border border-border">
+                12-Month Forecast
+              </span>
             </div>
-            <p className="text-[11px] text-foreground-muted mt-1">{data.dataSourceVersion}</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-foreground-muted">Run Status</CardTitle>
-          </CardHeader>
-          <CardContent>
+          }
+          actions={
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-success" />
-              <span className="text-sm font-semibold capitalize">{data.status}</span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={exportToCsv}
+                className="gap-1.5 cursor-pointer text-xs h-8 bg-surface border-border"
+                aria-label="Export prediction records to CSV"
+              >
+                {exportSuccess ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-foreground" />
+                    <span>Exported CSV</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span>Export CSV</span>
+                  </>
+                )}
+              </Button>
             </div>
-            <p className="text-[11px] text-foreground-muted mt-1">Chronological validation</p>
-          </CardContent>
-        </Card>
-      </div>
+          }
+        />
+      </motion.div>
 
-      {/* Baseline vs Model Comparison */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Holdout Error Comparison (Lower is Better)</CardTitle>
-            <CardDescription>
-              Test-period MAE and RMSE vs. naive historical baseline
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="h-72">
-            {data.comparison.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-xs text-foreground-muted">
-                No comparison metrics available.
-              </div>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={data.comparison}
-                  margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} />
-                  <XAxis dataKey="metric" stroke={chart.axis} fontSize={11} tickLine={false} />
-                  <YAxis stroke={chart.axis} fontSize={11} tickLine={false} axisLine={false} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: chart.tooltipBg,
-                      borderColor: chart.tooltipBorder,
-                      borderRadius: '8px',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Bar
-                    dataKey="baseline"
-                    name="Baseline"
-                    fill={chart.series4}
-                    radius={[4, 4, 0, 0]}
-                  />
-                  <Bar dataKey="model" name="Model" fill={chart.series2} radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </CardContent>
-        </Card>
+      {/* Model Environment Transparency Notice */}
+      <motion.div
+        variants={itemVariants}
+        className="rounded-lg border border-border bg-surface p-3.5 sm:p-4 text-xs text-muted-foreground flex items-start gap-3"
+      >
+        <Database className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+        <div className="space-y-1">
+          <p className="font-semibold text-foreground">
+            Model Environment: BG/NBD + Gamma-Gamma Baseline
+          </p>
+          <p className="text-[11px] text-muted-foreground leading-relaxed">
+            Customer projections estimate purchase frequency (BG/NBD) and expected monetary value
+            (Gamma-Gamma) across a 12-month forward horizon using sample customer data. Live billing
+            sync activates when data connectors are linked.
+          </p>
+        </div>
+      </motion.div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-1.5">
-              <Layers className="h-4 w-4 text-accent" />
-              Metrics by Chronological Split
-            </CardTitle>
-            <CardDescription>Train, validation, and untouched final test metrics</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {splitNames.length === 0 ? (
-              <p className="text-xs text-foreground-muted">No split metrics recorded.</p>
-            ) : (
-              <Tabs defaultValue={splitNames[0]}>
-                <TabsList>
-                  {splitNames.map((name) => (
-                    <TabsTrigger key={name} value={name} className="capitalize">
-                      {name}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-                {splitNames.map((name) => (
-                  <TabsContent key={name} value={name}>
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Metric</TableHead>
-                          <TableHead>Type</TableHead>
-                          <TableHead className="text-right">Value</TableHead>
-                          <TableHead className="text-right">Samples</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {data.splits[name].map((m, idx) => (
-                          <TableRow key={`${m.metricName}-${idx}`}>
-                            <TableCell className="font-mono font-medium">{m.metricName}</TableCell>
-                            <TableCell>
-                              <Badge variant={m.isBaseline ? 'secondary' : 'accent'}>
-                                {m.isBaseline ? 'Baseline' : 'Model'}
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-right font-mono tabular-nums">
-                              {m.metricValue.toFixed(2)}
-                            </TableCell>
-                            <TableCell className="text-right font-mono tabular-nums text-foreground-muted">
-                              {m.sampleCount}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </TabsContent>
-                ))}
-              </Tabs>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      {/* Summary KPI Cards */}
+      <motion.section variants={itemVariants} aria-label="Prediction Summary Metrics">
+        <PredictionKpiCards
+          kpis={hasActiveFilters ? filteredKpis : globalKpis}
+          filteredCount={totalItems}
+          isFiltered={hasActiveFilters}
+        />
+      </motion.section>
 
-      {/* Limitations & Scope Guardrails */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-1.5 text-sm">
-            <Info className="h-4 w-4 text-foreground-muted" />
-            Model Limitations &amp; Interpretation Notes
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ul className="space-y-2 text-xs text-foreground-muted">
-            {data.limitations.map((item, idx) => (
-              <li key={idx} className="flex items-start gap-2">
-                <AlertCircle className="h-3.5 w-3.5 text-warning shrink-0 mt-0.5" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
-    </div>
+      {/* Predicted Value Distribution & Model Evaluation Cards */}
+      <motion.div
+        variants={itemVariants}
+        className="grid gap-5 sm:gap-6 grid-cols-1 lg:grid-cols-2"
+      >
+        <section aria-label="Customer Value Distribution Chart">
+          <PredictionDistributionChart
+            distributionBins={distributionBins}
+            segmentBreakdown={segmentBreakdown}
+          />
+        </section>
+
+        <section aria-label="Model Performance & Evaluation Protocol">
+          <ModelEvaluationCard metadata={MODEL_METADATA} kpis={globalKpis} />
+        </section>
+      </motion.div>
+
+      {/* Prediction Explorer Section */}
+      <motion.section
+        variants={itemVariants}
+        aria-label="Customer Prediction Explorer"
+        className="space-y-3 sm:space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+          <div>
+            <h2 className="text-base sm:text-lg font-semibold tracking-tight text-foreground flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-foreground/80" />
+              <span>Prediction Explorer</span>
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Search, filter, and compare predicted customer value against past purchases.
+            </p>
+          </div>
+        </div>
+
+        {/* Filter Bar */}
+        <PredictionFilterBar
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          segmentFilter={segmentFilter}
+          onSegmentChange={setSegmentFilter}
+          tierFilter={tierFilter}
+          onTierChange={setTierFilter}
+          deltaFilter={deltaFilter}
+          onDeltaChange={setDeltaFilter}
+          onResetFilters={resetFilters}
+          hasActiveFilters={hasActiveFilters}
+          totalFiltered={totalItems}
+          totalAll={globalKpis.totalCustomers}
+        />
+
+        {/* Desktop & Tablet Table */}
+        <div className="hidden sm:block">
+          <PredictionTable
+            customers={customers}
+            sortField={sortField}
+            sortDirection={sortDirection}
+            onSort={setSort}
+            onSelectCustomer={handleSelectCustomer}
+            onResetFilters={resetFilters}
+            hasActiveFilters={hasActiveFilters}
+          />
+        </div>
+
+        {/* Mobile Card List */}
+        <div className="block sm:hidden">
+          <PredictionCardList customers={customers} onSelectCustomer={handleSelectCustomer} />
+        </div>
+
+        {/* Pagination Controls */}
+        <PredictionPagination
+          page={page}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          totalItems={totalItems}
+          startIndex={startIndex}
+          endIndex={endIndex}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
+      </motion.section>
+    </motion.div>
   )
 }
 

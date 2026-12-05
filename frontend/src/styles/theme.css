@@ -1,5 +1,5 @@
 @theme {
-  /* Semantic Color Utilities (Light-only editorial system + shadcn/ui compatible) */
+  /* Semantic Color Utilities */
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-hover: var(--surface-hover);
@@ -47,7 +47,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /* Analytical Chart Palette */
+  /* Analytical Chart Palette (Monochromatic & Intentional) */
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -63,7 +63,7 @@
     'JetBrains Mono', 'JetBrains Mono Fallback', 'Geist Mono', ui-monospace, SFMono-Regular,
     monospace;
 
-  /* Border Radii */
+  /* Restrained Border Radii */
   --radius-xs: 0.125rem;
   --radius-sm: 0.25rem;
   --radius-md: 0.375rem;
@@ -71,48 +71,117 @@
   --radius-xl: 0.75rem;
   --radius-full: 9999px;
 
-  /* Elevation Shadows */
+  /* Restrained Elevation Shadows */
   --shadow-xs: var(--shadow-xs);
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
   --shadow-popover: var(--shadow-popover);
 }
 
-:root {
-  /* VALORA LIGHT-ONLY UI FOUNDATION */
-  --background: #fafafa;
-  --surface: #ffffff;
-  --surface-hover: #f4f4f5;
+:root,
+[data-theme='dark'] {
+  /* VALORA REFINED DARK UI FOUNDATION */
+  --background: #020203; /* Deep neutral canvas */
+  --surface: #0a0a0b; /* Sidebar, header, panel substrate */
+  --surface-hover: #19191d;
+  --surface-elevated: #1b1b1e;
+
+  --card: #070707; /* Minimalist card surface */
+  --card-hover: #1b1b1e;
+  --card-foreground: #f0f0f0;
+
+  --elevated: #151517; /* Elevated surfaces, cards, modals */
+  --popover: #1b1b1e;
+  --popover-foreground: #f0f0f0;
+
+  --foreground: #f0f0f0; /* Primary text */
+  --foreground-muted: #a0a0a5; /* Secondary text */
+  --foreground-subtle: #69696f; /* Muted architectural text */
+  --foreground-inverted: #090a0c;
+
+  /* Primary CTA and Accent - Acid Lime (#C8F169) - Rare, intentional */
+  --primary: #c8f169; /* Acid Lime primary CTA */
+  --primary-hover: #d7f785; /* Refined slightly brighter hover */
+  --primary-light: rgba(200, 241, 105, 0.12);
+  --primary-surface: rgba(200, 241, 105, 0.08);
+  --primary-foreground: #090a0c; /* High contrast black on acid lime CTA */
+
+  --secondary: #1b1b1e;
+  --secondary-foreground: #f0f0f0;
+
+  --muted: #1b1b1e;
+  --muted-foreground: #a0a0a5;
+
+  /* Accent tokens */
+  --accent: #c8f169;
+  --accent-hover: #d7f785;
+  --accent-muted: rgba(200, 241, 105, 0.12);
+  --accent-foreground: #090a0c;
+
+  --destructive: #ef4444; /* Restrained red for churn risk */
+  --destructive-foreground: #ffffff;
+  --success: #10b981; /* Restrained emerald for verified status */
+  --warning: #f59e0b; /* Restrained amber for warnings */
+
+  --border: #29292d; /* Architectural neutral border */
+  --border-subtle: #1c1c20;
+  --border-strong: #38383f;
+  --border-active: #c8f169;
+  --input: #29292d;
+  --ring: #c8f169;
+
+  /* Monochromatic Data Visualization Palette */
+  --chart-1: #e4e4e7; /* Primary Observed Series (Crisp silver) */
+  --chart-2: #a1a1aa; /* Secondary Projected Series (Muted zinc) */
+  --chart-3: #71717a; /* Tertiary Tier (Deep neutral) */
+  --chart-4: #d4d4d8; /* Quaternary Cohort */
+  --chart-5: #ef4444; /* True Churn Vulnerability (Semantic red) */
+  --chart-grid: #29292d;
+  --chart-axis: #a0a0a5;
+
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.55);
+  --shadow-popover: 0 12px 28px -4px rgba(0, 0, 0, 0.75);
+}
+
+[data-theme='light'] {
+  /* VALORA LIGHT UI (PARITY COUNTERPART) - Warm, editorial, restrained */
+  --background: #fafafa; /* Warm off-white canvas, never blinding pure white */
+  --surface: #ffffff; /* Clean white primary surface for cards & sidebars */
+  --surface-hover: #f1f1f4;
   --surface-elevated: #ffffff;
 
-  --card: #ffffff;
+  --card: #ffffff; /* Crisp card */
   --card-hover: #fcfcfd;
-  --card-foreground: #0f172a;
+  --card-foreground: #111113;
 
   --elevated: #ffffff;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
+  --popover-foreground: #111113;
 
-  --foreground: #0f172a;
-  --foreground-muted: #475569;
-  --foreground-subtle: #64748b;
-  --foreground-inverted: #f8fafc;
+  --foreground: #111113; /* Deep neutral primary text (high contrast) */
+  --foreground-muted: #64646e; /* Neutral secondary text */
+  --foreground-subtle: #8e8e98; /* Muted architectural labels */
+  --foreground-inverted: #f8f8f9;
 
-  --primary: #0f172a;
-  --primary-hover: #1e293b;
-  --primary-light: #f1f5f9;
-  --primary-surface: rgba(15, 23, 42, 0.05);
+  /* Primary CTA and Accent - In light mode, deep Obsidian (#111113) with acid lime badge details or acid lime with deep text */
+  --primary: #111113; /* Primary dark action CTA in light mode */
+  --primary-hover: #222226;
+  --primary-light: #ececee;
+  --primary-surface: rgba(17, 17, 19, 0.05);
   --primary-foreground: #ffffff;
 
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
+  --secondary: #f1f1f4;
+  --secondary-foreground: #111113;
 
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
+  --muted: #f1f1f4;
+  --muted-foreground: #64646e;
 
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-muted: rgba(37, 99, 235, 0.1);
+  /* Accent tokens: In light mode, Acid Lime (#C8F169) requires dark text (#111113) for WCAG AA readability */
+  --accent: #8ebf26; /* Darkened olive lime for high contrast text/borders in light mode */
+  --accent-hover: #7ea822;
+  --accent-muted: rgba(142, 191, 38, 0.12);
   --accent-foreground: #ffffff;
 
   --destructive: #dc2626;
@@ -120,25 +189,23 @@
   --success: #059669;
   --warning: #d97706;
 
-  --border: #e2e8f0;
-  --border-subtle: #f1f5f9;
-  --border-strong: #cbd5e1;
-  --border-active: #0f172a;
-  --input: #e2e8f0;
-  --ring: #0f172a;
-  --radius: 0.5rem;
+  --border: #e2e2e7; /* Subtle refined neutral border */
+  --border-subtle: #eeeeef;
+  --border-strong: #cacaca;
+  --border-active: #111113;
+  --input: #e2e2e7;
+  --ring: #111113;
 
-  /* Chart Palette: Distinct Historical vs Forecast colors */
-  --chart-1: #0f172a; /* Historical / Observed */
-  --chart-2: #2563eb; /* 90-Day Forecast */
-  --chart-3: #059669; /* Positive / Retention */
-  --chart-4: #64748b; /* Baseline / Neutral */
-  --chart-5: #dc2626; /* Churn Risk */
-  --chart-grid: #e2e8f0;
-  --chart-axis: #64748b;
+  --chart-1: #111113;
+  --chart-2: #52525b;
+  --chart-3: #71717a;
+  --chart-4: #a1a1aa;
+  --chart-5: #dc2626;
+  --chart-grid: #e2e2e7;
+  --chart-axis: #64646e;
 
-  --shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.08);
-  --shadow-popover: 0 12px 24px -4px rgba(15, 23, 42, 0.12);
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 10px -2px rgba(0, 0, 0, 0.08);
+  --shadow-popover: 0 12px 24px -4px rgba(0, 0, 0, 0.12);
 }

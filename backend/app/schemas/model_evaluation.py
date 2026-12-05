@@ -11,18 +11,22 @@ class SplitMetric(BaseModel):
 
 class MetricComparison(BaseModel):
     metric: str
+    baselineName: str
     baseline: float
     model: float
-    improvementPct: float
+    improvementPct: Optional[float] = None
 
 
 class ModelEvaluationResponse(BaseModel):
     modelRunId: str
-    modelName: str
-    version: str
-    cutoffDate: str
-    horizonDays: int = 90
-    dataSourceVersion: str
+    modelName: Optional[str] = None
+    version: Optional[str] = None
+    cutoffDate: Optional[str] = None
+    horizonDays: Optional[int] = None
+    dataSourceVersion: Optional[str] = None
+    policyVersion: Optional[str] = None
+    policyStatus: Optional[str] = None
+    currency: Optional[str] = None
     trainingCohortSize: int
     status: str
     splits: Dict[str, List[SplitMetric]]
@@ -30,8 +34,6 @@ class ModelEvaluationResponse(BaseModel):
     limitations: List[str] = Field(
         default_factory=lambda: [
             "90-day forward revenue is a fixed-horizon CLV proxy, not lifetime profit.",
-            "Predictions exclude unassigned customer IDs and non-customer wholesale invoices.",
-            "Historical reversals and cancellations are reconciled as signed net values up to cutoff.",
-            "Out-of-sample performance was measured on an untouched holdout chronological period.",
+            "This dataset represents one retailer and does not establish campaign effectiveness.",
         ]
     )

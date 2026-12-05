@@ -8,6 +8,7 @@ from backend.app.core.logging import configure_logging, get_logger
 
 configure_logging()
 logger = get_logger(__name__)
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def main():
@@ -17,19 +18,19 @@ def main():
     parser.add_argument(
         "--metrics",
         type=Path,
-        default=Path("backend/data/fixtures/customers_metrics.json"),
+        default=REPO_ROOT / "data-pipeline" / "exports" / "customers_metrics.json",
         help="Path to customers metrics JSON file",
     )
     parser.add_argument(
         "--predictions",
         type=Path,
-        default=Path("backend/data/fixtures/predictions_90d.json"),
+        default=REPO_ROOT / "data-pipeline" / "exports" / "predictions_90d.json",
         help="Path to predictions JSON file",
     )
     parser.add_argument(
         "--evaluation",
         type=Path,
-        default=Path("backend/data/fixtures/model_evaluation.json"),
+        default=REPO_ROOT / "data-pipeline" / "exports" / "model_evaluation.json",
         help="Path to model evaluation JSON file",
     )
     parser.add_argument(
@@ -58,14 +59,14 @@ def main():
                 args.metrics,
                 args.predictions,
                 args.evaluation if args.evaluation.exists() else None,
+                commit=False,
             )
-            db.rollback()
             print("================ DRY RUN VALIDATION REPORT ================")
-            print(f"Status: {report.status} (Transaction rolled back)")
+            print(f"Status: {report.status} (No database changes committed)")
             print(f"Validated Customers: {report.customers_processed}")
             print(f"Validated Predictions: {report.predictions_imported}")
-            print(f"Historical Revenue Sum: ${report.total_historical_revenue:,.2f}")
-            print(f"Predicted Revenue Sum: ${report.total_predicted_revenue:,.2f}")
+            print(f"Historical Revenue Sum (GBP): {report.total_historical_revenue:,.2f}")
+            print(f"Predicted Revenue Sum (GBP): {report.total_predicted_revenue:,.2f}")
             print("All schemas and records verified successfully.")
             return
 
@@ -84,12 +85,12 @@ def main():
         print(f"Customer Metrics Ingested: {report.metrics_imported}")
         print(f"Predictions Ingested: {report.predictions_imported}")
         print(f"Evaluation Metrics Ingested: {report.eval_metrics_imported}")
-        print(f"Reconciled Historical Revenue: ${report.total_historical_revenue:,.2f}")
-        print(f"Reconciled Predicted 90d Revenue: ${report.total_predicted_revenue:,.2f}")
+        print(f"Reconciled Historical Revenue (GBP): {report.total_historical_revenue:,.2f}")
+        print(f"Reconciled Predicted 90d Revenue (GBP): {report.total_predicted_revenue:,.2f}")
         print("Import completed with 0 errors. Relational integrity preserved.")
 
     except Exception as exc:
-        logger.error("CLI Import failed: %s", exc)
+        logger.error("CLI import failed (%s).", type(exc).__name__)
         sys.exit(1)
     finally:
         db.close()

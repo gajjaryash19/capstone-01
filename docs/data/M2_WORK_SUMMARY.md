@@ -1,7 +1,6 @@
 # M2 Work Summary
 
-**Role:** M2 — data pipeline, cleaning policy, customer metrics, forecasting, and data handoff
-
+**Role:** M2 — data pipeline, cleaning policy, customer metrics, forecasting, and data handoff  
 **Feature branch:** `feature/m2-pipeline-handoff`  
 **Status:** Three new commits are on the feature branch. The earlier pipeline implementation was merged into `main` through PR #11. The data policy and M3 contract remain proposals pending team review.
 

@@ -8,12 +8,12 @@
 
 ## 1. Project Overview & Objectives
 
-**Valora** is a customer analytics capstone built around historical retail transactions. Its M2 offline pipeline prepares customer metrics and evaluates a forecast of signed net revenue over the next 90 days. This forecast is a revenue proxy, not lifetime profit, churn probability, or evidence of campaign effectiveness.
+**Valora** is a customer analytics capstone built around historical retail transactions. Its M2 pipeline prepares customer metrics and evaluates a forecast of signed net revenue over the next 90 days. This forecast is a revenue proxy, not total lifetime profit, churn probability, or proof that a marketing action will work.
 
 1. Prepare and audit the UCI Online Retail II workbook.
 2. Calculate customer-level recency, frequency, and monetary metrics.
 3. Compare a Random Forest regression model with historical-spend baselines using time-ordered 90-day windows.
-4. Prepare customer and model results for backend/dashboard integration, with explicit estimate labels and limitations.
+4. Expose customer and model results through the planned backend and dashboard, while clearly labeling estimates and limitations.
 
 ---
 
@@ -51,7 +51,7 @@ flowchart TD
         Workspace --> Engine
     end
 
-    Model -.->|"Artifact export implemented; API ingestion target"| API
+    Model -.->|"Batch Export (Target)"| API
     API -.->|"REST Ingestion (Target)"| Workspace
 ```
 
@@ -66,12 +66,12 @@ flowchart TD
 | **Workspace Overview Dashboard** | **Complete** | Real-time KPI cards, CLV distribution histograms, 90-day trajectory forecasts, segment health breakdown. |
 | **Customer Directory & Profile** | **Complete** | Multi-attribute search, RFM metrics, $P(\text{Active})$ gauge, purchase history timeline, cohort analytics. |
 | **Customer Segmentation** | **Complete** | 6 behavioral cohorts, revenue contribution charts, segment drilldown, migration risk matrix. |
-| **CLV & Predictive Intelligence** | **Demo UI + offline M2 pipeline** | Frontend values remain demo/mock data. The offline pipeline evaluates Random Forest regression against historical-spend baselines for 90-day signed net revenue; cleaning-policy approval remains pending. |
+| **CLV & Predictive Intelligence** | **Demo UI + offline M2 pipeline** | Frontend values are still demo/mock data. The offline pipeline evaluates Random Forest regression against historical-spend baselines for 90-day signed net revenue; its cleaning policy still needs team approval. |
 | **Actionable Insights & Prescriptions** | **Complete (Demo/Mock Engine)** | Automated priority cards, churn intervention playbook, expected ROI calculation, dismiss/action workflows. |
-| **Backend System Endpoints** | **Complete** | FastAPI service with `/health`, `/api/v1/system`, CORS middleware, structured logging, error handling. |
-| **Backend Business Endpoints** | **Not Implemented** | `/api/customers`, `/api/predictions`, and `/api/segments` pending database migration. |
-| **Database & Persistence** | **Not Implemented** | PostgreSQL schemas and Alembic migrations planned for post-evaluation phase. |
-| **Offline Data & Training Pipeline** | **Implemented offline; policy pending approval** | `data-pipeline/` audits and cleans both workbook sheets, creates leakage-safe snapshots, evaluates the model, and exports CSV/JSON artifacts. See `docs/data/data_quality_report.md`, `docs/data/data_dictionary.csv`, and `docs/data/model_evaluation_report.md`. |
+| **Backend System Endpoints** | **Implemented** | FastAPI service with health/system endpoints, CORS middleware, structured logging, and safe error handling. |
+| **Backend Analytics Endpoints** | **Implemented** | Read-only summary, customer list/detail, and model evaluation routes; no segment, prediction-list, or insight action endpoints. |
+| **Database & Persistence** | **Implemented** | SQLAlchemy models and Alembic migrations; `DATABASE_URL` is required and configured for PostgreSQL. |
+| **Offline Data & Training Pipeline** | **Implemented on M2 branch; policy pending approval** | `data-pipeline/` audits and cleans both workbook sheets, creates leakage-safe snapshots, evaluates the model, and exports CSV/JSON artifacts. See `docs/data/data_quality_report.md`, `docs/data/data_dictionary.csv`, and `docs/data/model_evaluation_report.md`. |
 
 > **Note on Evaluation Environment:**  
 > The client currently operates in **Evaluation / Demo Mode**. All figures and forecasts in the workspace are generated deterministically by the frontend intelligence engine (`segmentAnalytics.ts`, `predictionAnalytics.ts`, `insightsAnalytics.ts`) over a representative 36-account cohort. The application functions completely standalone without requiring database provisioning.
@@ -80,14 +80,14 @@ flowchart TD
 
 ## 4. Method: 90-Day Revenue Forecast
 
-The M2 pipeline estimates signed net revenue during the 90 days after a cutoff for customers with a prior purchase. It uses only information strictly before each cutoff. A customer with no attributed revenue in a fully observed future window remains a valid zero-target example. This fixed-horizon measure is a revenue proxy, not lifetime value or profit.
+The M2 pipeline estimates signed net revenue during the 90 days after a cutoff for customers with a prior purchase. It uses only information strictly before each cutoff. A customer with no attributed revenue in a fully observed future window remains a valid zero-target example. This fixed-horizon measure is not lifetime value or profit.
 
 ```mermaid
 graph LR
-    A["Raw Transaction Logs\n(InvoiceDate, CustomerID, UnitPrice, Quantity)"] --> B["Customer features\n(recency, frequency, revenue)"]
+    A["Raw Transaction Logs\n(InvoiceDate, CustomerID, UnitPrice, Quantity)"] --> B["RFM Summary Matrix\n(x: Frequency, t_x: Recency, T: Customer Age)"]
     B --> C["Historical-spend baselines"]
     B --> D["Random Forest regressor"]
-    C & D --> E["Later-period evaluation\n(MAE, RMSE, bias, zero-target share, segment errors)"]
+    C & D --> E["Later-period evaluation\n(MAE, RMSE, bias, segment errors)"]
     E --> F["Versioned batch forecasts"]
 ```
 
@@ -115,9 +115,10 @@ Cleaning and identity rules remain proposals pending M1/M3 approval. Do not pres
 * **Authentication:** Supabase Client (dynamically imported)
 
 ### Backend
-* **Framework:** FastAPI (Python 3.14 compatible)
+* **Framework:** FastAPI (Python 3.11+)
 * **ASGI Server:** Uvicorn
-* **Configuration:** Pydantic-Settings BaseSettings
+* **Database:** SQLAlchemy and Alembic; PostgreSQL configured through `DATABASE_URL`
+* **Configuration:** Pydantic Settings
 * **Logging:** Structured standard library logging with request tracing
 * **Testing:** Pytest, HTTPX, FastAPI TestClient
 
@@ -160,13 +161,28 @@ source .venv/bin/activate
 # Install dependencies
 pip install -r backend/requirements.txt
 
+# Apply database schema
+python -m alembic upgrade head
+
 # Start backend development server
 uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 API endpoints available at:
 * Health Check: `http://127.0.0.1:8000/health`
 * System Information: `http://127.0.0.1:8000/api/v1/system`
+* Dashboard Summary: `http://127.0.0.1:8000/api/v1/summary`
+* Customer Directory: `http://127.0.0.1:8000/api/v1/customers`
+* Model Evaluation: `http://127.0.0.1:8000/api/v1/model/evaluation`
 * Interactive API Docs: `http://127.0.0.1:8000/docs`
+
+Before migration, ensure the root `.env` contains a valid PostgreSQL `DATABASE_URL`.
+If `.env` does not exist, create it from `.env.example` (PowerShell:
+`Copy-Item .env.example .env`) and replace the placeholder URL. Do not overwrite an
+existing `.env`. Batch-import the M2 pipeline exports with
+`python -m backend.app.cli.import_pipeline --dry-run` to validate without committing, or
+omit `--dry-run` to import.
+The backend no longer silently falls back to SQLite when the URL is missing.
+See [backend/README.md](./backend/README.md) for setup, routes, and constraints.
 
 ---
 
@@ -186,8 +202,8 @@ npm --prefix frontend run format:check
 
 ### Backend Verification
 ```bash
-# Run pytest automated test suite (3 tests passing)
-.venv/Scripts/pytest.exe tests/test_api.py -v
+# Run backend automated test suite
+python -m pytest -q
 ```
 
 ---

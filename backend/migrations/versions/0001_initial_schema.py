@@ -102,7 +102,7 @@ def upgrade() -> None:
         sa.Column("metric_name", sa.String(length=50), nullable=False),
         sa.Column("metric_value", sa.Numeric(precision=12, scale=4), nullable=False),
         sa.Column("sample_count", sa.Integer(), nullable=False),
-        sa.Column("is_baseline", sa.Boolean(), nullable=False, server_default=sa.text("0")),
+        sa.Column("is_baseline", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.UniqueConstraint("model_run_id", "split_name", "metric_name", "is_baseline", name="uq_eval_metrics_run_split_metric_baseline"),
     )

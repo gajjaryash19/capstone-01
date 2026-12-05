@@ -25,7 +25,7 @@ def health_check(
         db.execute(text("SELECT 1"))
         db_status = "connected"
     except Exception as exc:
-        logger.warning("Database connectivity check failed: %s", exc)
+        logger.warning("Database connectivity check failed (%s).", type(exc).__name__)
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             content={"status": "degraded", "database": "disconnected"},

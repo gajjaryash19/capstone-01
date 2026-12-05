@@ -7,6 +7,7 @@ import { prefetchRoute } from '@/lib/router/prefetch'
 import { systemService } from '@/services/system'
 import { SimpleTooltip } from '@/components/ui/Tooltip'
 import { Badge } from '@/components/ui/Badge'
+import { ThemeToggle } from '@/components/navigation/ThemeToggle'
 import { useAuth } from '@/context/AuthContext'
 import {
   DropdownMenu,
@@ -49,20 +50,15 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
     ? 'Customer Profile'
     : pageTitles[location.pathname] || 'Customer Intelligence'
 
-  const rawDisplayName =
-    (user?.user_metadata?.full_name as string | undefined)?.trim() ||
-    (user?.user_metadata?.name as string | undefined)?.trim() ||
+  const userDisplayName =
+    (user?.user_metadata?.full_name as string | undefined) ||
     user?.email?.split('@')[0] ||
-    ''
-  const nameParts = rawDisplayName.split(/\s+/).filter(Boolean)
-  const userInitials =
-    nameParts.length >= 2
-      ? `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`.toUpperCase()
-      : rawDisplayName.slice(0, 2).toUpperCase() || 'U'
+    'Evaluator'
+  const userInitials = userDisplayName.slice(0, 2).toUpperCase()
 
   const handleSignOut = async () => {
     await signOut()
-    navigate('/login', { replace: true })
+    navigate('/login')
   }
 
   // Dynamic document title synchronization for browser tab identity
@@ -183,6 +179,8 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
           <span>Website</span>
         </Link>
 
+        {/* Global Theme Toggle */}
+        <ThemeToggle />
         {/* Environment / Health Indicator */}
         <div
           className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[11px] text-muted-foreground"
@@ -221,56 +219,43 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
           Customer Intelligence
         </Badge>
 
-        {/* User Profile & Account Dropdown (only when authenticated) */}
-        {user ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger className="flex items-center gap-2 rounded-full border border-border bg-surface p-1 pr-2.5 text-xs text-foreground hover:bg-surface-elevated hover:border-border-strong transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-accent">
-              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-accent-foreground font-mono text-[10px] font-bold">
-                {userInitials}
-              </div>
-              <span className="font-mono text-xs max-w-[120px] truncate hidden md:inline">
-                {rawDisplayName}
-              </span>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="w-56 bg-surface border-border p-1.5 space-y-1"
-            >
-              <DropdownMenuLabel className="font-mono text-xs text-muted-foreground pb-1">
-                <div className="text-foreground font-medium truncate">{rawDisplayName}</div>
-                {user.email && (
-                  <div className="text-[10px] text-muted-foreground/80 truncate font-mono">
-                    {user.email}
-                  </div>
-                )}
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator className="bg-border" />
-              <DropdownMenuItem
-                onClick={() => navigate('/app/settings')}
-                className="cursor-pointer text-xs flex items-center gap-2"
-              >
-                <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                <span>Platform Settings</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={handleSignOut}
-                className="cursor-pointer text-xs text-red-500 focus:text-red-400 focus:bg-red-500/10 flex items-center gap-2"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span>Sign Out</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          <Link
-            to="/login"
-            onPointerEnter={() => prefetchRoute('login')}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-mono font-medium text-foreground hover:bg-surface-elevated transition-colors"
+        {/* User Profile & Account Dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger className="flex items-center gap-2 rounded-full border border-border bg-surface p-1 pr-2.5 text-xs text-foreground hover:bg-surface-elevated hover:border-border-strong transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-accent">
+            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-accent-foreground font-mono text-[10px] font-bold">
+              {userInitials}
+            </div>
+            <span className="font-mono text-xs max-w-[100px] truncate hidden md:inline">
+              {userDisplayName}
+            </span>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            className="w-56 bg-surface border-border p-1.5 space-y-1"
           >
-            <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
-            <span>Sign In</span>
-          </Link>
-        )}
+            <DropdownMenuLabel className="font-mono text-xs text-muted-foreground pb-1">
+              <div className="text-foreground font-medium truncate">{userDisplayName}</div>
+              <div className="text-[10px] text-muted-foreground/80 truncate font-mono">
+                {user?.email || 'authenticated-session'}
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator className="bg-border" />
+            <DropdownMenuItem
+              onClick={() => navigate('/app/settings')}
+              className="cursor-pointer text-xs flex items-center gap-2"
+            >
+              <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>Platform Settings</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={handleSignOut}
+              className="cursor-pointer text-xs text-red-400 focus:text-red-300 focus:bg-red-500/10 flex items-center gap-2"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Sign Out</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   )

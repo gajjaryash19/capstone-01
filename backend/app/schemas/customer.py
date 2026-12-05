@@ -4,29 +4,29 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class CustomerSummary(BaseModel):
     id: str = Field(..., description="Customer identifier, e.g. CUST-1001 or UCI ID")
-    name: str = Field(..., description="Customer full name")
+    name: Optional[str] = Field(None, description="Source-provided customer name, when available")
     email: Optional[str] = None
     company: Optional[str] = None
     country: Optional[str] = None
-    segment: str = Field("Standard", description="RFM Segment: Enterprise, Mid-Market, Growth, Standard")
-    status: str = Field("active", description="Status: active, at-risk, dormant")
-    predictedClv: Optional[float] = Field(None, description="Predicted 90-day forward CLV proxy (USD), null if no forecast")
-    historicalRevenue: float = Field(0.0, description="Observed historical net revenue (USD)")
-    totalOrders: int = Field(0, description="Observed order / purchase count")
-    averageOrderValue: float = Field(0.0, description="Observed AOV (USD)")
+    segment: Optional[str] = Field(None, description="Source-provided segment, when calculated")
+    status: Optional[str] = Field(None, description="Source-provided customer status, when available")
+    predictedClv: Optional[float] = Field(None, description="Predicted signed 90-day revenue proxy (GBP), null if no forecast")
+    historicalRevenue: Optional[float] = Field(None, description="Observed signed historical net revenue (GBP)")
+    totalOrders: Optional[int] = Field(None, description="Observed distinct purchase count")
+    averageOrderValue: Optional[float] = Field(None, description="Observed average order value (GBP)")
     lastPurchaseDate: Optional[str] = Field(None, description="ISO date YYYY-MM-DD")
     joinedDate: Optional[str] = Field(None, description="ISO date YYYY-MM-DD")
-    churnRisk: str = Field("low", description="low, moderate, high")
-    churnProbability: float = Field(0.0, ge=0.0, le=1.0, description="Estimated churn probability 0.0 - 1.0")
+    churnRisk: Optional[str] = Field(None, description="Source-provided churn risk, when calculated")
+    churnProbability: Optional[float] = Field(None, ge=0.0, le=1.0, description="Estimated churn probability, when calculated")
 
     model_config = ConfigDict(populate_by_name=True, from_attributes=True)
 
 
 class CustomerRfmMetrics(BaseModel):
-    frequency: int = Field(0, description="Repeat purchase event count")
+    frequency: int = Field(0, description="Distinct purchase count as of cutoff")
     recencyDays: int = Field(0, description="Days since last purchase as of cutoff")
-    monetaryValue: float = Field(0.0, description="Average monetary spend per order")
-    historicalRevenue: float = Field(0.0, description="Total historical spend")
+    monetaryValue: float = Field(0.0, description="Average monetary value per order (GBP)")
+    historicalRevenue: float = Field(0.0, description="Signed historical net revenue (GBP)")
     snapshotDate: str = Field(..., description="Date of calculation cutoff")
     pActive: Optional[float] = Field(None, description="P(Active) probability")
 

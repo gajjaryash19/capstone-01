@@ -9,10 +9,8 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:4173"
 
-    # Database configuration (Defaults to local SQLite if DATABASE_URL is not set)
-    # For Supabase PostgreSQL, set:
-    # DATABASE_URL=postgresql://postgres:[PASSWORD]@db.[PROJECT-REF].supabase.co:5432/postgres
-    database_url: str = "sqlite:///./valora.db"
+    # Configure DATABASE_URL in the environment or root .env file.
+    database_url: str = Field(min_length=1)
     db_echo: bool = False
     environment: str = "development"
 
@@ -23,13 +21,7 @@ class Settings(BaseSettings):
     )
     supabase_key: str | None = Field(
         default=None,
-        validation_alias=AliasChoices(
-            "supabase_key",
-            "vite_supabase_publishable_key",
-            "supabase_publishable_key",
-            "vite_supabase_anon_key",
-            "supabase_anon_key",
-        ),
+        validation_alias=AliasChoices("supabase_key", "vite_supabase_anon_key", "supabase_anon_key"),
     )
 
     model_config = SettingsConfigDict(

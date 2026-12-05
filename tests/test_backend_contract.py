@@ -1,0 +1,460 @@
+import json
+from datetime import date
+from decimal import Decimal
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, func, select
+from sqlalchemy.orm import sessionmaker
+
+from backend.app.db.base import Base
+from backend.app.db.models import (
+    Customer,
+    CustomerMetric,
+    EvaluationMetric,
+    ModelRun,
+    Prediction,
+)
+from backend.app.db.session import get_db
+from backend.app.main import app
+from backend.app.services.importer import PipelineImporter
+
+
+@pytest.fixture
+def backend_db(tmp_path):
+    engine = create_engine(
+        f"sqlite:///{tmp_path / 'backend-test.db'}",
+        connect_args={"check_same_thread": False},
+    )
+    Base.metadata.create_all(bind=engine)
+    test_sessions = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+    def override_get_db():
+        db = test_sessions()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    with TestClient(app) as test_client:
+        yield test_client, test_sessions
+    app.dependency_overrides.pop(get_db, None)
+    engine.dispose()
+
+
+def insert_customer_history(test_sessions):
+    db = test_sessions()
+    db.add_all(
+        [
+            Customer(customer_id="1001", country="United Kingdom"),
+            Customer(customer_id="1002", country="France"),
+        ]
+    )
+    db.add_all(
+        [
+            CustomerMetric(
+                customer_id="1001",
+                snapshot_date=date(2021, 1, 1),
+                frequency=1,
+                recency_days=20,
+                monetary_value=Decimal("10.00"),
+                historical_revenue=Decimal("10.00"),
+                total_orders=1,
+                segment="Legacy",
+            ),
+            CustomerMetric(
+                customer_id="1001",
+                snapshot_date=date(2021, 2, 1),
+                frequency=2,
+                recency_days=5,
+                monetary_value=Decimal("15.00"),
+                historical_revenue=Decimal("-20.00"),
+                total_orders=2,
+            ),
+            CustomerMetric(
+                customer_id="1002",
+                snapshot_date=date(2021, 2, 1),
+                frequency=1,
+                recency_days=12,
+                monetary_value=Decimal("30.00"),
+                historical_revenue=Decimal("100.00"),
+                total_orders=1,
+            ),
+        ]
+    )
+    db.add_all(
+        [
+            ModelRun(
+                model_run_id="older",
+                model_name="Model",
+                version="1",
+                cutoff_date=date(2021, 1, 1),
+                horizon_days=90,
+                training_cohort_size=1,
+            ),
+            ModelRun(
+                model_run_id="current",
+                model_name="Model",
+                version="2",
+                cutoff_date=date(2021, 2, 1),
+                horizon_days=90,
+                training_cohort_size=2,
+                policy_version="policy-v1",
+                policy_status="proposed",
+                currency="GBP",
+            ),
+        ]
+    )
+    db.flush()
+    db.add_all(
+        [
+            Prediction(
+                customer_id="1001",
+                model_run_id="older",
+                predicted_90d_revenue=Decimal("50.00"),
+            ),
+            Prediction(
+                customer_id="1001",
+                model_run_id="current",
+                predicted_90d_revenue=Decimal("-3.25"),
+            ),
+        ]
+    )
+    db.add_all(
+        [
+            EvaluationMetric(
+                model_run_id="current",
+                split_name="test",
+                metric_name="RandomForestRegressor.MAE",
+                metric_value=Decimal("20.00"),
+                sample_count=10,
+                is_baseline=False,
+            ),
+            EvaluationMetric(
+                model_run_id="current",
+                split_name="test",
+                metric_name="baseline_prev90.MAE",
+                metric_value=Decimal("25.00"),
+                sample_count=10,
+                is_baseline=True,
+            ),
+            EvaluationMetric(
+                model_run_id="current",
+                split_name="test",
+                metric_name="RandomForestRegressor.RMSE",
+                metric_value=Decimal("40.00"),
+                sample_count=10,
+                is_baseline=False,
+            ),
+            EvaluationMetric(
+                model_run_id="current",
+                split_name="test",
+                metric_name="baseline_prev90.RMSE",
+                metric_value=Decimal("50.00"),
+                sample_count=10,
+                is_baseline=True,
+            ),
+            EvaluationMetric(
+                model_run_id="current",
+                split_name="test",
+                metric_name="RandomForestRegressor.Bias",
+                metric_value=Decimal("-5.00"),
+                sample_count=10,
+                is_baseline=False,
+            ),
+            EvaluationMetric(
+                model_run_id="current",
+                split_name="test",
+                metric_name="baseline_prev90.Bias",
+                metric_value=Decimal("-10.00"),
+                sample_count=10,
+                is_baseline=True,
+            ),
+            EvaluationMetric(
+                model_run_id="current",
+                split_name="test",
+                metric_name="RandomForestRegressor.zero_spend_share",
+                metric_value=Decimal("0.50"),
+                sample_count=10,
+                is_baseline=False,
+            ),
+            EvaluationMetric(
+                model_run_id="current",
+                split_name="test",
+                metric_name="baseline_prev90.zero_spend_share",
+                metric_value=Decimal("0.50"),
+                sample_count=10,
+                is_baseline=True,
+            ),
+        ]
+    )
+    db.commit()
+    db.close()
+
+
+def test_customer_list_uses_only_latest_snapshot_and_run(backend_db):
+    client, test_sessions = backend_db
+    insert_customer_history(test_sessions)
+
+    response = client.get("/api/v1/customers?pageSize=10")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total"] == 2
+    assert len(payload["items"]) == 2
+    by_id = {item["id"]: item for item in payload["items"]}
+    assert by_id["1001"]["historicalRevenue"] == -20.0
+    assert by_id["1001"]["predictedClv"] == -3.25
+    assert by_id["1001"]["segment"] is None
+    assert by_id["1001"]["churnProbability"] is None
+    assert by_id["1002"]["predictedClv"] is None
+
+
+def test_summary_uses_measured_values_and_leaves_unavailable_data_empty(backend_db):
+    client, test_sessions = backend_db
+    insert_customer_history(test_sessions)
+
+    response = client.get("/api/v1/summary")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["currency"] == "GBP"
+    assert payload["cutoffDate"] == "2021-02-01"
+    assert payload["totalCustomers"] == 2
+    assert payload["historicalRevenue"] == 80.0
+    assert payload["predictedClvTotal"] == -3.25
+    assert payload["averageClv"] == -3.25
+    assert payload["repeatPurchaseRate"] == 50.0
+    assert payload["highValueCount"] is None
+    assert payload["atRiskCount"] is None
+    assert payload["trajectory"] == []
+    assert payload["actionableInsights"] == []
+    assert payload["modelMetadata"]["policyStatus"] == "proposed"
+
+
+def test_model_evaluation_compares_only_observed_baseline_metrics(backend_db):
+    client, test_sessions = backend_db
+    insert_customer_history(test_sessions)
+
+    response = client.get("/api/v1/model/evaluation")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["modelRunId"] == "current"
+    assert payload["currency"] == "GBP"
+    assert payload["policyVersion"] == "policy-v1"
+    assert payload["comparison"] == [
+        {
+            "metric": "MAE",
+            "baselineName": "baseline_prev90",
+            "baseline": 25.0,
+            "model": 20.0,
+            "improvementPct": 20.0,
+        },
+        {
+            "metric": "RMSE",
+            "baselineName": "baseline_prev90",
+            "baseline": 50.0,
+            "model": 40.0,
+            "improvementPct": 20.0,
+        },
+    ]
+
+
+def test_invalid_customer_query_returns_safe_contract_error(backend_db):
+    client, _ = backend_db
+
+    response = client.get("/api/v1/customers?page=0")
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert response.json()["error"]["field"] == "query.page"
+    assert "detail" not in response.json()
+
+
+def test_import_preserves_signed_values_and_dry_run_does_not_commit(backend_db, tmp_path):
+    _, test_sessions = backend_db
+    metrics_path = tmp_path / "metrics.json"
+    predictions_path = tmp_path / "predictions.json"
+    evaluation_path = tmp_path / "evaluation.json"
+    metrics_path.write_text(
+        json.dumps(
+            [
+                {
+                    "customer_id": "source-1",
+                    "snapshot_date": "2011-12-10",
+                    "frequency": 2,
+                    "recency_days": 4,
+                    "monetary_value": 15.5,
+                    "historical_revenue": -12.75,
+                    "total_orders": 2,
+                    "country": None,
+                    "status": None,
+                    "segment": None,
+                    "churn_risk": None,
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+    predictions_path.write_text(
+        json.dumps(
+            {
+                "model_run": {
+                    "model_run_id": "signed-run",
+                    "model_name": "Regression",
+                    "version": "v1",
+                    "cutoff_date": "2011-12-10",
+                    "horizon_days": 90,
+                    "policy_version": "policy-v1",
+                    "policy_status": "proposed",
+                    "currency": "GBP",
+                },
+                "predictions": [
+                    {"customer_id": "source-1", "predicted_90d_revenue": "-4.255"}
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    evaluation_path.write_text(
+        json.dumps({"model_run_id": "signed-run", "splits": []}),
+        encoding="utf-8",
+    )
+
+    db = test_sessions()
+    report = PipelineImporter(db).import_from_files(
+        metrics_path,
+        predictions_path,
+        evaluation_path,
+        commit=False,
+    )
+    assert report.status == "validated"
+    db.rollback()
+    assert db.scalar(select(func.count(Customer.customer_id))) == 0
+    db.close()
+
+    db = test_sessions()
+    report = PipelineImporter(db).import_from_files(
+        metrics_path,
+        predictions_path,
+        evaluation_path,
+    )
+    assert report.status == "success"
+    assert report.total_historical_revenue == -12.75
+    assert report.total_predicted_revenue == Decimal("-4.26")
+    assert db.get(Customer, "source-1").status is None
+    assert db.scalar(select(CustomerMetric.historical_revenue)) == Decimal("-12.75")
+    assert db.scalar(select(Prediction.predicted_90d_revenue)) == Decimal("-4.26")
+    run = db.get(ModelRun, "signed-run")
+    assert run.policy_version == "policy-v1"
+    assert run.policy_status == "proposed"
+    assert run.currency == "GBP"
+    db.close()
+
+
+def test_import_is_idempotent_and_rejects_changes_to_published_run(backend_db, tmp_path):
+    _, test_sessions = backend_db
+    metrics_path = tmp_path / "metrics.json"
+    predictions_path = tmp_path / "predictions.json"
+    metrics_path.write_text(
+        json.dumps(
+            [
+                {
+                    "customer_id": "source-1",
+                    "snapshot_date": "2011-12-10",
+                    "frequency": 2,
+                    "recency_days": 4,
+                    "monetary_value": 15.5,
+                    "historical_revenue": -12.75,
+                    "total_orders": 2,
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+    prediction_payload = {
+        "model_run": {
+            "model_run_id": "immutable-run",
+            "model_name": "Regression",
+            "version": "v1",
+            "cutoff_date": "2011-12-10",
+            "horizon_days": 90,
+        },
+        "predictions": [
+            {"customer_id": "source-1", "predicted_90d_revenue": "-4.255"}
+        ],
+    }
+    predictions_path.write_text(json.dumps(prediction_payload), encoding="utf-8")
+
+    db = test_sessions()
+    importer = PipelineImporter(db)
+    importer.import_from_files(metrics_path, predictions_path)
+    report = importer.import_from_files(metrics_path, predictions_path)
+    assert report.status == "success"
+    assert db.scalar(select(func.count(Prediction.id))) == 1
+
+    prediction_payload["predictions"][0]["predicted_90d_revenue"] = "-7.00"
+    predictions_path.write_text(json.dumps(prediction_payload), encoding="utf-8")
+    with pytest.raises(ValueError, match="already exists with different values"):
+        importer.import_from_files(metrics_path, predictions_path)
+    db.rollback()
+    assert db.scalar(select(Prediction.predicted_90d_revenue)) == Decimal("-4.26")
+    db.rollback()
+
+    metrics_payload = json.loads(metrics_path.read_text(encoding="utf-8"))
+    metrics_payload[0]["historical_revenue"] = "-30.00"
+    metrics_path.write_text(json.dumps(metrics_payload), encoding="utf-8")
+    with pytest.raises(ValueError, match="Customer metric .* already exists with different values"):
+        importer.import_from_files(metrics_path, predictions_path)
+    db.rollback()
+    assert db.scalar(select(CustomerMetric.historical_revenue)) == Decimal("-12.75")
+    db.close()
+
+
+def test_import_logs_unmatched_predictions_without_customer_identifiers(
+    backend_db, tmp_path, caplog
+):
+    _, test_sessions = backend_db
+    metrics_path = tmp_path / "metrics.json"
+    predictions_path = tmp_path / "predictions.json"
+    metrics_path.write_text(
+        json.dumps(
+            [
+                {
+                    "customer_id": "known-customer",
+                    "snapshot_date": "2011-12-10",
+                    "frequency": 1,
+                    "recency_days": 0,
+                    "monetary_value": 5,
+                    "historical_revenue": 5,
+                    "total_orders": 1,
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+    predictions_path.write_text(
+        json.dumps(
+            {
+                "model_run": {
+                    "model_run_id": "unmatched-run",
+                    "model_name": "Regression",
+                    "version": "v1",
+                    "cutoff_date": "2011-12-10",
+                },
+                "predictions": [
+                    {"customer_id": "sensitive-customer-id", "predicted_90d_revenue": 3}
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    db = test_sessions()
+    report = PipelineImporter(db).import_from_files(metrics_path, predictions_path)
+    assert report.unmatched_predictions_skipped == 1
+    assert "unmatched customer" in caplog.text
+    assert "sensitive-customer-id" not in caplog.text
+    db.close()

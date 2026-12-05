@@ -1,5 +1,6 @@
 import logging
 from fastapi import Request, HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 logger = logging.getLogger(__name__)
@@ -21,15 +22,33 @@ async def handle_http_exception(request: Request, exc: HTTPException) -> JSONRes
     )
 
 
+async def handle_validation_exception(
+    request: Request,
+    exc: RequestValidationError,
+) -> JSONResponse:
+    errors = exc.errors()
+    field = ".".join(str(part) for part in errors[0].get("loc", ())) if errors else None
+    return JSONResponse(
+        status_code=422,
+        content={
+            "error": {
+                "code": "VALIDATION_ERROR",
+                "message": "Request validation failed.",
+                "field": field,
+            }
+        },
+    )
+
+
 async def handle_unhandled_exception(
     request: Request,
     exc: Exception,
 ) -> JSONResponse:
-    logger.exception(
-        "Unhandled server exception on %s %s: %s",
+    logger.error(
+        "Unhandled server exception on %s %s (%s)",
         request.method,
         request.url.path,
-        exc,
+        type(exc).__name__,
     )
 
     return JSONResponse(
