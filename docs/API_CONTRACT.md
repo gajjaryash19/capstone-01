@@ -1,9 +1,17 @@
 # API Contract — CLV Intelligence Platform
 
-> **Status: PROPOSED — NOT IMPLEMENTED**
-> This document defines the agreed-upon interface between the frontend and the backend that
-> does not exist yet. Every endpoint below is a planning artefact. No backend code should be
-> written to match it until the team reviews and signs off.
+> **Status: Historical proposal; superseded by the implemented API.** The endpoint
+> definitions and USD monetary-unit assumptions below were drafted before the backend
+> implementation and must not be used as the current contract. The live OpenAPI schema at
+> `/docs` is authoritative. The implementation uses GBP and a signed fixed-horizon 90-day
+> net-revenue forecast, not lifetime profit. Available routes are health, system, summary,
+> customers (list/detail), and model evaluation, mounted at both root and `/api/v1`.
+> Backend setup, import, route coverage, and limitations are documented in
+> [backend/README.md](../backend/README.md).
+
+> **Document status: HISTORICAL PROPOSAL — SUPERSEDED**
+> This file is retained for planning context. Its proposed endpoints and schemas are not the
+> implemented interface; use the live OpenAPI document and backend handoff linked above.
 >
 > **Last updated:** 2026-11-19
 > **Authors:** Frontend team (Phase 6.1 planning)
@@ -42,7 +50,7 @@
 | **Data format** | JSON (`Content-Type: application/json`) |
 | **Field naming** | `camelCase` for all JSON keys |
 | **Dates** | ISO 8601 strings: `YYYY-MM-DD` for dates, `YYYY-MM-DDTHH:MM:SSZ` for timestamps |
-| **Monetary values** | Plain `number` (USD), no currency symbols, no formatting |
+| **Monetary values** | Plain `number`; this historical proposal's USD assumption is obsolete (implemented API uses GBP) |
 | **Probabilities** | `number` in range `0.0–1.0` (not 0–100) |
 | **Percentages** | `number` in range `0.0–100.0` |
 | **IDs** | `string` — format `CUST-XXXX` for customers; opaque strings for all others |

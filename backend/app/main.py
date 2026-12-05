@@ -10,7 +10,9 @@ from backend.app.core.logging import configure_logging, get_logger
 from backend.app.core.exceptions import (
     handle_unhandled_exception,
     handle_http_exception,
+    handle_validation_exception,
 )
+from fastapi.exceptions import RequestValidationError
 from backend.app.api.routes.health import router as health_router
 from backend.app.api.router import api_router
 
@@ -41,6 +43,7 @@ app = FastAPI(
 
 # Exception handlers
 app.add_exception_handler(HTTPException, handle_http_exception)
+app.add_exception_handler(RequestValidationError, handle_validation_exception)
 app.add_exception_handler(Exception, handle_unhandled_exception)
 
 # Middleware

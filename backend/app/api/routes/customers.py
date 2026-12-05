@@ -1,6 +1,6 @@
-from typing import Optional
+from typing import Literal, Optional
 from fastapi import APIRouter, Depends, Query, HTTPException, status
-from sqlalchemy import select, func, or_, desc, asc
+from sqlalchemy import and_, select, func, or_, desc, asc
 from sqlalchemy.orm import Session
 
 from backend.app.db.session import get_db
@@ -19,80 +19,100 @@ router = APIRouter(tags=["Customers"])
 
 @router.get("/customers", response_model=PaginatedResponse[CustomerSummary])
 def list_customers(
-    page: int = Query(1, ge=1, description="1-based page index"),
+    page: int = Query(1, ge=1, le=100000, description="1-based page index"),
     pageSize: int = Query(10, ge=1, le=100, description="Records per page, max 100"),
-    q: Optional[str] = Query(None, description="Search name, email, company, or customer_id"),
-    segment: Optional[str] = Query(None, description="Filter by segment"),
-    churnRisk: Optional[str] = Query(None, description="Filter by churn risk: low, moderate, high"),
-    country: Optional[str] = Query(None, description="Filter by country"),
-    sort: Optional[str] = Query("predictedClv", description="Sort field name"),
-    dir: Optional[str] = Query("desc", description="Sort direction: asc or desc"),
+    q: Optional[str] = Query(None, min_length=1, max_length=100, description="Search name, email, company, or customer_id"),
+    segment: Optional[str] = Query(None, max_length=50, description="Filter by source-provided segment"),
+    churnRisk: Optional[str] = Query(None, max_length=20, description="Filter by calculated churn risk"),
+    country: Optional[str] = Query(None, max_length=100, description="Filter by country"),
+    sort: Literal[
+        "id", "name", "historicalRevenue", "totalOrders",
+        "averageOrderValue", "lastPurchaseDate", "churnRisk", "predictedClv",
+    ] = Query("predictedClv", description="Sort field name"),
+    dir: Literal["asc", "desc"] = Query("desc", description="Sort direction"),
     db: Session = Depends(get_db),
 ):
     """
     Paginated, searchable, and filterable customer analytics directory.
     Combines identified customer master with latest metrics and 90-day predictions.
     """
-    # Base query joining Customer with their latest CustomerMetric and Prediction
+    latest_metric_date = (
+        select(func.max(CustomerMetric.snapshot_date))
+        .where(CustomerMetric.customer_id == Customer.customer_id)
+        .correlate(Customer)
+        .scalar_subquery()
+    )
+    latest_model_run_id = (
+        select(ModelRun.model_run_id)
+        .order_by(ModelRun.cutoff_date.desc(), ModelRun.created_at.desc(), ModelRun.model_run_id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+
     query = (
         select(
             Customer,
             CustomerMetric,
             Prediction,
         )
-        .outerjoin(CustomerMetric, Customer.customer_id == CustomerMetric.customer_id)
-        .outerjoin(Prediction, Customer.customer_id == Prediction.customer_id)
+        .outerjoin(
+            CustomerMetric,
+            and_(
+                CustomerMetric.customer_id == Customer.customer_id,
+                CustomerMetric.snapshot_date == latest_metric_date,
+            ),
+        )
+        .outerjoin(
+            Prediction,
+            and_(
+                Prediction.customer_id == Customer.customer_id,
+                Prediction.model_run_id == latest_model_run_id,
+            ),
+        )
     )
 
-    # 1. Search filter
+    filters = []
     if q and q.strip():
-        term = f"%{q.strip()}%"
-        query = query.where(
+        term = q.strip()
+        filters.append(
             or_(
-                Customer.customer_id.ilike(term),
-                Customer.name.ilike(term),
-                Customer.email.ilike(term),
-                Customer.company.ilike(term),
+                Customer.customer_id.contains(term, autoescape=True),
+                Customer.name.contains(term, autoescape=True),
+                Customer.email.contains(term, autoescape=True),
+                Customer.company.contains(term, autoescape=True),
             )
         )
 
-    # 2. Attribute filters
     if segment and segment.lower() != "all":
-        query = query.where(CustomerMetric.segment.ilike(segment.strip()))
+        filters.append(func.lower(CustomerMetric.segment) == segment.strip().lower())
 
     if churnRisk and churnRisk.lower() != "all":
-        query = query.where(CustomerMetric.churn_risk.ilike(churnRisk.strip()))
+        filters.append(func.lower(CustomerMetric.churn_risk) == churnRisk.strip().lower())
 
     if country and country.lower() != "all":
-        query = query.where(Customer.country.ilike(country.strip()))
+        filters.append(func.lower(Customer.country) == country.strip().lower())
 
-    # Count total matching before pagination
-    count_subquery = query.with_only_columns(func.count(Customer.customer_id)).order_by(None)
+    query = query.where(*filters)
+    count_subquery = query.with_only_columns(
+        func.count(func.distinct(Customer.customer_id))
+    ).order_by(None)
     total = db.scalar(count_subquery) or 0
 
-    # 3. Sorting
     sort_column_map = {
         "id": Customer.customer_id,
         "name": Customer.name,
-        "historicalrevenue": CustomerMetric.historical_revenue,
         "historicalRevenue": CustomerMetric.historical_revenue,
-        "totalorders": CustomerMetric.total_orders,
         "totalOrders": CustomerMetric.total_orders,
-        "averageordervalue": CustomerMetric.monetary_value,
         "averageOrderValue": CustomerMetric.monetary_value,
-        "lastpurchasedate": CustomerMetric.last_purchase_date,
         "lastPurchaseDate": CustomerMetric.last_purchase_date,
-        "churnrisk": CustomerMetric.churn_risk,
         "churnRisk": CustomerMetric.churn_risk,
-        "predictedclv": Prediction.predicted_90d_revenue,
         "predictedClv": Prediction.predicted_90d_revenue,
     }
 
-    selected_col = sort_column_map.get(sort or "predictedClv", Prediction.predicted_90d_revenue)
-    order_func = asc if dir and dir.lower() == "asc" else desc
-    query = query.order_by(order_func(selected_col).nullslast())
+    selected_col = sort_column_map[sort]
+    order_func = asc if dir == "asc" else desc
+    query = query.order_by(order_func(selected_col).nullslast(), asc(Customer.customer_id))
 
-    # 4. Pagination
     offset = (page - 1) * pageSize
     query = query.offset(offset).limit(pageSize)
 
@@ -100,29 +120,29 @@ def list_customers(
 
     items: list[CustomerSummary] = []
     for cust, metric, pred in results:
-        hist_rev = float(metric.historical_revenue or 0.0) if metric else 0.0
-        tot_orders = metric.total_orders if metric else 0
-        aov = float(metric.monetary_value or 0.0) if metric else 0.0
+        hist_rev = float(metric.historical_revenue) if metric and metric.historical_revenue is not None else None
+        tot_orders = metric.total_orders if metric else None
+        aov = float(metric.monetary_value) if metric and metric.monetary_value is not None else None
         pred_rev = float(pred.predicted_90d_revenue) if (pred and pred.predicted_90d_revenue is not None) else None
-        churn_p = float(metric.churn_probability or 0.0) if metric else 0.0
+        churn_p = float(metric.churn_probability) if metric and metric.churn_probability is not None else None
 
         items.append(
             CustomerSummary(
                 id=cust.customer_id,
-                name=cust.name or f"Customer {cust.customer_id}",
+                name=cust.name,
                 email=cust.email,
                 company=cust.company,
                 country=cust.country,
-                segment=metric.segment if metric and metric.segment else "Standard",
-                status=cust.status or "active",
+                segment=metric.segment if metric else None,
+                status=cust.status,
                 predictedClv=round(pred_rev, 2) if pred_rev is not None else None,
-                historicalRevenue=round(hist_rev, 2),
+                historicalRevenue=round(hist_rev, 2) if hist_rev is not None else None,
                 totalOrders=tot_orders,
-                averageOrderValue=round(aov, 2),
+                averageOrderValue=round(aov, 2) if aov is not None else None,
                 lastPurchaseDate=metric.last_purchase_date.isoformat() if metric and metric.last_purchase_date else None,
                 joinedDate=cust.first_purchase_date.isoformat() if cust.first_purchase_date else None,
-                churnRisk=metric.churn_risk if metric and metric.churn_risk else "low",
-                churnProbability=round(churn_p, 4),
+                churnRisk=metric.churn_risk if metric else None,
+                churnProbability=round(churn_p, 4) if churn_p is not None else None,
             )
         )
 
@@ -168,12 +188,19 @@ def get_customer_detail(customer_id: str, db: Session = Depends(get_db)):
         .limit(1)
     )
 
-    # Latest prediction with model run metadata
+    latest_model_run_id = (
+        select(ModelRun.model_run_id)
+        .order_by(ModelRun.cutoff_date.desc(), ModelRun.created_at.desc(), ModelRun.model_run_id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
     pred_row = db.execute(
         select(Prediction, ModelRun)
-        .outerjoin(ModelRun, Prediction.model_run_id == ModelRun.model_run_id)
-        .where(Prediction.customer_id == customer_id)
-        .order_by(Prediction.generated_at.desc())
+        .join(ModelRun, Prediction.model_run_id == ModelRun.model_run_id)
+        .where(
+            Prediction.customer_id == customer_id,
+            Prediction.model_run_id == latest_model_run_id,
+        )
         .limit(1)
     ).first()
 
@@ -184,8 +211,8 @@ def get_customer_detail(customer_id: str, db: Session = Depends(get_db)):
         rfm_details = CustomerRfmMetrics(
             frequency=metric.frequency,
             recencyDays=metric.recency_days,
-            monetaryValue=float(metric.monetary_value or 0.0),
-            historicalRevenue=float(metric.historical_revenue or 0.0),
+            monetaryValue=float(metric.monetary_value),
+            historicalRevenue=float(metric.historical_revenue),
             snapshotDate=metric.snapshot_date.isoformat(),
             pActive=float(metric.p_active) if metric.p_active is not None else round(1.0 - float(metric.churn_probability or 0.0), 4),
         )
@@ -204,28 +231,28 @@ def get_customer_detail(customer_id: str, db: Session = Depends(get_db)):
             generatedAt=pred.generated_at.isoformat() if pred.generated_at else model_run.cutoff_date.isoformat(),
         )
 
-    hist_rev = float(metric.historical_revenue or 0.0) if metric else 0.0
-    tot_orders = metric.total_orders if metric else 0
-    aov = float(metric.monetary_value or 0.0) if metric else 0.0
+    hist_rev = float(metric.historical_revenue) if metric and metric.historical_revenue is not None else None
+    tot_orders = metric.total_orders if metric else None
+    aov = float(metric.monetary_value) if metric and metric.monetary_value is not None else None
     pred_rev = float(pred.predicted_90d_revenue) if (pred and pred.predicted_90d_revenue is not None) else None
-    churn_p = float(metric.churn_probability or 0.0) if metric else 0.0
+    churn_p = float(metric.churn_probability) if metric and metric.churn_probability is not None else None
 
     return CustomerDetail(
         id=cust.customer_id,
-        name=cust.name or f"Customer {cust.customer_id}",
+        name=cust.name,
         email=cust.email,
         company=cust.company,
         country=cust.country,
-        segment=metric.segment if metric and metric.segment else "Standard",
-        status=cust.status or "active",
+        segment=metric.segment if metric else None,
+        status=cust.status,
         predictedClv=round(pred_rev, 2) if pred_rev is not None else None,
-        historicalRevenue=round(hist_rev, 2),
+        historicalRevenue=round(hist_rev, 2) if hist_rev is not None else None,
         totalOrders=tot_orders,
-        averageOrderValue=round(aov, 2),
+        averageOrderValue=round(aov, 2) if aov is not None else None,
         lastPurchaseDate=metric.last_purchase_date.isoformat() if metric and metric.last_purchase_date else None,
         joinedDate=cust.first_purchase_date.isoformat() if cust.first_purchase_date else None,
-        churnRisk=metric.churn_risk if metric and metric.churn_risk else "low",
-        churnProbability=round(churn_p, 4),
+        churnRisk=metric.churn_risk if metric else None,
+        churnProbability=round(churn_p, 4) if churn_p is not None else None,
         rfm=rfm_details,
         prediction=prediction_details,
     )

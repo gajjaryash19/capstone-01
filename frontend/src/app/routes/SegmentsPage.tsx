@@ -1,152 +1,339 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { useDashboardSummary } from '@/hooks/useClvQueries'
-import { useChartTheme } from '@/hooks/useChartTheme'
-import { formatCurrency } from '@/lib/formatters'
+import { useState, useMemo, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { motion, useReducedMotion } from 'motion/react'
+import { Download, Check, Info, Filter, X } from 'lucide-react'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { Button } from '@/components/ui/Button'
+import { getStaggerContainer, getItemVariants } from '@/styles/motion'
 import {
-  Badge,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  PageHeader,
-  Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui'
-import { EmptyState, ErrorState } from '@/components/feedback'
+  calculateSegmentAnalytics,
+  SegmentSummaryCards,
+  SegmentDistributionChart,
+  SegmentRevenueContributionChart,
+  SegmentClvComparisonChart,
+  SegmentRiskComparisonChart,
+  SegmentPerformanceTable,
+  SegmentDetailDrillDown,
+  type CustomerSegment,
+} from '@/features/customer-segments'
+import { MOCK_CUSTOMERS } from '@/features/customers/mockData'
+
+const VALID_SEGMENTS: CustomerSegment[] = ['Enterprise', 'Mid-Market', 'Growth', 'Standard']
 
 export function SegmentsPage() {
-  const { data, isLoading, isError, error, refetch } = useDashboardSummary()
-  const chart = useChartTheme()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [exportSuccess, setExportSuccess] = useState(false)
+  const shouldReduceMotion = useReducedMotion()
 
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-72 rounded-lg" />
-        <Skeleton className="h-64 rounded-lg" />
-      </div>
-    )
-  }
+  // Pure deterministic calculations separate from UI
+  const analyticsData = useMemo(() => calculateSegmentAnalytics(MOCK_CUSTOMERS), [])
 
-  if (isError) {
-    return (
-      <ErrorState
-        title="Unable to load customer segments"
-        message={error instanceof Error ? error.message : 'Request failed'}
-        onRetry={() => refetch()}
-      />
-    )
-  }
+  // Sync selected segment with URL query params: ?segment=Enterprise
+  const rawSegment = searchParams.get('segment') as CustomerSegment | null
+  const selectedSegment: CustomerSegment | null =
+    rawSegment && VALID_SEGMENTS.includes(rawSegment) ? rawSegment : null
 
-  if (!data || data.segmentHealth.length === 0) {
-    return (
-      <EmptyState
-        title="No segment data available"
-        description="Import customer metrics to view RFM segment health and revenue share."
-      />
-    )
-  }
+  const handleSelectSegment = useCallback(
+    (segment: CustomerSegment | null) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          if (segment && VALID_SEGMENTS.includes(segment)) {
+            next.set('segment', segment)
+          } else {
+            next.delete('segment')
+          }
+          return next
+        },
+        { replace: true },
+      )
+    },
+    [setSearchParams],
+  )
+
+  const selectedSegmentMetrics = useMemo(() => {
+    if (!selectedSegment) return undefined
+    return analyticsData.segments.find((s) => s.name === selectedSegment)
+  }, [selectedSegment, analyticsData.segments])
+
+  // Export CSV summary of segmentation metrics
+  const exportToCsv = useCallback(() => {
+    try {
+      const headers = [
+        'Segment Name',
+        'Customer Count',
+        'Customer Share (%)',
+        'Avg Predicted CLV ($)',
+        'Total Predicted CLV ($)',
+        'CLV Share (%)',
+        'Historical Revenue ($)',
+        'Revenue Share (%)',
+        'Avg Historical Revenue ($)',
+        'Total Orders',
+        'Avg Orders / Acct',
+        'Avg Order Value ($)',
+        'Low Risk Count',
+        'Moderate Risk Count',
+        'High Risk Count',
+        'High Risk Share (%)',
+        'Status',
+      ]
+
+      const rows = analyticsData.segments.map((seg) => [
+        `"${seg.name}"`,
+        seg.customerCount,
+        seg.customerShare,
+        seg.averageClv,
+        seg.totalClv,
+        seg.clvShare,
+        seg.totalHistoricalRevenue,
+        seg.revenueShare,
+        seg.averageHistoricalRevenue,
+        seg.totalOrders,
+        seg.averageOrders,
+        seg.averageOrderValue,
+        seg.churnRiskDistribution.low,
+        seg.churnRiskDistribution.moderate,
+        seg.churnRiskDistribution.high,
+        seg.highRiskPercentage,
+        `"${seg.status}"`,
+      ])
+
+      const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.setAttribute('href', url)
+      link.setAttribute(
+        'download',
+        `valora_segment_analytics_${new Date().toISOString().slice(0, 10)}.csv`,
+      )
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+
+      setExportSuccess(true)
+      setTimeout(() => setExportSuccess(false), 2500)
+    } catch (err) {
+      console.error('Failed to export CSV:', err)
+    }
+  }, [analyticsData.segments])
+
+  const containerVariants = getStaggerContainer(shouldReduceMotion, 0.04)
+  const itemVariants = getItemVariants(shouldReduceMotion)
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Customer Segments"
-        description="Descriptive RFM customer groups based on historical purchasing behavior."
-        actions={
-          <Badge variant="outline" className="font-mono text-[11px]">
-            Cutoff: {data.cutoffDate}
-          </Badge>
-        }
-      />
+    <motion.div
+      variants={containerVariants}
+      initial="hidden"
+      animate="show"
+      className="space-y-5 sm:space-y-6 max-w-7xl mx-auto"
+    >
+      {/* Page Title & Context Header */}
+      <motion.div variants={itemVariants}>
+        <PageHeader
+          title="Customer Segments"
+          description="Compare customer groups by size, lifetime value, and churn risk."
+          badge={
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-xs text-muted-foreground bg-surface px-2.5 py-1 rounded-md border border-border">
+                {analyticsData.summary.totalSegments} Segments •{' '}
+                {analyticsData.summary.totalCustomers} Customers
+              </span>
+              <span className="font-mono text-xs text-foreground/80 bg-surface-elevated px-2 py-0.5 rounded border border-border">
+                BG/NBD Baseline
+              </span>
+            </div>
+          }
+          actions={
+            <div className="flex items-center gap-2">
+              {selectedSegment && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleSelectSegment(null)}
+                  className="gap-1.5 cursor-pointer text-xs h-8 bg-surface border-border"
+                >
+                  <X className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>Clear Selection</span>
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={exportToCsv}
+                className="gap-1.5 cursor-pointer text-xs h-8 bg-surface border-border"
+                aria-label="Export segmentation metrics to CSV"
+              >
+                {exportSuccess ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-foreground" />
+                    <span>Exported CSV</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span>Export CSV</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          }
+        />
+      </motion.div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Average Historical Spend by Segment</CardTitle>
-          <CardDescription>Observed mean revenue per customer across RFM groups</CardDescription>
-        </CardHeader>
-        <CardContent className="h-72">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data.segmentHealth} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} />
-              <XAxis dataKey="name" stroke={chart.axis} fontSize={11} tickLine={false} />
-              <YAxis
-                stroke={chart.axis}
-                fontSize={11}
-                tickLine={false}
-                axisLine={false}
-                tickFormatter={(v) => `$${v}`}
-              />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: chart.tooltipBg,
-                  borderColor: chart.tooltipBorder,
-                  borderRadius: '8px',
-                  fontSize: '12px',
-                }}
-                formatter={(value) => [formatCurrency(Number(value ?? 0)), 'Avg Spend']}
-              />
-              <Bar dataKey="averageSpend" fill={chart.series1} radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
+      {/* Evaluation Environment Informational Callout */}
+      <motion.div
+        variants={itemVariants}
+        className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface border border-border px-3.5 py-2.5 text-xs text-muted-foreground"
+      >
+        <div className="flex items-center gap-2">
+          <Info className="h-4 w-4 text-muted-foreground shrink-0" />
+          <span>
+            <strong className="text-foreground font-medium">Demo Data:</strong> Metrics and segment
+            distributions are calculated across 36 customer accounts.
+          </span>
+        </div>
+      </motion.div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Segment Performance Breakdown</CardTitle>
-          <CardDescription>Descriptive metrics only — not causal campaign effects</CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Segment</TableHead>
-                <TableHead className="text-right">Customers</TableHead>
-                <TableHead className="text-right">Avg Spend</TableHead>
-                <TableHead className="text-right">Retention Rate</TableHead>
-                <TableHead>Churn Risk</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.segmentHealth.map((seg) => (
-                <TableRow key={seg.id}>
-                  <TableCell className="font-medium">{seg.name}</TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">
-                    {seg.customerCount}
-                  </TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">
-                    {formatCurrency(seg.averageSpend)}
-                  </TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">
-                    {seg.retentionRate.toFixed(1)}%
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={
-                        seg.churnRisk === 'high'
-                          ? 'destructive'
-                          : seg.churnRisk === 'moderate'
-                            ? 'warning'
-                            : 'success'
-                      }
-                      dot
-                    >
-                      {seg.churnRisk}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-    </div>
+      {/* Segment Summary KPI Cards */}
+      <motion.section variants={itemVariants} aria-label="Segment KPI Summary">
+        <SegmentSummaryCards summary={analyticsData.summary} selectedSegment={selectedSegment} />
+      </motion.section>
+
+      {/* Cohort Quick-Filter Pill Bar */}
+      <motion.div
+        variants={itemVariants}
+        className="flex flex-wrap items-center justify-between gap-2.5 p-2.5 rounded-lg bg-surface border border-border"
+      >
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">
+            <Filter className="h-3.5 w-3.5 text-muted-foreground" />
+            <span>Segment:</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handleSelectSegment(null)}
+            className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer border ${
+              selectedSegment === null
+                ? 'bg-foreground text-background font-semibold border-transparent shadow-xs'
+                : 'bg-surface-elevated text-muted-foreground border-border hover:bg-muted hover:text-foreground'
+            }`}
+          >
+            All ({analyticsData.summary.totalCustomers})
+          </button>
+
+          {analyticsData.segments.map((seg) => {
+            const isSelected = selectedSegment === seg.name
+            return (
+              <button
+                key={seg.name}
+                type="button"
+                onClick={() => handleSelectSegment(isSelected ? null : seg.name)}
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer border flex items-center gap-1.5 ${
+                  isSelected
+                    ? 'bg-foreground text-background font-semibold border-transparent shadow-xs'
+                    : 'bg-surface-elevated text-muted-foreground border-border hover:bg-muted hover:text-foreground'
+                }`}
+              >
+                <span>{seg.name}</span>
+                <span
+                  className={`text-[10px] font-mono px-1 py-0.2 rounded-full ${
+                    isSelected
+                      ? 'bg-background/20 text-background'
+                      : 'bg-muted text-muted-foreground'
+                  }`}
+                >
+                  {seg.customerCount}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+
+        {selectedSegment && (
+          <div className="text-xs text-muted-foreground flex items-center gap-2">
+            <span>
+              Highlighting <strong>{selectedSegment}</strong> (
+              {selectedSegmentMetrics?.customerCount} accounts)
+            </span>
+            <button
+              type="button"
+              onClick={() => handleSelectSegment(null)}
+              className="text-foreground hover:underline text-xs cursor-pointer font-medium ml-1"
+            >
+              Reset
+            </button>
+          </div>
+        )}
+      </motion.div>
+
+      {/* Analytical Visualizations (2x2 Grid) */}
+      <motion.section
+        variants={itemVariants}
+        aria-label="Customer Segmentation Visualizations"
+        className="space-y-4 sm:space-y-6"
+      >
+        <div className="grid gap-4 sm:gap-6 grid-cols-1 lg:grid-cols-2">
+          {/* Chart 1: Customer Base Distribution */}
+          <SegmentDistributionChart
+            segments={analyticsData.segments}
+            selectedSegment={selectedSegment}
+            onSelectSegment={handleSelectSegment}
+          />
+
+          {/* Chart 2: Revenue Contribution vs Customer Share (Pareto) */}
+          <SegmentRevenueContributionChart
+            segments={analyticsData.segments}
+            selectedSegment={selectedSegment}
+            onSelectSegment={handleSelectSegment}
+          />
+
+          {/* Chart 3: CLV Valuation & Historical Spend */}
+          <SegmentClvComparisonChart
+            segments={analyticsData.segments}
+            selectedSegment={selectedSegment}
+            onSelectSegment={handleSelectSegment}
+          />
+
+          {/* Chart 4: Churn Risk Profile Distribution */}
+          <SegmentRiskComparisonChart
+            segments={analyticsData.segments}
+            selectedSegment={selectedSegment}
+            onSelectSegment={handleSelectSegment}
+          />
+        </div>
+      </motion.section>
+
+      {/* Segment Performance Comparison Table */}
+      <motion.section
+        variants={itemVariants}
+        aria-label="Segment Performance Table"
+        style={{ contentVisibility: 'auto', containIntrinsicSize: '0 450px' }}
+      >
+        <SegmentPerformanceTable
+          segments={analyticsData.segments}
+          selectedSegment={selectedSegment}
+          onSelectSegment={handleSelectSegment}
+        />
+      </motion.section>
+
+      {/* Selected Segment Drill-Down & Member Roster */}
+      <motion.section
+        variants={itemVariants}
+        aria-label="Selected Segment Drill-Down"
+        style={{ contentVisibility: 'auto', containIntrinsicSize: '0 500px' }}
+      >
+        <SegmentDetailDrillDown
+          selectedSegment={selectedSegment}
+          segmentMetrics={selectedSegmentMetrics}
+          customers={analyticsData.customers}
+          onClearSelection={() => handleSelectSegment(null)}
+        />
+      </motion.section>
+    </motion.div>
   )
 }
 

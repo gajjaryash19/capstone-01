@@ -12,6 +12,7 @@ import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { ValoraLogo, ValoraMark } from '@/components/brand/ValoraLogo'
+import { ThemeToggle } from '@/components/navigation/ThemeToggle'
 import { prefetchRoute } from '@/lib/router/prefetch'
 
 interface AuthLayoutProps {
@@ -42,6 +43,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             <ValoraLogo size="md" />
           </Link>
           <div className="flex items-center gap-3">
+            <ThemeToggle />
             <span className="font-mono text-xs text-foreground-subtle uppercase tracking-wider">
               AUTH CONSOLE
             </span>
@@ -97,6 +99,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             <ValoraLogo size="sm" />
           </Link>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <span className="text-[10px] font-mono text-foreground-subtle uppercase tracking-wider hidden sm:inline">
               Customer Intelligence
             </span>
@@ -130,6 +133,17 @@ export function AuthLayout({ children }: AuthLayoutProps) {
               className="hover:text-foreground transition-colors"
             >
               Website
+            </Link>
+            <span>•</span>
+            <Link
+              to="/app"
+              onPointerEnter={() => {
+                prefetchRoute('appLayout')
+                prefetchRoute('overview')
+              }}
+              className="hover:text-foreground transition-colors"
+            >
+              Platform
             </Link>
           </div>
         </div>

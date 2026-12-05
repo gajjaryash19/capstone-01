@@ -24,15 +24,13 @@ export function ForgotPasswordPage() {
     }
 
     setIsSubmitting(true)
-    try {
-      const { error } = await resetPasswordForEmail(email.trim())
-      if (error) {
-        setErrorMsg(error.message)
-      } else {
-        setIsSuccess(true)
-      }
-    } finally {
-      setIsSubmitting(false)
+    const { error } = await resetPasswordForEmail(email.trim())
+    setIsSubmitting(false)
+
+    if (error) {
+      setErrorMsg(error.message)
+    } else {
+      setIsSuccess(true)
     }
   }
 
@@ -78,14 +76,14 @@ export function ForgotPasswordPage() {
 
       {/* Supabase Configuration Warning */}
       {!isConfigured && (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 space-y-1">
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-600 dark:text-amber-300 space-y-1">
           <div className="flex items-center gap-1.5 font-medium">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
             <span>Supabase Setup Required</span>
           </div>
-          <p className="text-[11px] text-amber-800/80 leading-relaxed">
+          <p className="text-[11px] text-amber-700/80 dark:text-amber-200/80 leading-relaxed">
             Please define <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
-            <code className="font-mono">VITE_SUPABASE_PUBLISHABLE_KEY</code> in{' '}
+            <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> in{' '}
             <code className="font-mono">frontend/.env</code> to trigger password recovery emails.
           </p>
         </div>

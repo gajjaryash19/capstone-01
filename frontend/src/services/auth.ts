@@ -6,7 +6,7 @@
  * Dynamically retrieves the Supabase client to avoid loading auth libraries prematurely.
  */
 
-import type { User, Session, AuthResponse, UserResponse, EmailOtpType } from '@supabase/supabase-js'
+import type { User, Session, AuthResponse, UserResponse } from '@supabase/supabase-js'
 import { getSupabase, isSupabaseConfigured } from '@/lib/supabase'
 
 export interface AuthActionResult<T = unknown> {
@@ -15,7 +15,7 @@ export interface AuthActionResult<T = unknown> {
 }
 
 const NOT_CONFIGURED_ERROR = new Error(
-  'Supabase is not configured. Please define VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (or VITE_SUPABASE_ANON_KEY) in frontend/.env.',
+  'Supabase is not configured. Please define VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your environment.',
 )
 
 export const authService = {
@@ -40,7 +40,7 @@ export const authService = {
   },
 
   /**
-   * Get current authenticated user (validated against Supabase Auth server).
+   * Get current authenticated user.
    */
   async getUser(): Promise<AuthActionResult<User>> {
     if (!isSupabaseConfigured) {
@@ -50,25 +50,6 @@ export const authService = {
     if (!supabase) return { data: null, error: NOT_CONFIGURED_ERROR }
     const { data, error } = await supabase.auth.getUser()
     return { data: data.user, error }
-  },
-
-  /**
-   * Verify a token_hash OTP callback (email confirmation or recovery).
-   */
-  async verifyOtp(
-    tokenHash: string,
-    type: EmailOtpType,
-  ): Promise<AuthActionResult<AuthResponse['data']>> {
-    if (!isSupabaseConfigured) {
-      return { data: null, error: NOT_CONFIGURED_ERROR }
-    }
-    const supabase = await getSupabase()
-    if (!supabase) return { data: null, error: NOT_CONFIGURED_ERROR }
-    const { data, error } = await supabase.auth.verifyOtp({
-      token_hash: tokenHash,
-      type,
-    })
-    return { data, error }
   },
 
   /**
@@ -88,24 +69,6 @@ export const authService = {
       password,
     })
     return { data, error }
-  },
-
-  /**
-   * Authenticate with Google OAuth via Supabase.
-   */
-  async signInWithGoogle(redirectTo?: string): Promise<AuthActionResult<void>> {
-    if (!isSupabaseConfigured) {
-      return { data: null, error: NOT_CONFIGURED_ERROR }
-    }
-    const supabase = await getSupabase()
-    if (!supabase) return { data: null, error: NOT_CONFIGURED_ERROR }
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: redirectTo ?? `${window.location.origin}/app`,
-      },
-    })
-    return { data: null, error }
   },
 
   /**
@@ -136,19 +99,14 @@ export const authService = {
 
   /**
    * Sign out the active user session and revoke client tokens.
-   * Falls back to local scope if server revocation fails so local storage is always cleared.
    */
-  async signOut(scope?: 'global' | 'local' | 'others'): Promise<AuthActionResult<void>> {
+  async signOut(): Promise<AuthActionResult<void>> {
     if (!isSupabaseConfigured) {
       return { data: null, error: null }
     }
     const supabase = await getSupabase()
     if (!supabase) return { data: null, error: null }
-
-    const { error } = await supabase.auth.signOut(scope ? { scope } : undefined)
-    if (error && scope !== 'local') {
-      await supabase.auth.signOut({ scope: 'local' })
-    }
+    const { error } = await supabase.auth.signOut()
     return { data: null, error }
   },
 

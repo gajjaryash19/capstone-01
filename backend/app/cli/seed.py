@@ -4,8 +4,7 @@ from pathlib import Path
 from alembic.config import Config
 from alembic import command
 
-from backend.app.db.session import SessionLocal, engine
-from backend.app.db.base import Base
+from backend.app.db.session import SessionLocal
 from backend.app.services.importer import PipelineImporter
 from backend.app.core.logging import configure_logging, get_logger
 
@@ -14,16 +13,22 @@ logger = get_logger(__name__)
 
 
 def seed_database():
-    logger.info("Initializing schema tables...")
-    Base.metadata.create_all(bind=engine)
+    repo_root = Path(__file__).resolve().parents[3]
+    logger.info("Applying database migrations...")
+    alembic_config = Config(str(repo_root / "alembic.ini"))
+    alembic_config.set_main_option(
+        "script_location",
+        str(repo_root / "backend" / "migrations"),
+    )
+    command.upgrade(alembic_config, "head")
 
-    fixtures_dir = Path("backend/data/fixtures")
-    metrics_file = fixtures_dir / "customers_metrics.json"
-    predictions_file = fixtures_dir / "predictions_90d.json"
-    eval_file = fixtures_dir / "model_evaluation.json"
+    exports_dir = repo_root / "data-pipeline" / "exports"
+    metrics_file = exports_dir / "customers_metrics.json"
+    predictions_file = exports_dir / "predictions_90d.json"
+    eval_file = exports_dir / "model_evaluation.json"
 
     if not metrics_file.exists() or not predictions_file.exists():
-        logger.error("Fixture files missing from %s", fixtures_dir)
+        logger.error("Pipeline export files missing from %s", exports_dir)
         sys.exit(1)
 
     db = SessionLocal()
@@ -37,7 +42,7 @@ def seed_database():
         logger.info("Database successfully seeded! Report: %s", report)
         print("Database seed completed successfully.")
     except Exception as exc:
-        logger.error("Seeding failed: %s", exc)
+        logger.error("Seeding failed (%s).", type(exc).__name__)
         sys.exit(1)
     finally:
         db.close()

@@ -17,6 +17,9 @@ class ModelRun(Base):
     cutoff_date = Column(Date, nullable=False, index=True)
     horizon_days = Column(Integer, nullable=False, default=90)
     data_source_version = Column(String(100), nullable=False, default="UCI_Online_Retail_II_v1")
+    policy_version = Column(String(100), nullable=True)
+    policy_status = Column(String(50), nullable=True)
+    currency = Column(String(3), nullable=False, default="GBP")
     training_cohort_size = Column(Integer, nullable=True)
     status = Column(String(50), nullable=False, default="completed")
     evaluation_summary = Column(Text, nullable=True)  # JSON-encoded summary metrics

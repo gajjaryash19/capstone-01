@@ -5,7 +5,8 @@ Verifies database connection, Alembic migrations, pipeline tables, and Supabase 
 import argparse
 import sys
 from pathlib import Path
-from sqlalchemy import create_engine, text, inspect
+from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.engine import make_url
 from alembic.config import Config
 from alembic import command
 
@@ -16,6 +17,7 @@ from backend.app.db.session import SessionLocal
 
 configure_logging()
 logger = get_logger(__name__)
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = False):
@@ -24,11 +26,15 @@ def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = Fals
     print("=" * 65 + "\n")
 
     db_url = settings.sqlalchemy_database_url
-    is_supabase = "supabase.co" in db_url or "pooler.supabase.com" in db_url
+    parsed_db_url = make_url(db_url)
+    is_supabase = parsed_db_url.host is not None and (
+        "supabase.co" in parsed_db_url.host
+        or "pooler.supabase.com" in parsed_db_url.host
+    )
     is_postgres = db_url.startswith("postgresql")
     is_sqlite = db_url.startswith("sqlite")
 
-    print(f"[*] Configured Database URL : {settings.database_url[:28]}... (hidden credentials)")
+    print("[*] Configured Database URL : (credentials hidden)")
     print(f"[*] Engine Type             : {'Supabase PostgreSQL' if is_supabase else ('PostgreSQL' if is_postgres else 'SQLite (Local Fallback)')}")
     print(f"[*] Supabase URL            : {settings.supabase_url or '(Not set in .env)'}")
     print(f"[*] Supabase Key            : {'Configured' if settings.supabase_key else '(Not set in .env)'}")
@@ -43,11 +49,14 @@ def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = Fals
         print(f"  [+] Connection SUCCESSFUL!")
         print(f"  [+] Server Version: {server_version}")
     except Exception as exc:
-        print(f"  [-] Connection FAILED: {exc}")
+        logger.warning("Database connection check failed (%s).", type(exc).__name__)
+        print(f"  [-] Connection FAILED ({type(exc).__name__}).")
         print("\n[!] TROUBLESHOOTING TIP:")
         print("    If using Supabase, ensure your .env has:")
         print("    DATABASE_URL=postgresql://postgres:[PASSWORD]@db.[PROJECT-REF].supabase.co:5432/postgres")
         print("    (Replace [PASSWORD] with your actual Supabase DB password and [PROJECT-REF] with your 20-char project ID)\n")
+        if "engine" in locals():
+            engine.dispose()
         return False
 
     # 2. Inspect Tables & Schema
@@ -62,18 +71,30 @@ def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = Fals
         if auto_migrate:
             print("  [*] Applying Alembic migrations (upgrade head)...")
             try:
-                alembic_cfg = Config("alembic.ini")
+                alembic_cfg = Config(str(REPO_ROOT / "alembic.ini"))
+                alembic_cfg.set_main_option(
+                    "script_location",
+                    str(REPO_ROOT / "backend" / "migrations"),
+                )
                 command.upgrade(alembic_cfg, "head")
                 print("  [+] Migrations applied successfully!")
                 inspector = inspect(engine)
                 existing_tables = inspector.get_table_names()
             except Exception as m_exc:
-                print(f"  [-] Migration failed: {m_exc}")
+                logger.error("Database migration failed (%s).", type(m_exc).__name__)
+                print(f"  [-] Migration failed ({type(m_exc).__name__}).")
+                engine.dispose()
                 return False
         else:
             print("  [!] Tables not found. Run 'python -m alembic upgrade head' or run this CLI with --migrate")
     else:
         print(f"  [+] All 5 core tables exist: {', '.join(required_tables)}")
+
+    missing_tables = [table for table in required_tables if table not in existing_tables]
+    if missing_tables:
+        print(f"  [-] Required tables still missing: {', '.join(missing_tables)}")
+        engine.dispose()
+        return False
 
     # 3. Check Row Counts & Pipeline Ingestion
     print("\n[3/4] Checking Member 2 pipeline data ingestion...")
@@ -92,19 +113,29 @@ def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = Fals
     if counts.get("customers", 0) == 0:
         print("  [!] Database has empty customer records.")
         if auto_seed:
-            print("  [*] Ingesting Member 2 pipeline fixtures into database...")
-            fixtures_dir = Path("backend/data/fixtures")
+            print("  [*] Ingesting Member 2 pipeline exports into database...")
+            exports_dir = REPO_ROOT / "data-pipeline" / "exports"
+            metrics_file = exports_dir / "customers_metrics.json"
+            predictions_file = exports_dir / "predictions_90d.json"
+            evaluation_file = exports_dir / "model_evaluation.json"
+            if not metrics_file.exists() or not predictions_file.exists():
+                print(f"  [-] Required pipeline exports are missing from {exports_dir}.")
+                engine.dispose()
+                return False
             db = SessionLocal()
             try:
                 importer = PipelineImporter(db)
                 report = importer.import_from_files(
-                    fixtures_dir / "customers_metrics.json",
-                    fixtures_dir / "predictions_90d.json",
-                    fixtures_dir / "model_evaluation.json",
+                    metrics_file,
+                    predictions_file,
+                    evaluation_file if evaluation_file.exists() else None,
                 )
                 print(f"  [+] Data successfully seeded! Processed {report.customers_processed} customers, {report.predictions_imported} predictions.")
             except Exception as s_exc:
-                print(f"  [-] Seeding failed: {s_exc}")
+                logger.error("Pipeline seed failed (%s).", type(s_exc).__name__)
+                print(f"  [-] Seeding failed ({type(s_exc).__name__}).")
+                engine.dispose()
+                return False
             finally:
                 db.close()
         else:
@@ -127,17 +158,17 @@ def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = Fals
     print("\n" + "=" * 65)
     print("      DIAGNOSTIC SUMMARY: ALL CHECKS COMPLETED")
     print("=" * 65 + "\n")
+    engine.dispose()
     return True
 
 
 def update_env_file(database_url: str, supabase_url: str = None, supabase_anon_key: str = None):
     """Safely creates or updates .env file with user-provided Supabase credentials."""
-    env_path = Path(".env")
+    env_path = REPO_ROOT / ".env"
     lines = []
     if env_path.exists():
         lines = env_path.read_text(encoding="utf-8").splitlines()
 
-    updated_keys = set()
     new_lines = []
 
     def replace_or_append(key: str, val: str):
@@ -178,7 +209,8 @@ def main():
     if args.set_db_url:
         update_env_file(args.set_db_url, args.set_supabase_url, args.set_supabase_anon_key)
 
-    check_supabase_connection(auto_migrate=args.migrate, auto_seed=args.seed)
+    if not check_supabase_connection(auto_migrate=args.migrate, auto_seed=args.seed):
+        sys.exit(1)
 
 
 if __name__ == "__main__":

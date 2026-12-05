@@ -21,4 +21,5 @@ data/processed/
 *.joblib
 *.dump
 *.sql.gz
+valora.db
 .lighthouseci/

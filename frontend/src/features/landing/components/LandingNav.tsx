@@ -4,11 +4,11 @@ import { ArrowRight, Menu, X } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
 import { ValoraLogo } from '@/components/brand/ValoraLogo'
 import { Button } from '@/components/ui/Button'
+import { ThemeToggle } from '@/components/navigation/ThemeToggle'
 import { gsap } from '@/lib/motion/gsap'
 import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { prefetchRoute } from '@/lib/router/prefetch'
-import { useAuth } from '@/context/AuthContext'
 import { cn } from '@/lib/utils'
 
 interface NavLinkItem {
@@ -17,8 +17,11 @@ interface NavLinkItem {
 }
 
 const navLinks: NavLinkItem[] = [
-  { label: 'Architecture', href: '#pipeline-section' },
-  { label: 'Capabilities', href: '#capabilities-section' },
+  { label: 'Problem', href: '#problem' },
+  { label: 'Platform', href: '#product-showcase' },
+  { label: 'Capabilities', href: '#capabilities' },
+  { label: 'Journey', href: '#journey' },
+  { label: 'Methodology', href: '#methodology' },
 ]
 
 export interface LandingNavProps {
@@ -34,7 +37,6 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
   const headerRef = useRef<HTMLElement>(null)
   const hasAnimatedRef = useRef(false)
   const { scrollTo, isReducedMotion } = useSmoothScroll()
-  const { user, isLoading } = useAuth()
 
   // Coordinated entrance animation
   useEffect(() => {
@@ -108,10 +110,10 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
       <header
         ref={headerRef}
         className={cn(
-          'fixed top-0 left-0 right-0 z-50 transition-all duration-300 select-none',
+          'fixed top-0 left-0 right-0 z-50 select-none transition-colors duration-200 py-3.5',
           isScrolled
-            ? 'border-b border-border bg-background/90 backdrop-blur-md py-3 shadow-sm'
-            : 'border-b border-transparent bg-transparent py-5',
+            ? 'border-b border-border bg-background/95 shadow-xs'
+            : 'border-b border-transparent bg-transparent',
         )}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -129,7 +131,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
           {/* Desktop Navigation Links */}
           <nav
             aria-label="Marketing Navigation"
-            className="hidden md:flex items-center gap-1 rounded-full border border-border bg-surface/90 px-4 py-1.5 backdrop-blur-sm"
+            className="hidden md:flex items-center gap-1 rounded-full border border-border bg-surface-elevated/95 px-4 py-1.5"
           >
             {navLinks.map((link) => (
               <a
@@ -143,31 +145,26 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
             ))}
           </nav>
 
-          {/* Action CTAs */}
+          {/* Action CTAs & Theme Toggle */}
           <div className="hidden sm:flex items-center gap-3">
-            {!isLoading && !user && (
-              <Link
-                to="/login"
-                onPointerEnter={() => prefetchRoute('login')}
-                className="text-xs font-medium text-foreground-muted hover:text-foreground transition-colors duration-150 px-2 py-1"
-              >
-                Sign in
-              </Link>
-            )}
+            <ThemeToggle />
+            <Link
+              to="/app"
+              onPointerEnter={() => prefetchRoute('login')}
+              className="text-xs font-medium text-foreground-muted hover:text-foreground transition-colors duration-150 px-2 py-1"
+            >
+              Sign in
+            </Link>
             <Button
               asChild
               size="sm"
               className="h-8 px-3.5 gap-1.5 text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer transition-all duration-150 active:scale-[0.98] shadow-xs font-mono"
             >
               <Link
-                to={user ? '/app' : '/login'}
+                to="/app"
                 onPointerEnter={() => {
-                  if (user) {
-                    prefetchRoute('appLayout')
-                    prefetchRoute('overview')
-                  } else {
-                    prefetchRoute('login')
-                  }
+                  prefetchRoute('appLayout')
+                  prefetchRoute('overview')
                 }}
               >
                 <span>Open Dashboard</span>
@@ -176,14 +173,15 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
             </Button>
           </div>
 
-          {/* Mobile Hamburger Button */}
+          {/* Mobile Hamburger Button & Theme Toggle */}
           <div className="flex sm:hidden items-center gap-2">
+            <ThemeToggle />
             <Button
               asChild
               size="sm"
               className="h-8 px-2.5 text-[11px] font-mono bg-primary text-primary-foreground hover:bg-primary/90"
             >
-              <Link to={user ? '/app' : '/login'}>{user ? 'Dashboard' : 'Sign in'}</Link>
+              <Link to="/app">Enter</Link>
             </Button>
             <button
               type="button"
@@ -206,7 +204,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-40 bg-background/98 backdrop-blur-sm md:hidden pt-24 px-6 flex flex-col justify-between pb-8"
+            className="fixed inset-0 z-40 bg-background/98 md:hidden pt-24 px-6 flex flex-col justify-between pb-8"
           >
             <div className="space-y-6">
               <div className="border-b border-border pb-5">
