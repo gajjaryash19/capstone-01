@@ -23,7 +23,13 @@ class Settings(BaseSettings):
     )
     supabase_key: str | None = Field(
         default=None,
-        validation_alias=AliasChoices("supabase_key", "vite_supabase_anon_key", "supabase_anon_key"),
+        validation_alias=AliasChoices(
+            "supabase_key",
+            "vite_supabase_publishable_key",
+            "supabase_publishable_key",
+            "vite_supabase_anon_key",
+            "supabase_anon_key",
+        ),
     )
 
     model_config = SettingsConfigDict(

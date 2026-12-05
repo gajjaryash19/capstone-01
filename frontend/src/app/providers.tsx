@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ThemeProvider } from '@/context/ThemeProvider'
+import { Toaster } from 'sonner'
 import { AuthProvider } from '@/context/AuthProvider'
 
 interface ProvidersProps {
@@ -22,11 +22,12 @@ export function Providers({ children }: ProvidersProps) {
   )
 
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-      </AuthProvider>
-    </ThemeProvider>
+    <AuthProvider>
+      <QueryClientProvider client={queryClient}>
+        {children}
+        <Toaster position="bottom-right" richColors closeButton />
+      </QueryClientProvider>
+    </AuthProvider>
   )
 }
 

@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, ArrowRight, AlertCircle, CheckCircle, AlertTriangle } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { LoadingState } from '@/components/feedback/LoadingState'
 import { prefetchRoute } from '@/lib/router/prefetch'
 
 export function ResetPasswordPage() {
@@ -13,13 +14,24 @@ export function ResetPasswordPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [isSuccess, setIsSuccess] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const redirectTimerRef = useRef<number | null>(null)
 
-  const { updatePassword, isConfigured } = useAuth()
+  const { session, isLoading, authError, clearAuthError, updatePassword, signOut, isConfigured } =
+    useAuth()
   const navigate = useNavigate()
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current)
+      }
+    }
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMsg(null)
+    clearAuthError()
 
     if (newPassword.length < 8) {
       setErrorMsg('Password must be at least 8 characters long.')
@@ -32,17 +44,24 @@ export function ResetPasswordPage() {
     }
 
     setIsSubmitting(true)
-    const { error } = await updatePassword(newPassword)
-    setIsSubmitting(false)
-
-    if (error) {
-      setErrorMsg(error.message)
-    } else {
-      setIsSuccess(true)
-      setTimeout(() => {
-        navigate('/login', { replace: true })
-      }, 2500)
+    try {
+      const { error } = await updatePassword(newPassword)
+      if (error) {
+        setErrorMsg(error.message)
+      } else {
+        await signOut()
+        setIsSuccess(true)
+        redirectTimerRef.current = window.setTimeout(() => {
+          navigate('/login', { replace: true })
+        }, 2500)
+      }
+    } finally {
+      setIsSubmitting(false)
     }
+  }
+
+  if (isLoading) {
+    return <LoadingState message="Verifying recovery link..." className="py-10" />
   }
 
   if (isSuccess) {
@@ -71,6 +90,41 @@ export function ResetPasswordPage() {
     )
   }
 
+  if (isConfigured && !session) {
+    return (
+      <div className="space-y-6">
+        <div className="space-y-1">
+          <h1 className="text-xl sm:text-2xl font-light tracking-tight text-foreground">
+            Reset Link Invalid
+          </h1>
+          <p className="text-xs text-foreground-muted font-light">
+            {authError ||
+              'Your password reset link is invalid or has expired. Please request a new one.'}
+          </p>
+        </div>
+        <div className="space-y-3">
+          <Button
+            asChild
+            className="w-full h-10 font-mono text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90"
+          >
+            <Link to="/forgot-password" onPointerEnter={() => prefetchRoute('forgotPassword')}>
+              Request New Reset Link
+            </Link>
+          </Button>
+          <div className="pt-2 border-t border-border text-center text-xs text-foreground-muted">
+            <Link
+              to="/login"
+              onPointerEnter={() => prefetchRoute('login')}
+              className="text-foreground font-medium hover:text-accent transition-colors underline-offset-4 hover:underline"
+            >
+              Back to Sign In
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -83,14 +137,14 @@ export function ResetPasswordPage() {
 
       {/* Supabase Configuration Warning */}
       {!isConfigured && (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-600 dark:text-amber-300 space-y-1">
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 space-y-1">
           <div className="flex items-center gap-1.5 font-medium">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
             <span>Supabase Setup Required</span>
           </div>
-          <p className="text-[11px] text-amber-700/80 dark:text-amber-200/80 leading-relaxed">
+          <p className="text-[11px] text-amber-800/80 leading-relaxed">
             Please define <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
-            <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> in{' '}
+            <code className="font-mono">VITE_SUPABASE_PUBLISHABLE_KEY</code> in{' '}
             <code className="font-mono">frontend/.env</code> to complete the password update.
           </p>
         </div>
