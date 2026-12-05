@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/x-icon" href="/favicon/favicon.ico" />
@@ -8,34 +8,12 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png" />
     <link rel="manifest" href="/favicon/site.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#090A0C" />
+    <meta name="theme-color" content="#fafafa" />
     <meta
       name="description"
-      content="Valora — Advanced Customer Lifetime Value intelligence and customer analytics platform."
+      content="Valora — Customer Lifetime Value analytics and 90-day revenue prediction platform."
     />
-    <title>Valora — Customer Intelligence</title>
-    <!-- Prevent theme flash before first paint -->
-    <script>
-      ;(function () {
-        try {
-          var stored = localStorage.getItem('valora-theme') || localStorage.getItem('valence-theme')
-          var theme = stored || 'dark'
-          var resolved = theme
-          if (theme === 'system') {
-            resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-          }
-          var root = document.documentElement
-          root.setAttribute('data-theme', resolved)
-          root.classList.toggle('dark', resolved === 'dark')
-          root.classList.toggle('light', resolved === 'light')
-          root.style.colorScheme = resolved
-        } catch (e) {
-          // Fallback to dark if localStorage is blocked
-          document.documentElement.setAttribute('data-theme', 'dark')
-          document.documentElement.classList.add('dark')
-        }
-      })()
-    </script>
+    <title>Valora — Customer Lifetime Value Analytics</title>
     <!-- Preload first-paint font asset (Inter Variable Latin) -->
     <link
       rel="preload"

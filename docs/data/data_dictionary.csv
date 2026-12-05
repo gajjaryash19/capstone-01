@@ -1,0 +1,13 @@
+field,type_or_unit,meaning,pipeline_use
+Invoice,identifier,Invoice reference; a leading C marks a cancellation,Order grouping; cancellation flag
+StockCode,identifier,Product/service code,Non-product exclusion policy
+Description,text,Product description,Retained for traceability; not a model feature
+Quantity,integer,Units on the invoice line,Signed line revenue and audit flags
+InvoiceDate,datetime,Invoice timestamp,"Cutoff, recency, tenure, and target windows"
+Price,GBP per unit,Unit price,Signed line revenue: Quantity x Price
+Customer ID,nullable identifier,Source customer identifier,Customer grouping; missing values are not imputed
+Country,text,Country recorded on the transaction,Audit and source context
+source_sheet,text,Original worksheet name,Source traceability
+source_row_number,integer,Excel row number including header,Source traceability
+line_revenue,GBP,"Quantity x Price, preserving sign",Customer metrics and 90-day target
+is_cancellation,boolean,Invoice reference begins with C,Excludes cancellation invoices from order frequency

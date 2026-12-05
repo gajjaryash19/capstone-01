@@ -26,6 +26,8 @@ def load_raw(path):
     for name, df in sheets.items():
         df = df.rename(columns=config.COLUMN_RENAMES)
         df["source_sheet"] = name
+        # Excel row numbers include the header row and make audit findings traceable.
+        df["source_row_number"] = range(2, len(df) + 2)
         frames.append(df)
     raw = pd.concat(frames, ignore_index=True)
     required = {"invoice", "stock_code", "quantity", "invoice_date", "unit_price", "customer_id", "country"}
@@ -57,13 +59,29 @@ def profile_and_clean(raw):
 
     rules.append(_rule_row("TOTAL raw rows", pd.Series(True, index=df.index), df))
     rules.append(_rule_row("Missing Customer ID (excluded: cannot be assigned)", df["customer_id"].isna(), df))
-    rules.append(_rule_row("Cancellation invoices (invoice starts with C) [KEPT as negative revenue]", df["is_cancellation"], df))
+    rules.append(_rule_row("Cancellation invoices (invoice starts with C) [kept with signed line revenue]", df["is_cancellation"], df))
     rules.append(_rule_row("Negative quantity [KEPT if price > 0, else dropped]", df["quantity"] < 0, df))
+    rules.append(_rule_row("Zero quantity [kept if other rules pass]", df["quantity"] == 0, df))
     rules.append(_rule_row("Unit price <= 0 (excluded: free/adjustment lines)", df["unit_price"] <= 0, df))
+    rules.append(_rule_row("Negative unit price (excluded from customer outputs)", df["unit_price"] < 0, df))
+    rules.append(_rule_row("Zero unit price (excluded from customer outputs)", df["unit_price"] == 0, df))
     non_product = df["stock_code"].str.upper().isin(config.NON_PRODUCT_STOCK_CODES)
     rules.append(_rule_row("Non-product stock codes (postage, fees, adjustments) (excluded)", non_product, df))
-    dup = df.duplicated(subset=["invoice", "stock_code", "quantity", "invoice_date", "unit_price", "customer_id"], keep="first")
+    # A repeated invoice/SKU alone is not a duplicate. Include all source business
+    # fields, while excluding worksheet/row provenance, to avoid deleting valid lines.
+    exact_line_fields = [
+        "invoice", "stock_code", "description", "quantity", "invoice_date",
+        "unit_price", "customer_id", "country",
+    ]
+    dup = df.duplicated(subset=exact_line_fields, keep="first")
+    duplicate_within_sheet = df.duplicated(subset=exact_line_fields + ["source_sheet"], keep="first")
+    duplicate_cross_sheet = dup & ~duplicate_within_sheet
     rules.append(_rule_row("Exact duplicate lines (excluded, first copy kept)", dup, df))
+    rules.append(_rule_row("Exact duplicate rows within the same worksheet (diagnostic)", duplicate_within_sheet, df))
+    rules.append(_rule_row("Exact line copies first repeated across worksheets (diagnostic)", duplicate_cross_sheet, df))
+    repeated_invoice_product = df.duplicated(subset=["invoice", "stock_code"], keep="first")
+    rules.append(_rule_row("Excess rows for repeated invoice + stock code (diagnostic only; not an exclusion)", repeated_invoice_product, df))
+    repeated_pair_sizes = df.groupby(["invoice", "stock_code"], dropna=False).size()
 
     # --- apply the policy (order does not matter; each rule is independent) ---
     keep = (
@@ -89,6 +107,13 @@ def profile_and_clean(raw):
     report.attrs["clean_customers"] = clean["customer_id"].nunique()
     report.attrs["clean_invoices"] = clean["invoice"].nunique()
     report.attrs["sheet_rows"] = raw.groupby("source_sheet").size().to_dict()
+    report.attrs["repeated_invoice_product_groups"] = int((repeated_pair_sizes > 1).sum())
+    report.attrs["by_sheet"] = df.groupby("source_sheet", dropna=False).agg(
+        rows=("invoice", "size"),
+        invoices=("invoice", "nunique"),
+        customers=("customer_id", "nunique"),
+        revenue_gbp=("line_revenue", "sum"),
+    )
     return clean, report
 
 
@@ -113,13 +138,19 @@ def write_report(report):
         "Source: Chen, D. (2012). Online Retail II. UCI Machine Learning Repository. "
         "https://doi.org/10.24432/C5CG6D (CC BY 4.0). Currency: GBP. Raw file is unchanged.",
         "",
+        "- Cleaning policy: M2 proposal; pending M1/M3 approval.",
         f"- Date range: {lo} to {hi}",
         f"- Rows per worksheet: {report.attrs['sheet_rows']}",
         f"- Customers after cleaning: {report.attrs['clean_customers']}",
         f"- Invoices after cleaning: {report.attrs['clean_invoices']}",
         "",
+        "## By worksheet (raw rows)",
+        "",
+        to_md(report.attrs["by_sheet"].round(2), index=True),
+        "",
         "## Rule impact",
         "Rules overlap (one row can break several), so rule counts do not add up to the total.",
+        f"Repeated invoice + stock-code groups with more than one row: {report.attrs['repeated_invoice_product_groups']} (diagnostic; these are not automatically duplicates).",
         "",
         to_md(report),
         "",
@@ -129,6 +160,27 @@ def write_report(report):
         "",
     ]
     (config.DOCS_DATA_DIR / "data_quality_report.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def write_data_dictionary():
+    """Write the source-field meanings used by the cleaning and feature steps."""
+    rows = [
+        ("Invoice", "identifier", "Invoice reference; a leading C marks a cancellation", "Order grouping; cancellation flag"),
+        ("StockCode", "identifier", "Product/service code", "Non-product exclusion policy"),
+        ("Description", "text", "Product description", "Retained for traceability; not a model feature"),
+        ("Quantity", "integer", "Units on the invoice line", "Signed line revenue and audit flags"),
+        ("InvoiceDate", "datetime", "Invoice timestamp", "Cutoff, recency, tenure, and target windows"),
+        ("Price", "GBP per unit", "Unit price", "Signed line revenue: Quantity x Price"),
+        ("Customer ID", "nullable identifier", "Source customer identifier", "Customer grouping; missing values are not imputed"),
+        ("Country", "text", "Country recorded on the transaction", "Audit and source context"),
+        ("source_sheet", "text", "Original worksheet name", "Source traceability"),
+        ("source_row_number", "integer", "Excel row number including header", "Source traceability"),
+        ("line_revenue", "GBP", "Quantity x Price, preserving sign", "Customer metrics and 90-day target"),
+        ("is_cancellation", "boolean", "Invoice reference begins with C", "Excludes cancellation invoices from order frequency"),
+    ]
+    pd.DataFrame(rows, columns=["field", "type_or_unit", "meaning", "pipeline_use"]).to_csv(
+        config.DOCS_DATA_DIR / "data_dictionary.csv", index=False
+    )
 
 
 def main(argv=None):
@@ -143,6 +195,7 @@ def main(argv=None):
     config.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     clean.to_csv(config.CLEAN_LINES_CSV, index=False)
     write_report(report)
+    write_data_dictionary()
     print(report.to_string(index=False))
     print(f"\nSaved {len(clean):,} clean rows -> {config.CLEAN_LINES_CSV}")
     print(f"Saved report -> {config.DOCS_DATA_DIR / 'data_quality_report.md'}")

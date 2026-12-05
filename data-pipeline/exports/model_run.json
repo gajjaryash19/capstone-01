@@ -1,0 +1,76 @@
+{
+  "model_version": "m2-rf-v1",
+  "model_name": "RandomForestRegressor",
+  "data_version": "uci-online-retail-ii-502",
+  "policy_version": "m2-cleaning-policy-proposed-v1",
+  "policy_status": "proposed",
+  "horizon_days": 90,
+  "currency": "GBP",
+  "target": "signed net revenue (sales minus cancellations) in the 90 days after the cutoff",
+  "train_cutoffs": [
+    "2010-09-01",
+    "2010-12-01",
+    "2011-03-01"
+  ],
+  "validation_cutoff": "2011-06-01",
+  "test_cutoff": "2011-09-09",
+  "prediction_cutoff": "2011-12-10",
+  "data_ends": "2011-12-09T12:50:00",
+  "sample_counts": {
+    "train": 12050,
+    "validation": 4908,
+    "test": 5253,
+    "prediction": 5852
+  },
+  "generated_on": "2026-12-04",
+  "evaluation_summary": {
+    "validation_RandomForestRegressor": {
+      "mae": 272.58844223015006,
+      "rmse": 1043.6872928251487,
+      "bias": -7.047264156423178,
+      "zero_spend_share": 0.6627954360228199,
+      "n_customers": 4908
+    },
+    "validation_baseline_prev90": {
+      "mae": 265.74569478402606,
+      "rmse": 1118.5283697496002,
+      "bias": -3.7437102689486577,
+      "zero_spend_share": 0.6627954360228199,
+      "n_customers": 4908
+    },
+    "validation_baseline_rate": {
+      "mae": 351.70778179733514,
+      "rmse": 954.1733828313517,
+      "bias": 183.42573927972603,
+      "zero_spend_share": 0.6627954360228199,
+      "n_customers": 4908
+    },
+    "test_RandomForestRegressor": {
+      "mae": 382.65261488617267,
+      "rmse": 1935.8674262526363,
+      "bias": -168.39023173079198,
+      "zero_spend_share": 0.5610127546164096,
+      "n_customers": 5253
+    },
+    "test_baseline_prev90": {
+      "mae": 402.96971254521225,
+      "rmse": 2069.0762813347574,
+      "bias": -180.64089472682275,
+      "zero_spend_share": 0.5610127546164096,
+      "n_customers": 5253
+    },
+    "test_baseline_rate": {
+      "mae": 412.869583445069,
+      "rmse": 1884.6887897004372,
+      "bias": -35.71536133397726,
+      "zero_spend_share": 0.5610127546164096,
+      "n_customers": 5253
+    }
+  },
+  "limitations": [
+    "Revenue proxy for the next 90 days, not lifetime profit (no cost data).",
+    "Customers who first buy after the cutoff are not predicted (cold start).",
+    "Only one 90-day test window; it covers Sep-Dec 2011, a seasonal peak for this retailer.",
+    "Targets can be negative (returns) and are not clipped."
+  ]
+}

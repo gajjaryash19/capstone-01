@@ -1,0 +1,173 @@
+{
+  "model_run_id": "m2-rf-v1_m2-cleaning-policy-proposed-v1_2011-12-10",
+  "splits": [
+    {
+      "split_name": "validation",
+      "metric_name": "RandomForestRegressor.MAE",
+      "metric_value": 272.5884,
+      "sample_count": 4908,
+      "is_baseline": false
+    },
+    {
+      "split_name": "validation",
+      "metric_name": "RandomForestRegressor.RMSE",
+      "metric_value": 1043.6873,
+      "sample_count": 4908,
+      "is_baseline": false
+    },
+    {
+      "split_name": "validation",
+      "metric_name": "RandomForestRegressor.Bias",
+      "metric_value": -7.0473,
+      "sample_count": 4908,
+      "is_baseline": false
+    },
+    {
+      "split_name": "validation",
+      "metric_name": "RandomForestRegressor.zero_spend_share",
+      "metric_value": 0.6628,
+      "sample_count": 4908,
+      "is_baseline": false
+    },
+    {
+      "split_name": "validation",
+      "metric_name": "baseline_prev90.MAE",
+      "metric_value": 265.7457,
+      "sample_count": 4908,
+      "is_baseline": true
+    },
+    {
+      "split_name": "validation",
+      "metric_name": "baseline_prev90.RMSE",
+      "metric_value": 1118.5284,
+      "sample_count": 4908,
+      "is_baseline": true
+    },
+    {
+      "split_name": "validation",
+      "metric_name": "baseline_prev90.Bias",
+      "metric_value": -3.7437,
+      "sample_count": 4908,
+      "is_baseline": true
+    },
+    {
+      "split_name": "validation",
+      "metric_name": "baseline_prev90.zero_spend_share",
+      "metric_value": 0.6628,
+      "sample_count": 4908,
+      "is_baseline": true
+    },
+    {
+      "split_name": "validation",
+      "metric_name": "baseline_rate.MAE",
+      "metric_value": 351.7078,
+      "sample_count": 4908,
+      "is_baseline": true
+    },
+    {
+      "split_name": "validation",
+      "metric_name": "baseline_rate.RMSE",
+      "metric_value": 954.1734,
+      "sample_count": 4908,
+      "is_baseline": true
+    },
+    {
+      "split_name": "validation",
+      "metric_name": "baseline_rate.Bias",
+      "metric_value": 183.4257,
+      "sample_count": 4908,
+      "is_baseline": true
+    },
+    {
+      "split_name": "validation",
+      "metric_name": "baseline_rate.zero_spend_share",
+      "metric_value": 0.6628,
+      "sample_count": 4908,
+      "is_baseline": true
+    },
+    {
+      "split_name": "test",
+      "metric_name": "RandomForestRegressor.MAE",
+      "metric_value": 382.6526,
+      "sample_count": 5253,
+      "is_baseline": false
+    },
+    {
+      "split_name": "test",
+      "metric_name": "RandomForestRegressor.RMSE",
+      "metric_value": 1935.8674,
+      "sample_count": 5253,
+      "is_baseline": false
+    },
+    {
+      "split_name": "test",
+      "metric_name": "RandomForestRegressor.Bias",
+      "metric_value": -168.3902,
+      "sample_count": 5253,
+      "is_baseline": false
+    },
+    {
+      "split_name": "test",
+      "metric_name": "RandomForestRegressor.zero_spend_share",
+      "metric_value": 0.561,
+      "sample_count": 5253,
+      "is_baseline": false
+    },
+    {
+      "split_name": "test",
+      "metric_name": "baseline_prev90.MAE",
+      "metric_value": 402.9697,
+      "sample_count": 5253,
+      "is_baseline": true
+    },
+    {
+      "split_name": "test",
+      "metric_name": "baseline_prev90.RMSE",
+      "metric_value": 2069.0763,
+      "sample_count": 5253,
+      "is_baseline": true
+    },
+    {
+      "split_name": "test",
+      "metric_name": "baseline_prev90.Bias",
+      "metric_value": -180.6409,
+      "sample_count": 5253,
+      "is_baseline": true
+    },
+    {
+      "split_name": "test",
+      "metric_name": "baseline_prev90.zero_spend_share",
+      "metric_value": 0.561,
+      "sample_count": 5253,
+      "is_baseline": true
+    },
+    {
+      "split_name": "test",
+      "metric_name": "baseline_rate.MAE",
+      "metric_value": 412.8696,
+      "sample_count": 5253,
+      "is_baseline": true
+    },
+    {
+      "split_name": "test",
+      "metric_name": "baseline_rate.RMSE",
+      "metric_value": 1884.6888,
+      "sample_count": 5253,
+      "is_baseline": true
+    },
+    {
+      "split_name": "test",
+      "metric_name": "baseline_rate.Bias",
+      "metric_value": -35.7154,
+      "sample_count": 5253,
+      "is_baseline": true
+    },
+    {
+      "split_name": "test",
+      "metric_name": "baseline_rate.zero_spend_share",
+      "metric_value": 0.561,
+      "sample_count": 5253,
+      "is_baseline": true
+    }
+  ]
+}

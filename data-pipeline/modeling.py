@@ -20,6 +20,7 @@ from sklearn.ensemble import RandomForestRegressor
 
 import config
 import features
+from handoff import write_m3_handoff
 
 TARGET = "target_net_revenue_90d"
 
@@ -136,6 +137,7 @@ def run(generated_on):
         "predicted_net_revenue_90d": snap_pred,
         "baseline_net_revenue_90d": baseline_prev90(snap),
         "currency": config.CURRENCY, "model_version": config.MODEL_VERSION,
+        "policy_version": config.POLICY_VERSION,
         "generated_on": generated_on,
     })
     tidy(pr).to_csv(out / "predictions.csv", index=False)
@@ -158,6 +160,9 @@ def run(generated_on):
 
     meta = {
         "model_version": config.MODEL_VERSION, "model_name": config.MODEL_NAME,
+        "data_version": "uci-online-retail-ii-502",
+        "policy_version": config.POLICY_VERSION,
+        "policy_status": "proposed",
         "horizon_days": config.HORIZON_DAYS, "currency": config.CURRENCY,
         "target": "signed net revenue (sales minus cancellations) in the 90 days after the cutoff",
         "train_cutoffs": [c.date().isoformat() for c in config.TRAIN_CUTOFFS],
@@ -167,6 +172,14 @@ def run(generated_on):
         "data_ends": last_date.isoformat(),
         "sample_counts": {"train": len(train), "validation": len(val), "test": len(test), "prediction": len(snap)},
         "generated_on": generated_on,
+        "evaluation_summary": {
+            f"{row['stage']}_{row['model']}": {
+                "mae": float(row["mae"]), "rmse": float(row["rmse"]),
+                "bias": float(row["bias"]), "zero_spend_share": float(row["zero_spend_share"]),
+                "n_customers": int(row["n_customers"]),
+            }
+            for row in overall
+        },
         "limitations": [
             "Revenue proxy for the next 90 days, not lifetime profit (no cost data).",
             "Customers who first buy after the cutoff are not predicted (cold start).",
@@ -175,10 +188,60 @@ def run(generated_on):
         ],
     }
     (out / "model_run.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    write_m3_handoff(cm, pr, ev, meta, out)
+    write_evaluation_report(ev, meta)
 
     print(ev[["stage", "model", "n_customers", "zero_spend_share", "mae", "rmse", "bias"]].to_string(index=False))
     print(f"\nExports written to {out}")
     return ev
+
+
+def write_evaluation_report(evaluation, metadata):
+    """Write a concise, sourced, human-readable report from measured run results."""
+    test_rows = evaluation[evaluation["stage"] == "test"]
+    best_mae = test_rows.loc[test_rows["mae"].idxmin()]
+    best_rmse = test_rows.loc[test_rows["rmse"].idxmin()]
+    rows = [
+        "# M2 model evaluation report",
+        "",
+        "**Status:** Measured on the supplied UCI workbook using the proposed M2 cleaning policy; team approval is pending.",
+        "",
+        "Source: Chen, D. (2012), *Online Retail II*, UCI Machine Learning Repository, DOI https://doi.org/10.24432/C5CG6D, CC BY 4.0. Currency: GBP.",
+        "",
+        f"- Model: `{metadata['model_name']}` (`{metadata['model_version']}`)",
+        f"- Policy: `{metadata['policy_version']}`",
+        f"- Generated: {metadata['generated_on']}",
+        f"- Validation cutoff: {metadata['validation_cutoff']}",
+        f"- Final test cutoff: {metadata['test_cutoff']}",
+        f"- Dashboard prediction cutoff: {metadata['prediction_cutoff']}",
+        f"- Prediction horizon: {metadata['horizon_days']} days",
+        "",
+        "## Measured results",
+        "",
+        "MAE and RMSE are GBP; bias is prediction minus actual in GBP. Zero-spend share is the fraction of targets equal to zero in that split.",
+        "",
+        "| Split | Model | Customers | Zero-spend share | MAE (GBP) | RMSE (GBP) | Bias (GBP) |",
+        "|---|---|---:|---:|---:|---:|---:|",
+    ]
+    for row in evaluation.to_dict(orient="records"):
+        rows.append(
+            f"| {row['stage']} | {row['model']} | {int(row['n_customers'])} | "
+            f"{float(row['zero_spend_share']):.4f} | {float(row['mae']):.2f} | "
+            f"{float(row['rmse']):.2f} | {float(row['bias']):.2f} |"
+        )
+    rows.extend([
+        "",
+        "## Interpretation and limits",
+        "",
+        f"On the final test window, the lowest MAE was from `{best_mae['model']}` ({float(best_mae['mae']):.2f} GBP) and the lowest RMSE was from `{best_rmse['model']}` ({float(best_rmse['rmse']):.2f} GBP). Metric rankings can differ; use the measured values rather than an accuracy percentage.",
+        "",
+        "The final test is one historical window from September to December 2011 and may reflect seasonal behavior. The forecasts estimate signed revenue, not profit or causal campaign impact. Customers first purchasing after a cutoff are not forecast at that cutoff.",
+        "",
+        "The cleaning and identity rules remain proposed. M3 must also accept signed historical and prediction values before the JSON handoff can be imported; see `output_contract.md`.",
+        "",
+    ])
+    config.DOCS_DATA_DIR.mkdir(parents=True, exist_ok=True)
+    (config.DOCS_DATA_DIR / "model_evaluation_report.md").write_text("\n".join(rows), encoding="utf-8")
 
 
 def main(argv=None):

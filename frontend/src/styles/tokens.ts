@@ -3,10 +3,10 @@
  * Single source of truth for analytical charts, visualization scales, and TypeScript consumption.
  */
 
-import { chartThemes, useChartTheme, type ChartThemeColors } from '@/hooks/useChartTheme'
+import { lightChartTheme, useChartTheme, type ChartThemeColors } from '@/hooks/useChartTheme'
 import { DURATION_MS, EASINGS, MOTION_CLASSES } from './motion'
 
-export { chartThemes, useChartTheme, type ChartThemeColors }
+export { lightChartTheme, useChartTheme, type ChartThemeColors }
 export * from './motion'
 
 export const designTokens = {
@@ -47,7 +47,7 @@ export const designTokens = {
      * Dark-first fallback hex palette for static / non-React contexts.
      * React components should prefer `useChartTheme()` for dynamic reactivity on theme toggle.
      */
-    hex: chartThemes.dark,
+    hex: lightChartTheme,
   },
   typography: {
     fontSans: 'var(--font-sans)',

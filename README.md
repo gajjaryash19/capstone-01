@@ -2,18 +2,18 @@
 
 > **Academic Capstone Project**  
 > **Repository:** `capstone-01` | **Version:** 1.0.0 (Evaluation Release)  
-> **Focus:** Non-contractual customer lifetime value (CLV) intelligence, predictive churn analytics, and RFM behavioral segmentation.
+> **Focus:** Historical customer analytics and an offline, 90-day signed net-revenue forecast from UCI Online Retail II.
 
 ---
 
 ## 1. Project Overview & Objectives
 
-**Valora** is a customer intelligence and predictive lifetime value platform designed for non-contractual business environments (such as retail, e-commerce, and merchant platforms). Traditional analytics provide backward-looking transaction summaries. Valora bridges historical behavioral data with probabilistic forecasting models to help revenue leaders:
+**Valora** is a customer analytics capstone built around historical retail transactions. The M2 offline pipeline prepares customer metrics and evaluates a forecast of signed net revenue over the next 90 days. This forecast is a revenue proxy, not lifetime profit, churn probability, or evidence of campaign effectiveness.
 
-1. **Quantify Forward Customer Equity:** Predict expected 90-day transaction frequency and net monetary value for active accounts.
-2. **Detect Latent Churn Hazards:** Identify high-value customers whose probability of being active ($P(\text{Active})$) has decayed.
-3. **Automate Strategic Segmentation:** Group accounts into actionable cohorts (Champions, High Value at Risk, Emerging Potential, Hibernating).
-4. **Prescribe Revenue Actions:** Surface prioritized interventions and retention triggers before accounts transition into irreversible dormancy.
+1. Prepare and audit the UCI Online Retail II workbook.
+2. Calculate customer-level recency, frequency, and monetary metrics.
+3. Compare a Random Forest regression model with historical-spend baselines using time-ordered 90-day windows.
+4. Expose customer and model results through the backend and dashboard with explicit estimate labels and limitations.
 
 ---
 
@@ -23,11 +23,11 @@ Valora employs a decoupled architecture separating high-speed client analytics f
 
 ```mermaid
 flowchart TD
-    subgraph Data Sources & Training Pipeline ["Data Layer & Offline Calibration (Planned)"]
-        UCI["UCI Online Retail II Dataset\n(541,909 transactions)"]
+    subgraph Data Sources & Training Pipeline ["Data Layer & Offline Calibration"]
+        UCI["UCI Online Retail II Dataset\n(1,067,371 transaction lines)"]
         ETL["Data Ingestion & Cleaning\n(Pandas / NumPy)"]
-        BTYD["Probabilistic Modeling\n(BG/NBD + Gamma-Gamma)"]
-        UCI --> ETL --> BTYD
+        Model["Time-ordered evaluation\n(Random Forest + baselines)"]
+        UCI --> ETL --> Model
     end
 
     subgraph Backend Services ["Backend Service (FastAPI)"]
@@ -51,7 +51,7 @@ flowchart TD
         Workspace --> Engine
     end
 
-    BTYD -.->|"Batch Export (Target)"| API
+    Model -.->|"Batch Export (Implemented)"| API
     API -.->|"REST Ingestion (Target)"| Workspace
 ```
 
@@ -66,42 +66,39 @@ flowchart TD
 | **Workspace Overview Dashboard** | **Complete** | Real-time KPI cards, CLV distribution histograms, 90-day trajectory forecasts, segment health breakdown. |
 | **Customer Directory & Profile** | **Complete** | Multi-attribute search, RFM metrics, $P(\text{Active})$ gauge, purchase history timeline, cohort analytics. |
 | **Customer Segmentation** | **Complete** | 6 behavioral cohorts, revenue contribution charts, segment drilldown, migration risk matrix. |
-| **CLV & Predictive Intelligence** | **Complete (Demo/Mock Engine)** | BG/NBD frequency estimates, Gamma-Gamma monetary valuations, 90-day forward predictions, confidence bands. |
+| **CLV & Predictive Intelligence** | **Demo UI + offline M2 pipeline** | Frontend values are demo/mock data. The offline pipeline evaluates Random Forest regression against historical-spend baselines for 90-day signed net revenue; cleaning-policy approval remains pending. |
 | **Actionable Insights & Prescriptions** | **Complete (Demo/Mock Engine)** | Automated priority cards, churn intervention playbook, expected ROI calculation, dismiss/action workflows. |
 | **Backend System Endpoints** | **Complete** | FastAPI service with `/health`, `/api/v1/system`, CORS middleware, structured logging, error handling. |
 | **Backend Business Endpoints** | **Not Implemented** | `/api/customers`, `/api/predictions`, and `/api/segments` pending database migration. |
 | **Database & Persistence** | **Not Implemented** | PostgreSQL schemas and Alembic migrations planned for post-evaluation phase. |
-| **Offline Data & Training Pipeline** | **Not Implemented** | `data-pipeline/` scripts for UCI Online Retail II batch training with `lifetimes` / `scikit-learn`. |
+| **Offline Data & Training Pipeline** | **Implemented; policy pending approval** | `data-pipeline/` audits and cleans both workbook sheets, creates leakage-safe snapshots, evaluates the model, and exports CSV/JSON artifacts. See `docs/data/`. |
 
 > **Note on Evaluation Environment:**  
 > The client currently operates in **Evaluation / Demo Mode**. All figures and forecasts in the workspace are generated deterministically by the frontend intelligence engine (`segmentAnalytics.ts`, `predictionAnalytics.ts`, `insightsAnalytics.ts`) over a representative 36-account cohort. The application functions completely standalone without requiring database provisioning.
 
 ---
 
-## 4. Methodological Framework: Non-Contractual CLV
+## 4. Method: 90-Day Revenue Forecast
 
-Valora adopts the industry-standard **Buy 'Til You Die (BTYD)** modeling paradigm for non-contractual transactional dynamics.
+The M2 pipeline estimates signed net revenue during the 90 days after a cutoff for customers with a prior purchase. It uses only information strictly before each cutoff. A customer with no attributed revenue in a fully observed future window remains a valid zero-target example. This fixed-horizon measure is a revenue proxy, not lifetime value or profit.
 
 ```mermaid
 graph LR
-    A["Raw Transaction Logs\n(InvoiceDate, CustomerID, UnitPrice, Quantity)"] --> B["RFM Summary Matrix\n(x: Frequency, t_x: Recency, T: Customer Age)"]
-    B --> C["BG/NBD Model\n(Transaction Rate λ & Dropout Probability p)"]
-    B --> D["Gamma-Gamma Submodel\n(Expected Monetary Value E(M))"]
-    C & D --> E["90-Day Predictive CLV\nCLV = E[Y(t)] × E[M] / (1 + d)^t"]
-    E --> F["Actionable Prescriptions\n(Intervention Priority & Churn Mitigation)"]
+    A["Raw Transaction Logs\n(InvoiceDate, CustomerID, UnitPrice, Quantity)"] --> B["Customer features\n(recency, frequency, revenue)"]
+    B --> C["Historical-spend baselines"]
+    B --> D["Random Forest regressor"]
+    C & D --> E["Later-period evaluation\n(MAE, RMSE, bias)"]
+    E --> F["Versioned batch forecasts"]
 ```
 
-### Mathematical Formulation
-1. **Transaction Frequency ($X$) & Recency ($t_x$):**
-   * Model: **BG/NBD (Beta-Geometric / Negative Binomial Distribution)**.
-   * Assumes transaction rates $\lambda \sim \text{Gamma}(r, \alpha)$ across customers.
-   * Dropout point follows a geometric distribution with probability $p \sim \text{Beta}(a, b)$.
-2. **Monetary Value ($M_x$):**
-   * Model: **Gamma-Gamma Sub-model**.
-   * Assumes transaction values are independent of the transaction process and gamma-distributed across individuals.
-3. **Forward Horizon Revenue Prediction ($CLV_{90}$):**
-   $$\mathbb{E}[CLV_{90}] = \mathbb{E}[X(t)] \times \mathbb{E}[M]$$
-   Where $\mathbb{E}[X(t)]$ is the expected transaction count over a 90-day window given historical $(x, t_x, T)$, and $\mathbb{E}[M]$ is the estimated mean monetary transaction value.
+### Prediction and evaluation
+
+- **Target:** customer-attributed signed net revenue in the 90 days after a cutoff.
+- **Features:** recency, tenure, purchase frequency, past sales and returns, average order value, and recent revenue/order counts.
+- **Baselines:** prior-90-day revenue and historical daily revenue scaled to 90 days.
+- **Model:** scikit-learn `RandomForestRegressor`, assessed on chronological validation and final test windows.
+- **Metrics:** MAE, RMSE, prediction bias, zero-spend share, and segment errors.
+- **Limits:** GBP units, signed returns remain negative, and the test covers one historical retailer window; no claim of generalization or campaign impact is made.
 
 ---
 

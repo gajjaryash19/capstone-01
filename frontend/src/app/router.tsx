@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { LoadingState } from '@/components/feedback/LoadingState'
-import { ProtectedRoute, PublicAuthRoute } from './routes/ProtectedRoute'
+import { ProtectedRoute, PublicAuthRoute, AuthCallbackRoute } from './routes/ProtectedRoute'
 import { AuthLayout } from './layouts/AuthLayout'
 import { routeLoaders } from '@/lib/router/prefetch'
 
@@ -106,6 +106,7 @@ export function Router() {
               </AuthLayout>
             }
           />
+          <Route path="/auth/callback" element={<AuthCallbackRoute />} />
 
           {/* Protected Valora Analytics Workspace */}
           <Route element={<ProtectedRoute />}>

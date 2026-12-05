@@ -12,13 +12,6 @@
 
 html {
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
-}
-
-html[data-theme='dark'] {
-  color-scheme: dark;
-}
-
-html[data-theme='light'] {
   color-scheme: light;
 }
 
