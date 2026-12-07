@@ -44,12 +44,10 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
       hasAnimatedRef.current = true
       return
     }
-
     if (!isRevealed) {
       gsap.set(headerRef.current, { opacity: 0, y: -12 })
       return
     }
-
     if (hasAnimatedRef.current) return
     hasAnimatedRef.current = true
 

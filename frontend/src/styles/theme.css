@@ -62,6 +62,7 @@
   --font-mono:
     'JetBrains Mono', 'JetBrains Mono Fallback', 'Geist Mono', ui-monospace, SFMono-Regular,
     monospace;
+  --font-cursive: 'Parisienne', 'Brush Script MT', 'Segoe Script', cursive;
 
   /* Redesigned Border Radii */
   --radius-xs: 0.25rem;

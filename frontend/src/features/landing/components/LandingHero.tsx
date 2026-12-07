@@ -193,6 +193,7 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
             </span>
           </div>
         </div>
+      </div>
 
         {/* Architectural Crosshair Scroll Baseline */}
         <div
