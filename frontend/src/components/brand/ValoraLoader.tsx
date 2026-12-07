@@ -17,7 +17,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { gsap } from '@/lib/motion/gsap'
 import { prefersReducedMotion, isTouchOrMobileDevice } from '@/lib/motion/device'
-import { ValoraMark } from '@/components/brand/ValoraLogo'
 
 const LOADER_SESSION_KEY = 'valora_has_loaded_session'
 
@@ -284,9 +283,6 @@ export function ValoraLoader({
         ref={brandRef}
         className="my-auto flex flex-col items-center justify-center text-center space-y-4"
       >
-        <div className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl bg-surface border border-border shadow-2xl">
-          <ValoraMark size={32} className="text-foreground" />
-        </div>
         <div className="space-y-1">
           <h1 className="text-3xl sm:text-5xl font-light tracking-tighter text-foreground">
             VALORA

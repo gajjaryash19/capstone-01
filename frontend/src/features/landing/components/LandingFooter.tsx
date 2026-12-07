@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import { ValoraLogo } from '@/components/brand/ValoraLogo'
 
 export function LandingFooter() {
   return (
@@ -8,8 +7,13 @@ export function LandingFooter() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12">
           {/* Brand Column */}
           <div className="space-y-4 md:col-span-5">
-            <Link to="/" className="inline-block" aria-label="Valora Home">
-              <ValoraLogo size="md" />
+            <Link to="/" className="inline-flex flex-col" aria-label="Valora Home">
+              <span className="text-sm font-semibold tracking-tight text-foreground leading-tight">
+                Valora
+              </span>
+              <span className="text-[10px] text-muted-foreground font-normal leading-tight mt-0.5">
+                Customer Intelligence
+              </span>
             </Link>
             <p className="text-xs sm:text-sm text-foreground-muted leading-relaxed max-w-sm font-light">
               Deterministic customer lifetime value intelligence and predictive retention
