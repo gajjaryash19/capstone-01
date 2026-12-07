@@ -24,13 +24,15 @@ export function ForgotPasswordPage() {
     }
 
     setIsSubmitting(true)
-    const { error } = await resetPasswordForEmail(email.trim())
-    setIsSubmitting(false)
-
-    if (error) {
-      setErrorMsg(error.message)
-    } else {
-      setIsSuccess(true)
+    try {
+      const { error } = await resetPasswordForEmail(email.trim())
+      if (error) {
+        setErrorMsg(error.message)
+      } else {
+        setIsSuccess(true)
+      }
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -83,7 +85,7 @@ export function ForgotPasswordPage() {
           </div>
           <p className="text-[11px] text-amber-700/80 dark:text-amber-200/80 leading-relaxed">
             Please define <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
-            <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> in{' '}
+            <code className="font-mono">VITE_SUPABASE_PUBLISHABLE_KEY</code> in{' '}
             <code className="font-mono">frontend/.env</code> to trigger password recovery emails.
           </p>
         </div>

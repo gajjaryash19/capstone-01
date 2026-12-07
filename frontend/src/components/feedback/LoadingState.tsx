@@ -1,6 +1,5 @@
 import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { ValoraMark } from '@/components/brand/ValoraLogo'
 
 interface LoadingStateProps {
   message?: string
@@ -30,7 +29,7 @@ export function LoadingState({
       {showBranded ? (
         <div className="flex flex-col items-center gap-3">
           <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-surface-elevated border border-border shadow-xs text-foreground">
-            <ValoraMark size={20} className="animate-pulse" />
+            <Loader2 className="h-5 w-5 animate-spin text-accent" />
           </div>
           <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase font-mono">
             {message}

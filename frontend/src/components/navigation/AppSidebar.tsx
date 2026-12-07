@@ -12,7 +12,6 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SimpleTooltip } from '@/components/ui/Tooltip'
-import { ValoraLogo, ValoraMark } from '@/components/brand/ValoraLogo'
 import { LineSidebar, type LineSidebarItem } from './LineSidebar'
 import { prefetchRoute } from '@/lib/router/prefetch'
 
@@ -62,10 +61,10 @@ export function AppSidebar({
             <NavLink
               to="/"
               onPointerEnter={() => prefetchRoute('landing')}
-              className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-elevated border border-border shadow-xs text-foreground hover:border-border-strong transition-all duration-150 active:scale-95 cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-elevated border border-border shadow-xs text-xs font-mono font-semibold text-foreground hover:border-border-strong transition-all duration-150 active:scale-95 cursor-pointer"
               aria-label="Valora Home"
             >
-              <ValoraMark size={17} />
+              V
             </NavLink>
           </SimpleTooltip>
         ) : (
@@ -73,10 +72,15 @@ export function AppSidebar({
             to="/"
             onClick={onCloseMobile}
             onPointerEnter={() => prefetchRoute('landing')}
-            className="group flex items-center gap-2.5 overflow-hidden focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring rounded-md cursor-pointer transition-transform duration-150 active:scale-[0.98]"
+            className="group flex flex-col overflow-hidden focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring rounded-md cursor-pointer transition-transform duration-150 active:scale-[0.98]"
             aria-label="Valora — Customer Intelligence"
           >
-            <ValoraLogo size="md" />
+            <span className="text-sm font-semibold tracking-tight text-foreground leading-tight truncate select-none">
+              Valora
+            </span>
+            <span className="text-[10px] text-muted-foreground font-normal leading-tight truncate select-none mt-0.5">
+              Customer Intelligence
+            </span>
           </NavLink>
         )}
 

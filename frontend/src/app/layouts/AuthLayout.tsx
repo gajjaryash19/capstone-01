@@ -11,7 +11,6 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
-import { ValoraLogo, ValoraMark } from '@/components/brand/ValoraLogo'
 import { ThemeToggle } from '@/components/navigation/ThemeToggle'
 import { prefetchRoute } from '@/lib/router/prefetch'
 
@@ -37,10 +36,15 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           <Link
             to="/"
             onPointerEnter={() => prefetchRoute('landing')}
-            className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md transition-opacity hover:opacity-90"
+            className="flex flex-col focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md transition-opacity hover:opacity-90"
             aria-label="Valora Home"
           >
-            <ValoraLogo size="md" />
+            <span className="text-sm font-semibold tracking-tight text-foreground leading-tight">
+              Valora
+            </span>
+            <span className="text-[10px] text-muted-foreground font-normal leading-tight mt-0.5">
+              Customer Intelligence
+            </span>
           </Link>
           <div className="flex items-center gap-3">
             <ThemeToggle />
@@ -52,10 +56,6 @@ export function AuthLayout({ children }: AuthLayoutProps) {
 
         {/* Center Philosophy Composition */}
         <div className="relative z-10 my-auto py-12 max-w-lg space-y-8">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-surface-elevated border border-border shadow-sm">
-            <ValoraMark size={24} className="text-foreground" />
-          </div>
-
           <div className="space-y-4">
             <h2 className="text-3xl xl:text-4xl font-light tracking-tight text-foreground leading-tight">
               Know the value of every customer. Before it happens.
@@ -93,10 +93,15 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           <Link
             to="/"
             onPointerEnter={() => prefetchRoute('landing')}
-            className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md"
+            className="flex flex-col focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md"
             aria-label="Valora Home"
           >
-            <ValoraLogo size="sm" />
+            <span className="text-xs font-semibold tracking-tight text-foreground leading-tight">
+              Valora
+            </span>
+            <span className="text-[9px] text-muted-foreground font-normal leading-tight mt-0.5">
+              Customer Intelligence
+            </span>
           </Link>
           <div className="flex items-center gap-2">
             <ThemeToggle />
@@ -133,17 +138,6 @@ export function AuthLayout({ children }: AuthLayoutProps) {
               className="hover:text-foreground transition-colors"
             >
               Website
-            </Link>
-            <span>•</span>
-            <Link
-              to="/app"
-              onPointerEnter={() => {
-                prefetchRoute('appLayout')
-                prefetchRoute('overview')
-              }}
-              className="hover:text-foreground transition-colors"
-            >
-              Platform
             </Link>
           </div>
         </div>

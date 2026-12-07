@@ -2,13 +2,13 @@ import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Menu, X } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
-import { ValoraLogo } from '@/components/brand/ValoraLogo'
 import { Button } from '@/components/ui/Button'
 import { ThemeToggle } from '@/components/navigation/ThemeToggle'
 import { gsap } from '@/lib/motion/gsap'
 import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import { useAuth } from '@/context/AuthContext'
 import { cn } from '@/lib/utils'
 
 interface NavLinkItem {
@@ -37,6 +37,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
   const headerRef = useRef<HTMLElement>(null)
   const hasAnimatedRef = useRef(false)
   const { scrollTo, isReducedMotion } = useSmoothScroll()
+  const { user, isLoading } = useAuth()
 
   // Coordinated entrance animation
   useEffect(() => {
@@ -121,10 +122,15 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
           <div className="flex items-center gap-3">
             <Link
               to="/"
-              className="flex items-center gap-2.5 outline-hidden focus-visible:ring-1 focus-visible:ring-ring rounded-md transition-transform duration-150 active:scale-[0.98]"
+              className="flex flex-col outline-hidden focus-visible:ring-1 focus-visible:ring-ring rounded-md transition-transform duration-150 active:scale-[0.98]"
               aria-label="Valora Home"
             >
-              <ValoraLogo size="md" />
+              <span className="text-sm font-semibold tracking-tight text-foreground leading-tight select-none">
+                Valora
+              </span>
+              <span className="text-[10px] text-muted-foreground font-normal leading-tight select-none">
+                Customer Intelligence
+              </span>
             </Link>
           </div>
 
@@ -148,23 +154,29 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
           {/* Action CTAs & Theme Toggle */}
           <div className="hidden sm:flex items-center gap-3">
             <ThemeToggle />
-            <Link
-              to="/app"
-              onPointerEnter={() => prefetchRoute('login')}
-              className="text-xs font-medium text-foreground-muted hover:text-foreground transition-colors duration-150 px-2 py-1"
-            >
-              Sign in
-            </Link>
+            {!isLoading && !user && (
+              <Link
+                to="/login"
+                onPointerEnter={() => prefetchRoute('login')}
+                className="text-xs font-medium text-foreground-muted hover:text-foreground transition-colors duration-150 px-2 py-1"
+              >
+                Sign in
+              </Link>
+            )}
             <Button
               asChild
               size="sm"
               className="h-8 px-3.5 gap-1.5 text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer transition-all duration-150 active:scale-[0.98] shadow-xs font-mono"
             >
               <Link
-                to="/app"
+                to={user ? '/app' : '/login'}
                 onPointerEnter={() => {
-                  prefetchRoute('appLayout')
-                  prefetchRoute('overview')
+                  if (user) {
+                    prefetchRoute('appLayout')
+                    prefetchRoute('overview')
+                  } else {
+                    prefetchRoute('login')
+                  }
                 }}
               >
                 <span>Open Dashboard</span>
@@ -181,7 +193,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
               size="sm"
               className="h-8 px-2.5 text-[11px] font-mono bg-primary text-primary-foreground hover:bg-primary/90"
             >
-              <Link to="/app">Enter</Link>
+              <Link to={user ? '/app' : '/login'}>{user ? 'Dashboard' : 'Sign in'}</Link>
             </Button>
             <button
               type="button"

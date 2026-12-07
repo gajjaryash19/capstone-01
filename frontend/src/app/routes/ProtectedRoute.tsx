@@ -1,27 +1,33 @@
 /**
- * Valora Protected Route Component
+ * Valora Protected Route & Auth Callback Components
  *
  * Ensures unauthenticated requests to the `/app` workspace are cleanly redirected to `/login`
  * with location state preserved for post-login return.
- * Shows branded loading state while session restoration is in-flight.
+ * Shows loading state while session restoration is in-flight.
  */
 
 import { Navigate, useLocation, Outlet } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { LoadingState } from '@/components/feedback/LoadingState'
 
+const AUTH_PUBLIC_PATHS = new Set(['/login', '/signup', '/forgot-password', '/auth/callback'])
+
+function resolvePostAuthDestination(
+  state: { from?: { pathname: string; search?: string; hash?: string } } | null,
+): string {
+  const from = state?.from
+  if (!from || !from.pathname || AUTH_PUBLIC_PATHS.has(from.pathname)) {
+    return '/app'
+  }
+  return `${from.pathname}${from.search ?? ''}${from.hash ?? ''}`
+}
+
 export function ProtectedRoute() {
-  const { user, isLoading, isConfigured } = useAuth()
+  const { user, isLoading } = useAuth()
   const location = useLocation()
 
   if (isLoading) {
     return <LoadingState message="Authenticating session..." fullPage branded />
-  }
-
-  // In evaluation mode where Supabase backend credentials are not configured,
-  // permit access to the analytics workspace so deterministic evaluation data remains honest and operable.
-  if (!isConfigured) {
-    return <Outlet />
   }
 
   if (!user) {
@@ -40,11 +46,29 @@ export function PublicAuthRoute({ children }: { children: React.ReactNode }) {
   }
 
   if (user) {
-    // Return to the route user originally requested before being sent to login
-    const state = location.state as { from?: { pathname: string; search: string } } | null
-    const fromPath = state?.from ? `${state.from.pathname}${state.from.search}` : '/app'
-    return <Navigate to={fromPath} replace />
+    const state = location.state as {
+      from?: { pathname: string; search?: string; hash?: string }
+    } | null
+    return <Navigate to={resolvePostAuthDestination(state)} replace />
   }
 
   return <>{children}</>
+}
+
+export function AuthCallbackRoute() {
+  const { user, isLoading, authEvent } = useAuth()
+
+  if (isLoading) {
+    return <LoadingState message="Completing authentication..." fullPage branded />
+  }
+
+  if (authEvent === 'PASSWORD_RECOVERY') {
+    return <Navigate to="/reset-password" replace />
+  }
+
+  if (user) {
+    return <Navigate to="/app" replace />
+  }
+
+  return <Navigate to="/login" replace />
 }
