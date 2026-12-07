@@ -54,7 +54,7 @@ export function CustomerAnalyticalInsightCard({ customer }: CustomerAnalyticalIn
           <div className="space-y-4">
             <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-4 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-red-400 flex items-center gap-1.5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-red-600 dark:text-red-400 flex items-center gap-1.5">
                   <AlertCircle className="h-3.5 w-3.5" />
                   {customerSystemInsight.title}
                 </span>

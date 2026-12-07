@@ -79,7 +79,7 @@ export function initSmoothScroll(options: SmoothScrollOptions = {}): Lenis | nul
     syncTouch: false,
     wheelMultiplier: options.wheelMultiplier ?? 1,
     respectReducedMotion: options.respectReducedMotion ?? true,
-    anchors: options.anchors ?? true,
+    anchors: options.anchors ?? false,
     autoToggle: true,
   })
 

@@ -48,7 +48,7 @@ function ClvKpiGridComponent({ kpis }: ClvKpiGridProps) {
                       isNeutral
                         ? 'border-border bg-muted/40 text-muted-foreground'
                         : isFavorable
-                          ? 'border-border-strong bg-accent/60 text-foreground'
+                          ? 'border-accent/35 bg-accent-muted text-foreground'
                           : 'border-destructive/30 bg-destructive/10 text-destructive',
                     )}
                   >

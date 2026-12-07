@@ -1,247 +1,505 @@
 import { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { Maximize2 } from 'lucide-react'
-import { Button } from '@/components/ui/Button'
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
+import { ArrowRight, Users, BarChart3, Scale, Activity } from 'lucide-react'
+import { Badge } from '@/components/ui/Badge'
 import { gsap } from '@/lib/motion/gsap'
 import { useGsapAnimation } from '@/lib/motion/useGsapAnimation'
+import { prefersReducedMotion } from '@/lib/motion/device'
+import { useAuth } from '@/context/AuthContext'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { cn } from '@/lib/utils'
 
-interface ShowcaseView {
-  id: string
-  title: string
-  subtitle: string
-  baseSrc: string
-  alt: string
-  linkTo: string
-  metrics: { label: string; value: string }[]
+type CapabilityId = 'intelligence' | 'clv' | 'evaluation' | 'predictions'
+
+interface CapabilityTab {
+  id: CapabilityId
+  index: string
+  label: string
+  routeHref: string
+  routePrefetchKey: 'overview' | 'customers' | 'evaluation' | 'predictions'
+  routeActionLabel: string
+  summary: string
+  fields: Array<{ key: string; meaning: string }>
 }
 
-const showcaseViews: ShowcaseView[] = [
+const CAPABILITY_TABS: CapabilityTab[] = [
   {
-    id: 'overview',
-    title: 'Executive Portfolio Overview',
-    subtitle: 'Portfolio-level trajectory forecasts and value concentration breakdown',
-    baseSrc: '/screenshots/audit-overview-1440',
-    alt: 'Valora Executive Overview Dashboard Interface',
-    linkTo: '/app',
-    metrics: [
-      { label: 'Observed CLV', value: '$4,820' },
-      { label: 'Projected Delta', value: '+12.4%' },
-      { label: 'Evaluation Accounts', value: '36' },
+    id: 'intelligence',
+    index: '01',
+    label: 'Customer Intelligence',
+    routeHref: '/app/customers',
+    routePrefetchKey: 'customers',
+    routeActionLabel: 'Open Customer Directory',
+    summary:
+      'Searchable, server-paginated customer directory surfacing per-account order history, signed net revenue, recency days, and 90-day projections.',
+    fields: [
+      { key: 'customerId', meaning: 'Verified customer identifier' },
+      { key: 'recencyDays', meaning: 'Days since latest valid order' },
+      { key: 'frequency', meaning: 'Count of historical purchases' },
+      { key: 'churnRisk / pActive', meaning: 'Rendered only when pipeline scoring exists' },
     ],
   },
   {
-    id: 'segments',
-    title: 'Customer Segmentation',
-    subtitle: 'Four discrete behavioral cohorts based on recency, frequency, and monetary yield',
-    baseSrc: '/screenshots/screenshot-segments-desktop',
-    alt: 'Valora Customer Segmentation Interface',
-    linkTo: '/app/segments',
-    metrics: [
-      { label: 'Top Tier Share', value: '46.2%' },
-      { label: 'At-Risk Cohort', value: '18 accounts' },
-      { label: 'Expansion Target', value: '+$312K' },
+    id: 'clv',
+    index: '02',
+    label: 'CLV Analytics',
+    routeHref: '/app',
+    routePrefetchKey: 'overview',
+    routeActionLabel: 'Open CLV Overview',
+    summary:
+      'Portfolio lifetime value analytics reconciling gross transactions with return credits to preserve signed net revenue in native GBP.',
+    fields: [
+      { key: 'totalRevenue', meaning: 'Signed net historical revenue (GBP)' },
+      { key: 'totalCustomers', meaning: 'Distinct evaluated customer accounts' },
+      { key: 'totalPredictedRevenue90d', meaning: 'Portfolio 90-day conditional sum' },
+      { key: 'dataCurrency', meaning: 'GBP transactional ledger unit' },
+    ],
+  },
+  {
+    id: 'evaluation',
+    index: '03',
+    label: 'Model Evaluation',
+    routeHref: '/app/evaluation',
+    routePrefetchKey: 'evaluation',
+    routeActionLabel: 'Inspect Model Benchmarks',
+    summary:
+      'Strict temporal holdout comparison measuring trained tree-based models directly against statistical and central baselines in MAE and RMSE.',
+    fields: [
+      { key: 'MAE (GBP)', meaning: 'Mean absolute forecast error across accounts' },
+      { key: 'RMSE (GBP)', meaning: 'Root mean squared sensitivity to outliers' },
+      { key: 'Validation Split', meaning: 'Pre-cutoff model comparison window' },
+      { key: 'Holdout Test Split', meaning: 'Unseen temporal evaluation horizon' },
     ],
   },
   {
     id: 'predictions',
-    title: 'CLV Predictions & Horizons',
-    subtitle:
-      'Probabilistic monetary projection modeling across 30D, 90D, and 12M forward horizons',
-    baseSrc: '/screenshots/screenshot-predictions-desktop',
-    alt: 'Valora Customer Lifetime Value Predictions Interface',
-    linkTo: '/app/predictions',
-    metrics: [
-      { label: 'Model MAPE', value: '94.2%' },
-      { label: 'Survival Horizon', value: '12 Months' },
-      { label: 'Algorithm', value: 'BG/NBD' },
-    ],
-  },
-  {
-    id: 'insights',
-    title: 'Autonomous Decision Signals',
-    subtitle:
-      'Actionable intervention playbooks triggered automatically by statistical velocity decay',
-    baseSrc: '/screenshots/screenshot-insights-desktop',
-    alt: 'Valora Autonomous Insights and Playbooks Interface',
-    linkTo: '/app/insights',
-    metrics: [
-      { label: 'Active Signals', value: '3 Critical' },
-      { label: 'Capital Protected', value: '$148,000' },
-      { label: 'Intervention Rate', value: '85%' },
+    index: '04',
+    label: 'Predictions',
+    routeHref: '/app/predictions',
+    routePrefetchKey: 'predictions',
+    routeActionLabel: 'Inspect 90d Predictions',
+    summary:
+      '90-day customer revenue forecasts generated by the RandomForest pipeline, served natively inside Customer Profiles and Overview totals.',
+    fields: [
+      { key: 'predictedRevenue90d', meaning: 'Account-level 90-day revenue forecast' },
+      { key: 'cutoffDiscipline', meaning: 'Clean split preventing future leakage' },
+      { key: 'signedReturns', meaning: 'Cancellations preserved without clipping' },
+      { key: 'liveEmptyStates', meaning: 'Optional simulation panels never fabricate outputs' },
     ],
   },
 ]
 
-export function LandingProductShowcase() {
-  const [activeTab, setActiveTab] = useState<string>('overview')
-  const containerRef = useRef<HTMLDivElement>(null)
-  const currentView = showcaseViews.find((v) => v.id === activeTab) || showcaseViews[0]
+const TAB_ICONS: Record<CapabilityId, typeof Users> = {
+  intelligence: Users,
+  clv: BarChart3,
+  evaluation: Scale,
+  predictions: Activity,
+}
 
-  useGsapAnimation(
-    (context) => {
-      if (context.data.isReduced) return
+function LiveSchemaPreview({ activeId }: { activeId: CapabilityId }) {
+  if (activeId === 'intelligence') {
+    const columns = [
+      'Customer ID',
+      'Last Order',
+      'Recency',
+      'Orders',
+      'Net Monetary',
+      '90d Forecast',
+    ]
+    const placeholderRows = [
+      ['cust_...', 'YYYY-MM-DD', 'Live API (days)', 'count', 'Signed GBP', 'Model output'],
+      ['cust_...', 'YYYY-MM-DD', 'Live API (days)', 'count', 'Signed GBP', 'Model output'],
+      ['cust_...', 'YYYY-MM-DD', 'Live API (days)', 'count', 'Signed GBP', 'Model output'],
+    ]
 
-      context.add(() => {
-        gsap.from('.showcase-frame', {
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: 'top 75%',
-          },
-          opacity: 0,
-          y: 30,
-          duration: 0.9,
-          ease: 'power3.out',
-          clearProps: 'transform',
-        })
-      })
-    },
-    { scope: containerRef },
-  )
-
-  return (
-    <section
-      id="product-showcase"
-      ref={containerRef}
-      className="relative py-20 sm:py-28 lg:py-36 border-b border-border bg-background"
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end mb-12 sm:mb-16">
-          <div className="lg:col-span-8 space-y-3">
-            <span className="font-mono text-xs text-accent font-semibold uppercase tracking-wider block">
-              SECTION 03 — PRODUCT REVEAL
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border/70">
+          <div className="flex items-center gap-2">
+            <Badge variant="accent" dot>
+              /api/customers
+            </Badge>
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
+              Paginated Live Contract
             </span>
-            <h2 className="text-3xl sm:text-5xl lg:text-6xl font-light tracking-tight text-foreground">
-              The Valora Interface.
-            </h2>
-            <p className="text-sm sm:text-base text-foreground-muted font-light max-w-2xl">
-              An uncompromised customer intelligence console. Explore the live application
-              environment, derived from actual transactional distributions without synthetic
-              distortion.
-            </p>
           </div>
-
-          <div className="lg:col-span-4 flex justify-start lg:justify-end">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-mono text-foreground-muted">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-              <span>DEMO EVALUATION SUITE</span>
-            </div>
-          </div>
+          <span className="font-mono text-[10px] text-foreground-subtle">
+            Real PostgreSQL Query
+          </span>
         </div>
 
-        {/* Tab Switcher */}
-        <div className="flex flex-wrap gap-2 border-b border-border pb-4 mb-8">
-          {showcaseViews.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                'px-4 py-2 rounded-lg text-xs font-mono transition-all duration-150 cursor-pointer select-none',
-                activeTab === tab.id
-                  ? 'bg-surface-elevated text-foreground border border-border font-medium shadow-sm'
-                  : 'text-foreground-subtle hover:text-foreground-muted hover:bg-surface border border-transparent',
-              )}
+        <div className="overflow-x-auto rounded-xl border border-border/80 bg-background">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-border bg-surface/70">
+                {columns.map((col) => (
+                  <th
+                    key={col}
+                    className="px-3.5 py-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-foreground-subtle font-medium whitespace-nowrap"
+                  >
+                    {col}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/50 text-xs">
+              {placeholderRows.map((row, idx) => (
+                <tr key={idx} className="hover:bg-surface/40 transition-colors">
+                  {row.map((cell, cIdx) => (
+                    <td
+                      key={cIdx}
+                      className={cn(
+                        'px-3.5 py-3 font-mono text-[11px] whitespace-nowrap',
+                        cIdx === 5 ? 'text-accent' : 'text-foreground-muted',
+                      )}
+                    >
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <p className="text-[11px] leading-relaxed text-foreground-subtle">
+          Metrics populate directly from the backend ledger once signed in. Optional risk labels
+          default cleanly to <span className="font-mono text-foreground-muted">—</span> without
+          placeholder fabrication.
+        </p>
+      </div>
+    )
+  }
+
+  if (activeId === 'clv') {
+    const schemaCards = [
+      { title: 'Historical Net Revenue', key: 'totalRevenue', unit: 'GBP (Signed Net)' },
+      { title: 'Active Customer Ledger', key: 'totalCustomers', unit: 'Distinct IDs' },
+      { title: '90-Day Projected Sum', key: 'totalPredictedRevenue90d', unit: 'Model Output' },
+    ]
+
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border/70">
+          <div className="flex items-center gap-2">
+            <Badge variant="accent" dot>
+              /api/summary
+            </Badge>
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
+              Portfolio Contract
+            </span>
+          </div>
+          <span className="font-mono text-[10px] text-foreground-subtle">Zero Synthetic KPIs</span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {schemaCards.map((item) => (
+            <div
+              key={item.key}
+              className="rounded-xl border border-border/80 bg-background p-4 space-y-2"
             >
-              {tab.title}
-            </button>
+              <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-foreground-subtle">
+                {item.key}
+              </div>
+              <div className="text-sm font-medium text-foreground">{item.title}</div>
+              <div className="pt-2 border-t border-border/60 font-mono text-[11px] text-accent">
+                {item.unit}
+              </div>
+            </div>
           ))}
         </div>
 
-        {/* Architectural Product Frame */}
-        <div className="showcase-frame rounded-2xl border border-border bg-surface overflow-hidden shadow-2xl">
-          {/* Top Frame Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-surface-elevated/60 px-5 py-3">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5" aria-hidden="true">
-                <span className="h-2.5 w-2.5 rounded-full bg-border-strong" />
-                <span className="h-2.5 w-2.5 rounded-full bg-border-strong" />
-                <span className="h-2.5 w-2.5 rounded-full bg-border-strong" />
-              </div>
-              <span className="text-xs font-mono text-foreground-muted truncate hidden sm:inline">
-                valora://{activeTab}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <Button
-                asChild
-                size="sm"
-                variant="outline"
-                className="h-7 px-3 text-xs font-mono border-border bg-surface text-foreground hover:bg-surface-elevated"
-              >
-                <Link
-                  to={currentView.linkTo}
-                  onPointerEnter={() => {
-                    prefetchRoute('appLayout')
-                    if (currentView.id === 'overview') prefetchRoute('overview')
-                    if (currentView.id === 'segments') prefetchRoute('segments')
-                    if (currentView.id === 'predictions') prefetchRoute('predictions')
-                    if (currentView.id === 'insights') prefetchRoute('insights')
-                  }}
-                >
-                  <span>Open Module</span>
-                  <Maximize2 className="ml-1.5 h-3 w-3" />
-                </Link>
-              </Button>
-            </div>
+        <div className="rounded-xl border border-border/70 bg-background/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="text-xs font-medium text-foreground">Decile Value Concentration</div>
+            <p className="text-[11px] text-foreground-muted">
+              Compares observed spend and projected 90-day contribution across ordered cohorts.
+            </p>
           </div>
-
-          {/* Screenshot Display Area with High-Density Zoom Mask */}
-          <div className="relative aspect-video sm:aspect-[16/9] w-full overflow-hidden bg-background">
-            <picture key={currentView.id}>
-              <source
-                type="image/avif"
-                srcSet={`${currentView.baseSrc}-960w.avif 960w, ${currentView.baseSrc}-1440w.avif 1440w`}
-                sizes="(max-width: 1024px) 960px, 1440px"
+          <div className="flex items-end gap-1.5 h-10 shrink-0" aria-hidden="true">
+            {[16, 22, 28, 36, 48, 64, 82, 100].map((pct, i) => (
+              <span
+                key={i}
+                style={{ height: `${pct}%` }}
+                className={cn(
+                  'w-2.5 rounded-t-sm transition-colors',
+                  i >= 6 ? 'bg-accent' : 'bg-border-strong',
+                )}
               />
-              <source
-                type="image/webp"
-                srcSet={`${currentView.baseSrc}-960w.webp 960w, ${currentView.baseSrc}-1440w.webp 1440w`}
-                sizes="(max-width: 1024px) 960px, 1440px"
-              />
-              <img
-                src={`${currentView.baseSrc}-1440w.webp`}
-                alt={currentView.alt}
-                width={1440}
-                height={810}
-                className="w-full h-full object-cover object-top select-none transition-opacity duration-300"
-                loading="lazy"
-                decoding="async"
-              />
-            </picture>
-          </div>
-
-          {/* Bottom Information & Metrics Strip */}
-          <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-border border-t border-border bg-surface">
-            <div className="md:col-span-6 p-5 space-y-1">
-              <div className="text-sm font-medium text-foreground">{currentView.title}</div>
-              <p className="text-xs text-foreground-muted leading-relaxed font-light">
-                {currentView.subtitle}
-              </p>
-            </div>
-
-            <div className="md:col-span-6 p-5 grid grid-cols-3 gap-4">
-              {currentView.metrics.map((m) => (
-                <div key={m.label} className="space-y-0.5">
-                  <span className="text-[10px] font-mono uppercase text-foreground-subtle block truncate">
-                    {m.label}
-                  </span>
-                  <span className="text-sm font-mono font-medium text-foreground">{m.value}</span>
-                </div>
-              ))}
-            </div>
+            ))}
           </div>
         </div>
+      </div>
+    )
+  }
 
-        {/* Transparent Disclosure */}
-        <div className="mt-4 text-center">
-          <p className="text-[11px] font-mono text-foreground-subtle">
-            Note: Platform screenshots display the deterministic 36-account benchmark dataset. Zero
-            synthetic data generation.
+  if (activeId === 'evaluation') {
+    const models = [
+      { name: 'RandomForestRegressor (m2-rf-v1)', type: 'Trained Tree Ensemble', active: true },
+      { name: 'Linear RFM Baseline', type: 'Parametric Benchmark', active: false },
+      { name: 'Mean Baseline', type: 'Naive Cohort Average', active: false },
+      { name: 'Median Baseline', type: 'Robust Central Baseline', active: false },
+    ]
+
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border/70">
+          <div className="flex items-center gap-2">
+            <Badge variant="accent" dot>
+              /api/model-evaluation
+            </Badge>
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
+              Out-of-Time Verification
+            </span>
+          </div>
+          <span className="font-mono text-[10px] text-foreground-subtle">MAE &amp; RMSE (GBP)</span>
+        </div>
+
+        <div className="divide-y divide-border/70 rounded-xl border border-border/80 bg-background overflow-hidden">
+          <div className="grid grid-cols-12 px-4 py-2.5 bg-surface/70 font-mono text-[10px] uppercase tracking-[0.14em] text-foreground-subtle">
+            <div className="col-span-6">Model Candidate</div>
+            <div className="col-span-3">Split Scope</div>
+            <div className="col-span-3 text-right">Measured Metric</div>
+          </div>
+          {models.map((m) => (
+            <div key={m.name} className="grid grid-cols-12 items-center px-4 py-3 text-xs gap-2">
+              <div className="col-span-6 space-y-0.5 min-w-0">
+                <div
+                  className={cn(
+                    'font-medium truncate',
+                    m.active ? 'text-accent' : 'text-foreground',
+                  )}
+                >
+                  {m.name}
+                </div>
+                <div className="text-[11px] text-foreground-subtle">{m.type}</div>
+              </div>
+              <div className="col-span-3 font-mono text-[11px] text-foreground-muted">
+                validation / test
+              </div>
+              <div className="col-span-3 text-right font-mono text-[11px] text-foreground-subtle">
+                Live MAE · RMSE
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border/70">
+        <div className="flex items-center gap-2">
+          <Badge variant="accent" dot>
+            90-Day Forward Revenue
+          </Badge>
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
+            Cutoff Discipline
+          </span>
+        </div>
+        <span className="font-mono text-[10px] text-foreground-subtle">Pipeline Grounded</span>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="rounded-xl border border-border/80 bg-background p-4 space-y-2">
+          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-accent">
+            Live Account Output
+          </div>
+          <div className="text-sm font-medium text-foreground">Per-Customer 90d Forecast</div>
+          <p className="text-xs leading-relaxed text-foreground-muted">
+            Every customer detail page renders pipeline-scored{' '}
+            <span className="font-mono text-foreground">predictedRevenue90d</span> directly from
+            pre-cutoff RFM features.
           </p>
+        </div>
+
+        <div className="rounded-xl border border-border/80 bg-background p-4 space-y-2">
+          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-foreground-subtle">
+            Empty-State Integrity
+          </div>
+          <div className="text-sm font-medium text-foreground">Optional Scenario Modules</div>
+          <p className="text-xs leading-relaxed text-foreground-muted">
+            When what-if simulation fixtures are absent in live API mode, the interface displays a
+            clear empty state instead of inventing forecasts.
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function LandingProductShowcase() {
+  const [activeId, setActiveId] = useState<CapabilityId>('intelligence')
+  const sectionRef = useRef<HTMLElement>(null)
+  const headerRef = useRef<HTMLDivElement>(null)
+  const reduceMotion = useReducedMotion()
+  const { user } = useAuth()
+
+  useGsapAnimation(
+    () => {
+      if (!headerRef.current || prefersReducedMotion()) return
+
+      gsap.from(headerRef.current.children, {
+        opacity: 0,
+        y: 18,
+        duration: 0.65,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: headerRef.current,
+          start: 'top 84%',
+          once: true,
+        },
+      })
+    },
+    { scope: sectionRef },
+  )
+
+  const activeTab = CAPABILITY_TABS.find((t) => t.id === activeId) ?? CAPABILITY_TABS[0]
+  const resolvedRoute = user ? activeTab.routeHref : '/login'
+
+  const handlePrefetch = (key: CapabilityTab['routePrefetchKey']) => {
+    if (user) {
+      prefetchRoute('appLayout')
+      prefetchRoute(key)
+    } else {
+      prefetchRoute('login')
+    }
+  }
+
+  return (
+    <section
+      id="platform"
+      ref={sectionRef}
+      className="relative bg-surface/25 py-24 sm:py-32 lg:py-40 border-t border-border/60"
+    >
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 space-y-12 sm:space-y-16">
+        <div ref={headerRef} className="max-w-3xl space-y-5">
+          <div className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-foreground-subtle">
+            05 — HOW VALORA DELIVERS THIS
+          </div>
+
+          <h2 className="text-[clamp(2rem,3.6vw,3.45rem)] font-medium tracking-[-0.038em] leading-[1.05] text-foreground">
+            Everything you need to understand customer value.
+          </h2>
+
+          <p className="text-base sm:text-[1.05rem] leading-[1.68] text-foreground-muted max-w-2xl">
+            Every analytical principle in the narrative translates directly into a dedicated module
+            inside the live Valora workspace.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          {/* Interactive Capability Index */}
+          <div
+            role="tablist"
+            aria-label="Valora platform capabilities"
+            className="lg:col-span-5 divide-y divide-border/70 border-t border-b border-border/70"
+          >
+            {CAPABILITY_TABS.map((tab) => {
+              const Icon = TAB_ICONS[tab.id]
+              const isSelected = tab.id === activeId
+
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  id={`tab-${tab.id}`}
+                  aria-controls={`panel-${tab.id}`}
+                  onClick={() => setActiveId(tab.id)}
+                  className={cn(
+                    'relative w-full text-left py-5 px-2 transition-opacity duration-200 flex items-start gap-4 cursor-pointer outline-none focus-visible:bg-surface',
+                    isSelected ? 'opacity-100' : 'opacity-60 hover:opacity-90',
+                  )}
+                >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="platform-active-rail"
+                      transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                      className="absolute left-0 top-3 bottom-3 w-[2px] bg-accent rounded-full"
+                      aria-hidden="true"
+                    />
+                  )}
+
+                  <div
+                    className={cn(
+                      'mt-0.5 ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors',
+                      isSelected
+                        ? 'border-accent/50 bg-accent/10 text-accent'
+                        : 'border-border bg-surface text-foreground-muted',
+                    )}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </div>
+
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-base font-medium text-foreground">{tab.label}</span>
+                      <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
+                        {tab.index}
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-[13px] leading-relaxed text-foreground-muted">
+                      {tab.summary}
+                    </p>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+
+          {/* Live Schema & Workspace Preview */}
+          <div className="lg:col-span-7">
+            <div className="rounded-2xl border border-border/80 bg-surface p-5 sm:p-8 shadow-sm">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeTab.id}
+                  role="tabpanel"
+                  id={`panel-${activeTab.id}`}
+                  aria-labelledby={`tab-${activeTab.id}`}
+                  initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  className="space-y-6"
+                >
+                  <LiveSchemaPreview activeId={activeTab.id} />
+
+                  <div className="pt-4 border-t border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex flex-wrap gap-2">
+                      {activeTab.fields.slice(0, 2).map((field) => (
+                        <span
+                          key={field.key}
+                          className="inline-flex items-center rounded-md border border-border bg-background px-2.5 py-1 font-mono text-[10px] text-accent"
+                          title={field.meaning}
+                        >
+                          {field.key}
+                        </span>
+                      ))}
+                    </div>
+
+                    <Link
+                      to={resolvedRoute}
+                      onPointerEnter={() => handlePrefetch(activeTab.routePrefetchKey)}
+                      onFocus={() => handlePrefetch(activeTab.routePrefetchKey)}
+                      className="group inline-flex items-center gap-2 text-xs font-medium text-foreground hover:text-accent transition-colors shrink-0"
+                    >
+                      <span>{activeTab.routeActionLabel}</span>
+                      <ArrowRight
+                        className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
         </div>
       </div>
     </section>

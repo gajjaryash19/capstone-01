@@ -1,328 +1,410 @@
 /**
- * Valora Cinematic Loader & Homepage Reveal
+ * Valora Cinematic Progressive Preloader
  *
- * High-end preloader and reveal sequence inspired by the Melon Studio reference.
- * Engineered with:
- * 1. Minimal full-screen overlay with Valora brand mark and typography.
- * 2. Continuous, non-jittering 0 -> 100 numeric counter synchronized with hairline progress line.
- * 3. Brief hold at 100% completion.
- * 4. Upward counter exit beyond viewport with deliberate acceleration.
- * 5. Upward curtain sweep revealing the prepared homepage underneath.
- * 6. Coordinated trigger for homepage entrance choreography.
- * 7. Reload-aware: clears on page reload (F5 / refresh) so loader always runs on reload,
- *    persists across SPA route changes, and handles React StrictMode cleanly without freezing.
- * 8. Theme-aware semantic tokens and prefers-reduced-motion support.
+ * Three-stage opening sequence (theme-aware for both Dark and Light modes):
+ * 1. Full-screen loading canvas with Valora wordmark, honest readiness
+ *    stage telemetry, and editorial numeric counter driven by real load events.
+ * 2. Progress line contracts into a central geometric dot and expands radially
+ *    through the veil using GPU-friendly radial aperture animation.
+ * 3. Fires `onReveal` mid-expansion so the Hero emerges continuously through
+ *    the opening portal, with safety timeouts preventing any trapped state.
  */
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, type CSSProperties } from 'react'
 import { gsap } from '@/lib/motion/gsap'
-import { prefersReducedMotion, isTouchOrMobileDevice } from '@/lib/motion/device'
-
-const LOADER_SESSION_KEY = 'valora_has_loaded_session'
-
-// Clear session key on page reload so refreshing the browser always plays the loader
-if (typeof window !== 'undefined') {
-  try {
-    const navEntries = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
-    if (navEntries.length > 0 && navEntries[0].type === 'reload') {
-      sessionStorage.removeItem(LOADER_SESSION_KEY)
-    }
-  } catch {
-    // fallback
-  }
-
-  window.addEventListener('beforeunload', () => {
-    try {
-      sessionStorage.removeItem(LOADER_SESSION_KEY)
-    } catch {
-      // ignore
-    }
-  })
-}
-
-function checkShouldShowLoader(force = false): boolean {
-  if (force) return true
-  if (typeof window === 'undefined') return false
-
-  try {
-    return !sessionStorage.getItem(LOADER_SESSION_KEY)
-  } catch {
-    return true
-  }
-}
+import { prefersReducedMotion } from '@/lib/motion/device'
+import { useTheme } from '@/hooks/useTheme'
+import { cn } from '@/lib/utils'
+import { LOADER_SESSION_KEY, shouldRenderInitialLoader } from './loaderState'
 
 export interface ValoraLoaderProps {
-  /**
-   * Callback triggered when the loader animation sequence completes and is unmounted.
-   */
   onComplete?: () => void
-  /**
-   * Callback triggered as the loader begins its upward reveal sweep,
-   * signaling the homepage hero and elements to begin their coordinated entrance.
-   */
   onReveal?: () => void
-  /**
-   * If true, forces the loader to run even if already shown.
-   */
   force?: boolean
-  /**
-   * Minimum duration in seconds for progress counter sequence.
-   * Default: 0.18s for crisp, non-blocking LCP (< 800ms)
-   */
-  minDuration?: number
 }
 
-export function ValoraLoader({
-  onComplete,
-  onReveal,
-  force = false,
-  minDuration = 0.18,
-}: ValoraLoaderProps) {
-  const [shouldRender, setShouldRender] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      if (isTouchOrMobileDevice() || prefersReducedMotion()) {
-        return false
-      }
-    }
-    return checkShouldShowLoader(force)
-  })
+export function ValoraLoader({ onComplete, onReveal, force = false }: ValoraLoaderProps) {
+  const { resolvedTheme } = useTheme()
+  const isLight = resolvedTheme === 'light'
+
+  const [shouldRender, setShouldRender] = useState<boolean>(() => shouldRenderInitialLoader(force))
+  const [displayPercent, setDisplayPercent] = useState<number>(0)
+  const [statusLabel, setStatusLabel] = useState<string>('Initializing interface')
 
   const containerRef = useRef<HTMLDivElement>(null)
+  const veilRef = useRef<HTMLDivElement>(null)
   const topBarRef = useRef<HTMLDivElement>(null)
-  const brandRef = useRef<HTMLDivElement>(null)
-  const statusLabelRef = useRef<HTMLDivElement>(null)
-  const counterWrapperRef = useRef<HTMLDivElement>(null)
-  const numberRef = useRef<HTMLSpanElement>(null)
-  const progressLineRef = useRef<HTMLDivElement>(null)
+  const bottomBarRef = useRef<HTMLDivElement>(null)
+  const trackWrapRef = useRef<HTMLDivElement>(null)
+  const fillBarRef = useRef<HTMLDivElement>(null)
+  const coreCircleRef = useRef<HTMLDivElement>(null)
+  const expansionRingRef = useRef<HTMLDivElement>(null)
 
-  // Keep latest callbacks in refs so changing callback references NEVER re-trigger useEffect
+  const hasRevealedRef = useRef(false)
   const onRevealRef = useRef(onReveal)
   const onCompleteRef = useRef(onComplete)
+
   useEffect(() => {
     onRevealRef.current = onReveal
     onCompleteRef.current = onComplete
   })
 
   useEffect(() => {
-    if (!shouldRender) {
+    const triggerSafeReveal = () => {
+      if (hasRevealedRef.current) return
+      hasRevealedRef.current = true
       onRevealRef.current?.()
-      onCompleteRef.current?.()
-      return
     }
 
-    const isReduced = prefersReducedMotion()
-    const isMobile = isTouchOrMobileDevice()
-
-    // Reduced motion or mobile touch: skip animation completely and reveal immediately
-    if (isReduced || isMobile || !containerRef.current) {
+    const markCompleteAndUnmount = () => {
+      triggerSafeReveal()
       try {
         sessionStorage.setItem(LOADER_SESSION_KEY, 'true')
       } catch {
-        // ignore
+        // Ignore private browsing storage blocks
       }
       setShouldRender(false)
-      onRevealRef.current?.()
+      onCompleteRef.current?.()
+    }
+
+    if (!shouldRender) {
+      triggerSafeReveal()
       onCompleteRef.current?.()
       return
     }
 
-    const ctx = gsap.context(() => {
-      const counterObj = { value: 0 }
-      const tl = gsap.timeline({
-        defaults: { ease: 'power3.out' },
-        onComplete: () => {
-          try {
-            sessionStorage.setItem(LOADER_SESSION_KEY, 'true')
-          } catch {
-            // ignore
-          }
-          setShouldRender(false)
-          onCompleteRef.current?.()
-        },
+    if (prefersReducedMotion() || !containerRef.current || !veilRef.current) {
+      markCompleteAndUnmount()
+      return
+    }
+
+    let cancelled = false
+    let ctx: gsap.Context | null = null
+    const progressState = { value: 0 }
+
+    const hardFailsafeTimer = window.setTimeout(() => {
+      if (!cancelled) {
+        markCompleteAndUnmount()
+      }
+    }, 2200)
+
+    const waitTwoFrames = () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => resolve())
+        })
       })
 
-      // Stage 1: Initial Layout Setup
-      gsap.set(containerRef.current, { yPercent: 0, opacity: 1, visibility: 'visible' })
-      gsap.set(brandRef.current, { y: 16, opacity: 0 })
-      gsap.set([topBarRef.current, statusLabelRef.current], { y: 10, opacity: 0 })
-      gsap.set(counterWrapperRef.current, { yPercent: 0, opacity: 1 })
-      gsap.set(progressLineRef.current, { scaleX: 0, transformOrigin: 'left center' })
+    const runSequence = async () => {
+      ctx = gsap.context(() => {
+        gsap.set(veilRef.current, { '--aperture-r': '0px' })
+        gsap.set(fillBarRef.current, { scaleX: 0, transformOrigin: 'left center' })
+        gsap.set(coreCircleRef.current, { scale: 0.25, opacity: 0 })
+        gsap.set(expansionRingRef.current, { scale: 0.1, opacity: 0 })
+        gsap.set([topBarRef.current, bottomBarRef.current], { opacity: 0, y: 8 })
 
-      // Stage 2: Brand and Editorial Entrance
-      tl.to(
-        brandRef.current,
-        {
-          y: 0,
+        gsap.to([topBarRef.current, bottomBarRef.current], {
           opacity: 1,
-          duration: 0.1,
+          y: 0,
+          duration: 0.28,
+          stagger: 0.05,
           ease: 'power3.out',
-        },
-        0.02,
-      )
-        .to(
-          [topBarRef.current, statusLabelRef.current],
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.1,
-            ease: 'power2.out',
-          },
-          0.04,
-        )
+        })
+      }, containerRef)
 
-        // Stage 3: Smooth 0 -> 100 Counter & Synced Hairline Progress
-        .to(
-          counterObj,
-          {
-            value: 100,
-            duration: minDuration,
-            ease: 'power2.inOut',
-            onUpdate: () => {
-              if (numberRef.current) {
-                const rounded = Math.floor(counterObj.value)
-                numberRef.current.textContent = String(rounded).padStart(2, '0')
-              }
+      const tweenProgressTo = (target: number, durationSec: number) =>
+        new Promise<void>((resolve) => {
+          if (cancelled || !ctx) {
+            resolve()
+            return
+          }
+          ctx.add(() => {
+            gsap.to(progressState, {
+              value: target,
+              duration: durationSec,
+              ease: 'power2.out',
+              onUpdate: () => {
+                if (cancelled) return
+                const rounded = Math.min(100, Math.round(progressState.value))
+                setDisplayPercent(rounded)
+                if (fillBarRef.current) {
+                  gsap.set(fillBarRef.current, { scaleX: progressState.value / 100 })
+                }
+              },
+              onComplete: () => resolve(),
+            })
+          })
+        })
+
+      // Stage 1A: Initial DOM + mount readiness
+      const initialStep = tweenProgressTo(28, 0.18)
+
+      // Stage 1B: Webfont readiness (bounded by 420ms safety cap so cached load never stalls)
+      const fontsGate =
+        'fonts' in document
+          ? Promise.race([document.fonts.ready, new Promise<void>((r) => setTimeout(r, 420))])
+          : Promise.resolve()
+
+      await Promise.all([initialStep, fontsGate])
+      if (cancelled) return
+
+      setStatusLabel('Loading typography')
+      await tweenProgressTo(68, 0.2)
+      if (cancelled) return
+
+      // Stage 1C: Next two animation frames settle layout & Hero canvas initialization
+      setStatusLabel('Preparing canvas')
+      await waitTwoFrames()
+      if (cancelled) return
+
+      setStatusLabel('Ready')
+      await tweenProgressTo(100, 0.18)
+      if (cancelled || !containerRef.current || !veilRef.current) return
+
+      // Stage 2: Morph bar into circular aperture -> expand radially to reveal homepage
+      const maxRadius = Math.hypot(window.innerWidth * 0.5, window.innerHeight * 0.5) + 48
+      const apertureState = { radius: 0 }
+
+      ctx.add(() => {
+        containerRef.current?.classList.add('pointer-events-none')
+
+        const revealTl = gsap.timeline({
+          onComplete: () => {
+            if (cancelled) return
+            window.clearTimeout(hardFailsafeTimer)
+            markCompleteAndUnmount()
+          },
+        })
+
+        revealTl
+          .to(
+            [topBarRef.current, bottomBarRef.current],
+            {
+              opacity: 0,
+              y: -10,
+              duration: 0.2,
+              ease: 'power2.in',
             },
-          },
-          0.06,
-        )
-        .to(
-          progressLineRef.current,
-          {
-            scaleX: 1,
-            duration: minDuration,
-            ease: 'power2.inOut',
-          },
-          0.06,
-        )
-
-        // Stage 4: Brief Hold at 100% then Counter Exit Upward
-        .to(
-          counterWrapperRef.current,
-          {
-            yPercent: -140,
-            opacity: 0,
-            duration: 0.1,
-            ease: 'power3.in',
-            onStart: () => {
-              // Trigger homepage entrance as counter completes
-              onRevealRef.current?.()
+            0,
+          )
+          .to(
+            trackWrapRef.current,
+            {
+              width: 14,
+              borderRadius: 9999,
+              backgroundColor: 'rgba(0,0,0,0)',
+              duration: 0.22,
+              ease: 'power3.inOut',
             },
-          },
-          `+=${0.02}`,
-        )
-        .to(
-          [brandRef.current, statusLabelRef.current, topBarRef.current],
-          {
-            y: -24,
-            opacity: 0,
-            duration: 0.1,
-            ease: 'power2.in',
-          },
-          '<',
-        )
-        .to(
-          progressLineRef.current,
-          {
-            opacity: 0,
-            duration: 0.08,
-            ease: 'power2.out',
-          },
-          '<',
-        )
+            0,
+          )
+          .to(
+            fillBarRef.current,
+            {
+              scaleX: 0,
+              transformOrigin: 'center center',
+              opacity: 0,
+              duration: 0.18,
+              ease: 'power3.inOut',
+            },
+            0,
+          )
+          .to(
+            coreCircleRef.current,
+            {
+              opacity: 1,
+              scale: 1,
+              duration: 0.18,
+              ease: 'power3.out',
+            },
+            0.1,
+          )
+          .to(
+            coreCircleRef.current,
+            {
+              scale: 0.1,
+              opacity: 0,
+              duration: 0.18,
+              ease: 'power2.in',
+            },
+            0.22,
+          )
+          .to(
+            apertureState,
+            {
+              radius: maxRadius,
+              duration: 0.72,
+              ease: 'power4.inOut',
+              onUpdate: () => {
+                if (veilRef.current) {
+                  veilRef.current.style.setProperty(
+                    '--aperture-r',
+                    `${apertureState.radius.toFixed(1)}px`,
+                  )
+                }
+              },
+            },
+            0.22,
+          )
+          .fromTo(
+            expansionRingRef.current,
+            { scale: 0.08, opacity: 0.72 },
+            {
+              scale: Math.max(14, (maxRadius * 2) / 96),
+              opacity: 0,
+              duration: 0.72,
+              ease: 'power4.inOut',
+            },
+            0.22,
+          )
+          .call(
+            () => {
+              if (!cancelled) triggerSafeReveal()
+            },
+            [],
+            0.36,
+          )
+      })
+    }
 
-        // Stage 5: Loader Curtain Sweeps Upward to Reveal Homepage
-        .to(
-          containerRef.current,
-          {
-            yPercent: -100,
-            duration: 0.18,
-            ease: 'power4.inOut',
-          },
-          '-=0.02',
-        )
-    }, containerRef)
+    void runSequence()
 
     return () => {
-      ctx.revert()
+      cancelled = true
+      window.clearTimeout(hardFailsafeTimer)
+      ctx?.revert()
     }
-  }, [shouldRender, minDuration, force])
+  }, [shouldRender])
 
   if (!shouldRender) {
     return null
   }
 
+  const formattedPercent = String(displayPercent).padStart(2, '0')
+  const veilStyle: CSSProperties & Record<'--loader-bg', string> = {
+    '--loader-bg': isLight ? '#f6f7f9' : '#040507',
+    background:
+      'radial-gradient(circle at 50% 50%, transparent var(--aperture-r, 0px), var(--loader-bg) calc(var(--aperture-r, 0px) + 1.5px))',
+  }
+
   return (
     <div
       ref={containerRef}
-      role="progressbar"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-label="Loading Valora Platform"
-      className="fixed inset-0 z-9999 pointer-events-auto select-none overflow-hidden bg-background text-foreground border-b border-border/60 will-change-transform flex flex-col justify-between p-6 sm:p-10 md:p-14"
+      role="status"
+      aria-live="polite"
+      aria-label={`Loading Valora ${formattedPercent} percent`}
+      className={cn(
+        'fixed inset-0 z-[9999] overflow-hidden select-none',
+        isLight ? 'text-[#111318]' : 'text-[#f4f5f7]',
+      )}
     >
-      {/* Top Editorial Bar */}
-      <div
-        ref={topBarRef}
-        className="flex items-center justify-between text-xs font-mono text-foreground-muted tracking-wider"
-      >
-        <div className="flex items-center gap-2">
-          <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
-          <span className="text-foreground uppercase text-[11px] font-semibold tracking-widest">
-            VALORA
+      {/* Aperture-Masked Theme-Aware Loader Backdrop */}
+      <div ref={veilRef} className="absolute inset-0" style={veilStyle} />
+
+      {/* Centered Geometric Expansion Ring Tracing the Aperture Boundary */}
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+        <div
+          ref={expansionRingRef}
+          className={cn(
+            'h-24 w-24 rounded-full border will-change-transform',
+            isLight ? 'border-[#4460d6]/55' : 'border-[#a4b7ff]/65',
+          )}
+          aria-hidden="true"
+        />
+      </div>
+
+      {/* Stage 1 Composition Grid */}
+      <div className="relative z-10 h-full mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 py-6 sm:py-8 flex flex-col justify-between">
+        {/* Top Row: Pure Wordmark & Real Readiness Stage Status */}
+        <div
+          ref={topBarRef}
+          className="flex items-center justify-between gap-4 will-change-transform"
+        >
+          <span
+            className={cn(
+              'text-xs sm:text-sm font-medium tracking-[0.3em] uppercase',
+              isLight ? 'text-[#111318]' : 'text-[#f4f5f7]',
+            )}
+          >
+            Valora
           </span>
-        </div>
-        <span className="text-[11px] uppercase tracking-widest hidden sm:inline text-foreground-subtle font-mono">
-          Customer Lifetime Value Intelligence
-        </span>
-        <span className="text-[11px] font-mono text-foreground-muted">v1.0 // 2026</span>
-      </div>
 
-      {/* Center Brand Identity */}
-      <div
-        ref={brandRef}
-        className="my-auto flex flex-col items-center justify-center text-center space-y-4"
-      >
-        <div className="space-y-1">
-          <h1 className="text-3xl sm:text-5xl font-light tracking-tighter text-foreground">
-            VALORA
-          </h1>
-          <p className="text-[11px] sm:text-xs font-mono tracking-widest text-foreground-muted uppercase">
-            Autonomous Customer Intelligence
-          </p>
-        </div>
-      </div>
-
-      {/* Bottom Interface: Subtle Status + Oversized Numeric Counter */}
-      <div className="space-y-4">
-        <div className="flex items-end justify-between">
-          <div ref={statusLabelRef} className="flex flex-col space-y-1">
-            <span className="text-[10px] sm:text-xs font-mono uppercase tracking-widest text-foreground-subtle">
-              System Initialization
-            </span>
-            <span className="text-xs text-foreground-muted font-light hidden sm:inline font-mono">
-              Calibrating non-contractual predictive models
-            </span>
-          </div>
-
-          {/* Large Melon-Style Numeric Counter */}
           <div
-            ref={counterWrapperRef}
-            className="flex items-baseline font-mono tabular-nums leading-none will-change-transform"
+            className={cn(
+              'flex items-center gap-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.2em]',
+              isLight ? 'text-[#5c6472]' : 'text-[#9298a2]',
+            )}
           >
             <span
-              ref={numberRef}
-              className="text-6xl sm:text-8xl md:text-9xl font-light tracking-tight text-foreground"
-            >
-              00
-            </span>
-            <span className="text-2xl sm:text-4xl text-accent font-normal ml-1">%</span>
+              className={cn('h-1.5 w-1.5 rounded-full', isLight ? 'bg-[#4460d6]' : 'bg-[#a4b7ff]')}
+              aria-hidden="true"
+            />
+            <span>{statusLabel}</span>
           </div>
         </div>
 
-        {/* 1px Hairline Progress Line */}
-        <div className="relative h-1 w-full bg-border/40 overflow-hidden rounded-full">
-          <div ref={progressLineRef} className="absolute inset-y-0 left-0 w-full bg-accent" />
+        {/* Center Pivot: Thin Progress Line -> Morphing Shape Core */}
+        <div className="flex items-center justify-center">
+          <div className="relative flex items-center justify-center h-8">
+            <div
+              ref={trackWrapRef}
+              className={cn(
+                'relative h-[2px] w-40 sm:w-52 overflow-hidden flex items-center justify-center',
+                isLight ? 'bg-[#111318]/15' : 'bg-white/15',
+              )}
+            >
+              <div
+                ref={fillBarRef}
+                className={cn(
+                  'h-full w-full will-change-transform',
+                  isLight ? 'bg-[#111318]' : 'bg-[#f4f5f7]',
+                )}
+              />
+            </div>
+
+            <div
+              ref={coreCircleRef}
+              className={cn(
+                'absolute h-3.5 w-3.5 rounded-full ring-4 will-change-transform',
+                isLight ? 'bg-[#111318] ring-[#4460d6]/25' : 'bg-[#f4f5f7] ring-[#a4b7ff]/25',
+              )}
+              aria-hidden="true"
+            />
+          </div>
+        </div>
+
+        {/* Bottom Row: Large Editorial Tabular Counter */}
+        <div
+          ref={bottomBarRef}
+          className="flex items-end justify-between gap-4 will-change-transform"
+        >
+          <div className="flex items-baseline gap-1.5">
+            <span
+              className={cn(
+                'font-sans font-medium tabular-nums tracking-[-0.055em] leading-[0.86] text-[clamp(3.25rem,8.5vw,6.5rem)]',
+                isLight ? 'text-[#111318]' : 'text-[#f4f5f7]',
+              )}
+            >
+              {formattedPercent}
+            </span>
+            <span
+              className={cn(
+                'font-mono text-xs sm:text-sm uppercase tracking-[0.16em]',
+                isLight ? 'text-[#5c6472]' : 'text-[#9298a2]',
+              )}
+            >
+              %
+            </span>
+          </div>
+
+          <span
+            className={cn(
+              'hidden sm:inline font-mono text-[10px] uppercase tracking-[0.22em]',
+              isLight ? 'text-[#7f8796]' : 'text-[#6d737d]',
+            )}
+          >
+            Customer Value Intelligence
+          </span>
         </div>
       </div>
     </div>

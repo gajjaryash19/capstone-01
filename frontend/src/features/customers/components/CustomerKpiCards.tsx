@@ -1,7 +1,6 @@
 import { memo } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
-import { Card } from '@/components/ui/Card'
 import { formatCurrency, formatNumber } from '@/lib/formatters'
+import { cn } from '@/lib/utils'
 import type { CustomerDirectoryKpiSummary } from '../types'
 
 interface CustomerKpiCardsProps {
@@ -19,81 +18,101 @@ function CustomerKpiCardsComponent({
   currency = 'USD',
   isApiMode = false,
 }: CustomerKpiCardsProps) {
-  const shouldReduceMotion = useReducedMotion()
-
-  const cards = [
+  const items: Array<{
+    id: string
+    title: string
+    value: string
+    context: string
+    accent?: boolean
+    warn?: boolean
+  }> = [
     {
       id: 'kpi-total-customers',
-      title: 'Total Customers',
+      title: 'Customers in Snapshot',
       value: formatNumber(kpis.totalCustomers),
       context: isFiltered
         ? `${formatNumber(filteredCount ?? 0)} accounts match active filters`
         : isApiMode
-          ? 'Customers in the imported data snapshot'
-          : 'Total active customers',
-    },
-    {
-      id: 'kpi-high-value',
-      title: 'High-Value Customers',
-      value: formatNumber(kpis.highValueCustomers),
-      context: isApiMode
-        ? 'Not available; no approved high-value definition'
-        : 'Predicted CLV ≥ $10,000',
-    },
-    {
-      id: 'kpi-at-risk',
-      title: 'At-Risk Customers',
-      value: formatNumber(kpis.atRiskCustomers),
-      context: isApiMode
-        ? 'Not available unless churn-risk labels were calculated'
-        : '>65% estimated churn risk',
-      highlightRisk: kpis.atRiskCustomers !== null && kpis.atRiskCustomers > 0,
+          ? 'Evaluated records in current snapshot'
+          : 'Total active customer accounts',
     },
     {
       id: 'kpi-avg-clv',
-      title: isApiMode ? 'Average Predicted 90-Day Revenue' : 'Average Predicted CLV',
+      title: isApiMode ? 'Avg. Predicted 90d Revenue' : 'Average Predicted CLV',
       value: formatCurrency(kpis.averageClv, currency),
       context: isApiMode
-        ? 'Mean forecast among customers with a model prediction'
-        : 'Average across all accounts',
+        ? 'Mean model forecast across scored accounts'
+        : 'Mean lifetime value across cohort',
+      accent: true,
     },
   ]
 
+  if (isFiltered && filteredCount !== undefined) {
+    items.push({
+      id: 'kpi-filtered-count',
+      title: 'Filtered Selection',
+      value: formatNumber(filteredCount),
+      context: 'Accounts matching search and active criteria',
+    })
+  }
+
+  if (kpis.highValueCustomers !== null) {
+    items.push({
+      id: 'kpi-high-value',
+      title: 'High-Value Accounts',
+      value: formatNumber(kpis.highValueCustomers),
+      context: isApiMode ? 'Flagged high-value cohort' : 'Predicted CLV >= $10,000',
+    })
+  }
+
+  if (kpis.atRiskCustomers !== null) {
+    items.push({
+      id: 'kpi-at-risk',
+      title: 'At-Risk Accounts',
+      value: formatNumber(kpis.atRiskCustomers),
+      context: isApiMode ? 'Pipeline risk score present' : '>65% estimated churn risk',
+      warn: kpis.atRiskCustomers > 0,
+    })
+  }
+
+  const gridColsClass =
+    items.length >= 4
+      ? 'sm:grid-cols-2 lg:grid-cols-4'
+      : items.length === 3
+        ? 'sm:grid-cols-3'
+        : 'sm:grid-cols-2'
+
   return (
-    <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 min-w-0">
-      {cards.map((card, idx) => (
-        <motion.div
-          key={card.id}
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25, delay: idx * 0.05 }}
-          className="min-w-0"
-        >
-          <Card className="h-full p-4 sm:p-5 flex flex-col justify-between hover:border-border-strong hover:bg-surface-elevated/30 transition-all duration-200 group">
-            <div>
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground leading-snug">
-                  {card.title}
-                </span>
-                {card.highlightRisk && (
-                  <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-mono font-medium border border-destructive/30 bg-destructive/10 text-destructive">
-                    Risk Alert
-                  </span>
-                )}
-              </div>
+    <div
+      className={cn(
+        'grid grid-cols-1 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg border border-border bg-card overflow-hidden min-w-0',
+        gridColsClass,
+      )}
+    >
+      {items.map((item) => (
+        <div key={item.id} className="p-4 sm:p-5 flex flex-col justify-between min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className={cn(
+                'font-mono text-[10px] uppercase tracking-[0.16em]',
+                item.accent ? 'text-accent' : 'text-foreground-subtle',
+              )}
+            >
+              {item.title}
+            </span>
+            {item.warn && (
+              <span className="font-mono text-[10px] uppercase tracking-wider text-warning">
+                Review
+              </span>
+            )}
+          </div>
 
-              <div className="mt-3">
-                <div className="text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-foreground font-mono">
-                  {card.value}
-                </div>
-              </div>
-            </div>
+          <div className="mt-2.5 text-2xl sm:text-[1.75rem] font-medium tracking-tight tabular-nums font-mono text-foreground">
+            {item.value}
+          </div>
 
-            <div className="mt-3 pt-2.5 border-t border-border/50 text-[11px] text-muted-foreground leading-relaxed">
-              {card.context}
-            </div>
-          </Card>
-        </motion.div>
+          <div className="mt-2 text-xs text-foreground-muted">{item.context}</div>
+        </div>
       ))}
     </div>
   )

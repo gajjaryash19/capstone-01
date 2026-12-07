@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 
+from backend.app.db.session import get_db
 from backend.app.main import app
 
 client = TestClient(app)
@@ -17,6 +18,31 @@ def test_health_endpoint():
 
     assert response.status_code == 200
     assert response.json() == {"status": "healthy"}
+
+
+def test_health_endpoint_detailed():
+    response = client.get("/health?detailed=true")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "healthy", "database": "connected"}
+
+
+def test_health_endpoint_degraded_when_database_fails():
+    class BrokenSession:
+        def execute(self, *_args, **_kwargs):
+            raise RuntimeError("postgresql://user:secret@host:5432/db connection failed")
+
+    def override_broken_db():
+        yield BrokenSession()
+
+    app.dependency_overrides[get_db] = override_broken_db
+    try:
+        response = client.get("/health")
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+
+    assert response.status_code == 503
+    assert response.json() == {"status": "degraded", "database": "disconnected"}
 
 
 def test_system_endpoint():

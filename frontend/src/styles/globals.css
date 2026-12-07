@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
 @import './fonts.css';
 @import './theme.css';
 @import './animations.css';
@@ -31,6 +32,7 @@ body,
 body {
   margin: 0;
   font-family: var(--font-sans);
+  letter-spacing: -0.012em;
   color: var(--foreground);
   background-color: var(--background);
   -webkit-font-smoothing: antialiased;
@@ -111,4 +113,126 @@ body,
   display: none !important; /* Chrome, Safari, Opera */
   width: 0 !important;
   height: 0 !important;
+}
+
+/* VALORA — redesigned workspace foundation (parity across Dark & Light themes) */
+html:not([data-theme='light']) aside,
+[data-theme='dark'] aside {
+  background: #090a0c !important;
+  border-color: #202329 !important;
+}
+
+[data-theme='light'] aside {
+  background: #fafbfc !important;
+  border-color: #dfe3ec !important;
+}
+
+html:not([data-theme='light']) header:not([data-landing-header]),
+[data-theme='dark'] header:not([data-landing-header]) {
+  background: rgba(9, 10, 12, 0.88) !important;
+  backdrop-filter: blur(18px);
+  border-color: #202329 !important;
+}
+
+[data-theme='light'] header:not([data-landing-header]) {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(18px);
+  border-color: #dfe3ec !important;
+}
+
+main#workspace-main {
+  background: var(--background) !important;
+}
+
+main#workspace-main > div {
+  max-width: 1440px !important;
+}
+
+.bg-card,
+[class*='rounded'][class*='border'][class*='bg-card'] {
+  border-color: var(--border) !important;
+}
+
+html:not([data-theme='light']) .bg-card,
+html:not([data-theme='light']) [class*='rounded'][class*='border'][class*='bg-card'],
+[data-theme='dark'] .bg-card,
+[data-theme='dark'] [class*='rounded'][class*='border'][class*='bg-card'] {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.015);
+}
+
+[data-theme='light'] .bg-card,
+[data-theme='light'] [class*='rounded'][class*='border'][class*='bg-card'] {
+  box-shadow: 0 1px 2px rgba(17, 19, 24, 0.04);
+}
+
+[class*='rounded-lg'][class*='border'],
+[class*='rounded-xl'][class*='border'] {
+  border-color: var(--border);
+}
+
+h1 {
+  letter-spacing: -0.045em !important;
+  font-weight: 550 !important;
+}
+
+h2,
+h3 {
+  letter-spacing: -0.025em;
+  font-weight: 550;
+}
+
+button,
+a {
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+button:active {
+  transform: scale(0.985);
+}
+
+html:not([data-theme='light']) .recharts-cartesian-grid line,
+[data-theme='dark'] .recharts-cartesian-grid line {
+  stroke: #202329 !important;
+}
+
+[data-theme='light'] .recharts-cartesian-grid line {
+  stroke: #e5e8f0 !important;
+}
+
+html:not([data-theme='light']) .recharts-text,
+[data-theme='dark'] .recharts-text {
+  fill: #858b96 !important;
+  font-size: 11px !important;
+}
+
+[data-theme='light'] .recharts-text {
+  fill: #5c6472 !important;
+  font-size: 11px !important;
+}
+
+.recharts-tooltip-wrapper {
+  outline: none !important;
+}
+
+@media (max-width: 1023px) {
+  main#workspace-main {
+    padding: 20px 16px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  main#workspace-main {
+    padding: 16px 12px !important;
+  }
+  main#workspace-main h1 {
+    font-size: 24px !important;
+    line-height: 1.2 !important;
+  }
+  .recharts-responsive-container {
+    min-width: 0 !important;
+  }
 }

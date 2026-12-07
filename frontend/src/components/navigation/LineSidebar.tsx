@@ -7,10 +7,11 @@ import './LineSidebar.css'
 
 const pathToKey: Record<
   string,
-  'overview' | 'customers' | 'segments' | 'predictions' | 'insights' | 'settings'
+  'overview' | 'customers' | 'evaluation' | 'segments' | 'predictions' | 'insights' | 'settings'
 > = {
   '/app': 'overview',
   '/app/customers': 'customers',
+  '/app/evaluation': 'evaluation',
   '/app/segments': 'segments',
   '/app/predictions': 'predictions',
   '/app/insights': 'insights',

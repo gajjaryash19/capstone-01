@@ -109,13 +109,14 @@ export function CustomerProfileHeader({ customer }: CustomerProfileHeaderProps) 
       case 'high':
         return {
           label: 'HIGH RISK',
-          className: 'border-red-500/30 bg-red-500/10 text-red-400 font-semibold',
+          className: 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 font-semibold',
           icon: ShieldAlert,
         }
       case 'moderate':
         return {
           label: 'MODERATE RISK',
-          className: 'border-amber-500/30 bg-amber-500/10 text-amber-400 font-medium',
+          className:
+            'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 font-medium',
           icon: AlertTriangle,
         }
       case 'low':
@@ -131,9 +132,9 @@ export function CustomerProfileHeader({ customer }: CustomerProfileHeaderProps) 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'at-risk':
-        return 'border-amber-500/30 bg-amber-500/10 text-amber-400'
+        return 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
       case 'dormant':
-        return 'border-red-500/30 bg-red-500/10 text-red-400'
+        return 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400'
       case 'active':
       default:
         return 'border-border bg-surface-elevated text-foreground/90'

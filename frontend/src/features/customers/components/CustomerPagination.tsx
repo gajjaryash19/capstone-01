@@ -87,7 +87,10 @@ export function CustomerPagination({
       </div>
 
       {/* Right: Pagination Controls */}
-      <nav aria-label="Customer Directory Pagination" className="flex items-center gap-1 shrink-0">
+      <nav
+        aria-label="Customer Directory Pagination"
+        className="flex flex-wrap items-center justify-center gap-1 shrink-0"
+      >
         <Button
           variant="outline"
           size="sm"

@@ -3,9 +3,9 @@ import { Navigate } from 'react-router-dom'
 import { LandingView } from '@/features/landing'
 import { SmoothScrollProvider } from '@/lib/motion/SmoothScrollProvider'
 import { ValoraLoader } from '@/components/brand/ValoraLoader'
+import { shouldRenderInitialLoader } from '@/components/brand/loaderState'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { prefetchEntryRoutes } from '@/lib/router/prefetch'
-import { isTouchOrMobileDevice, prefersReducedMotion } from '@/lib/motion/device'
 import { useAuth } from '@/context/AuthContext'
 
 export function LandingPage() {
@@ -23,20 +23,9 @@ export function LandingPage() {
     )
   })
 
-  const [isRevealed, setIsRevealed] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true
-    try {
-      return (
-        Boolean(sessionStorage.getItem('valora_has_loaded_session')) ||
-        isTouchOrMobileDevice() ||
-        prefersReducedMotion()
-      )
-    } catch {
-      return false
-    }
-  })
+  // Start revealed only if loader won't render (session already loaded or reduced motion enabled)
+  const [isRevealed, setIsRevealed] = useState<boolean>(() => !shouldRenderInitialLoader())
 
-  // Prefetch dashboard and auth routes in idle time for zero-latency entry
   useEffect(() => {
     prefetchEntryRoutes()
   }, [])
@@ -45,7 +34,6 @@ export function LandingPage() {
     setIsRevealed(true)
   }, [])
 
-  // Handle OAuth / email link redirects that land on Site URL `/`
   if (isAuthCallback) {
     if (isLoading) {
       return <LoadingState message="Completing authentication..." fullPage branded />

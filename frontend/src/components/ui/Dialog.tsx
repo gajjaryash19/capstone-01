@@ -16,7 +16,7 @@ export const DialogOverlay = React.forwardRef<
     ref={ref}
     className={cn(
       'fixed inset-0 z-50 bg-black/60 backdrop-blur-xs transition-opacity duration-200',
-      'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+      'data-[state=open]:[animation:fadeIn_160ms_cubic-bezier(0.16,1,0.3,1)]',
       className,
     )}
     {...props}
@@ -33,12 +33,9 @@ export const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-border bg-card p-6 shadow-popover',
-        'duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]',
-        'data-[state=open]:animate-in data-[state=closed]:animate-out',
-        'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-        'data-[state=closed]:zoom-out-[0.98] data-[state=open]:zoom-in-[0.98]',
-        'rounded-lg outline-none',
+        'fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-border bg-card p-5 sm:p-6 shadow-popover',
+        'data-[state=open]:[animation:scaleIn_180ms_cubic-bezier(0.16,1,0.3,1)]',
+        'rounded-lg outline-none max-h-[90vh] overflow-y-auto',
         className,
       )}
       {...props}

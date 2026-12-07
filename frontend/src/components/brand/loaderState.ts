@@ -1,0 +1,34 @@
+import { prefersReducedMotion } from '@/lib/motion/device'
+
+export const LOADER_SESSION_KEY = 'valora_has_loaded_session'
+
+if (typeof window !== 'undefined') {
+  try {
+    const navEntries = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+    if (navEntries.length > 0 && navEntries[0].type === 'reload') {
+      sessionStorage.removeItem(LOADER_SESSION_KEY)
+    }
+  } catch {
+    // Ignore restricted navigation timing access
+  }
+
+  window.addEventListener('beforeunload', () => {
+    try {
+      sessionStorage.removeItem(LOADER_SESSION_KEY)
+    } catch {
+      // Ignore storage failures
+    }
+  })
+}
+
+export function shouldRenderInitialLoader(force = false): boolean {
+  if (force) return true
+  if (typeof window === 'undefined') return false
+  if (prefersReducedMotion()) return false
+
+  try {
+    return !sessionStorage.getItem(LOADER_SESSION_KEY)
+  } catch {
+    return true
+  }
+}

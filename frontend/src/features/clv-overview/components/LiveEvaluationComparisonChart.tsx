@@ -1,0 +1,271 @@
+import { memo, useMemo, useState } from 'react'
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+} from 'recharts'
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card'
+import { Badge } from '@/components/ui/Badge'
+import { useChartTheme } from '@/hooks/useChartTheme'
+import { formatCurrency } from '@/lib/formatters'
+import { cn } from '@/lib/utils'
+import type { ModelEvaluationResponse } from '@/services/analytics'
+
+interface LiveEvaluationComparisonChartProps {
+  comparison: ModelEvaluationResponse['comparison']
+  splits?: ModelEvaluationResponse['splits']
+  modelName: string | null
+  currency: string
+}
+
+interface ComparisonPoint {
+  label: string
+  metric: string
+  baselineName: string
+  model: number
+  baseline: number
+  improvementPct: number | null
+}
+
+interface ChartTooltipProps {
+  active?: boolean
+  payload?: Array<{
+    payload?: ComparisonPoint
+  }>
+  currency: string
+  splitLabel: string
+}
+
+function ComparisonTooltip({ active, payload, currency, splitLabel }: ChartTooltipProps) {
+  if (!active || !payload || payload.length === 0) return null
+  const point = payload[0]?.payload
+  if (!point) return null
+
+  return (
+    <div className="rounded-md border border-border bg-popover p-3 text-xs text-popover-foreground shadow-sm min-w-[215px]">
+      <div className="border-b border-border/80 pb-1.5 mb-2 flex items-center justify-between gap-2">
+        <span className="font-medium text-foreground">
+          {point.metric} ({splitLabel})
+        </span>
+        <span className="font-mono text-[10px] text-foreground-muted">{point.baselineName}</span>
+      </div>
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-foreground-muted">Model error</span>
+          <span className="font-mono font-semibold tabular-nums text-foreground">
+            {formatCurrency(point.model, currency)}
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-foreground-muted">Baseline error</span>
+          <span className="font-mono font-semibold tabular-nums text-foreground">
+            {formatCurrency(point.baseline, currency)}
+          </span>
+        </div>
+        {point.improvementPct !== null && (
+          <div className="flex items-center justify-between gap-4 pt-1 border-t border-border/60">
+            <span className="text-foreground-muted">Error delta</span>
+            <span
+              className={cn(
+                'font-mono font-semibold',
+                point.improvementPct >= 0 ? 'text-accent' : 'text-warning',
+              )}
+            >
+              {point.improvementPct >= 0
+                ? `${point.improvementPct.toFixed(1)}% lower`
+                : `${Math.abs(point.improvementPct).toFixed(1)}% higher`}
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+const CHART_MARGIN = { top: 12, right: 16, left: -4, bottom: 0 }
+
+function buildSplitComparison(
+  splitRows: ModelEvaluationResponse['splits'][string] | undefined,
+): ComparisonPoint[] {
+  if (!splitRows || splitRows.length === 0) return []
+  const modelMetrics = splitRows.filter((r) => !r.isBaseline)
+  const baselineMetrics = splitRows.filter((r) => r.isBaseline)
+  const points: ComparisonPoint[] = []
+
+  for (const base of baselineMetrics) {
+    // Parse standard naming e.g. "baseline_mean_mae" or "mean_mae" -> find matching metric MAE / RMSE
+    const upper = base.metricName.toUpperCase()
+    const metricType = upper.includes('RMSE') ? 'RMSE' : upper.includes('MAE') ? 'MAE' : null
+    if (!metricType) continue
+
+    const matchingModel = modelMetrics.find((m) => m.metricName.toUpperCase() === metricType)
+    if (!matchingModel) continue
+
+    const cleanBaselineName = base.metricName
+      .replace(/^baseline[_-]?/i, '')
+      .replace(/[_-]?(mae|rmse)$/i, '')
+      .replace(/_/g, ' ')
+      .trim()
+
+    const improvementPct =
+      base.metricValue > 0
+        ? ((base.metricValue - matchingModel.metricValue) / base.metricValue) * 100
+        : null
+
+    points.push({
+      label: `${metricType} vs ${cleanBaselineName || base.metricName}`,
+      metric: metricType,
+      baselineName: cleanBaselineName || base.metricName,
+      model: matchingModel.metricValue,
+      baseline: base.metricValue,
+      improvementPct,
+    })
+  }
+  return points
+}
+
+function LiveEvaluationComparisonChartComponent({
+  comparison,
+  splits,
+  modelName,
+  currency,
+}: LiveEvaluationComparisonChartProps) {
+  const chartHex = useChartTheme()
+  const hasValidationSplit = Boolean(splits?.validation && splits.validation.length > 0)
+  const [selectedSplit, setSelectedSplit] = useState<'test' | 'validation'>('test')
+
+  const testChartData = useMemo<ComparisonPoint[]>(
+    () =>
+      comparison.map((item) => ({
+        label: `${item.metric} vs ${item.baselineName.replace('baseline_', '')}`,
+        metric: item.metric,
+        baselineName: item.baselineName,
+        model: item.model,
+        baseline: item.baseline,
+        improvementPct: item.improvementPct,
+      })),
+    [comparison],
+  )
+
+  const validationChartData = useMemo<ComparisonPoint[]>(
+    () => buildSplitComparison(splits?.validation),
+    [splits],
+  )
+
+  const activeSplit: 'test' | 'validation' =
+    selectedSplit === 'validation' && validationChartData.length > 0 ? 'validation' : 'test'
+  const chartData = activeSplit === 'validation' ? validationChartData : testChartData
+  const splitLabel = activeSplit === 'validation' ? 'Validation' : 'Test Split'
+
+  if (testChartData.length === 0 && validationChartData.length === 0) return null
+
+  return (
+    <Card className="min-w-0 overflow-hidden">
+      <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-border/80">
+        <div>
+          <CardTitle>Holdout Error Comparison (Lower is Better)</CardTitle>
+          <CardDescription className="mt-1">
+            Measured MAE and RMSE comparing {modelName ?? 'trained model'} against historical
+            baselines in {currency}.
+          </CardDescription>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {hasValidationSplit && validationChartData.length > 0 ? (
+            <div
+              className="inline-flex items-center rounded-md border border-border bg-surface p-0.5 text-[11px]"
+              role="group"
+              aria-label="Evaluation split selector"
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedSplit('test')}
+                className={cn(
+                  'rounded-sm px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-colors cursor-pointer',
+                  activeSplit === 'test'
+                    ? 'bg-foreground text-background font-medium'
+                    : 'text-foreground-muted hover:text-foreground',
+                )}
+              >
+                Test
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedSplit('validation')}
+                className={cn(
+                  'rounded-sm px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-colors cursor-pointer',
+                  activeSplit === 'validation'
+                    ? 'bg-foreground text-background font-medium'
+                    : 'text-foreground-muted hover:text-foreground',
+                )}
+              >
+                Validation
+              </button>
+            </div>
+          ) : (
+            <Badge variant="neutral" className="font-mono text-[10px]">
+              Test Split · {currency}
+            </Badge>
+          )}
+        </div>
+      </CardHeader>
+
+      <CardContent className="pt-5 min-w-0">
+        <div
+          className="h-64 sm:h-72 w-full min-w-0"
+          role="img"
+          aria-label="Bar chart comparing model prediction error against baseline error"
+        >
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} debounce={100}>
+            <BarChart data={chartData} margin={CHART_MARGIN}>
+              <CartesianGrid strokeDasharray="3 3" stroke={chartHex.grid} vertical={false} />
+              <XAxis
+                dataKey="label"
+                stroke={chartHex.axis}
+                fontSize={11}
+                tickLine={false}
+                axisLine={{ stroke: chartHex.grid }}
+              />
+              <YAxis
+                stroke={chartHex.axis}
+                fontSize={11}
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={(val: number) =>
+                  val >= 1000 ? `${(val / 1000).toFixed(1)}k` : String(val)
+                }
+              />
+              <Tooltip
+                content={<ComparisonTooltip currency={currency} splitLabel={splitLabel} />}
+                cursor={{ fill: chartHex.cursor }}
+              />
+              <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
+              <Bar
+                dataKey="model"
+                name={modelName ?? 'Trained Model'}
+                fill={chartHex.series2}
+                radius={[3, 3, 0, 0]}
+                maxBarSize={38}
+              />
+              <Bar
+                dataKey="baseline"
+                name="Baseline Benchmark"
+                fill={chartHex.series3}
+                radius={[3, 3, 0, 0]}
+                maxBarSize={38}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+export const LiveEvaluationComparisonChart = memo(LiveEvaluationComparisonChartComponent)
+export default LiveEvaluationComparisonChart

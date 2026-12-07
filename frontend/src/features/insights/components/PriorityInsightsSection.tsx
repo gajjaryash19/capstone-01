@@ -111,7 +111,7 @@ export function PriorityInsightsSection({ insights, onInspectRule }: PriorityIns
                   <div className="grid gap-3 grid-cols-1 md:grid-cols-2 pt-1 text-xs">
                     <div className="rounded-md border border-border/80 bg-surface-elevated/30 p-3 space-y-1">
                       <span className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
-                        <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
+                        <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
                         Business Implication
                       </span>
                       <p className="text-[11px] text-muted-foreground leading-relaxed">
