@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Menu, X } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
@@ -32,17 +32,20 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
   const hasAnimatedRef = useRef(false)
+  const startedRevealedRef = useRef(isRevealed)
   const { scrollTo, isReducedMotion } = useSmoothScroll()
   const { user, isLoading } = useAuth()
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!headerRef.current) return
-    if (prefersReducedMotion()) {
-      gsap.set(headerRef.current, { opacity: 1, y: 0, clearProps: 'all' })
+
+    if (prefersReducedMotion() || startedRevealedRef.current) {
+      gsap.set(headerRef.current, { opacity: 1, y: 0, clearProps: 'transform,opacity' })
+      hasAnimatedRef.current = true
       return
     }
     if (!isRevealed) {
-      gsap.set(headerRef.current, { opacity: 0, y: -10 })
+      gsap.set(headerRef.current, { opacity: 0, y: -12 })
       return
     }
     if (hasAnimatedRef.current) return
@@ -51,9 +54,8 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
     gsap.to(headerRef.current, {
       opacity: 1,
       y: 0,
-      duration: 0.55,
+      duration: 0.52,
       ease: 'power3.out',
-      delay: 0.04,
       clearProps: 'transform,opacity',
     })
   }, [isRevealed])

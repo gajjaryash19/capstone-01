@@ -103,15 +103,6 @@ export function LandingFooter() {
               </li>
               <li>
                 <Link
-                  to="/app/evaluation"
-                  onPointerEnter={() => prefetchRoute('evaluation')}
-                  className="hover:text-accent transition-colors"
-                >
-                  Model Evaluation
-                </Link>
-              </li>
-              <li>
-                <Link
                   to="/app/predictions"
                   onPointerEnter={() => prefetchRoute('predictions')}
                   className="hover:text-accent transition-colors"

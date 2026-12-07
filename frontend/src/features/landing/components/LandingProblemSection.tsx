@@ -159,17 +159,17 @@ export function LandingProblemSection() {
     <section
       id="problem"
       ref={sectionRef}
-      className="relative bg-background py-28 sm:py-36 lg:py-44 border-t border-border/50"
+      className="relative bg-background py-24 sm:py-32 lg:py-40 border-t border-border/60"
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* Editorial Inquiry */}
           <div ref={copyRef} className="lg:col-span-5 space-y-6 sm:space-y-8">
             <div className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-foreground-subtle">
               01 — WHY CUSTOMER VALUE MATTERS
             </div>
 
-            <h2 className="text-[clamp(2.1rem,3.8vw,3.5rem)] font-medium tracking-[-0.04em] leading-[1.03] text-foreground">
+            <h2 className="text-[clamp(2rem,3.6vw,3.45rem)] font-medium tracking-[-0.038em] leading-[1.05] text-foreground">
               Not every customer creates the same value.
             </h2>
 
@@ -179,9 +179,9 @@ export function LandingProblemSection() {
               compound—or quietly erode—long-term revenue.
             </p>
 
-            {/* Architectural Hairline Trajectory Key */}
+            {/* Architectural Cohort Legend */}
             <div
-              className="pt-2 divide-y divide-border/60 border-t border-b border-border/60"
+              className="pt-2 divide-y divide-border/70 border-t border-b border-border/70"
               onMouseLeave={() => setActiveCohort(null)}
             >
               {COHORTS.map((cohort) => {
@@ -196,8 +196,8 @@ export function LandingProblemSection() {
                     onFocus={() => setActiveCohort(cohort.key)}
                     onBlur={() => setActiveCohort(null)}
                     className={cn(
-                      'w-full text-left py-4 transition-opacity duration-200 flex items-start gap-4 cursor-pointer outline-none focus-visible:bg-surface/40',
-                      isDimmed ? 'opacity-35' : 'opacity-100',
+                      'w-full text-left py-4 transition-opacity duration-200 flex items-start gap-4 cursor-pointer outline-none focus-visible:bg-surface/60',
+                      isDimmed ? 'opacity-40' : 'opacity-100',
                     )}
                   >
                     <span
@@ -221,143 +221,151 @@ export function LandingProblemSection() {
             </div>
           </div>
 
-          {/* Open Borderless Architectural Drafting Stage */}
-          <div className="lg:col-span-7 border-t border-b border-border/60 py-6 sm:py-8 space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-foreground-subtle">
-                Cohort Value Separation
-              </div>
-              <div
-                className="inline-flex items-center rounded-full border border-border bg-background p-1 gap-1"
-                role="group"
-                aria-label="Inspect timeline checkpoint"
-              >
-                {CHECKPOINTS.map((cp, idx) => (
-                  <button
-                    key={cp.id}
-                    type="button"
-                    onClick={() => setCheckpointIdx(idx)}
-                    className={cn(
-                      'rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors cursor-pointer',
-                      checkpointIdx === idx
-                        ? 'bg-foreground text-background font-medium'
-                        : 'text-foreground-muted hover:text-foreground',
-                    )}
-                  >
-                    {cp.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="relative pt-2">
-              <svg
-                viewBox="0 0 600 320"
-                role="img"
-                aria-label="Behavioral divergence showing compounding, episodic low-value, and declining customer trajectories"
-                className="w-full h-auto overflow-visible select-none"
-              >
-                {[60, 128, 196, 264].map((yPos) => (
-                  <line
-                    key={yPos}
-                    x1="40"
-                    x2="560"
-                    y1={yPos}
-                    y2={yPos}
-                    className="stroke-border/50"
-                    strokeWidth="1"
-                    strokeDasharray="3 5"
-                  />
-                ))}
-
-                <line
-                  x1="285"
-                  x2="285"
-                  y1="26"
-                  y2="292"
-                  className="stroke-border-strong"
-                  strokeWidth="1"
-                  strokeDasharray="4 4"
-                />
-
-                <line
-                  x1={checkpoint.x}
-                  x2={checkpoint.x}
-                  y1="20"
-                  y2="294"
-                  className="stroke-accent/75 transition-all duration-300"
-                  strokeWidth="1.25"
-                />
-
-                {COHORTS.map((cohort) => {
-                  const isFocused = activeCohort === null || activeCohort === cohort.key
-                  const cyVal = cohort.pointsAt[checkpoint.id]
-
-                  return (
-                    <g
-                      key={cohort.key}
-                      className="transition-opacity duration-200"
-                      style={{ opacity: isFocused ? 1 : 0.2 }}
+          {/* Interactive Value Divergence Instrument */}
+          <div className="lg:col-span-7">
+            <div className="rounded-2xl border border-border/80 bg-surface/50 p-5 sm:p-8 shadow-sm space-y-5">
+              {/* Interactive Checkpoint Scrubber Controls */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border/60">
+                <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-foreground-subtle">
+                  Cohort Value Separation
+                </div>
+                <div
+                  className="inline-flex items-center rounded-full border border-border bg-background p-1 gap-1"
+                  role="group"
+                  aria-label="Inspect timeline checkpoint"
+                >
+                  {CHECKPOINTS.map((cp, idx) => (
+                    <button
+                      key={cp.id}
+                      type="button"
+                      onClick={() => setCheckpointIdx(idx)}
+                      className={cn(
+                        'rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors cursor-pointer',
+                        checkpointIdx === idx
+                          ? 'bg-foreground text-background font-medium'
+                          : 'text-foreground-muted hover:text-foreground',
+                      )}
                     >
-                      <path
-                        ref={(el) => {
-                          pathRefs.current[cohort.key] = el
-                        }}
-                        d={cohort.pathD}
-                        fill="none"
-                        strokeWidth={cohort.key === 'compounding' ? 2.8 : 2}
-                        strokeLinecap="round"
-                        className={cohort.strokeClass}
-                      />
-                      <circle
-                        cx={checkpoint.x}
-                        cy={cyVal}
-                        r={cohort.key === 'compounding' ? 5.5 : 4.5}
-                        className={cn(
-                          'transition-all duration-300',
-                          cohort.key === 'compounding'
-                            ? 'fill-accent stroke-background'
-                            : cohort.key === 'declining'
-                              ? 'fill-warning stroke-background'
-                              : 'fill-foreground-muted stroke-background',
-                        )}
-                        strokeWidth="2"
-                      />
-                    </g>
-                  )
-                })}
+                      {cp.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-                <text
-                  x="40"
-                  y="310"
-                  className="fill-foreground-subtle font-mono text-[10px] uppercase tracking-[0.14em]"
+              {/* Precision Caliper Chart */}
+              <div className="relative pt-2">
+                <svg
+                  viewBox="0 0 600 320"
+                  role="img"
+                  aria-label="Behavioral divergence showing compounding, episodic low-value, and declining customer trajectories"
+                  className="w-full h-auto overflow-visible select-none"
                 >
-                  Acquisition
-                </text>
-                <text
-                  x="285"
-                  y="310"
-                  textAnchor="middle"
-                  className="fill-foreground-subtle font-mono text-[10px] uppercase tracking-[0.14em]"
-                >
-                  Observation Cutoff
-                </text>
-                <text
-                  x="560"
-                  y="310"
-                  textAnchor="end"
-                  className="fill-foreground-subtle font-mono text-[10px] uppercase tracking-[0.14em]"
-                >
-                  +90d Window
-                </text>
-              </svg>
-            </div>
+                  {[60, 128, 196, 264].map((yPos) => (
+                    <line
+                      key={yPos}
+                      x1="40"
+                      x2="560"
+                      y1={yPos}
+                      y2={yPos}
+                      className="stroke-border/55"
+                      strokeWidth="1"
+                      strokeDasharray="3 5"
+                    />
+                  ))}
 
-            <div className="pt-4 border-t border-border/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-              <span className="text-foreground">{checkpoint.insight}</span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle shrink-0">
-                Normalized Pattern
-              </span>
+                  {/* Cutoff boundary */}
+                  <line
+                    x1="285"
+                    x2="285"
+                    y1="26"
+                    y2="292"
+                    className="stroke-border-strong"
+                    strokeWidth="1"
+                    strokeDasharray="4 4"
+                  />
+
+                  {/* Interactive Caliper Reticle line synced to active checkpoint */}
+                  <line
+                    x1={checkpoint.x}
+                    x2={checkpoint.x}
+                    y1="20"
+                    y2="294"
+                    className="stroke-accent/70 transition-all duration-300"
+                    strokeWidth="1.25"
+                  />
+
+                  {/* Curves & Interactive Reticle Markers */}
+                  {COHORTS.map((cohort) => {
+                    const isFocused = activeCohort === null || activeCohort === cohort.key
+                    const cyVal = cohort.pointsAt[checkpoint.id]
+
+                    return (
+                      <g
+                        key={cohort.key}
+                        className="transition-opacity duration-200"
+                        style={{ opacity: isFocused ? 1 : 0.22 }}
+                      >
+                        <path
+                          ref={(el) => {
+                            pathRefs.current[cohort.key] = el
+                          }}
+                          d={cohort.pathD}
+                          fill="none"
+                          strokeWidth={cohort.key === 'compounding' ? 2.8 : 2}
+                          strokeLinecap="round"
+                          className={cohort.strokeClass}
+                        />
+                        <circle
+                          cx={checkpoint.x}
+                          cy={cyVal}
+                          r={cohort.key === 'compounding' ? 5.5 : 4.5}
+                          className={cn(
+                            'transition-all duration-300',
+                            cohort.key === 'compounding'
+                              ? 'fill-accent stroke-background'
+                              : cohort.key === 'declining'
+                                ? 'fill-warning stroke-background'
+                                : 'fill-foreground-muted stroke-background',
+                          )}
+                          strokeWidth="2"
+                        />
+                      </g>
+                    )
+                  })}
+
+                  <text
+                    x="40"
+                    y="310"
+                    className="fill-foreground-subtle font-mono text-[10px] uppercase tracking-[0.14em]"
+                  >
+                    Acquisition
+                  </text>
+                  <text
+                    x="285"
+                    y="310"
+                    textAnchor="middle"
+                    className="fill-foreground-subtle font-mono text-[10px] uppercase tracking-[0.14em]"
+                  >
+                    Observation Cutoff
+                  </text>
+                  <text
+                    x="560"
+                    y="310"
+                    textAnchor="end"
+                    className="fill-foreground-subtle font-mono text-[10px] uppercase tracking-[0.14em]"
+                  >
+                    +90d Window
+                  </text>
+                </svg>
+              </div>
+
+              {/* Dynamic Checkpoint Explanation */}
+              <div className="pt-4 border-t border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <span className="text-foreground font-medium">{checkpoint.insight}</span>
+                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle shrink-0">
+                  Normalized Comparison
+                </span>
+              </div>
             </div>
           </div>
         </div>

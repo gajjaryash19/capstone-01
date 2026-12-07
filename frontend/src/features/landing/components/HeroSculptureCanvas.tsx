@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useTheme } from '@/hooks/useTheme'
 import { prefersReducedMotion } from '@/lib/motion/device'
 
-type PlaneMaterial = 'obsidian' | 'cobalt' | 'ceramic'
+type SurfaceTone = 'cobalt' | 'obsidian' | 'ceramic'
 
 interface Vec3 {
   x: number
@@ -10,60 +10,102 @@ interface Vec3 {
   z: number
 }
 
-interface CohortBlade {
+interface ValuePillarNode {
   id: number
-  u: number
-  pos: Vec3
-  width: number
-  height: number
-  tiltZ: number
-  material: PlaneMaterial
+  tone: SurfaceTone
+  anchor: Vec3
+  axisDir: Vec3
+  length: number
+  radius: number
   phase: number
-  pulseSpeed: number
+  orbitSpeed: number
 }
 
-const COHORT_BLADES: CohortBlade[] = Array.from({ length: 24 }, (_, i) => {
-  const u = i / 23
-  const arcX = (u - 0.5) * 3.8
-  // Ascending lifetime value arc passing through Cutoff (u ~ 0.45) cleanly
-  const arcY = 0.68 - Math.pow(u, 1.45) * 1.42 + Math.sin(u * Math.PI * 1.8) * 0.1
-  const arcZ = Math.cos(u * Math.PI * 1.6 - 0.4) * 0.78
+interface ProjectedCapsule {
+  zDepth: number
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+  r0: number
+  r1: number
+  lightDot: number
+  tone: SurfaceTone
+}
 
-  const material: PlaneMaterial = i % 4 === 0 ? 'cobalt' : i % 4 === 2 ? 'ceramic' : 'obsidian'
+const VALUE_ASSEMBLIES: ValuePillarNode[] = (() => {
+  const nodes: ValuePillarNode[] = []
+  const count = 16
+  for (let i = 0; i < count; i++) {
+    const progress = i / (count - 1)
+    const angle = progress * Math.PI * 2.1 - 0.55
+    const tier: SurfaceTone = i % 3 === 0 ? 'cobalt' : i % 3 === 1 ? 'ceramic' : 'obsidian'
 
-  return {
-    id: i,
-    u,
-    pos: { x: arcX, y: arcY, z: arcZ },
-    width: 0.13 + u * 0.08,
-    height: 0.42 + Math.pow(u, 1.25) * 0.78,
-    tiltZ: -0.22 + u * 0.12,
-    material,
-    phase: i * 0.37,
-    pulseSpeed: 0.55 + (i % 5) * 0.08,
+    // Ascending logarithmic customer value arc in 3D space
+    const x = (progress - 0.5) * 3.1
+    const y = 0.52 - Math.pow(progress, 1.35) * 1.15 + Math.sin(angle * 2) * 0.14
+    const z = Math.sin(angle) * 0.92
+
+    const tiltX = Math.cos(angle * 0.8) * 0.52
+    const tiltY = -0.82 - (i % 4) * 0.1
+    const tiltZ = Math.sin(angle * 0.9) * 0.45
+    const mag = Math.hypot(tiltX, tiltY, tiltZ) || 1
+
+    nodes.push({
+      id: i,
+      tone: tier,
+      anchor: { x, y, z },
+      axisDir: { x: tiltX / mag, y: tiltY / mag, z: tiltZ / mag },
+      length: 0.48 + progress * 0.42 + (i % 3) * 0.08,
+      radius: 0.14 + progress * 0.06,
+      phase: i * 0.45,
+      orbitSpeed: 0.25 + (i % 5) * 0.04,
+    })
   }
-})
+  return nodes
+})()
 
-function project3D(p: Vec3, pitch: number, yaw: number, cx: number, cy: number, scale: number) {
-  const cosX = Math.cos(pitch)
-  const sinX = Math.sin(pitch)
-  const y1 = p.y * cosX - p.z * sinX
-  const z1 = p.y * sinX + p.z * cosX
+function rotateVec3(v: Vec3, rx: number, ry: number, rz: number): Vec3 {
+  const cosX = Math.cos(rx)
+  const sinX = Math.sin(rx)
+  const y1 = v.y * cosX - v.z * sinX
+  const z1 = v.y * sinX + v.z * cosX
 
-  const cosY = Math.cos(yaw)
-  const sinY = Math.sin(yaw)
-  const x2 = p.x * cosY + z1 * sinY
-  const z2 = -p.x * sinY + z1 * cosY
+  const cosY = Math.cos(ry)
+  const sinY = Math.sin(ry)
+  const x2 = v.x * cosY + z1 * sinY
+  const z2 = -v.x * sinY + z1 * cosY
 
-  const fov = 4.6
-  const persp = fov / Math.max(1.3, fov - z2)
+  const cosZ = Math.cos(rz)
+  const sinZ = Math.sin(rz)
+  const x3 = x2 * cosZ - y1 * sinZ
+  const y3 = x2 * sinZ + y1 * cosZ
 
-  return {
-    sx: cx + x2 * scale * persp,
-    sy: cy + y1 * scale * persp,
-    z: z2,
-    persp,
-  }
+  return { x: x3, y: y3, z: z2 }
+}
+
+const TONE_PALETTE: Record<
+  SurfaceTone,
+  { dark: [string, string, string]; light: [string, string, string]; specular: string; cap: string }
+> = {
+  cobalt: {
+    dark: ['#07124a', '#2448ff', '#a4b7ff'],
+    light: ['#0b1e7a', '#284eff', '#8ea8ff'],
+    specular: 'rgba(218, 228, 255, 0.85)',
+    cap: '#050b2b',
+  },
+  ceramic: {
+    dark: ['#3b4150', '#cfd6e4', '#f8fafc'],
+    light: ['#6b7280', '#e5e7eb', '#ffffff'],
+    specular: 'rgba(255, 255, 255, 0.92)',
+    cap: '#1d222c',
+  },
+  obsidian: {
+    dark: ['#030406', '#161923', '#3f475c'],
+    light: ['#090b10', '#1f2533', '#525b70'],
+    specular: 'rgba(203, 214, 240, 0.48)',
+    cap: '#020203',
+  },
 }
 
 export function HeroSculptureCanvas() {
@@ -78,7 +120,7 @@ export function HeroSculptureCanvas() {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const ctx = canvas.getContext('2d', { alpha: true })
+    const ctx = canvas.getContext('2d', { alpha: false })
     if (!ctx) return
 
     const reducedMotion = prefersReducedMotion()
@@ -105,241 +147,151 @@ export function HeroSculptureCanvas() {
     const renderFrame = (elapsed: number) => {
       if (!width || !height) return
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.clearRect(0, 0, width, height)
 
       const dark = isDarkRef.current
-      const isNarrow = width < 768
-      const cx = isNarrow ? width * 0.54 : width * 0.66
-      const cy = isNarrow ? height * 0.62 : height * 0.54
-      const scale = Math.min(width, height) * (isNarrow ? 0.36 : 0.44)
 
-      const yaw = smoothX * 0.28 + Math.sin(elapsed * 0.16) * 0.12 - 0.18
-      const pitch = smoothY * 0.18 - 0.18 + Math.cos(elapsed * 0.14) * 0.05
-
-      // Ambient atmospheric radiance anchoring focal depth smoothly without edge boxes
-      const rad = scale * 2.15
-      const focusGlow = ctx.createRadialGradient(
-        cx + scale * 0.2,
-        cy - scale * 0.15,
-        rad * 0.04,
-        cx,
-        cy,
-        rad,
+      // Deep architectural stage backdrop inside Hero stage (sculpted contrast in both themes)
+      const bgGrad = ctx.createRadialGradient(
+        width * 0.56,
+        height * 0.44,
+        width * 0.04,
+        width * 0.5,
+        height * 0.5,
+        Math.max(width, height) * 0.8,
       )
       if (dark) {
-        focusGlow.addColorStop(0, 'rgba(59, 98, 255, 0.18)')
-        focusGlow.addColorStop(0.45, 'rgba(99, 102, 241, 0.07)')
-        focusGlow.addColorStop(1, 'rgba(8, 9, 11, 0)')
+        bgGrad.addColorStop(0, '#12182b')
+        bgGrad.addColorStop(0.55, '#090b11')
+        bgGrad.addColorStop(1, '#040507')
       } else {
-        focusGlow.addColorStop(0, 'rgba(52, 81, 209, 0.12)')
-        focusGlow.addColorStop(0.48, 'rgba(99, 102, 241, 0.05)')
-        focusGlow.addColorStop(1, 'rgba(246, 247, 249, 0)')
+        bgGrad.addColorStop(0, '#eef2ff')
+        bgGrad.addColorStop(0.6, '#e5e9f3')
+        bgGrad.addColorStop(1, '#dce1ec')
       }
-      ctx.fillStyle = focusGlow
+      ctx.fillStyle = bgGrad
       ctx.fillRect(0, 0, width, height)
 
-      // Architectural Perspective Orbital Horizon Rings
-      for (let ring = 0; ring < 3; ring++) {
-        ctx.beginPath()
-        const rx = scale * (0.95 + ring * 0.55)
-        const ry = rx * 0.26
-        const rot = -0.16 + ring * 0.05 + smoothY * 0.03
-        ctx.ellipse(cx, cy + scale * 0.22, rx, ry, rot, 0, Math.PI * 2)
-        ctx.strokeStyle = dark
-          ? `rgba(164, 183, 255, ${0.09 - ring * 0.02})`
-          : `rgba(52, 81, 209, ${0.11 - ring * 0.025})`
-        ctx.lineWidth = 1
-        ctx.stroke()
-      }
+      const cx = width * 0.5
+      const cy = height * 0.54
+      const unitScale = Math.min(width, height) * (width < 640 ? 0.34 : 0.4)
+      const camYaw = smoothX * 0.34 + Math.sin(elapsed * 0.18) * 0.14
+      const camPitch = smoothY * 0.22 - 0.14 + Math.cos(elapsed * 0.14) * 0.06
+      const fov = 4.2
 
-      // Draw 3 luminous parallel value ribbons connecting past horizon -> Cutoff -> +90d trajectory
-      for (let strand = 0; strand < 3; strand++) {
-        ctx.beginPath()
-        const steps = 42
-        const yOff = (strand - 1) * 0.11
-        const zOff = (strand - 1) * 0.2
-        for (let s = 0; s <= steps; s++) {
-          const u = s / steps
-          const pt3 = {
-            x: (u - 0.5) * 4.0,
-            y:
-              0.72 -
-              Math.pow(u, 1.45) * 1.48 +
-              Math.sin(u * Math.PI * 1.8) * 0.1 +
-              yOff * (1 + u * 0.5),
-            z: Math.cos(u * Math.PI * 1.6 - 0.4) * 0.78 + zOff,
-          }
-          const pr = project3D(pt3, pitch, yaw, cx, cy, scale)
-          if (s === 0) ctx.moveTo(pr.sx, pr.sy)
-          else ctx.lineTo(pr.sx, pr.sy)
-        }
-        ctx.strokeStyle =
-          strand === 0
-            ? dark
-              ? 'rgba(164, 183, 255, 0.5)'
-              : 'rgba(52, 81, 209, 0.48)'
-            : dark
-              ? 'rgba(148, 163, 184, 0.18)'
-              : 'rgba(71, 85, 105, 0.18)'
-        ctx.lineWidth = strand === 0 ? 1.5 : 1
-        ctx.stroke()
-      }
-
-      // Vertical Cutoff Plane Meridian (u = 0.46)
-      const cutoffTop = project3D({ x: -0.15, y: -0.78, z: 0.2 }, pitch, yaw, cx, cy, scale)
-      const cutoffBot = project3D({ x: -0.15, y: 0.92, z: 0.2 }, pitch, yaw, cx, cy, scale)
-      const meridianGrad = ctx.createLinearGradient(
-        cutoffTop.sx,
-        cutoffTop.sy,
-        cutoffBot.sx,
-        cutoffBot.sy,
-      )
-      meridianGrad.addColorStop(0, 'rgba(164, 183, 255, 0)')
-      meridianGrad.addColorStop(0.5, dark ? 'rgba(164, 183, 255, 0.36)' : 'rgba(52, 81, 209, 0.34)')
-      meridianGrad.addColorStop(1, 'rgba(164, 183, 255, 0)')
+      // Draw crisp architectural depth horizon curve underneath monoliths
+      ctx.save()
       ctx.beginPath()
-      ctx.setLineDash([4, 6])
-      ctx.moveTo(cutoffTop.sx, cutoffTop.sy)
-      ctx.lineTo(cutoffBot.sx, cutoffBot.sy)
-      ctx.strokeStyle = meridianGrad
-      ctx.lineWidth = 1.2
+      const curveSteps = 32
+      for (let i = 0; i <= curveSteps; i++) {
+        const u = i / curveSteps
+        const rawPt = {
+          x: (u - 0.5) * 3.25,
+          y: 0.62 - Math.pow(u, 1.35) * 1.12,
+          z: Math.sin(u * Math.PI * 2.1 - 0.55) * 0.92,
+        }
+        const rot = rotateVec3(rawPt, camPitch, camYaw, 0)
+        const persp = fov / (fov - rot.z)
+        const sx = cx + rot.x * unitScale * persp
+        const sy = cy + rot.y * unitScale * persp
+        if (i === 0) ctx.moveTo(sx, sy)
+        else ctx.lineTo(sx, sy)
+      }
+      ctx.strokeStyle = dark ? 'rgba(164, 183, 255, 0.28)' : 'rgba(43, 74, 219, 0.26)'
+      ctx.lineWidth = 1.5
       ctx.stroke()
-      ctx.setLineDash([])
+      ctx.restore()
 
-      // Project & depth-sort sculptural value monolith blades
-      const projectedBlades = COHORT_BLADES.map((blade) => {
-        const floatDelta = reducedMotion
-          ? 0
-          : Math.sin(elapsed * blade.pulseSpeed + blade.phase) * 0.045
-        const centerProj = project3D(
-          { x: blade.pos.x, y: blade.pos.y + floatDelta, z: blade.pos.z },
-          pitch,
-          yaw,
-          cx,
-          cy,
-          scale,
-        )
-        const baseProj = project3D(
-          { x: blade.pos.x, y: blade.pos.y + floatDelta + blade.height * 0.5, z: blade.pos.z },
-          pitch,
-          yaw,
-          cx,
-          cy,
-          scale,
-        )
-        const topProj = project3D(
-          {
-            x: blade.pos.x + Math.sin(blade.tiltZ) * blade.height * 0.15,
-            y: blade.pos.y + floatDelta - blade.height * 0.5,
-            z: blade.pos.z,
-          },
-          pitch,
-          yaw,
-          cx,
-          cy,
-          scale,
-        )
+      // Project sculpted 3D value monolith capsules
+      const projected: ProjectedCapsule[] = []
+      const lightDir = { x: 0.48, y: -0.72, z: 0.5 }
 
-        return {
-          blade,
-          z: centerProj.z,
-          persp: centerProj.persp,
-          x0: baseProj.sx,
-          y0: baseProj.sy,
-          x1: topProj.sx,
-          y1: topProj.sy,
-          halfW: blade.width * scale * centerProj.persp * 0.5,
+      for (const node of VALUE_ASSEMBLIES) {
+        const floatY = reducedMotion ? 0 : Math.sin(elapsed * node.orbitSpeed + node.phase) * 0.045
+        const baseLocal = {
+          x: node.anchor.x,
+          y: node.anchor.y + floatY,
+          z: node.anchor.z,
         }
-      }).sort((a, b) => a.z - b.z)
-
-      for (const item of projectedBlades) {
-        const { blade, x0, y0, x1, y1, halfW } = item
-        const dx = x1 - x0
-        const dy = y1 - y0
-        const len = Math.hypot(dx, dy) || 1
-        const nx = -dy / len
-        const ny = dx / len
-
-        const bodyGrad = ctx.createLinearGradient(
-          x0 - nx * halfW,
-          y0 - ny * halfW,
-          x0 + nx * halfW,
-          y0 + ny * halfW,
-        )
-
-        if (blade.material === 'cobalt') {
-          if (dark) {
-            bodyGrad.addColorStop(0, '#0a164d')
-            bodyGrad.addColorStop(0.55, '#2b52ff')
-            bodyGrad.addColorStop(1, '#a4b7ff')
-          } else {
-            bodyGrad.addColorStop(0, '#162d85')
-            bodyGrad.addColorStop(0.55, '#3451d1')
-            bodyGrad.addColorStop(1, '#7c94f7')
-          }
-        } else if (blade.material === 'ceramic') {
-          if (dark) {
-            bodyGrad.addColorStop(0, '#2a303d')
-            bodyGrad.addColorStop(0.55, '#b6bfd1')
-            bodyGrad.addColorStop(1, '#f4f6fa')
-          } else {
-            bodyGrad.addColorStop(0, '#94a3b8')
-            bodyGrad.addColorStop(0.55, '#e2e8f0')
-            bodyGrad.addColorStop(1, '#ffffff')
-          }
-        } else {
-          if (dark) {
-            bodyGrad.addColorStop(0, '#040507')
-            bodyGrad.addColorStop(0.55, '#141821')
-            bodyGrad.addColorStop(1, '#31394a')
-          } else {
-            bodyGrad.addColorStop(0, '#0f172a')
-            bodyGrad.addColorStop(0.55, '#1e293b')
-            bodyGrad.addColorStop(1, '#475569')
-          }
+        const tipLocal = {
+          x: baseLocal.x + node.axisDir.x * node.length,
+          y: baseLocal.y + node.axisDir.y * node.length,
+          z: baseLocal.z + node.axisDir.z * node.length,
         }
 
-        const rTop = halfW * 0.92
-        const rBot = halfW
+        const p0 = rotateVec3(baseLocal, camPitch, camYaw, 0)
+        const p1 = rotateVec3(tipLocal, camPitch, camYaw, 0)
+        const nDir = rotateVec3(node.axisDir, camPitch, camYaw, 0)
 
+        const persp0 = fov / Math.max(1.2, fov - p0.z)
+        const persp1 = fov / Math.max(1.2, fov - p1.z)
+
+        const lightDot = Math.max(
+          -1,
+          Math.min(1, nDir.x * lightDir.x + nDir.y * lightDir.y + nDir.z * lightDir.z),
+        )
+
+        projected.push({
+          zDepth: (p0.z + p1.z) * 0.5,
+          x0: cx + p0.x * unitScale * persp0,
+          y0: cy + p0.y * unitScale * persp0,
+          x1: cx + p1.x * unitScale * persp1,
+          y1: cy + p1.y * unitScale * persp1,
+          r0: node.radius * unitScale * persp0,
+          r1: node.radius * unitScale * persp1,
+          lightDot,
+          tone: node.tone,
+        })
+      }
+
+      projected.sort((a, b) => a.zDepth - b.zDepth)
+
+      // Render cylindrical shaded 3D forms back-to-front
+      for (const c of projected) {
+        const dx = c.x1 - c.x0
+        const dy = c.y1 - c.y0
+        const segLen = Math.hypot(dx, dy) || 1
+        const nx = -dy / segLen
+        const ny = dx / segLen
+
+        const colors = dark ? TONE_PALETTE[c.tone].dark : TONE_PALETTE[c.tone].light
+        const grad = ctx.createLinearGradient(
+          c.x0 - nx * c.r0,
+          c.y0 - ny * c.r0,
+          c.x0 + nx * c.r0,
+          c.y0 + ny * c.r0,
+        )
+        grad.addColorStop(0, colors[0])
+        grad.addColorStop(0.55, colors[1])
+        grad.addColorStop(1, colors[2])
+
+        // Volumetric tapered cylinder body
         ctx.beginPath()
-        ctx.moveTo(x0 - nx * rBot, y0 - ny * rBot)
-        ctx.lineTo(x1 - nx * rTop, y1 - ny * rTop)
-        ctx.arc(x1, y1, rTop, Math.atan2(-ny, -nx), Math.atan2(ny, nx), false)
-        ctx.lineTo(x0 + nx * rBot, y0 + ny * rBot)
-        ctx.arc(x0, y0, rBot, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false)
+        ctx.moveTo(c.x0 - nx * c.r0, c.y0 - ny * c.r0)
+        ctx.lineTo(c.x1 - nx * c.r1, c.y1 - ny * c.r1)
+        ctx.arc(c.x1, c.y1, c.r1, Math.atan2(-ny, -nx), Math.atan2(ny, nx), false)
+        ctx.lineTo(c.x0 + nx * c.r0, c.y0 + ny * c.r0)
+        ctx.arc(c.x0, c.y0, c.r0, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false)
         ctx.closePath()
-        ctx.fillStyle = bodyGrad
+        ctx.fillStyle = grad
         ctx.fill()
 
-        // Crisp upper shoulder specular edge
+        // Specular rim hairline along lit upper shoulder
+        const rimAlpha = Math.max(0.14, 0.32 + c.lightDot * 0.25)
         ctx.beginPath()
-        ctx.moveTo(x0 + nx * rBot * 0.72, y0 + ny * rBot * 0.72)
-        ctx.lineTo(x1 + nx * rTop * 0.72, y1 + ny * rTop * 0.72)
-        ctx.strokeStyle =
-          blade.material === 'cobalt'
-            ? 'rgba(218, 228, 255, 0.75)'
-            : blade.material === 'ceramic'
-              ? 'rgba(255, 255, 255, 0.85)'
-              : 'rgba(186, 198, 224, 0.32)'
-        ctx.lineWidth = Math.max(1, rTop * 0.14)
+        ctx.moveTo(c.x0 + nx * c.r0 * 0.72, c.y0 + ny * c.r0 * 0.72)
+        ctx.lineTo(c.x1 + nx * c.r1 * 0.72, c.y1 + ny * c.r1 * 0.72)
+        ctx.strokeStyle = TONE_PALETTE[c.tone].specular
+        ctx.globalAlpha = rimAlpha
+        ctx.lineWidth = Math.max(1.2, c.r1 * 0.16)
         ctx.lineCap = 'round'
         ctx.stroke()
+        ctx.globalAlpha = 1
 
-        // High-precision architectural node eye on upper tier blades
-        if (blade.u > 0.45 && blade.id % 2 === 0) {
-          ctx.beginPath()
-          ctx.arc(x1, y1, rTop * 0.34, 0, Math.PI * 2)
-          ctx.fillStyle =
-            blade.material === 'ceramic'
-              ? dark
-                ? '#0d1017'
-                : '#1e293b'
-              : dark
-                ? '#04060c'
-                : '#0f172a'
-          ctx.fill()
-        }
+        // Subtle recessed tip aperture detail (studio industrial finish)
+        ctx.beginPath()
+        ctx.arc(c.x1, c.y1, c.r1 * 0.34, 0, Math.PI * 2)
+        ctx.fillStyle = TONE_PALETTE[c.tone].cap
+        ctx.fill()
       }
     }
 
@@ -357,7 +309,6 @@ export function HeroSculptureCanvas() {
         rafId = requestAnimationFrame(tick)
       }
     }
-
     if (!reducedMotion) {
       rafId = requestAnimationFrame(tick)
     }
@@ -368,7 +319,6 @@ export function HeroSculptureCanvas() {
       pointerX = ((e.clientX - rect.left) / rect.width - 0.5) * 2
       pointerY = ((e.clientY - rect.top) / rect.height - 0.5) * 2
     }
-
     const onPointerLeave = () => {
       pointerX = 0
       pointerY = 0
