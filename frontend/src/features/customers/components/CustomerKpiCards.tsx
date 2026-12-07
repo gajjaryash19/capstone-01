@@ -8,12 +8,16 @@ interface CustomerKpiCardsProps {
   kpis: CustomerDirectoryKpiSummary
   filteredCount?: number
   isFiltered?: boolean
+  currency?: string
+  isApiMode?: boolean
 }
 
 function CustomerKpiCardsComponent({
   kpis,
   filteredCount,
   isFiltered = false,
+  currency = 'USD',
+  isApiMode = false,
 }: CustomerKpiCardsProps) {
   const shouldReduceMotion = useReducedMotion()
 
@@ -24,26 +28,34 @@ function CustomerKpiCardsComponent({
       value: formatNumber(kpis.totalCustomers),
       context: isFiltered
         ? `${formatNumber(filteredCount ?? 0)} accounts match active filters`
-        : 'Total active customers',
+        : isApiMode
+          ? 'Customers in the imported data snapshot'
+          : 'Total active customers',
     },
     {
       id: 'kpi-high-value',
       title: 'High-Value Customers',
       value: formatNumber(kpis.highValueCustomers),
-      context: 'Predicted CLV ≥ $10,000',
+      context: isApiMode
+        ? 'Not available; no approved high-value definition'
+        : 'Predicted CLV ≥ $10,000',
     },
     {
       id: 'kpi-at-risk',
       title: 'At-Risk Customers',
       value: formatNumber(kpis.atRiskCustomers),
-      context: '>65% estimated churn risk',
-      highlightRisk: true,
+      context: isApiMode
+        ? 'Not available unless churn-risk labels were calculated'
+        : '>65% estimated churn risk',
+      highlightRisk: kpis.atRiskCustomers !== null && kpis.atRiskCustomers > 0,
     },
     {
       id: 'kpi-avg-clv',
-      title: 'Average Predicted CLV',
-      value: formatCurrency(kpis.averageClv),
-      context: 'Average across all accounts',
+      title: isApiMode ? 'Average Predicted 90-Day Revenue' : 'Average Predicted CLV',
+      value: formatCurrency(kpis.averageClv, currency),
+      context: isApiMode
+        ? 'Mean forecast among customers with a model prediction'
+        : 'Average across all accounts',
     },
   ]
 

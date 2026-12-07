@@ -12,23 +12,26 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { formatCurrency, formatDate, formatNumber } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
-import type { CustomerRecord, CustomerSortField, SortDirection } from '../types'
+import type { CustomerListItem, CustomerSortField, SortDirection } from '../types'
 
 interface CustomerTableProps {
-  customers: CustomerRecord[]
+  customers: CustomerListItem[]
+  isApiMode?: boolean
+  isLoading?: boolean
+  isError?: boolean
   sortField: CustomerSortField
   sortDirection: SortDirection
   onSort: (field: CustomerSortField) => void
-  onSelectCustomer: (customer: CustomerRecord) => void
+  onSelectCustomer: (customer: CustomerListItem) => void
   onResetFilters: () => void
   hasActiveFilters: boolean
 }
 
 interface CustomerTableRowProps {
-  customer: CustomerRecord
-  onSelectCustomer: (customer: CustomerRecord) => void
-  getSegmentBadge: (segment: string) => string
-  getRiskBadge: (risk: string) => React.ReactNode
+  customer: CustomerListItem
+  onSelectCustomer: (customer: CustomerListItem) => void
+  getSegmentBadge: (segment: string | null) => string
+  getRiskBadge: (risk: string | null) => React.ReactNode
 }
 
 const CustomerTableRow = memo(function CustomerTableRow({
@@ -61,14 +64,14 @@ const CustomerTableRow = memo(function CustomerTableRow({
           </div>
           <div className="min-w-0">
             <div className="font-semibold text-foreground truncate group-hover:text-foreground transition-colors flex items-center gap-1.5 text-xs">
-              <span>{customer.name}</span>
+              <span>{customer.name ?? 'Name unavailable'}</span>
             </div>
             <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <span className="font-mono">{customer.id}</span>
               <span className="text-muted-foreground/50">•</span>
               <span className="truncate flex items-center gap-0.5">
                 <Building2 className="h-2.5 w-2.5 inline" />
-                {customer.company}
+                {customer.company ?? 'Company unavailable'}
               </span>
             </div>
           </div>
@@ -82,18 +85,20 @@ const CustomerTableRow = memo(function CustomerTableRow({
             customer.segment,
           )}`}
         >
-          {customer.segment}
+          {customer.segment ?? 'Not available'}
         </span>
       </TableCell>
 
       {/* Predicted CLV */}
       <TableCell className="px-2 sm:px-2.5 py-3 text-right font-mono font-semibold tabular-nums text-foreground">
-        <span className="text-foreground">{formatCurrency(customer.predictedClv)}</span>
+        <span className="text-foreground">
+          {formatCurrency(customer.predictedClv, customer.currency)}
+        </span>
       </TableCell>
 
       {/* Historical Revenue */}
       <TableCell className="px-2 sm:px-2.5 py-3 text-right font-mono font-medium tabular-nums text-muted-foreground">
-        {formatCurrency(customer.historicalRevenue)}
+        {formatCurrency(customer.historicalRevenue, customer.currency)}
       </TableCell>
 
       {/* Total Orders */}
@@ -103,7 +108,7 @@ const CustomerTableRow = memo(function CustomerTableRow({
 
       {/* Average Order Value */}
       <TableCell className="px-2 sm:px-2.5 py-3 text-right font-mono tabular-nums text-foreground">
-        {formatCurrency(customer.averageOrderValue)}
+        {formatCurrency(customer.averageOrderValue, customer.currency)}
       </TableCell>
 
       {/* Last Purchase */}
@@ -126,7 +131,7 @@ const CustomerTableRow = memo(function CustomerTableRow({
             onSelectCustomer(customer)
           }}
           className="h-7 px-2 text-[11px] gap-1 cursor-pointer hover:bg-surface-elevated border-border"
-          aria-label={`Inspect ${customer.name}`}
+          aria-label={`Inspect ${customer.name ?? customer.id}`}
         >
           <span>View</span>
           <ExternalLink className="h-3 w-3 text-muted-foreground" />
@@ -138,6 +143,9 @@ const CustomerTableRow = memo(function CustomerTableRow({
 
 function CustomerTableComponent({
   customers,
+  isApiMode = false,
+  isLoading = false,
+  isError = false,
   sortField,
   sortDirection,
   onSort,
@@ -187,7 +195,14 @@ function CustomerTableComponent({
     )
   }
 
-  const getRiskBadge = (risk: string) => {
+  const getRiskBadge = (risk: string | null) => {
+    if (!risk) {
+      return (
+        <Badge variant="neutral" dot className="font-mono text-[10px]">
+          NOT AVAILABLE
+        </Badge>
+      )
+    }
     switch (risk) {
       case 'low':
         return (
@@ -202,16 +217,21 @@ function CustomerTableComponent({
           </Badge>
         )
       case 'high':
-      default:
         return (
           <Badge variant="destructive" dot className="font-mono text-[10px]">
             HIGH
           </Badge>
         )
+      default:
+        return (
+          <Badge variant="neutral" dot className="font-mono text-[10px]">
+            {risk.toUpperCase()}
+          </Badge>
+        )
     }
   }
 
-  const getSegmentBadge = (segment: string) => {
+  const getSegmentBadge = (segment: string | null) => {
     switch (segment) {
       case 'Enterprise':
         return 'border-foreground/30 bg-surface-elevated text-foreground font-semibold'
@@ -232,8 +252,16 @@ function CustomerTableComponent({
           <TableHeader className="bg-surface-elevated/40">
             <TableRow className="hover:bg-transparent">
               {renderSortableHeader('name', 'Customer')}
-              {renderSortableHeader('segment', 'Segment')}
-              {renderSortableHeader('predictedClv', 'Predicted CLV', true)}
+              <TableHead scope="col" className="px-2 sm:px-2.5 h-9 text-left text-xs font-semibold">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Segment
+                </span>
+              </TableHead>
+              {renderSortableHeader(
+                'predictedClv',
+                isApiMode ? '90-Day Revenue' : 'Predicted CLV',
+                true,
+              )}
               {renderSortableHeader('historicalRevenue', 'Hist. Revenue', true)}
               {renderSortableHeader('totalOrders', 'Orders', true)}
               {renderSortableHeader('averageOrderValue', 'AOV', true)}
@@ -253,15 +281,24 @@ function CustomerTableComponent({
                 <TableCell colSpan={9} className="h-44 text-center">
                   <div className="flex flex-col items-center justify-center gap-2 py-8 text-muted-foreground">
                     <Users className="h-8 w-8 text-muted-foreground/40" />
-                    <p className="text-sm font-semibold text-foreground">
-                      No customers match your criteria
+                    <p
+                      className="text-sm font-semibold text-foreground"
+                      role={isLoading ? 'status' : undefined}
+                    >
+                      {isLoading
+                        ? 'Loading customer data…'
+                        : isError
+                          ? 'Customer data is unavailable.'
+                          : 'No customers match your criteria'}
                     </p>
-                    <p className="text-xs text-muted-foreground max-w-sm">
-                      {hasActiveFilters
-                        ? 'Try clearing your search query or loosening segment, risk, or CLV tier filters.'
-                        : 'No accounts are available in this cohort.'}
-                    </p>
-                    {hasActiveFilters && (
+                    {!isLoading && !isError && (
+                      <p className="text-xs text-muted-foreground max-w-sm">
+                        {hasActiveFilters
+                          ? 'Try clearing your search query or loosening segment or risk filters.'
+                          : 'No accounts are available in this cohort.'}
+                      </p>
+                    )}
+                    {hasActiveFilters && !isError && (
                       <Button
                         variant="outline"
                         size="sm"

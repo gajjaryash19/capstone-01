@@ -16,7 +16,7 @@ The source pipeline writes CSV analysis artifacts and JSON files for the M3 impo
 | `feature_importance.csv` | Random Forest feature importances for the final fitted model. |
 | `model_run.json` | Dataset/model/policy provenance, cutoffs, sample counts, target definition, and limitations. |
 | `model_evaluation_report.md` | Human-readable measured validation/test results and limitations. |
-| `customers_metrics.json` | JSON customer records accepted by the M3 importer, subject to signed-value validation changes. |
+| `customers_metrics.json` | JSON customer records accepted by the implemented M3 importer. |
 | `predictions_90d.json` | JSON model-run metadata and customer forecasts for the M3 importer. |
 | `model_evaluation.json` | JSON validation/test metrics for the M3 importer. |
 
@@ -38,11 +38,12 @@ The source pipeline writes CSV analysis artifacts and JSON files for the M3 impo
 - `model_run_id`: stable identifier derived from model version, policy version, and prediction cutoff.
 - `confidence_low`, `confidence_high`, names, email, company, churn risk, churn probability, and predicted order counts are omitted because this pipeline does not calculate them.
 - Evaluation JSON contains validation/test MAE, RMSE, bias, zero-spend share, and sample count for the Random Forest and each baseline.
+- `policy_status` remains `proposed` until project owners approve the policy; importing these files does not itself approve the policy or make the forecasts production results.
 
-## Blocking integration issue
+## Import behavior and remaining approvals
 
-The importer in the supplied M3 snapshot validates `monetary_value`, `historical_revenue`, and `predicted_90d_revenue` as nonnegative. Those values can legitimately be negative under the proposed policy. M3 must update and test those validations (and confirm database constraints) before importing signed outputs. M2 must not alter or hide negative results to bypass that mismatch.
+The implemented importer accepts finite signed `monetary_value`, `historical_revenue`, evaluation metrics, and `predicted_90d_revenue`; values are rounded to cents at persistence. The database columns are signed numeric fields. The importer validates all three artifacts before committing and supports `--dry-run`; exact repeat imports are idempotent, while changes to a published snapshot, run, prediction, or evaluation record fail and roll back. New model outputs must use a new `model_run_id`.
 
-The M3 schema also supplies defaults such as `status="active"`, `segment="Standard"`, and `churn_risk="low"`, although this pipeline does not calculate those fields. Passing null for status is currently converted back to `active` by the importer. M3 should remove these inferred defaults or explicitly agree on defensible derivation rules before importing M2 records.
+Unavailable names, email, company, status, segment, churn risk, churn probability, confidence intervals, and predicted order counts remain null/omitted; they are not inferred by this pipeline. When an existing customer record already has profile attributes from another source, a null M2 field leaves that existing value untouched.
 
-The unique prediction identity should include customer ID, cutoff/model-run ID, and model version. Re-importing the same artifact should update or report the same run according to M3's approved idempotency behavior; it must not duplicate predictions.
+The import path is implemented, but M1/M2/M3 still need to approve the proposed cleaning rules, target/cutoff definition, and whether the model is suitable for the project's intended use. No PostgreSQL migration or import has been run against a provisioned disposable PostgreSQL database in this checkout.

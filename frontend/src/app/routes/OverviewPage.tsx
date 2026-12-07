@@ -1,9 +1,14 @@
 import { useState, useMemo, useCallback } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { RefreshCw, Download, Check, Cpu } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { DATA_MODE } from '@/config/constants'
+import { analyticsService } from '@/services/analytics'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
+import { Card } from '@/components/ui/Card'
+import { formatCurrency, formatDate, formatNumber, formatPercent } from '@/lib/formatters'
 import { getStaggerContainer, getItemVariants } from '@/styles/motion'
 import {
   MOCK_CLV_OVERVIEW_DATA,
@@ -18,7 +23,199 @@ import {
   type OverviewKpi,
 } from '@/features/clv-overview'
 
-export function OverviewPage() {
+function LiveOverviewPage() {
+  const summaryQuery = useQuery({
+    queryKey: ['analytics', 'summary'],
+    queryFn: () => analyticsService.getSummary(),
+  })
+  const evaluationQuery = useQuery({
+    queryKey: ['analytics', 'model-evaluation'],
+    queryFn: () => analyticsService.getModelEvaluation(),
+  })
+  const summary = summaryQuery.data
+  const evaluation = evaluationQuery.data
+
+  const refresh = useCallback(async () => {
+    await Promise.all([summaryQuery.refetch(), evaluationQuery.refetch()])
+  }, [summaryQuery, evaluationQuery])
+
+  const isLoading = summaryQuery.isPending || evaluationQuery.isPending
+  const error = summaryQuery.error ?? evaluationQuery.error
+
+  if (isLoading && !summary) {
+    return (
+      <p className="p-6 text-sm text-muted-foreground" role="status">
+        Loading live analytics…
+      </p>
+    )
+  }
+
+  if (error && !summary) {
+    return (
+      <Card className="p-6" role="alert">
+        <PageHeader title="Live analytics unavailable" description={error.message} />
+        <Button variant="outline" className="mt-4" onClick={() => void refresh()}>
+          Retry
+        </Button>
+      </Card>
+    )
+  }
+
+  const currency = summary?.currency ?? 'GBP'
+  const kpis = [
+    { label: 'Customers in snapshot', value: formatNumber(summary?.totalCustomers) },
+    {
+      label: 'Historical net revenue',
+      value: formatCurrency(summary?.historicalRevenue, currency),
+    },
+    {
+      label: 'Predicted 90-day revenue',
+      value: formatCurrency(summary?.predictedClvTotal, currency),
+    },
+    { label: 'Average predicted revenue', value: formatCurrency(summary?.averageClv, currency) },
+    { label: 'Repeat purchase rate', value: formatPercent(summary?.repeatPurchaseRate) },
+  ]
+  const evaluationRows = Object.entries(evaluation?.splits ?? {}).flatMap(([split, metrics]) =>
+    metrics.map((metric) => ({ split, ...metric })),
+  )
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="space-y-5 sm:space-y-6"
+    >
+      <PageHeader
+        title="Customer Analytics"
+        description="Live imported customer metrics and the latest supported 90-day revenue forecast."
+        badge={
+          <Badge variant="neutral" dot>
+            Live API · {currency}
+          </Badge>
+        }
+        actions={
+          <Button variant="outline" size="sm" onClick={() => void refresh()} loading={isLoading}>
+            {!isLoading && <RefreshCw className="mr-2 h-3.5 w-3.5" />}
+            Refresh
+          </Button>
+        }
+      />
+      {error && (
+        <div
+          className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+          role="alert"
+        >
+          Some live data could not be refreshed: {error.message}
+        </div>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        {kpis.map((kpi) => (
+          <Card key={kpi.label} className="p-4">
+            <p className="text-xs text-muted-foreground">{kpi.label}</p>
+            <p className="mt-2 text-xl font-semibold tabular-nums">{kpi.value}</p>
+          </Card>
+        ))}
+      </div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card className="p-4 sm:p-5">
+          <h2 className="text-sm font-semibold">Model run</h2>
+          {summary?.modelMetadata ? (
+            <dl className="mt-4 grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <dt className="text-xs text-muted-foreground">Model</dt>
+                <dd className="mt-1">
+                  {summary.modelMetadata.name} {summary.modelMetadata.version}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Cutoff</dt>
+                <dd className="mt-1">{formatDate(summary.modelMetadata.cutoffDate)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Forecast horizon</dt>
+                <dd className="mt-1">{formatNumber(summary.modelMetadata.horizonDays)} days</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Training cohort</dt>
+                <dd className="mt-1">{formatNumber(summary.modelMetadata.trainingCohortSize)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Evaluation status</dt>
+                <dd className="mt-1">{summary.modelMetadata.evaluationStatus}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Policy status</dt>
+                <dd className="mt-1">{summary.modelMetadata.policyStatus ?? 'Not available'}</dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="mt-3 text-sm text-muted-foreground">
+              No model run metadata is available.
+            </p>
+          )}
+        </Card>
+        <Card className="p-4 sm:p-5">
+          <h2 className="text-sm font-semibold">Forecast limitations</h2>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Forecasts represent signed net revenue over a fixed 90-day horizon, not lifetime value
+            or profit. Historical trajectories and action recommendations are not provided by the
+            live API.
+          </p>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Snapshot cutoff: {formatDate(summary?.cutoffDate)}
+          </p>
+        </Card>
+      </div>
+      <Card className="overflow-hidden">
+        <div className="border-b border-border p-4 sm:p-5">
+          <h2 className="text-sm font-semibold">Model evaluation</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {evaluation?.modelName ?? 'Model unavailable'} · {evaluation?.status ?? 'not available'}
+          </p>
+        </div>
+        {evaluationRows.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-surface-elevated/40 text-xs text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-2.5 font-medium">Split</th>
+                  <th className="px-4 py-2.5 font-medium">Metric</th>
+                  <th className="px-4 py-2.5 text-right font-medium">Value</th>
+                  <th className="px-4 py-2.5 text-right font-medium">Samples</th>
+                  <th className="px-4 py-2.5 font-medium">Type</th>
+                </tr>
+              </thead>
+              <tbody>
+                {evaluationRows.map((row, index) => (
+                  <tr
+                    key={`${row.split}-${row.metricName}-${index}`}
+                    className="border-t border-border/60"
+                  >
+                    <td className="px-4 py-2.5">{row.split}</td>
+                    <td className="px-4 py-2.5">{row.metricName}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">
+                      {row.metricValue.toLocaleString()}
+                    </td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">
+                      {formatNumber(row.sampleCount)}
+                    </td>
+                    <td className="px-4 py-2.5">{row.isBaseline ? 'Baseline' : 'Model'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="p-4 text-sm text-muted-foreground">
+            Evaluation metrics are not available for this model run.
+          </p>
+        )}
+      </Card>
+    </motion.div>
+  )
+}
+
+function DemoOverviewPage() {
   const [timeHorizon, setTimeHorizon] = useState<TimeHorizon>('12m')
   const [segmentFilter, setSegmentFilter] = useState<SegmentFilter>('all')
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -338,6 +535,10 @@ export function OverviewPage() {
       </motion.div>
     </motion.div>
   )
+}
+
+export function OverviewPage() {
+  return DATA_MODE === 'api' ? <LiveOverviewPage /> : <DemoOverviewPage />
 }
 
 export default OverviewPage
