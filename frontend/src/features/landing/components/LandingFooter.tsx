@@ -182,7 +182,10 @@ export function LandingFooter() {
   }
 
   return (
-    <footer ref={footerRef} className="relative overflow-hidden border-t border-border dark:border-border/70 bg-surface/50 dark:bg-background text-foreground-muted">
+    <footer
+      ref={footerRef}
+      className="relative overflow-hidden border-t border-border dark:border-border/70 bg-surface/50 dark:bg-background text-foreground-muted"
+    >
       <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 pt-16 sm:pt-20 lg:pt-24 pb-8 sm:pb-10">
         {/* B & C: Asymmetrical Brand Identity + Real Navigation Groups */}
         <div
