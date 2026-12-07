@@ -1,9 +1,7 @@
 import { useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { gsap } from '@/lib/motion/gsap'
 import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimation'
 import { prefersReducedMotion } from '@/lib/motion/device'
-import { DURATION, EASINGS } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 
 interface CadencePhase {
@@ -56,7 +54,6 @@ export function LandingRetentionSection() {
   const sectionRef = useRef<HTMLElement>(null)
   const copyRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const shouldReduceMotion = useReducedMotion()
   const [selectedIdx, setSelectedIdx] = useState<number>(2)
 
   useGsapAnimation(
@@ -85,7 +82,7 @@ export function LandingRetentionSection() {
             const next = self.progress < 0.34 ? 0 : self.progress < 0.68 ? 1 : 2
             setSelectedIdx(next)
           },
-        })
+        },
       })
     },
     { scope: sectionRef },
@@ -221,7 +218,6 @@ export function LandingRetentionSection() {
             </div>
           </div>
         </div>
-      </div>
       </div>
     </section>
   )

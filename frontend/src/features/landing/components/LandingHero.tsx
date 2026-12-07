@@ -14,7 +14,6 @@ export interface LandingHeroProps {
 
 export function LandingHero({ isRevealed = true }: LandingHeroProps) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const contentLayerRef = useRef<HTMLDivElement>(null)
   const headlineRef = useRef<HTMLHeadingElement>(null)
   const cursiveWordRef = useRef<HTMLSpanElement>(null)
   const supportRef = useRef<HTMLParagraphElement>(null)
@@ -23,7 +22,6 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
   const baselineRef = useRef<HTMLDivElement>(null)
 
   const hasAnimatedRef = useRef(false)
-  const startedRevealedRef = useRef(isRevealed)
 
   const { scrollTo } = useSmoothScroll()
   const { user } = useAuth()
@@ -225,7 +223,6 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
             </span>
           </div>
         </div>
-      </div>
 
         {/* Architectural Crosshair Scroll Baseline */}
         <div

@@ -350,52 +350,6 @@ export function LandingProductShowcase() {
   const activeTab = CAPABILITY_TABS.find((t) => t.id === activeId) ?? CAPABILITY_TABS[0]
   const resolvedRoute = user ? activeTab.routeHref : '/login'
 
-        <div className="rounded-xl border border-border/80 bg-background p-4 space-y-2">
-          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-foreground-subtle">
-            Empty-State Integrity
-          </div>
-          <div className="text-sm font-medium text-foreground">Optional Scenario Modules</div>
-          <p className="text-xs leading-relaxed text-foreground-muted">
-            When what-if simulation fixtures are absent in live API mode, the interface displays a
-            clear empty state instead of inventing forecasts.
-          </p>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-export function LandingProductShowcase() {
-  const [activeId, setActiveId] = useState<CapabilityId>('intelligence')
-  const sectionRef = useRef<HTMLElement>(null)
-  const headerRef = useRef<HTMLDivElement>(null)
-  const reduceMotion = useReducedMotion()
-  const { user } = useAuth()
-
-  useGsapAnimation(
-    () => {
-      if (!headerRef.current || prefersReducedMotion()) return
-
-      gsap.from(headerRef.current.children, {
-        opacity: 0,
-        y: 18,
-        duration: 0.65,
-        stagger: 0.08,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: headerRef.current,
-          start: 'top 84%',
-          once: true,
-        },
-      })
-    },
-    { scope: sectionRef },
-  )
-
-  const activeTab = CAPABILITY_TABS.find((t) => t.id === activeId) ?? CAPABILITY_TABS[0]
-  const resolvedRoute = user ? activeTab.routeHref : '/login'
-
   const handlePrefetch = (key: CapabilityTab['routePrefetchKey']) => {
     if (user) {
       prefetchRoute('appLayout')
