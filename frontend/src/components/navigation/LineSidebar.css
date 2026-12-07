@@ -9,15 +9,22 @@
   --line-item-gap: 6px;
   --line-font-size: 0.8125rem; /* 13px */
   --line-smoothing: 120ms;
+  --sidebar-duration: 440ms;
+  --sidebar-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
+  transition: padding-left var(--sidebar-duration) var(--sidebar-ease);
 }
 
 .valora-line-sidebar--markers {
   padding-left: calc(var(--line-marker-length) + var(--line-marker-gap));
+}
+
+.valora-line-sidebar--compact.valora-line-sidebar--markers {
+  padding-left: 0;
 }
 
 .valora-line-sidebar__list {
@@ -45,15 +52,18 @@
   pointer-events: none;
 }
 
-/* Accessible anchor link */
+/* Accessible anchor link — never changes flex justification so icons glide cleanly */
 .valora-line-sidebar__link {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   width: 100%;
-  padding: 0.375rem 0.625rem;
-  border-radius: var(--radius-md, 0.375rem);
+  height: 36px;
+  padding: 0 0.625rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  overflow: hidden;
   text-decoration: none;
   cursor: pointer;
   user-select: none;
@@ -67,16 +77,32 @@
   );
   transform: translateX(calc(var(--effect, 0) * var(--line-max-shift)));
   transition:
-    background-color 150ms ease,
-    color 150ms ease,
-    transform 120ms cubic-bezier(0.25, 1, 0.5, 1);
+    width var(--sidebar-duration) var(--sidebar-ease),
+    padding var(--sidebar-duration) var(--sidebar-ease),
+    gap var(--sidebar-duration) var(--sidebar-ease),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 150ms var(--sidebar-ease);
+}
+
+/* 1px border + 10px padding + 16px icon + 10px padding + 1px border = 38px exact center */
+.valora-line-sidebar--compact .valora-line-sidebar__link {
+  width: 38px;
+  padding: 0 10px;
+  gap: 0;
+  transform: none;
 }
 
 .valora-line-sidebar__link:active {
   transform: translateX(calc(var(--effect, 0) * var(--line-max-shift))) scale(0.98);
   transition:
-    transform 80ms ease,
-    background-color 80ms ease;
+    transform 100ms ease,
+    background-color 100ms ease;
+}
+
+.valora-line-sidebar--compact .valora-line-sidebar__link:active {
+  transform: scale(0.95);
 }
 
 .valora-line-sidebar__link:focus-visible {
@@ -92,8 +118,39 @@
   color: var(--foreground);
   font-weight: 500;
   background-color: var(--surface-elevated);
-  border: 1px solid var(--border-strong);
+  border-color: var(--border-strong);
   box-shadow: var(--shadow-xs);
+}
+
+.valora-line-sidebar--compact
+  .valora-line-sidebar__item[data-active='true']
+  .valora-line-sidebar__link {
+  background-color: color-mix(in srgb, var(--accent) 12%, var(--surface-elevated));
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+  box-shadow: none;
+}
+
+/* Left rail indicator bar settling cleanly once collapsed */
+.valora-line-sidebar--compact .valora-line-sidebar__item::after {
+  content: '';
+  position: absolute;
+  left: -11px;
+  top: 50%;
+  width: 2px;
+  height: 18px;
+  border-radius: 9999px;
+  background-color: var(--line-accent-color);
+  opacity: 0;
+  transform: translateY(-50%) scaleY(0.25);
+  transition:
+    opacity 260ms var(--sidebar-ease),
+    transform 320ms var(--sidebar-ease);
+  pointer-events: none;
+}
+
+.valora-line-sidebar--compact .valora-line-sidebar__item[data-active='true']::after {
+  opacity: 1;
+  transform: translateY(-50%) scaleY(1);
 }
 
 /* Index prefix */
@@ -108,6 +165,15 @@
   );
   opacity: calc(0.65 + var(--effect, 0) * 0.35);
   min-width: 1.5rem;
+  max-width: 2rem;
+  overflow: hidden;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    opacity 260ms ease,
+    max-width var(--sidebar-duration) var(--sidebar-ease),
+    min-width var(--sidebar-duration) var(--sidebar-ease),
+    transform var(--sidebar-duration) var(--sidebar-ease);
 }
 
 /* Icon beside label */
@@ -123,7 +189,7 @@
     var(--line-accent-color) calc(var(--effect, 0) * 100%),
     var(--line-text-color)
   );
-  transition: color 150ms ease;
+  transition: color 180ms ease;
 }
 
 .valora-line-sidebar__item[data-active='true'] .valora-line-sidebar__icon {
@@ -132,10 +198,16 @@
 
 /* Label text */
 .valora-line-sidebar__text {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 10rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition:
+    opacity 260ms ease,
+    max-width var(--sidebar-duration) var(--sidebar-ease),
+    transform var(--sidebar-duration) var(--sidebar-ease);
 }
 
 /* Active indicator dot */
@@ -146,6 +218,24 @@
   background-color: var(--line-accent-color);
   flex-shrink: 0;
   margin-left: auto;
+  transition:
+    opacity 200ms ease,
+    transform 260ms var(--sidebar-ease);
+}
+
+.valora-line-sidebar--compact .valora-line-sidebar__index,
+.valora-line-sidebar--compact .valora-line-sidebar__text,
+.valora-line-sidebar--compact .valora-line-sidebar__active-dot {
+  opacity: 0;
+  min-width: 0;
+  max-width: 0;
+  transform: translateX(-8px);
+  pointer-events: none;
+}
+
+.valora-line-sidebar--compact .valora-line-sidebar__active-dot {
+  width: 0;
+  margin-left: 0;
 }
 
 /* Leading horizontal marker line */
@@ -162,12 +252,22 @@
   );
   transform-origin: left center;
   transform: translateY(-50%) scaleX(calc(0.65 + var(--effect, 0) * 0.5));
+  transition:
+    transform 300ms var(--sidebar-ease),
+    opacity 240ms ease,
+    background-color 180ms ease;
 }
 
 .valora-line-sidebar__item[data-active='true'] .valora-line-sidebar__marker {
   background-color: var(--line-accent-color);
   height: 2px;
   transform: translateY(-50%) scaleX(1.1);
+}
+
+.valora-line-sidebar--compact .valora-line-sidebar__marker {
+  opacity: 0;
+  transform: translateY(-50%) scaleX(0);
+  pointer-events: none;
 }
 
 /* In-between tick */
@@ -181,10 +281,33 @@
   background-color: var(--line-marker-color);
   opacity: 0.4;
   transform: translateY(-50%);
+  transform-origin: left center;
+  transition:
+    transform 280ms var(--sidebar-ease),
+    opacity 220ms ease;
 }
 
 /* When enabled, in-between ticks also grow with cursor proximity */
 .valora-line-sidebar--scale-tick .valora-line-sidebar__item:not(:last-child)::after {
-  transform-origin: left center;
   transform: translateY(-50%) scaleX(calc(0.7 + var(--effect, 0) * 0.5));
+}
+
+.valora-line-sidebar--compact.valora-line-sidebar--markers
+  .valora-line-sidebar__item:not(:last-child)::after {
+  opacity: 0;
+  transform: translateY(-50%) scaleX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .valora-line-sidebar,
+  .valora-line-sidebar__link,
+  .valora-line-sidebar__index,
+  .valora-line-sidebar__icon,
+  .valora-line-sidebar__text,
+  .valora-line-sidebar__active-dot,
+  .valora-line-sidebar__marker,
+  .valora-line-sidebar--markers .valora-line-sidebar__item:not(:last-child)::after,
+  .valora-line-sidebar--compact .valora-line-sidebar__item::after {
+    transition-duration: 0.01ms !important;
+  }
 }

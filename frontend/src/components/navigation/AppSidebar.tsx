@@ -14,6 +14,7 @@ import {
 import { cn } from '@/lib/utils'
 import { DATA_MODE } from '@/config/constants'
 import { SimpleTooltip } from '@/components/ui/Tooltip'
+import { ValoraLogo } from '@/components/brand/ValoraLogo'
 import { LineSidebar, type LineSidebarItem } from './LineSidebar'
 import { prefetchRoute } from '@/lib/router/prefetch'
 
@@ -48,49 +49,46 @@ export function AppSidebar({
   return (
     <aside
       className={cn(
-        'flex h-full flex-col border-r border-border bg-surface transition-[width] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] select-none',
+        'flex h-full flex-col border-r border-border bg-surface transition-[width] duration-[440ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width] overflow-hidden select-none',
         isCompact ? 'w-16' : 'w-60',
       )}
     >
-      {/* Pure Typographic Wordmark Header (matching homepage identity) */}
-      <div
-        className={cn(
-          'flex h-14 items-center border-b border-border',
-          isCompact ? 'justify-center px-0' : 'justify-between px-5',
-        )}
-      >
-        {isCompact ? (
-          <SimpleTooltip content="Valora Home" side="right">
-            <NavLink
-              to="/"
-              onPointerEnter={() => prefetchRoute('landing')}
-              className="flex h-8 w-8 items-center justify-center font-mono text-[11px] font-medium tracking-[0.2em] uppercase text-foreground hover:text-accent transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
-              aria-label="Valora Home"
-            >
-              VL
-            </NavLink>
-          </SimpleTooltip>
-        ) : (
+      {/* Unified Brand Identity Header — emblem stays anchored at x=32px while wordmark glides */}
+      <div className="flex h-14 items-center justify-between border-b border-border overflow-hidden shrink-0">
+        <SimpleTooltip content="Valora Home" side="right" disabled={!isCompact}>
           <NavLink
             to="/"
             onClick={onCloseMobile}
             onPointerEnter={() => prefetchRoute('landing')}
-            className="inline-flex items-baseline focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring rounded-sm py-0.5 hover:opacity-80 transition-opacity"
+            className="inline-flex h-14 items-center pl-[22px] pr-2 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring rounded-sm hover:opacity-80 transition-opacity shrink-0"
             aria-label="Valora Home"
           >
-            <span className="text-sm font-medium tracking-[0.26em] uppercase text-foreground">
+            <ValoraLogo variant="symbol" size="sm" />
+            <span
+              className={cn(
+                'font-sans text-sm font-medium uppercase leading-none tracking-[0.28em] text-foreground overflow-hidden whitespace-nowrap transition-[max-width,opacity,transform,margin] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+                isCompact
+                  ? 'max-w-0 opacity-0 -translate-x-2 ml-0'
+                  : 'max-w-[120px] opacity-100 translate-x-0 ml-2.5',
+              )}
+              aria-hidden={isCompact || undefined}
+            >
               Valora
             </span>
           </NavLink>
-        )}
+        </SimpleTooltip>
 
-        {!isMobile && !isCompact && onToggleCollapse && (
+        {!isMobile && onToggleCollapse && (
           <SimpleTooltip content="Collapse sidebar (Ctrl+B)">
             <button
               type="button"
               onClick={onToggleCollapse}
               aria-label="Collapse sidebar"
-              className="rounded-md p-1.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
+              tabIndex={isCompact ? -1 : undefined}
+              className={cn(
+                'rounded-md p-1.5 mr-3 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-[opacity,transform,background-color,color] duration-[300ms] ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer shrink-0',
+                isCompact ? 'opacity-0 scale-90 pointer-events-none' : 'opacity-100 scale-100',
+              )}
             >
               <PanelLeftClose className="h-4 w-4" />
             </button>
@@ -102,7 +100,7 @@ export function AppSidebar({
             type="button"
             onClick={onCloseMobile}
             aria-label="Close navigation"
-            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
+            className="rounded-md p-1.5 mr-3 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -111,77 +109,110 @@ export function AppSidebar({
 
       {/* Navigation Groups */}
       <div
-        className={cn('flex-1 overflow-y-auto py-5 space-y-6', isCompact ? 'px-2' : 'pl-5 pr-3')}
+        className={cn(
+          'flex-1 overflow-y-auto overflow-x-hidden py-4 transition-[padding] duration-[440ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+          isCompact ? 'px-[13px]' : 'px-4',
+        )}
       >
         <div>
-          {!isCompact && (
-            <div className="mb-2.5 px-1 text-[10px] font-mono uppercase tracking-[0.18em] text-foreground-subtle">
-              Analytics
-            </div>
-          )}
+          <div
+            className={cn(
+              'px-1 text-[10px] font-mono uppercase tracking-[0.18em] text-foreground-subtle overflow-hidden whitespace-nowrap transition-[max-height,opacity,margin] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+              isCompact ? 'max-h-0 opacity-0 mb-0' : 'max-h-6 opacity-100 mb-2',
+            )}
+            aria-hidden={isCompact || undefined}
+          >
+            Analytics
+          </div>
           <LineSidebar
             items={primaryNavItems}
             startIndex={1}
             isCompact={isCompact}
             isMobile={isMobile}
-            showIndex={!isCompact}
-            showMarker={!isCompact}
+            showIndex
+            showMarker
             proximityRadius={80}
-            maxShift={5}
-            markerLength={16}
+            maxShift={4}
+            markerLength={14}
             markerGap={6}
-            itemGap={3}
+            itemGap={2}
             onItemClick={onCloseMobile}
           />
         </div>
 
-        <div>
-          {!isCompact && (
-            <div className="mb-2.5 px-1 text-[10px] font-mono uppercase tracking-[0.18em] text-foreground-subtle">
-              System
-            </div>
+        <div
+          className={cn(
+            'mx-auto border-t border-border/70 transition-[width,opacity,margin] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+            isCompact ? 'w-6 opacity-100 my-3' : 'w-full opacity-0 my-3 pointer-events-none',
           )}
+          aria-hidden="true"
+        />
+
+        <div>
+          <div
+            className={cn(
+              'px-1 text-[10px] font-mono uppercase tracking-[0.18em] text-foreground-subtle overflow-hidden whitespace-nowrap transition-[max-height,opacity,margin] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+              isCompact ? 'max-h-0 opacity-0 mb-0' : 'max-h-6 opacity-100 mb-2',
+            )}
+            aria-hidden={isCompact || undefined}
+          >
+            System
+          </div>
           <LineSidebar
             items={secondaryNavItems}
             startIndex={primaryNavItems.length + 1}
             isCompact={isCompact}
             isMobile={isMobile}
-            showIndex={!isCompact}
-            showMarker={!isCompact}
+            showIndex
+            showMarker
             proximityRadius={80}
-            maxShift={5}
-            markerLength={16}
+            maxShift={4}
+            markerLength={14}
             markerGap={6}
-            itemGap={3}
+            itemGap={2}
             onItemClick={onCloseMobile}
           />
         </div>
       </div>
 
-      {/* Quiet Workspace Footer */}
-      <div className="border-t border-border px-3 py-3">
-        {isCompact ? (
-          <div className="flex justify-center">
-            {onToggleCollapse && (
-              <SimpleTooltip content="Expand sidebar (Ctrl+B)" side="right">
-                <button
-                  type="button"
-                  onClick={onToggleCollapse}
-                  aria-label="Expand sidebar"
-                  className="rounded-md p-1.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
-                >
-                  <PanelLeftOpen className="h-4 w-4" />
-                </button>
-              </SimpleTooltip>
+      {/* Quiet Workspace Footer — smooth crossfade without vertical jump */}
+      <div className="relative border-t border-border h-11 px-4 flex items-center overflow-hidden shrink-0">
+        {!isMobile && onToggleCollapse && (
+          <div
+            className={cn(
+              'absolute inset-0 flex items-center justify-center transition-[opacity,transform] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+              isCompact
+                ? 'opacity-100 translate-x-0'
+                : 'opacity-0 -translate-x-2 pointer-events-none',
             )}
-          </div>
-        ) : (
-          <div className="flex items-center justify-between px-2 font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
-            <span>{DATA_MODE === 'api' ? 'Live Workspace' : 'Demo Mode'}</span>
-            <span className="text-border-strong">/</span>
-            <span>90d Horizon</span>
+          >
+            <SimpleTooltip content="Expand sidebar (Ctrl+B)" side="right" disabled={!isCompact}>
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                aria-label="Expand sidebar"
+                tabIndex={isCompact ? undefined : -1}
+                className="rounded-md p-1.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
+              >
+                <PanelLeftOpen className="h-4 w-4" />
+              </button>
+            </SimpleTooltip>
           </div>
         )}
+
+        <div
+          className={cn(
+            'w-full flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle whitespace-nowrap transition-[opacity,transform] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+            isCompact
+              ? 'opacity-0 -translate-x-3 pointer-events-none'
+              : 'opacity-100 translate-x-0',
+          )}
+          aria-hidden={isCompact || undefined}
+        >
+          <span>{DATA_MODE === 'api' ? 'Live Workspace' : 'Demo Mode'}</span>
+          <span className="text-border-strong">/</span>
+          <span>90d Horizon</span>
+        </div>
       </div>
     </aside>
   )

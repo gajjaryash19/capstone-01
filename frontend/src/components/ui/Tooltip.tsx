@@ -30,6 +30,7 @@ interface SimpleTooltipProps {
   children: React.ReactNode
   side?: 'top' | 'right' | 'bottom' | 'left'
   delayDuration?: number
+  disabled?: boolean
 }
 
 export function SimpleTooltip({
@@ -37,12 +38,13 @@ export function SimpleTooltip({
   children,
   side = 'top',
   delayDuration = 150,
+  disabled = false,
 }: SimpleTooltipProps) {
   return (
     <TooltipProvider delayDuration={delayDuration}>
-      <Tooltip>
+      <Tooltip open={disabled ? false : undefined}>
         <TooltipTrigger asChild>{children}</TooltipTrigger>
-        <TooltipContent side={side}>{content}</TooltipContent>
+        {!disabled && <TooltipContent side={side}>{content}</TooltipContent>}
       </Tooltip>
     </TooltipProvider>
   )

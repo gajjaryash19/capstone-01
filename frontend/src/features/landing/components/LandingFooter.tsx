@@ -6,6 +6,7 @@ import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimati
 import { isTouchOrMobileDevice, prefersReducedMotion } from '@/lib/motion/device'
 import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import { ValoraLogo } from '@/components/brand/ValoraLogo'
 
 const GITHUB_REPO_URL = 'https://github.com/gajjaryash19/capstone-01'
 
@@ -190,12 +191,21 @@ export function LandingFooter() {
           '--glow-intensity': '0.68',
         } as CSSProperties
       }
-      className="relative overflow-hidden border-t border-border/70 bg-background text-foreground-muted"
+      className="relative overflow-hidden border-t border-border dark:border-border/70 bg-surface/50 dark:bg-background text-foreground-muted"
     >
       {/* Interactive Bottom Ambient Horizon Glow Stage */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-500"
+        className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-500 dark:hidden"
+        style={{
+          opacity: 'var(--glow-intensity)',
+          background:
+            'radial-gradient(62% 52% at var(--glow-x) 100%, color-mix(in srgb, var(--foreground) 12%, transparent) 0%, color-mix(in srgb, var(--foreground) 4%, transparent) 44%, transparent 76%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 hidden transition-opacity duration-500 dark:block"
         style={{
           opacity: 'var(--glow-intensity)',
           background: [
@@ -217,10 +227,10 @@ export function LandingFooter() {
               <Link
                 to="/"
                 onClick={(e) => handleAnchor(e, '#hero-stage')}
-                className="inline-block text-lg sm:text-xl font-medium tracking-[0.34em] uppercase text-foreground transition-opacity hover:opacity-80"
+                className="inline-flex items-center transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm py-0.5"
                 aria-label="Valora Home"
               >
-                Valora
+                <ValoraLogo variant="primary" size="lg" />
               </Link>
 
               <p className="max-w-md text-lg sm:text-xl font-normal tracking-[-0.02em] leading-[1.45] text-foreground">
@@ -333,17 +343,17 @@ export function LandingFooter() {
         <div
           ref={signatureRef}
           aria-hidden="true"
-          className="relative py-4 sm:py-6 border-t border-border/50 select-none overflow-hidden"
+          className="relative py-4 sm:py-6 border-t border-border/80 dark:border-border/50 select-none overflow-hidden"
         >
           <div className="relative flex justify-center">
             {/* Base restrained structural wordmark */}
-            <span className="block w-full text-center font-sans font-semibold uppercase leading-[0.82] tracking-[-0.055em] text-[clamp(3.75rem,17.8vw,16.5rem)] text-foreground/[0.07]">
+            <span className="block w-full text-center font-sans font-semibold uppercase leading-[0.82] tracking-[-0.055em] text-[clamp(3.75rem,17.8vw,16.5rem)] text-foreground/[0.09] dark:text-foreground/[0.07]">
               VALORA
             </span>
 
             {/* Cursor-illuminated luminous typography layer */}
             <span
-              className="pointer-events-none absolute inset-0 block w-full text-center font-sans font-semibold uppercase leading-[0.82] tracking-[-0.055em] text-[clamp(3.75rem,17.8vw,16.5rem)] bg-gradient-to-b from-foreground/85 via-foreground/45 to-accent/70 bg-clip-text text-transparent"
+              className="pointer-events-none absolute inset-0 block w-full text-center font-sans font-semibold uppercase leading-[0.82] tracking-[-0.055em] text-[clamp(3.75rem,17.8vw,16.5rem)] bg-gradient-to-b from-foreground/90 via-foreground/55 to-accent/85 dark:from-foreground/85 dark:via-foreground/45 dark:to-accent/70 bg-clip-text text-transparent"
               style={{
                 maskImage:
                   'radial-gradient(38% 120% at var(--glow-x) 82%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.42) 48%, rgba(0,0,0,0.12) 100%)',
@@ -359,7 +369,7 @@ export function LandingFooter() {
         {/* E. Restrained Bottom Bar */}
         <div
           ref={bottomBarRef}
-          className="pt-6 border-t border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-foreground-subtle"
+          className="pt-6 border-t border-border/85 dark:border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-foreground-muted dark:text-foreground-subtle"
         >
           <span>&copy; {currentYear} Valora</span>
           <span className="text-foreground-muted">Customer Lifetime Value Intelligence</span>
@@ -369,7 +379,15 @@ export function LandingFooter() {
       {/* Specular Interactive Horizon Glow Beam along the Very Bottom Edge */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[2px]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[3px] dark:hidden"
+        style={{
+          background:
+            'radial-gradient(45% 100% at var(--glow-x) 50%, var(--foreground) 0%, color-mix(in srgb, var(--foreground) 45%, transparent) 50%, transparent 100%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden h-[2px] dark:block"
         style={{
           background:
             'radial-gradient(34% 100% at var(--glow-x) 50%, var(--accent) 0%, color-mix(in srgb, var(--accent) 30%, transparent) 45%, transparent 100%)',
@@ -377,7 +395,15 @@ export function LandingFooter() {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-16 blur-xl"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-14 blur-xl opacity-35 dark:hidden"
+        style={{
+          background:
+            'radial-gradient(45% 100% at var(--glow-x) 100%, var(--foreground) 0%, transparent 72%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 hidden h-16 blur-xl dark:block"
         style={{
           opacity: 'calc(var(--glow-intensity) * 0.55)',
           background:

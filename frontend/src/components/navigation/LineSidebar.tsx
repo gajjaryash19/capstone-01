@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useCallback, useMemo } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
+import { SimpleTooltip } from '@/components/ui/Tooltip'
 import { cn } from '@/lib/utils'
 import { prefersReducedMotion, isTouchOrMobileDevice } from '@/lib/motion/device'
 import { prefetchRoute } from '@/lib/router/prefetch'
@@ -217,8 +218,9 @@ export function LineSidebar({
     <nav
       className={cn(
         'valora-line-sidebar',
-        showMarker && !isCompact && 'valora-line-sidebar--markers',
-        scaleTick && !isCompact && 'valora-line-sidebar--scale-tick',
+        isCompact && 'valora-line-sidebar--compact',
+        showMarker && 'valora-line-sidebar--markers',
+        scaleTick && 'valora-line-sidebar--scale-tick',
         className,
       )}
       style={
@@ -254,35 +256,37 @@ export function LineSidebar({
               className="valora-line-sidebar__item"
               data-active={isActive ? 'true' : 'false'}
             >
-              {showMarker && !isCompact && (
-                <span className="valora-line-sidebar__marker" aria-hidden="true" />
-              )}
-              <NavLink
-                to={item.to}
-                onClick={() => onItemClick?.(index, item)}
-                onPointerEnter={() => {
-                  const key = pathToKey[item.to]
-                  if (key) prefetchRoute(key)
-                }}
-                aria-current={isActive ? 'page' : undefined}
-                className="valora-line-sidebar__link"
-                title={isCompact ? item.label : undefined}
-              >
-                {Icon && (
-                  <span className="valora-line-sidebar__icon">
-                    <Icon className="h-4 w-4" />
+              {showMarker && <span className="valora-line-sidebar__marker" aria-hidden="true" />}
+              <SimpleTooltip content={item.label} side="right" disabled={!isCompact}>
+                <NavLink
+                  to={item.to}
+                  onClick={() => onItemClick?.(index, item)}
+                  onPointerEnter={() => {
+                    const key = pathToKey[item.to]
+                    if (key) prefetchRoute(key)
+                  }}
+                  aria-current={isActive ? 'page' : undefined}
+                  aria-label={isCompact ? item.label : undefined}
+                  className="valora-line-sidebar__link"
+                >
+                  {Icon && (
+                    <span className="valora-line-sidebar__icon">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                  )}
+                  {showIndex && (
+                    <span className="valora-line-sidebar__index" aria-hidden="true">
+                      {displayIndex}
+                    </span>
+                  )}
+                  <span className="valora-line-sidebar__text" aria-hidden={isCompact || undefined}>
+                    {item.label}
                   </span>
-                )}
-                {!isCompact && showIndex && (
-                  <span className="valora-line-sidebar__index" aria-hidden="true">
-                    {displayIndex}
-                  </span>
-                )}
-                {!isCompact && <span className="valora-line-sidebar__text">{item.label}</span>}
-                {!isCompact && isActive && (
-                  <span className="valora-line-sidebar__active-dot" aria-hidden="true" />
-                )}
-              </NavLink>
+                  {isActive && (
+                    <span className="valora-line-sidebar__active-dot" aria-hidden="true" />
+                  )}
+                </NavLink>
+              </SimpleTooltip>
             </li>
           )
         })}

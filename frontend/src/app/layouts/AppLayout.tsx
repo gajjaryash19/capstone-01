@@ -81,8 +81,11 @@ export function AppLayout() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: shouldReduceMotion ? 0.01 : DURATION.fast }}
-              className="fixed inset-0 bg-black/70"
+              transition={{
+                duration: shouldReduceMotion ? 0.01 : 0.36,
+                ease: EASINGS.drawer,
+              }}
+              className="fixed inset-0 bg-black/70 backdrop-blur-[2px]"
               onClick={() => setMobileOpen(false)}
               aria-hidden="true"
             />
@@ -91,10 +94,10 @@ export function AppLayout() {
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{
-                duration: shouldReduceMotion ? 0.01 : DURATION.moderate,
-                ease: EASINGS.out,
+                duration: shouldReduceMotion ? 0.01 : DURATION.drawer,
+                ease: EASINGS.drawer,
               }}
-              className="relative z-50 flex w-64 max-w-[82vw] flex-col"
+              className="relative z-50 flex w-64 max-w-[82vw] flex-col will-change-transform"
             >
               <AppSidebar isMobile collapsed={false} onCloseMobile={() => setMobileOpen(false)} />
             </motion.div>

@@ -13,6 +13,8 @@ export const EASINGS = {
   out: [0.16, 1, 0.3, 1] as const,
   /** Symmetrical curve for state switches and size morphing */
   inOut: [0.65, 0, 0.35, 1] as const,
+  /** Weighted, continuous deceleration curve for drawer open/close glides */
+  drawer: [0.22, 1, 0.36, 1] as const,
   /** Precise, crisp curve for exits and dismissals */
   sharp: [0.4, 0, 0.2, 1] as const,
   /** GSAP-equivalent easing strings */
@@ -36,6 +38,8 @@ export const DURATION = {
   normal: 0.24,
   /** 320ms - Modal openings, drawer slide-overs */
   moderate: 0.32,
+  /** 440ms - Fluid weighted drawer open and collapse motion */
+  drawer: 0.44,
   /** 600ms - Section reveals, major entrances */
   reveal: 0.6,
   /** 750ms - Cinematic / hero scroll reveals */

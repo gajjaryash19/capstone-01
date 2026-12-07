@@ -222,7 +222,7 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
               <div className="flex h-6 w-6 items-center justify-center rounded-full bg-foreground text-background font-mono text-[10px] font-semibold">
                 {userInitials}
               </div>
-              <span className="font-mono text-[11px] max-w-[110px] truncate hidden md:inline">
+              <span className="font-mono text-[11px] max-w-110px truncate hidden md:inline">
                 {rawDisplayName}
               </span>
             </DropdownMenuTrigger>
