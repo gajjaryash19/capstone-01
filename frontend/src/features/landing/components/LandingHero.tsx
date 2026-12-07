@@ -111,23 +111,10 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
       // Desktop-only subtle scroll-driven parallax separating sculpture field from typography
       const mm = gsap.matchMedia()
       mm.add('(min-width: 768px)', () => {
-        if (visualEl) {
-          gsap.to(visualEl, {
+        if (sculptureEl) {
+          gsap.to(sculptureEl, {
             yPercent: 9,
             scale: 1.03,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: containerRef.current,
-              start: 'top top',
-              end: 'bottom top',
-              scrub: true,
-            },
-          })
-        }
-        if (contentEl) {
-          gsap.to(contentEl, {
-            y: -26,
-            opacity: 0.85,
             ease: 'none',
             scrollTrigger: {
               trigger: containerRef.current,
