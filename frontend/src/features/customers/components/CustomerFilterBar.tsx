@@ -3,6 +3,7 @@ import { Search, X, RotateCcw, Filter } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useDebounce } from '@/hooks/useDebounce'
+import { formatNumber } from '@/lib/formatters'
 import type { CustomerSegmentFilter, ChurnRiskFilter, ClvTierFilter } from '../types'
 
 interface CustomerFilterBarProps {
@@ -16,8 +17,9 @@ interface CustomerFilterBarProps {
   onClvTierChange: (tier: ClvTierFilter) => void
   onResetFilters: () => void
   hasActiveFilters: boolean
-  totalFiltered: number
-  totalAll: number
+  totalFiltered: number | null
+  totalAll: number | null
+  isApiMode?: boolean
 }
 
 const segmentOptions: { label: string; value: CustomerSegmentFilter }[] = [
@@ -30,10 +32,17 @@ const segmentOptions: { label: string; value: CustomerSegmentFilter }[] = [
 
 const riskOptions: { label: string; value: ChurnRiskFilter }[] = [
   { label: 'All Risk Levels', value: 'all' },
-  { label: 'Low Risk (<30%)', value: 'low' },
-  { label: 'Moderate (30–65%)', value: 'moderate' },
-  { label: 'High Risk (>65%)', value: 'high' },
+  { label: 'Low Risk', value: 'low' },
+  { label: 'Moderate Risk', value: 'moderate' },
+  { label: 'High Risk', value: 'high' },
 ]
+
+const demoRiskLabels: Record<ChurnRiskFilter, string> = {
+  all: 'All Risk Levels',
+  low: 'Low Risk (<30%)',
+  moderate: 'Moderate (30–65%)',
+  high: 'High Risk (>65%)',
+}
 
 const clvTierOptions: { label: string; value: ClvTierFilter }[] = [
   { label: 'All Value Levels', value: 'all' },
@@ -55,14 +64,23 @@ function CustomerFilterBarComponent({
   hasActiveFilters,
   totalFiltered,
   totalAll,
+  isApiMode = false,
 }: CustomerFilterBarProps) {
   const [localQuery, setLocalQuery] = useState(searchQuery)
   const [prevSearchQuery, setPrevSearchQuery] = useState(searchQuery)
   const debouncedQuery = useDebounce(localQuery, 150)
+  const [localSegment, setLocalSegment] = useState(segmentFilter === 'all' ? '' : segmentFilter)
+  const [prevSegmentFilter, setPrevSegmentFilter] = useState(segmentFilter)
+  const debouncedSegment = useDebounce(localSegment, 150)
 
   if (searchQuery !== prevSearchQuery) {
     setPrevSearchQuery(searchQuery)
     setLocalQuery(searchQuery)
+  }
+
+  if (segmentFilter !== prevSegmentFilter) {
+    setPrevSegmentFilter(segmentFilter)
+    setLocalSegment(segmentFilter === 'all' ? '' : segmentFilter)
   }
 
   useEffect(() => {
@@ -70,6 +88,13 @@ function CustomerFilterBarComponent({
       onSearchChange(debouncedQuery)
     }
   }, [debouncedQuery, searchQuery, onSearchChange])
+
+  useEffect(() => {
+    const value = debouncedSegment.trim()
+    if (isApiMode && value !== segmentFilter && (value || segmentFilter !== 'all')) {
+      onSegmentChange(value || 'all')
+    }
+  }, [debouncedSegment, segmentFilter, onSegmentChange, isApiMode])
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 sm:p-4 shadow-xs min-w-0">
@@ -104,8 +129,10 @@ function CustomerFilterBarComponent({
         {/* Directory Count Summary & Filter Reset */}
         <div className="flex items-center justify-between sm:justify-end gap-2 text-xs">
           <span className="text-muted-foreground tabular-nums font-mono text-[11px]">
-            Showing <strong className="text-foreground font-semibold">{totalFiltered}</strong> of{' '}
-            <strong className="text-foreground font-semibold">{totalAll}</strong> accounts
+            Showing{' '}
+            <strong className="text-foreground font-semibold">{formatNumber(totalFiltered)}</strong>{' '}
+            of <strong className="text-foreground font-semibold">{formatNumber(totalAll)}</strong>{' '}
+            accounts
           </span>
           {hasActiveFilters && (
             <Button
@@ -129,26 +156,36 @@ function CustomerFilterBarComponent({
           <span>Filters:</span>
         </span>
 
-        {/* Segment Filter */}
-        <div className="flex items-center">
-          <select
+        {isApiMode ? (
+          <Input
             id="segment-filter"
-            aria-label="Filter by Customer Segment"
-            value={segmentFilter}
-            onChange={(e) => onSegmentChange(e.target.value as CustomerSegmentFilter)}
-            className="h-8 rounded-md border border-border bg-surface-elevated/60 px-2.5 py-1 text-xs text-foreground shadow-2xs hover:border-border-strong focus:outline-hidden focus:ring-1 focus:ring-ring cursor-pointer"
-          >
-            {segmentOptions.map((opt) => (
-              <option
-                key={opt.value}
-                value={opt.value}
-                className="bg-popover text-popover-foreground"
-              >
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
+            aria-label="Filter by source-provided segment"
+            value={localSegment}
+            onChange={(event) => setLocalSegment(event.target.value)}
+            placeholder="Source segment"
+            className="h-8 w-40 text-xs"
+          />
+        ) : (
+          <div className="flex items-center">
+            <select
+              id="segment-filter"
+              aria-label="Filter by Customer Segment"
+              value={segmentFilter}
+              onChange={(e) => onSegmentChange(e.target.value as CustomerSegmentFilter)}
+              className="h-8 rounded-md border border-border bg-surface-elevated/60 px-2.5 py-1 text-xs text-foreground shadow-2xs hover:border-border-strong focus:outline-hidden focus:ring-1 focus:ring-ring cursor-pointer"
+            >
+              {segmentOptions.map((opt) => (
+                <option
+                  key={opt.value}
+                  value={opt.value}
+                  className="bg-popover text-popover-foreground"
+                >
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {/* Churn Risk Filter */}
         <div className="flex items-center">
@@ -165,32 +202,33 @@ function CustomerFilterBarComponent({
                 value={opt.value}
                 className="bg-popover text-popover-foreground"
               >
-                {opt.label}
+                {isApiMode ? opt.label : demoRiskLabels[opt.value]}
               </option>
             ))}
           </select>
         </div>
 
-        {/* CLV Tier Filter */}
-        <div className="flex items-center">
-          <select
-            id="clv-tier-filter"
-            aria-label="Filter by CLV Range"
-            value={clvTierFilter}
-            onChange={(e) => onClvTierChange(e.target.value as ClvTierFilter)}
-            className="h-8 rounded-md border border-border bg-surface-elevated/60 px-2.5 py-1 text-xs text-foreground shadow-2xs hover:border-border-strong focus:outline-hidden focus:ring-1 focus:ring-ring cursor-pointer"
-          >
-            {clvTierOptions.map((opt) => (
-              <option
-                key={opt.value}
-                value={opt.value}
-                className="bg-popover text-popover-foreground"
-              >
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        {!isApiMode && (
+          <div className="flex items-center">
+            <select
+              id="clv-tier-filter"
+              aria-label="Filter by CLV Range"
+              value={clvTierFilter}
+              onChange={(e) => onClvTierChange(e.target.value as ClvTierFilter)}
+              className="h-8 rounded-md border border-border bg-surface-elevated/60 px-2.5 py-1 text-xs text-foreground shadow-2xs hover:border-border-strong focus:outline-hidden focus:ring-1 focus:ring-ring cursor-pointer"
+            >
+              {clvTierOptions.map((opt) => (
+                <option
+                  key={opt.value}
+                  value={opt.value}
+                  className="bg-popover text-popover-foreground"
+                >
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
     </div>
   )

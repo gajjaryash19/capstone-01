@@ -3,15 +3,27 @@ import { ChevronRight, Building2, Calendar, TrendingUp } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { formatCurrency, formatDate, formatNumber } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
-import type { CustomerRecord } from '../types'
+import type { CustomerListItem } from '../types'
 
 interface CustomerCardListProps {
-  customers: CustomerRecord[]
-  onSelectCustomer: (customer: CustomerRecord) => void
+  customers: CustomerListItem[]
+  isApiMode?: boolean
+  onSelectCustomer: (customer: CustomerListItem) => void
 }
 
-function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCardListProps) {
-  const getRiskBadge = (risk: string) => {
+function CustomerCardListComponent({
+  customers,
+  isApiMode = false,
+  onSelectCustomer,
+}: CustomerCardListProps) {
+  const getRiskBadge = (risk: string | null) => {
+    if (!risk) {
+      return (
+        <Badge variant="neutral" dot className="font-mono text-[10px]">
+          NOT AVAILABLE
+        </Badge>
+      )
+    }
     switch (risk) {
       case 'low':
         return (
@@ -26,10 +38,15 @@ function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCard
           </Badge>
         )
       case 'high':
-      default:
         return (
           <Badge variant="destructive" dot className="font-mono text-[10px]">
             HIGH
+          </Badge>
+        )
+      default:
+        return (
+          <Badge variant="neutral" dot className="font-mono text-[10px]">
+            {risk.toUpperCase()}
           </Badge>
         )
     }
@@ -75,14 +92,14 @@ function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCard
               </div>
               <div className="min-w-0">
                 <div className="font-semibold text-foreground text-xs truncate">
-                  {customer.name}
+                  {customer.name ?? 'Name unavailable'}
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                   <span className="font-mono">{customer.id}</span>
                   <span className="text-muted-foreground/50">•</span>
                   <span className="truncate flex items-center gap-0.5">
                     <Building2 className="h-2.5 w-2.5 inline" />
-                    {customer.company}
+                    {customer.company ?? 'Company unavailable'}
                   </span>
                 </div>
               </div>
@@ -96,10 +113,10 @@ function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCard
             <div>
               <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium flex items-center gap-1">
                 <TrendingUp className="h-3 w-3 text-foreground" />
-                Predicted CLV
+                {isApiMode ? 'Predicted 90-Day Revenue' : 'Predicted CLV'}
               </span>
               <div className="text-xs font-bold text-foreground font-mono tabular-nums mt-0.5">
-                {formatCurrency(customer.predictedClv)}
+                {formatCurrency(customer.predictedClv, customer.currency)}
               </div>
             </div>
 
@@ -108,7 +125,7 @@ function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCard
                 Historical Rev.
               </span>
               <div className="text-xs font-semibold text-muted-foreground font-mono tabular-nums mt-0.5">
-                {formatCurrency(customer.historicalRevenue)}
+                {formatCurrency(customer.historicalRevenue, customer.currency)}
               </div>
             </div>
 
@@ -117,7 +134,8 @@ function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCard
                 Orders / AOV
               </span>
               <div className="text-xs text-foreground font-mono tabular-nums mt-0.5">
-                {formatNumber(customer.totalOrders)} • {formatCurrency(customer.averageOrderValue)}
+                {formatNumber(customer.totalOrders)} •{' '}
+                {formatCurrency(customer.averageOrderValue, customer.currency)}
               </div>
             </div>
 
@@ -136,10 +154,10 @@ function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCard
           <div className="mt-3 flex items-center justify-between pt-2 border-t border-border/50 text-xs">
             <span
               className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-mono border ${getSegmentBadge(
-                customer.segment,
+                customer.segment ?? 'Not available',
               )}`}
             >
-              {customer.segment}
+              {customer.segment ?? 'Not available'}
             </span>
 
             <div className="flex items-center gap-1 text-[11px] text-muted-foreground font-medium">

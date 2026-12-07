@@ -21,3 +21,15 @@ pytest data-pipeline/tests -q        # unit tests use tiny synthetic data
 | `tests/` | Leakage, target window, zero-spend, cleaning-rule tests. `synthetic.py` makes FAKE data for dry runs only |
 
 The attached workbook may be stored locally at `data/raw/online_retail_II.xlsx`; raw/processed data and fitted model binaries are ignored by Git. The cleaner can also read an external workbook path with `--input`. Review generated reports and exports before sharing or committing them. See `docs/data/data_policy.md` and `docs/data/output_contract.md` for the proposed rules and M3 handoff.
+
+## Status and manual remaining work
+
+The committed exports and evaluation report are measured artifacts from a previously
+provided UCI workbook, not demo-generated numbers, but their cleaning policy is still
+proposed and they are not approved production data. The original workbook is not included
+in this checkout or the M2 package, so those results cannot be regenerated here.
+
+Before calling the outputs official, M1/M2/M3 must approve the cleaning rules (including
+returns, duplicate/non-product handling, and cutoffs) and confirm that the single
+time-ordered test window is suitable for the intended forecast use. Keep the workbook
+local, then rerun the documented clean/model commands and review regenerated artifacts.

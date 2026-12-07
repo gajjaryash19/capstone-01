@@ -5,6 +5,7 @@ import { AppSidebar } from '@/components/navigation/AppSidebar'
 import { AppHeader } from '@/components/navigation/AppHeader'
 import { ErrorBoundary } from '@/components/feedback/ErrorBoundary'
 import { LoadingState } from '@/components/feedback/LoadingState'
+import { DATA_MODE } from '@/config/constants'
 import { EASINGS, DURATION } from '@/styles/motion'
 import { prefetchWorkspaceRoutes } from '@/lib/router/prefetch'
 
@@ -114,6 +115,14 @@ export function AppLayout() {
           onToggleCollapse={() => setCollapsed((prev) => !prev)}
           onToggleMobile={() => setMobileOpen((prev) => !prev)}
         />
+        <div
+          className="border-b border-border bg-surface-elevated/60 px-4 py-1.5 text-center text-[11px] text-muted-foreground"
+          role="status"
+        >
+          {DATA_MODE === 'api'
+            ? 'API mode: Overview and customer records are live; Predictions, Segments, and Insights remain demo sample views.'
+            : 'Demo mode: displaying sample customer data.'}
+        </div>
         <main
           ref={mainRef}
           className="relative flex-1 overflow-y-auto overflow-x-hidden bg-background p-3.5 sm:p-5 md:p-8 scroll-smooth"

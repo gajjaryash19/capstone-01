@@ -1,8 +1,7 @@
 # M2 Work Summary
 
 **Role:** M2 — data pipeline, cleaning policy, customer metrics, forecasting, and data handoff  
-**Feature branch:** `feature/m2-pipeline-handoff`  
-**Status:** Three new commits are on the feature branch. The earlier pipeline implementation was merged into `main` through PR #11. The data policy and M3 contract remain proposals pending team review.
+**Status:** The repository contains the pipeline, measured exports, importer integration, and tests. The data policy and model use remain proposals pending team review. This document's earlier branch/commit references are historical notes from the original M2 handoff, not the current workspace state.
 
 ## 1. Git history and what was already merged
 
@@ -120,10 +119,10 @@ The Random Forest has the lowest test MAE; the rate baseline has the lowest test
 ## 7. Remaining review and integration work
 
 1. **M1/M3 approve the cleaning policy.** In particular, confirm missing-ID treatment, non-product stock-code exclusions, duplicate handling, cancellation treatment, zero/negative prices, and prediction cutoffs.
-2. **M3 resolves signed-revenue validation.** The supplied importer/schema was found to reject negative `monetary_value`, `historical_revenue`, and `predicted_90d_revenue`, while this policy can legitimately produce negative values. Do not clip values to bypass that mismatch; update and test the importer/database constraints or agree on another explicit contract.
-3. **M3 resolves unsupported fields/defaults.** The pipeline does not calculate status, segment, churn risk, confidence intervals, customer contact data, or predicted order counts. The importer should not silently invent these values through defaults unless the team agrees to defensible derivation rules.
-4. **M3 confirms idempotency.** Re-importing a model run should be keyed by customer, run/cutoff, and model version so it does not create duplicate predictions.
-5. **Review the model limitation.** The final test is one historical window, September–December 2011, and may reflect seasonality. Forecasts are revenue estimates, not profit or causal marketing impact.
+2. **M1/M2/M3 approve the intended model use.** The final test is one historical window, September–December 2011, and may reflect seasonality. Forecasts are revenue estimates, not profit or causal marketing impact.
+3. **Validate PostgreSQL integration.** The importer accepts signed GBP amounts, retains run provenance, preserves unavailable attributes, rejects changed published artifacts, and supports dry-run. It was validated against the committed exports using disposable SQLite in this workspace; a PostgreSQL migration/import validation still requires a provisioned disposable PostgreSQL database.
+4. **Keep unsupported analytics explicit.** The pipeline does not calculate status, segment, churn risk, confidence intervals, customer contact data, or predicted order counts. These fields remain unavailable rather than being inferred.
+5. **Frontend may proceed against the published API schemas with mock data.** Segment browsing, prediction browsing, insights/recommendations, and historical trajectories are not backend endpoints; defer live integration for these views until their definitions are approved.
 
 ## 8. Running the pipeline
 
@@ -140,4 +139,4 @@ The cleaner also accepts an external workbook path through `--input`. Review reg
 
 ## 9. Verification and collaboration notes
 
-The implementation work was previously verified with **12 passing tests**. Tests were not rerun while preparing this summary. The latest recorded branch status is clean, with the three new commits on `feature/m2-pipeline-handoff`; reviewers can inspect that branch and merge it through the project's PR process. The earlier `ad38c5b` implementation is already present in `main` via PR #11.
+The current integration workspace passed `python -m pytest -q` (**24 passed**) and an actual-export dry-run in a disposable SQLite database (**5,852 customers, 5,852 predictions, 24 evaluation metrics; all tables empty after rollback**). The original workbook is not included in this workspace, so the committed measured exports cannot be regenerated here. PostgreSQL-specific validation remains outstanding for lack of a disposable PostgreSQL service.

@@ -58,13 +58,13 @@ export function InsightsPage() {
           badge={
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="neutral" dot className="shrink-0 font-medium text-[11px]">
-                Automated Analysis Active
+                Demo Analysis
               </Badge>
               <Badge
                 variant="outline"
                 className="shrink-0 text-muted-foreground font-mono text-[11px] bg-surface"
               >
-                36 Customers Evaluated
+                36 Sample Customers
               </Badge>
             </div>
           }

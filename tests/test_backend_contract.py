@@ -458,3 +458,74 @@ def test_import_logs_unmatched_predictions_without_customer_identifiers(
     assert "unmatched customer" in caplog.text
     assert "sensitive-customer-id" not in caplog.text
     db.close()
+
+
+def test_import_does_not_clear_existing_customer_attributes_when_source_is_null(
+    backend_db, tmp_path
+):
+    _, test_sessions = backend_db
+    metrics_path = tmp_path / "metrics.json"
+    predictions_path = tmp_path / "predictions.json"
+    metrics_path.write_text(
+        json.dumps(
+            [
+                {
+                    "customer_id": "known-customer",
+                    "snapshot_date": "2011-12-10",
+                    "frequency": 1,
+                    "recency_days": 0,
+                    "monetary_value": 5,
+                    "historical_revenue": 5,
+                    "total_orders": 1,
+                    "name": None,
+                    "email": None,
+                    "company": None,
+                    "country": None,
+                    "status": None,
+                    "first_purchase_date": None,
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+    predictions_path.write_text(
+        json.dumps(
+            {
+                "model_run": {
+                    "model_run_id": "preserve-profile-run",
+                    "model_name": "Regression",
+                    "version": "v1",
+                    "cutoff_date": "2011-12-10",
+                },
+                "predictions": [
+                    {"customer_id": "known-customer", "predicted_90d_revenue": 3}
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    db = test_sessions()
+    db.add(
+        Customer(
+            customer_id="known-customer",
+            name="Known Name",
+            email="known@example.test",
+            company="Known Company",
+            country="United Kingdom",
+            status="active",
+            first_purchase_date=date(2010, 1, 1),
+        )
+    )
+    db.commit()
+
+    PipelineImporter(db).import_from_files(metrics_path, predictions_path)
+
+    customer = db.get(Customer, "known-customer")
+    assert customer.name == "Known Name"
+    assert customer.email == "known@example.test"
+    assert customer.company == "Known Company"
+    assert customer.country == "United Kingdom"
+    assert customer.status == "active"
+    assert customer.first_purchase_date == date(2010, 1, 1)
+    db.close()

@@ -19,7 +19,7 @@
 
 ## 2. System Architecture & Data Flow
 
-Valora employs a decoupled architecture separating high-speed client analytics from offline model calibration and backend service endpoints.
+Valora separates the offline model pipeline, a read-only analytics API, and a client that can run in demo or API mode.
 
 ```mermaid
 flowchart TD
@@ -51,8 +51,8 @@ flowchart TD
         Workspace --> Engine
     end
 
-    Model -.->|"Batch Export (Target)"| API
-    API -.->|"REST Ingestion (Target)"| Workspace
+    Model -->|"Versioned batch artifacts + importer"| API
+    API -->|"Read-only analytics REST API"| Workspace
 ```
 
 ---
@@ -63,18 +63,18 @@ flowchart TD
 |---|---|---|
 | **Marketing Landing Experience** | **Complete** | GSAP 3 preloader reveal, Lenis smooth scrolling, Bento product showcase, theme switching, route prefetching. |
 | **Authentication & Session Gate** | **Complete** | Supabase Auth with dynamic ESM loading, local demo session bypass, protected workspace routing. |
-| **Workspace Overview Dashboard** | **Complete** | Real-time KPI cards, CLV distribution histograms, 90-day trajectory forecasts, segment health breakdown. |
-| **Customer Directory & Profile** | **Complete** | Multi-attribute search, RFM metrics, $P(\text{Active})$ gauge, purchase history timeline, cohort analytics. |
-| **Customer Segmentation** | **Complete** | 6 behavioral cohorts, revenue contribution charts, segment drilldown, migration risk matrix. |
-| **CLV & Predictive Intelligence** | **Demo UI + offline M2 pipeline** | Frontend values are still demo/mock data. The offline pipeline evaluates Random Forest regression against historical-spend baselines for 90-day signed net revenue; its cleaning policy still needs team approval. |
-| **Actionable Insights & Prescriptions** | **Complete (Demo/Mock Engine)** | Automated priority cards, churn intervention playbook, expected ROI calculation, dismiss/action workflows. |
+| **Workspace Overview Dashboard** | **Demo + API summary/evaluation** | `VITE_DATA_MODE=api` displays backend snapshot KPIs and measured model-evaluation metrics; trajectories, recommendations, and unsupported analytics remain unavailable. |
+| **Customer Directory & Profile** | **Demo + API directory/detail** | API mode supports paginated search, source-provided filters, imported profile fields, latest RFM metrics, and 90-day forecasts. Missing fields remain unavailable; unsupported histories and insights are not fabricated. |
+| **Customer Segmentation** | **Demo only** | Segment charts and drilldowns are generated from illustrative local data; there is no live segment analytics endpoint. |
+| **CLV & Predictive Intelligence** | **Demo UI + offline M2 pipeline** | API-mode monetary forecasts are signed GBP net revenue over a 90-day horizon, not lifetime value or profit. The offline pipeline evaluates Random Forest regression against historical-spend baselines; its cleaning policy still needs team approval. |
+| **Actionable Insights & Prescriptions** | **Demo only** | Current recommendations and intervention estimates are illustrative local data; there is no live insights endpoint. |
 | **Backend System Endpoints** | **Implemented** | FastAPI service with health/system endpoints, CORS middleware, structured logging, and safe error handling. |
 | **Backend Analytics Endpoints** | **Implemented** | Read-only summary, customer list/detail, and model evaluation routes; no segment, prediction-list, or insight action endpoints. |
 | **Database & Persistence** | **Implemented** | SQLAlchemy models and Alembic migrations; `DATABASE_URL` is required and configured for PostgreSQL. |
 | **Offline Data & Training Pipeline** | **Implemented on M2 branch; policy pending approval** | `data-pipeline/` audits and cleans both workbook sheets, creates leakage-safe snapshots, evaluates the model, and exports CSV/JSON artifacts. See `docs/data/data_quality_report.md`, `docs/data/data_dictionary.csv`, and `docs/data/model_evaluation_report.md`. |
 
 > **Note on Evaluation Environment:**  
-> The client currently operates in **Evaluation / Demo Mode**. All figures and forecasts in the workspace are generated deterministically by the frontend intelligence engine (`segmentAnalytics.ts`, `predictionAnalytics.ts`, `insightsAnalytics.ts`) over a representative 36-account cohort. The application functions completely standalone without requiring database provisioning.
+> `VITE_DATA_MODE` defaults to `demo`, which uses deterministic illustrative sample data. Set it to `api` to connect the overview, customer directory, customer profile, and model evaluation views to the configured backend. Predictions, segmentation, and insights remain demo-only in either mode and are identified as such in the workspace. API mode requires a running backend with imported data and PostgreSQL configured.
 
 ---
 
@@ -141,6 +141,8 @@ npm install
 
 # Copy environment variables
 cp .env.example .env
+# Keep VITE_DATA_MODE=demo for sample data, or set VITE_DATA_MODE=api
+# and configure VITE_API_BASE_URL to use the live backend.
 
 # Start development server
 npm run dev
@@ -220,12 +222,10 @@ When presenting Valora for academic evaluation:
    * Demonstrate the theme switcher (light/dark mode) in the navigation bar.
 3. **Workspace Entry (`/app`):**
    * Click **"Explore Workspace"** to enter the analytics suite (instant evaluation access).
-   * **CLV Overview (`/app`):** Examine the portfolio-level KPIs, 90-day trajectory forecasts, and value distribution.
-   * **Customer Directory (`/app/customers`):** Search, filter, and inspect individual accounts (e.g., sort by highest churn risk).
-   * **Customer Detail (`/app/customers/:id`):** View an account's historical recency/frequency, $P(\text{Active})$ metric, and purchase history.
-   * **Customer Segments (`/app/segments`):** Inspect behavioral cohorts (Champions vs. At Risk) and drill down into segment health metrics.
-   * **Predictions (`/app/predictions`):** Review forward 90-day predictions, predicted order counts, and confidence intervals.
-   * **Insights & Prescriptions (`/app/insights`):** View prioritized intervention recommendations with estimated revenue recoveries.
+   * **Overview (`/app`):** Demo mode shows the illustrative dashboard; API mode shows measured summary KPIs and stored model-evaluation metrics. Historical trajectories and live recommendations are not currently supplied by the API.
+   * **Customer Directory (`/app/customers`):** Search and paginate customer records in API mode; export is limited to the currently loaded API page.
+   * **Customer Detail (`/app/customers/:id`):** API mode shows available profile, RFM, and 90-day forecast fields; unavailable values remain blank/unavailable.
+   * **Customer Segments (`/app/segments`), Predictions (`/app/predictions`), and Insights (`/app/insights`):** These remain illustrative demo views; API mode does not imply they are live.
 
 ---
 

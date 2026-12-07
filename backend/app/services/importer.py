@@ -232,12 +232,19 @@ class PipelineImporter:
                     self.db.add(cust)
                     report.customers_created += 1
                 else:
-                    cust.name = rec.name
-                    cust.email = rec.email
-                    cust.country = rec.country
-                    cust.company = rec.company
-                    cust.status = rec.status
-                    cust.first_purchase_date = rec.first_purchase_date
+                    # The M2 export intentionally leaves attributes it cannot
+                    # source as null; do not erase values supplied elsewhere.
+                    for field in (
+                        "name",
+                        "email",
+                        "country",
+                        "company",
+                        "status",
+                        "first_purchase_date",
+                    ):
+                        value = getattr(rec, field)
+                        if value is not None:
+                            setattr(cust, field, value)
                     report.customers_updated += 1
 
                 report.customers_processed += 1

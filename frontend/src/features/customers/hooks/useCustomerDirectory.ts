@@ -1,7 +1,11 @@
 import { useState, useMemo, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { DATA_MODE } from '@/config/constants'
+import { analyticsService } from '@/services/analytics'
 import type {
   CustomerRecord,
+  CustomerListItem,
   CustomerSegmentFilter,
   ChurnRiskFilter,
   ClvTierFilter,
@@ -30,6 +34,31 @@ const VALID_SORT_FIELDS: CustomerSortField[] = [
   'churnRisk',
 ]
 
+function getAvatarInitials(name: string | null, id: string) {
+  if (!name) return id.slice(0, 2).toUpperCase()
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase()
+}
+
+function fromDemoRecord(customer: CustomerRecord): CustomerListItem {
+  return { ...customer, currency: 'USD' }
+}
+
+function fromApiRecord(
+  customer: Awaited<ReturnType<typeof analyticsService.getCustomers>>['items'][number],
+): CustomerListItem {
+  return {
+    ...customer,
+    avatarInitials: getAvatarInitials(customer.name, customer.id),
+    currency: 'GBP',
+  }
+}
+
 export function useCustomerDirectory(initialCustomers: CustomerRecord[] = MOCK_CUSTOMERS) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [exportSuccess, setExportSuccess] = useState(false)
@@ -39,7 +68,7 @@ export function useCustomerDirectory(initialCustomers: CustomerRecord[] = MOCK_C
 
   const rawSegment = searchParams.get('segment') as CustomerSegmentFilter | null
   const segmentFilter: CustomerSegmentFilter =
-    rawSegment && VALID_SEGMENTS.includes(rawSegment) ? rawSegment : 'all'
+    rawSegment && (DATA_MODE === 'api' || VALID_SEGMENTS.includes(rawSegment)) ? rawSegment : 'all'
 
   const rawRisk = searchParams.get('risk') as ChurnRiskFilter | null
   const churnRiskFilter: ChurnRiskFilter =
@@ -50,13 +79,49 @@ export function useCustomerDirectory(initialCustomers: CustomerRecord[] = MOCK_C
 
   const rawSort = searchParams.get('sort') as CustomerSortField | null
   const sortField: CustomerSortField =
-    rawSort && VALID_SORT_FIELDS.includes(rawSort) ? rawSort : 'predictedClv'
+    rawSort &&
+    VALID_SORT_FIELDS.includes(rawSort) &&
+    !(DATA_MODE === 'api' && rawSort === 'segment')
+      ? rawSort
+      : 'predictedClv'
 
   const rawDir = searchParams.get('dir')
   const sortDirection: SortDirection = rawDir === 'asc' ? 'asc' : 'desc'
 
-  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1)
-  const pageSize = Math.max(1, parseInt(searchParams.get('size') || '10', 10) || 10)
+  const page = Math.min(100000, Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1))
+  const pageSize = Math.min(100, Math.max(1, parseInt(searchParams.get('size') || '10', 10) || 10))
+  const isApiMode = DATA_MODE === 'api'
+
+  const customerQuery = useQuery({
+    queryKey: [
+      'analytics',
+      'customers',
+      page,
+      pageSize,
+      searchQuery.trim(),
+      segmentFilter,
+      churnRiskFilter,
+      sortField,
+      sortDirection,
+    ],
+    queryFn: () =>
+      analyticsService.getCustomers({
+        page,
+        pageSize,
+        q: searchQuery.trim() || undefined,
+        segment: segmentFilter === 'all' ? undefined : segmentFilter,
+        churnRisk: churnRiskFilter === 'all' ? undefined : churnRiskFilter,
+        sort: sortField === 'segment' ? 'name' : sortField,
+        dir: sortDirection,
+      }),
+    enabled: isApiMode,
+  })
+
+  const summaryQuery = useQuery({
+    queryKey: ['analytics', 'summary'],
+    queryFn: () => analyticsService.getSummary(),
+    enabled: isApiMode,
+  })
 
   const selectedCustomerId = searchParams.get('customerId')
   const selectedCustomer = useMemo(() => {
@@ -65,7 +130,7 @@ export function useCustomerDirectory(initialCustomers: CustomerRecord[] = MOCK_C
   }, [selectedCustomerId, initialCustomers])
 
   // Centralized dataset KPIs
-  const globalKpis = useMemo(() => calculateCustomerKpis(initialCustomers), [initialCustomers])
+  const demoGlobalKpis = useMemo(() => calculateCustomerKpis(initialCustomers), [initialCustomers])
 
   // Helper to update search params immutably
   const updateParams = useCallback(
@@ -212,7 +277,7 @@ export function useCustomerDirectory(initialCustomers: CustomerRecord[] = MOCK_C
       searchQuery.trim().length > 0 ||
       segmentFilter !== 'all' ||
       churnRiskFilter !== 'all' ||
-      clvTierFilter !== 'all'
+      (DATA_MODE === 'demo' && clvTierFilter !== 'all')
     )
   }, [searchQuery, segmentFilter, churnRiskFilter, clvTierFilter])
 
@@ -308,80 +373,87 @@ export function useCustomerDirectory(initialCustomers: CustomerRecord[] = MOCK_C
   // Filtered dataset KPIs for immediate context
   const filteredKpis = useMemo(() => calculateCustomerKpis(filteredCustomers), [filteredCustomers])
 
-  // Export filtered dataset to CSV
+  const apiItems = useMemo(
+    () => customerQuery.data?.items.map(fromApiRecord) ?? [],
+    [customerQuery.data],
+  )
+
   const exportToCsv = useCallback(() => {
-    try {
-      const headers = [
-        'Customer ID',
-        'Customer Name',
-        'Email',
-        'Company',
-        'Segment',
-        'Predicted CLV ($)',
-        'Historical Revenue ($)',
-        'Total Orders',
-        'Average Order Value ($)',
-        'Last Purchase Date',
-        'Churn Risk Level',
-        'Churn Probability (%)',
-        'Status',
-      ]
+    const records = isApiMode ? apiItems : sortedCustomers.map(fromDemoRecord)
+    const headers = [
+      'Customer ID',
+      'Customer Name',
+      'Email',
+      'Company',
+      'Segment',
+      `Predicted ${isApiMode ? '90-Day Revenue' : 'CLV'} (${isApiMode ? 'GBP' : 'USD'})`,
+      `Historical Revenue (${isApiMode ? 'GBP' : 'USD'})`,
+      'Total Orders',
+      `Average Order Value (${isApiMode ? 'GBP' : 'USD'})`,
+      'Last Purchase Date',
+      'Churn Risk Level',
+      'Churn Probability (0-1)',
+      'Status',
+    ]
+    const csvCell = (value: string | number | null) =>
+      `"${String(value ?? '').replaceAll('"', '""')}"`
+    const rows = records.map((customer) => [
+      customer.id,
+      customer.name,
+      customer.email,
+      customer.company,
+      customer.segment,
+      customer.predictedClv,
+      customer.historicalRevenue,
+      customer.totalOrders,
+      customer.averageOrderValue,
+      customer.lastPurchaseDate,
+      customer.churnRisk,
+      customer.churnProbability,
+      customer.status,
+    ])
+    const csvContent = [
+      '# Valora Customer Directory Export',
+      `# Generated: ${new Date().toISOString()}`,
+      `# Exported: ${records.length}${isApiMode ? ' records on current API page' : ` of ${initialCustomers.length} matching demo records`}`,
+      headers.map(csvCell).join(','),
+      ...rows.map((row) => row.map(csvCell).join(',')),
+    ].join('\n')
 
-      const rows = sortedCustomers.map((c) => [
-        `"${c.id}"`,
-        `"${c.name}"`,
-        `"${c.email}"`,
-        `"${c.company}"`,
-        `"${c.segment}"`,
-        c.predictedClv,
-        c.historicalRevenue,
-        c.totalOrders,
-        c.averageOrderValue.toFixed(2),
-        `"${c.lastPurchaseDate}"`,
-        `"${c.churnRisk.toUpperCase()}"`,
-        (c.churnProbability * 100).toFixed(1),
-        `"${c.status}"`,
-      ])
+    const link = document.createElement('a')
+    link.setAttribute('href', `data:text/csv;charset=utf-8,${encodeURIComponent(csvContent)}`)
+    link.setAttribute('download', `customer-export-${new Date().toISOString().slice(0, 10)}.csv`)
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
 
-      const csvContent =
-        'data:text/csv;charset=utf-8,' +
-        [
-          `# Valora Customer Directory Export`,
-          `# Generated: ${new Date().toISOString()}`,
-          `# Active Filter Count: ${sortedCustomers.length} of ${initialCustomers.length}`,
-          headers.join(','),
-          ...rows.map((r) => r.join(',')),
-        ].join('\n')
+    setExportSuccess(true)
+    setTimeout(() => setExportSuccess(false), 2500)
+  }, [apiItems, initialCustomers.length, isApiMode, sortedCustomers])
 
-      const encodedUri = encodeURI(csvContent)
-      const link = document.createElement('a')
-      link.setAttribute('href', encodedUri)
-      link.setAttribute(
-        'download',
-        `clv-customers-export-${new Date().toISOString().slice(0, 10)}.csv`,
-      )
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-
-      setExportSuccess(true)
-      setTimeout(() => setExportSuccess(false), 2500)
-    } catch {
-      // Graceful fallback
-    }
-  }, [sortedCustomers, initialCustomers.length])
+  const apiSummary = summaryQuery.data
+  const apiGlobalKpis = {
+    totalCustomers: apiSummary?.totalCustomers ?? null,
+    highValueCustomers: apiSummary?.highValueCount ?? null,
+    atRiskCustomers: apiSummary?.atRiskCount ?? null,
+    averageClv: apiSummary?.averageClv ?? null,
+  }
+  const liveTotal = customerQuery.data?.total ?? 0
+  const livePage = customerQuery.data?.page ?? page
+  const livePageSize = customerQuery.data?.pageSize ?? pageSize
+  const liveTotalPages = Math.max(1, customerQuery.data?.totalPages ?? 0)
 
   return {
     // Data
-    customers: paginatedCustomers,
-    allFilteredCustomers: sortedCustomers,
-    totalItems,
-    totalPages,
-    page: safePage,
-    pageSize,
-    startIndex,
-    endIndex,
-    globalKpis,
+    customers: isApiMode ? apiItems : paginatedCustomers.map(fromDemoRecord),
+    allFilteredCustomers: isApiMode ? apiItems : sortedCustomers.map(fromDemoRecord),
+    totalItems: isApiMode ? liveTotal : totalItems,
+    totalPages: isApiMode ? liveTotalPages : totalPages,
+    page: isApiMode ? livePage : safePage,
+    pageSize: isApiMode ? livePageSize : pageSize,
+    startIndex: isApiMode ? (liveTotal === 0 ? 0 : (livePage - 1) * livePageSize + 1) : startIndex,
+    endIndex: isApiMode ? Math.min(livePage * livePageSize, liveTotal) : endIndex,
+    globalKpis: isApiMode ? apiGlobalKpis : demoGlobalKpis,
     filteredKpis,
 
     // Controls
@@ -394,6 +466,13 @@ export function useCustomerDirectory(initialCustomers: CustomerRecord[] = MOCK_C
     hasActiveFilters,
     selectedCustomer,
     exportSuccess,
+    dataMode: DATA_MODE,
+    isLoading: isApiMode && (customerQuery.isFetching || summaryQuery.isFetching),
+    error: isApiMode ? (customerQuery.error ?? summaryQuery.error) : null,
+    refresh: async () => {
+      if (!isApiMode) return
+      await Promise.all([customerQuery.refetch(), summaryQuery.refetch()])
+    },
 
     // Actions
     setSearchQuery: handleSearchChange,
