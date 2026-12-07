@@ -154,19 +154,19 @@ export function LandingDataJourneySection() {
         ref={pinStageRef}
         className="relative min-h-[640px] md:h-screen w-full overflow-hidden bg-background"
       >
-        {/* Expanding / Receding Architectural Synthesis Portal */}
+        {/* Expanding / Receding Architectural Portal */}
         <div
           ref={portalRef}
-          className="relative h-full min-h-[640px] md:min-h-0 w-full overflow-hidden bg-[#f1f4f9] text-[#111318] dark:bg-[#06070a] dark:text-[#f4f5f6]"
+          className="relative h-full min-h-[640px] md:min-h-0 w-full overflow-hidden border border-[#dce1eb] bg-[#f1f4f9] text-[#111318] dark:border-transparent dark:bg-[#06070a] dark:text-[#f4f5f6]"
         >
           <div className="absolute inset-0 z-0">
             <StoryTunnelCanvas progressRef={progressRef} />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#f1f4f9]/96 via-[#f1f4f9]/78 to-transparent dark:from-[#06070a]/95 dark:via-[#06070a]/72 dark:to-transparent md:w-[58%]" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#f1f4f9]/96 via-[#f1f4f9]/84 to-[#f1f4f9]/35 md:bg-gradient-to-r md:from-[#f1f4f9]/96 md:via-[#f1f4f9]/82 md:to-transparent dark:bg-gradient-to-r dark:from-[#06070a]/95 dark:via-[#06070a]/72 dark:to-transparent md:w-[58%]" />
           </div>
 
           <div className="relative z-10 h-full mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 py-16 md:py-24 flex flex-col justify-between">
             <div className="max-w-xl space-y-4">
-              <div className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#3451d1] dark:text-[#a4b7ff]">
+              <div className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#4460d6] dark:text-[#a4b7ff]">
                 04 — HOW ANALYTICS SUPPORTS DECISIONS
               </div>
 
@@ -177,13 +177,13 @@ export function LandingDataJourneySection() {
                 From customer data to confident decisions.
               </h2>
 
-              <p className="text-sm sm:text-base leading-[1.68] text-[#475569] dark:text-[#a1a7b3]">
+              <p className="text-sm sm:text-base leading-[1.68] text-[#4c5566] dark:text-[#a1a7b3]">
                 Scroll—or select a stage below—to watch raw order logs condense into aligned
                 customer behavior signals and actionable priority bands.
               </p>
             </div>
 
-            <div className="mt-10 md:mt-0 max-w-lg border-l border-[#cfd7e6] dark:border-white/10">
+            <div className="mt-10 md:mt-0 max-w-xl space-y-3">
               {DECISION_STAGES.map((stage, idx) => {
                 const isCurrent = activeChapter === idx
 
@@ -191,51 +191,34 @@ export function LandingDataJourneySection() {
                   <button
                     key={stage.step}
                     type="button"
-                    aria-current={isCurrent ? 'step' : undefined}
                     onClick={() => {
                       progressRef.current = stage.targetProgress
                       setActiveChapter(idx)
                     }}
                     className={cn(
-                      'group -ml-px block w-full text-left border-l-2 py-3 sm:py-3.5 pl-4 sm:pl-5 pr-4 transition-all duration-300 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-[#3451d1] dark:focus-visible:ring-[#a4b7ff]',
+                      'w-full text-left rounded-xl border px-4 py-3.5 sm:px-5 sm:py-4 transition-all duration-300 backdrop-blur-md cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                       isCurrent
-                        ? 'border-l-[#3451d1] bg-gradient-to-r from-[#f1f4f9]/92 via-[#f1f4f9]/65 to-transparent opacity-100 dark:border-l-[#a4b7ff] dark:from-[#080a0f]/88 dark:via-[#080a0f]/50 dark:to-transparent'
-                        : 'border-l-transparent bg-transparent opacity-72 hover:opacity-100 hover:border-l-[#99a5bd] dark:opacity-55 dark:hover:opacity-90 dark:hover:border-l-white/30',
+                        ? 'border-[#4460d6]/55 border-l-[3px] border-l-[#4460d6] bg-white/95 shadow-[0_6px_20px_-6px_rgba(17,19,24,0.08)] opacity-100 dark:border dark:border-[#a4b7ff]/55 dark:border-l dark:border-l-[#a4b7ff]/55 dark:bg-[#0d1017]/90 dark:shadow-none'
+                        : 'border-[#d6dce8] bg-white/75 opacity-80 hover:opacity-100 hover:bg-white hover:border-[#b7c0d2] dark:border-white/10 dark:bg-[#090b10]/65 dark:opacity-60 dark:hover:opacity-85 dark:hover:bg-[#090b10]/65',
                     )}
                   >
-                    <div className="flex items-center gap-2.5 mb-1">
-                      <span
-                        className={cn(
-                          'font-mono text-[10px] uppercase tracking-[0.18em] transition-colors',
-                          isCurrent
-                            ? 'text-[#3451d1] dark:text-[#a4b7ff]'
-                            : 'text-[#64748b] dark:text-[#7c8391]',
-                        )}
-                      >
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#4460d6] dark:text-[#a4b7ff]">
                         {stage.step} / {stage.tag}
                       </span>
                       {isCurrent && (
                         <span
-                          className="h-1.5 w-1.5 rounded-full bg-[#3451d1] dark:bg-[#a4b7ff] dark:shadow-[0_0_8px_#a4b7ff]"
+                          className="h-1.5 w-1.5 rounded-full bg-[#4460d6] dark:bg-[#a4b7ff] dark:shadow-[0_0_8px_#a4b7ff]"
                           aria-hidden="true"
                         />
                       )}
                     </div>
-                    <div
-                      className={cn(
-                        'text-sm sm:text-[15px] font-medium tracking-[-0.01em] transition-colors',
-                        isCurrent
-                          ? 'text-[#111318] dark:text-[#f4f5f6]'
-                          : 'text-[#334155] dark:text-[#c7ccd6]',
-                      )}
-                    >
+                    <div className="text-sm font-medium text-[#111318] dark:text-[#f4f5f6]">
                       {stage.title}
                     </div>
-                    {isCurrent && (
-                      <p className="mt-1.5 text-xs leading-relaxed text-[#475569] dark:text-[#a1a7b3]">
-                        {stage.detail}
-                      </p>
-                    )}
+                    <p className="mt-1 text-xs leading-relaxed text-[#4c5566] dark:text-[#a1a7b3]">
+                      {stage.detail}
+                    </p>
                   </button>
                 )
               })}
