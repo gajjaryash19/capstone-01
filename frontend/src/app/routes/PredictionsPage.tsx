@@ -15,6 +15,7 @@ import {
 } from 'recharts'
 import { DATA_MODE } from '@/config/constants'
 import { analyticsService, type CustomerSummaryResponse } from '@/services/analytics'
+import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
@@ -36,6 +37,7 @@ import { useChartTheme } from '@/hooks/useChartTheme'
 import { useDebounce } from '@/hooks/useDebounce'
 import { formatCurrency, formatDate, formatNumber } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import { getChartAnimationProps, getItemVariants, getStaggerContainer } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 
 const DemoPredictionsPage = lazy(() =>
@@ -233,41 +235,47 @@ function LivePredictionsPage() {
     )
   }
 
+  const containerVariants = getStaggerContainer(shouldReduceMotion, 0.04)
+  const itemVariants = getItemVariants(shouldReduceMotion)
+  const chartMotion = getChartAnimationProps(shouldReduceMotion)
+
   return (
     <motion.div
-      initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: shouldReduceMotion ? 0.01 : 0.18 }}
+      variants={containerVariants}
+      initial="hidden"
+      animate="show"
       className="space-y-6 min-w-0"
     >
-      <PageHeader
-        title="Predictions"
-        description="Inspect model-backed 90-day expected revenue across individual customer accounts."
-        badge={
-          summary?.modelMetadata ? (
-            <Badge variant="neutral" dot className="font-mono text-[10px]">
-              {summary.modelMetadata.name} · {summary.modelMetadata.horizonDays}d
-            </Badge>
-          ) : (
-            <Badge variant="neutral" dot className="font-mono text-[10px]">
-              Live API · {currency}
-            </Badge>
-          )
-        }
-        actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void refetchAll()}
-            loading={summaryQuery.isFetching || customersQuery.isFetching}
-          >
-            {!(summaryQuery.isFetching || customersQuery.isFetching) && (
-              <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            Refresh
-          </Button>
-        }
-      />
+      <motion.div variants={itemVariants}>
+        <PageHeader
+          title="Predictions"
+          description="Inspect model-backed 90-day expected revenue across individual customer accounts."
+          badge={
+            summary?.modelMetadata ? (
+              <Badge variant="neutral" dot className="font-mono text-[10px]">
+                {summary.modelMetadata.name} · {summary.modelMetadata.horizonDays}d
+              </Badge>
+            ) : (
+              <Badge variant="neutral" dot className="font-mono text-[10px]">
+                Live API · {currency}
+              </Badge>
+            )
+          }
+          actions={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void refetchAll()}
+              loading={summaryQuery.isFetching || customersQuery.isFetching}
+            >
+              {!(summaryQuery.isFetching || customersQuery.isFetching) && (
+                <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              Refresh
+            </Button>
+          }
+        />
+      </motion.div>
 
       {activeError && (
         <div
@@ -282,13 +290,19 @@ function LivePredictionsPage() {
       )}
 
       {/* Portfolio Prediction Totals Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg border border-border bg-card overflow-hidden">
+      <motion.div
+        variants={itemVariants}
+        className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg border border-border bg-card overflow-hidden"
+      >
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
             Portfolio 90-Day Forecast
           </div>
           <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
-            {formatCurrency(summary?.predictedClvTotal, currency)}
+            <AnimatedMetricValue
+              value={summary?.predictedClvTotal}
+              formatter={(v) => formatCurrency(v, currency)}
+            />
           </div>
           <div className="text-xs text-foreground-muted">
             Expected net revenue across {formatNumber(summary?.totalCustomers)} scored accounts
@@ -300,7 +314,10 @@ function LivePredictionsPage() {
             Mean Account Forecast
           </div>
           <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
-            {formatCurrency(summary?.averageClv, currency)}
+            <AnimatedMetricValue
+              value={summary?.averageClv}
+              formatter={(v) => formatCurrency(v, currency)}
+            />
           </div>
           <div className="text-xs text-foreground-muted">
             Average 90-day prediction per customer record
@@ -319,7 +336,7 @@ function LivePredictionsPage() {
             {formatNumber(summary?.modelMetadata?.horizonDays ?? 90)} days
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Interactive Recharts Chart of Current Page Accounts */}
       {chartData.length > 0 && (
@@ -372,6 +389,7 @@ function LivePredictionsPage() {
                     fill={chartHex.series2}
                     radius={[3, 3, 0, 0]}
                     maxBarSize={32}
+                    {...chartMotion}
                     onClick={(entry) => {
                       const id = (entry as { id?: string } | undefined)?.id
                       if (id) navigate(`/app/customers/${encodeURIComponent(id)}`)
@@ -384,6 +402,7 @@ function LivePredictionsPage() {
                     fill={chartHex.series1}
                     radius={[3, 3, 0, 0]}
                     maxBarSize={32}
+                    {...chartMotion}
                     onClick={(entry) => {
                       const id = (entry as { id?: string } | undefined)?.id
                       if (id) navigate(`/app/customers/${encodeURIComponent(id)}`)

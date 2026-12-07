@@ -1,5 +1,6 @@
 import { memo, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useReducedMotion } from 'motion/react'
 import {
   ResponsiveContainer,
   BarChart,
@@ -16,6 +17,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Button } from '@/components/ui/Button'
 import { useChartTheme } from '@/hooks/useChartTheme'
 import { formatCurrency } from '@/lib/formatters'
+import { getChartAnimationProps } from '@/styles/motion'
 import type { CustomerSummaryResponse } from '@/services/analytics'
 
 interface LiveTopForecastsChartProps {
@@ -76,6 +78,8 @@ const MARGIN = { top: 12, right: 16, left: -4, bottom: 0 }
 function LiveTopForecastsChartComponent({ customers, currency }: LiveTopForecastsChartProps) {
   const navigate = useNavigate()
   const chartHex = useChartTheme()
+  const shouldReduceMotion = useReducedMotion()
+  const chartMotion = getChartAnimationProps(shouldReduceMotion)
 
   const chartData = useMemo<AccountChartPoint[]>(
     () =>
@@ -153,6 +157,7 @@ function LiveTopForecastsChartComponent({ customers, currency }: LiveTopForecast
                 fill={chartHex.series2}
                 radius={[3, 3, 0, 0]}
                 maxBarSize={32}
+                {...chartMotion}
                 onClick={(entry) => {
                   const id = (entry as { id?: string } | undefined)?.id
                   if (id) navigate(`/app/customers/${encodeURIComponent(id)}`)
@@ -165,6 +170,7 @@ function LiveTopForecastsChartComponent({ customers, currency }: LiveTopForecast
                 fill={chartHex.series1}
                 radius={[3, 3, 0, 0]}
                 maxBarSize={32}
+                {...chartMotion}
                 onClick={(entry) => {
                   const id = (entry as { id?: string } | undefined)?.id
                   if (id) navigate(`/app/customers/${encodeURIComponent(id)}`)

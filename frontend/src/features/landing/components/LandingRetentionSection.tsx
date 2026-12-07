@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { gsap } from '@/lib/motion/gsap'
-import { useGsapAnimation } from '@/lib/motion/useGsapAnimation'
+import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimation'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { cn } from '@/lib/utils'
 
@@ -53,23 +53,19 @@ const CADENCE_PHASES: CadencePhase[] = [
 export function LandingRetentionSection() {
   const sectionRef = useRef<HTMLElement>(null)
   const copyRef = useRef<HTMLDivElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const [selectedIdx, setSelectedIdx] = useState<number>(2)
 
   useGsapAnimation(
     () => {
       if (!sectionRef.current || prefersReducedMotion()) return
 
-      if (copyRef.current) {
-        gsap.from(copyRef.current.children, {
-          opacity: 0,
-          y: 18,
-          duration: 0.65,
-          stagger: 0.08,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
+      if (headingRef.current) {
+        revealClipHeading(headingRef.current, {
+          duration: 0.72,
           scrollTrigger: {
-            trigger: copyRef.current,
-            start: 'top 84%',
+            trigger: headingRef.current,
+            start: 'top 85%',
             once: true,
           },
         })

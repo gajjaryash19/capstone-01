@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { ThemeToggle } from '@/components/navigation/ThemeToggle'
+import { ValoraLogo } from '@/components/brand/ValoraLogo'
 import { prefetchRoute } from '@/lib/router/prefetch'
 
 interface AuthLayoutProps {
@@ -38,12 +39,10 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           <Link
             to="/"
             onPointerEnter={() => prefetchRoute('landing')}
-            className="inline-flex items-baseline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm py-0.5 hover:opacity-80 transition-opacity"
+            className="inline-flex items-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm py-0.5 hover:opacity-80 transition-opacity"
             aria-label="Valora Home"
           >
-            <span className="text-sm font-medium tracking-[0.28em] uppercase text-foreground">
-              Valora
-            </span>
+            <ValoraLogo variant="primary" size="sm" />
           </Link>
 
           <div className="flex items-center gap-3">
@@ -100,12 +99,10 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           <Link
             to="/"
             onPointerEnter={() => prefetchRoute('landing')}
-            className="inline-flex items-baseline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm py-0.5"
+            className="inline-flex items-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm py-0.5"
             aria-label="Valora Home"
           >
-            <span className="text-sm font-medium tracking-[0.26em] uppercase text-foreground">
-              Valora
-            </span>
+            <ValoraLogo variant="primary" size="sm" />
           </Link>
           <div className="flex items-center gap-3">
             <Link

@@ -4,6 +4,7 @@ import { RefreshCw } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { DATA_MODE } from '@/config/constants'
 import { analyticsService } from '@/services/analytics'
+import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
@@ -20,6 +21,7 @@ import {
   TableCell,
 } from '@/components/ui/Table'
 import { formatDate, formatNumber } from '@/lib/formatters'
+import { getItemVariants, getStaggerContainer } from '@/styles/motion'
 
 const LiveEvaluationComparisonChart = lazy(() =>
   import('@/features/clv-overview/components/LiveEvaluationComparisonChart').then((m) => ({
@@ -137,39 +139,46 @@ export function EvaluationPage() {
 
   const currency = evaluation.currency ?? 'GBP'
   const testBestMae = evaluation.comparison.find((c) => c.metric.toUpperCase() === 'MAE')
+  const containerVariants = getStaggerContainer(shouldReduceMotion, 0.04)
+  const itemVariants = getItemVariants(shouldReduceMotion)
 
   return (
     <motion.div
-      initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: shouldReduceMotion ? 0.01 : 0.18 }}
+      variants={containerVariants}
+      initial="hidden"
+      animate="show"
       className="space-y-6 min-w-0"
     >
-      <PageHeader
-        title="Model Evaluation"
-        description="Measured holdout error benchmarks across Validation and Test splits comparing trained forecasts directly against baseline heuristics."
-        badge={
-          <Badge variant="neutral" dot>
-            {evaluation.status}
-          </Badge>
-        }
-        actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void refresh()}
-            loading={evaluationQuery.isFetching}
-          >
-            {!evaluationQuery.isFetching && (
-              <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            Refresh
-          </Button>
-        }
-      />
+      <motion.div variants={itemVariants}>
+        <PageHeader
+          title="Model Evaluation"
+          description="Measured holdout error benchmarks across Validation and Test splits comparing trained forecasts directly against baseline heuristics."
+          badge={
+            <Badge variant="neutral" dot>
+              {evaluation.status}
+            </Badge>
+          }
+          actions={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void refresh()}
+              loading={evaluationQuery.isFetching}
+            >
+              {!evaluationQuery.isFetching && (
+                <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              Refresh
+            </Button>
+          }
+        />
+      </motion.div>
 
       {/* Top Specification Bento Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg border border-border bg-card overflow-hidden">
+      <motion.div
+        variants={itemVariants}
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg border border-border bg-card overflow-hidden"
+      >
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
             Active Model
@@ -200,7 +209,16 @@ export function EvaluationPage() {
             Benchmark MAE ({currency})
           </div>
           <div className="text-sm sm:text-base font-mono font-medium text-foreground tabular-nums">
-            {testBestMae ? `${testBestMae.model.toLocaleString()} ${currency}` : '—'}
+            {testBestMae ? (
+              <AnimatedMetricValue
+                value={testBestMae.model}
+                formatter={(v) =>
+                  `${v?.toLocaleString(undefined, { maximumFractionDigits: 2 }) ?? '—'} ${currency}`
+                }
+              />
+            ) : (
+              '—'
+            )}
           </div>
           <div className="text-xs text-foreground-muted">
             {testBestMae?.improvementPct !== null && testBestMae?.improvementPct !== undefined
@@ -220,17 +238,21 @@ export function EvaluationPage() {
             Run ID: <span className="font-mono">{evaluation.modelRunId}</span>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Holdout Chart (Validation / Test Toggle) */}
-      <Suspense fallback={<LoadingState message="Loading comparison chart..." className="h-64" />}>
-        <LiveEvaluationComparisonChart
-          comparison={evaluation.comparison}
-          splits={evaluation.splits}
-          modelName={evaluation.modelName}
-          currency={currency}
-        />
-      </Suspense>
+      <motion.div variants={itemVariants}>
+        <Suspense
+          fallback={<LoadingState message="Loading comparison chart..." className="h-64" />}
+        >
+          <LiveEvaluationComparisonChart
+            comparison={evaluation.comparison}
+            splits={evaluation.splits}
+            modelName={evaluation.modelName}
+            currency={currency}
+          />
+        </Suspense>
+      </motion.div>
 
       {/* Plain-Language Metric Explanations & Observed Limitations */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

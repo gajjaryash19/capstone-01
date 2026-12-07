@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none">
+  <style>
+    .wing { fill: #111318; }
+    .core { fill: #4460d6; }
+    @media (prefers-color-scheme: dark) {
+      .wing { fill: #f4f5f7; }
+      .core { fill: #a4b7ff; }
+    }
+  </style>
+  <path class="wing" d="M2.5 4.2H7.05L11.4 13.6V19.45L2.5 4.2Z" />
+  <path class="wing" d="M21.5 4.2H16.95L12.6 13.6V19.45L21.5 4.2Z" />
+  <path class="core" d="M12 3.1L14.55 6.35L12 9.6L9.45 6.35L12 3.1Z" />
+</svg>

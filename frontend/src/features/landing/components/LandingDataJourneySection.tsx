@@ -1,5 +1,6 @@
 import { useRef, useEffect, useState } from 'react'
 import { gsap, ScrollTrigger } from '@/lib/motion/gsap'
+import { revealClipHeading } from '@/lib/motion/useGsapAnimation'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { StoryTunnelCanvas } from './StoryTunnelCanvas'
 import { cn } from '@/lib/utils'
@@ -43,6 +44,7 @@ export function LandingDataJourneySection() {
   const sectionRef = useRef<HTMLElement>(null)
   const pinStageRef = useRef<HTMLDivElement>(null)
   const portalRef = useRef<HTMLDivElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const progressRef = useRef(0.88)
   const [activeChapter, setActiveChapter] = useState(() => {
     if (prefersReducedMotion()) return 2
@@ -61,6 +63,19 @@ export function LandingDataJourneySection() {
       gsap.set(portal, { clipPath: 'inset(0% 0% 0% 0% round 0px)' })
       return
     }
+
+    const ctx = gsap.context(() => {
+      if (headingRef.current) {
+        revealClipHeading(headingRef.current, {
+          duration: 0.72,
+          scrollTrigger: {
+            trigger: headingRef.current,
+            start: 'top 86%',
+            once: true,
+          },
+        })
+      }
+    }, sectionRef)
 
     const mm = gsap.matchMedia()
 
@@ -125,6 +140,7 @@ export function LandingDataJourneySection() {
 
     return () => {
       mm.revert()
+      ctx.revert()
     }
   }, [])
 
@@ -154,7 +170,10 @@ export function LandingDataJourneySection() {
                 04 — HOW ANALYTICS SUPPORTS DECISIONS
               </div>
 
-              <h2 className="text-[clamp(2rem,3.6vw,3.45rem)] font-medium tracking-[-0.038em] leading-[1.05] text-[#111318] dark:text-[#f4f5f6]">
+              <h2
+                ref={headingRef}
+                className="text-[clamp(2rem,3.6vw,3.45rem)] font-medium tracking-[-0.038em] leading-[1.05] text-[#111318] dark:text-[#f4f5f6]"
+              >
                 From customer data to confident decisions.
               </h2>
 

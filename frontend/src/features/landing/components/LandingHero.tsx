@@ -15,13 +15,13 @@ export interface LandingHeroProps {
 export function LandingHero({ isRevealed = true }: LandingHeroProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const headlineRef = useRef<HTMLHeadingElement>(null)
+  const cursiveWordRef = useRef<HTMLSpanElement>(null)
   const supportRef = useRef<HTMLParagraphElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
   const sculptureRef = useRef<HTMLDivElement>(null)
   const baselineRef = useRef<HTMLDivElement>(null)
 
   const hasAnimatedRef = useRef(false)
-  const startedRevealedRef = useRef(isRevealed)
 
   const { scrollTo } = useSmoothScroll()
   const { user } = useAuth()
@@ -30,6 +30,7 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
     if (!containerRef.current) return
 
     const headlineEl = headlineRef.current
+    const cursiveEl = cursiveWordRef.current
     const supportEl = supportRef.current
     const actionButtons = actionsRef.current ? Array.from(actionsRef.current.children) : []
     const sculptureEl = sculptureRef.current
@@ -38,7 +39,7 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
       Boolean,
     )
 
-    if (prefersReducedMotion() || startedRevealedRef.current) {
+    if (prefersReducedMotion()) {
       gsap.set(allTargets, { opacity: 1, y: 0, scale: 1, clearProps: 'all' })
       hasAnimatedRef.current = true
       return
@@ -53,15 +54,13 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
           clipPath: 'inset(0% 0% 100% 0%)',
         })
       }
+      if (cursiveEl) gsap.set(cursiveEl, { opacity: 0.6, y: 6 })
       if (supportEl) gsap.set(supportEl, { opacity: 0, y: 14 })
       if (actionButtons.length) gsap.set(actionButtons, { opacity: 0, y: 10 })
       if (sculptureEl) gsap.set(sculptureEl, { opacity: 0, y: 24, scale: 0.965 })
       if (baselineEl) gsap.set(baselineEl, { opacity: 0, y: 8 })
       return
     }
-
-    if (hasAnimatedRef.current) return
-    hasAnimatedRef.current = true
 
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({
@@ -108,6 +107,24 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
       if (baselineEl) {
         tl.to(baselineEl, { opacity: 1, y: 0, duration: 0.44 }, 0.38)
       }
+
+      // Desktop-only subtle scroll-driven parallax separating sculpture field from typography
+      const mm = gsap.matchMedia()
+      mm.add('(min-width: 768px)', () => {
+        if (sculptureEl) {
+          gsap.to(sculptureEl, {
+            yPercent: 9,
+            scale: 1.03,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: containerRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: true,
+            },
+          })
+        }
+      })
     }, containerRef)
 
     return () => ctx.revert()
@@ -193,7 +210,6 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
             </span>
           </div>
         </div>
-      </div>
 
         {/* Architectural Crosshair Scroll Baseline */}
         <div

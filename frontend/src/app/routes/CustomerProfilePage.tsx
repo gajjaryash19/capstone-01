@@ -15,6 +15,7 @@ import {
 } from 'recharts'
 import { DATA_MODE } from '@/config/constants'
 import { analyticsService } from '@/services/analytics'
+import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -23,6 +24,7 @@ import { LoadingState } from '@/components/feedback/LoadingState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { useChartTheme } from '@/hooks/useChartTheme'
 import { formatCurrency, formatDate, formatNumber, formatPercent } from '@/lib/formatters'
+import { getChartAnimationProps, getItemVariants, getStaggerContainer } from '@/styles/motion'
 
 const DemoCustomerProfilePage = lazy(() =>
   import('./demo/DemoCustomerProfilePage').then((m) => ({ default: m.DemoCustomerProfilePage })),
@@ -144,37 +146,49 @@ function LiveCustomerProfilePage() {
     ],
   ]
 
+  const containerVariants = getStaggerContainer(shouldReduceMotion, 0.04)
+  const itemVariants = getItemVariants(shouldReduceMotion)
+  const chartMotion = getChartAnimationProps(shouldReduceMotion)
+
   return (
     <motion.div
-      initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: shouldReduceMotion ? 0.01 : 0.18 }}
+      variants={containerVariants}
+      initial="hidden"
+      animate="show"
       className="space-y-6 min-w-0"
     >
-      <PageHeader
-        title={customer.name ?? `Customer ${customer.id}`}
-        description={`Ledger record ${customer.id}. Monetary totals represent signed net spend in ${currency}.`}
-        badge={
-          <Badge variant="neutral" dot>
-            {customer.country ?? 'Live Account'}
-          </Badge>
-        }
-        actions={
-          <Button variant="outline" size="sm" onClick={() => navigate('/app/customers')}>
-            <ArrowLeft className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-            All Customers
-          </Button>
-        }
-      />
+      <motion.div variants={itemVariants}>
+        <PageHeader
+          title={customer.name ?? `Customer ${customer.id}`}
+          description={`Ledger record ${customer.id}. Monetary totals represent signed net spend in ${currency}.`}
+          badge={
+            <Badge variant="neutral" dot>
+              {customer.country ?? 'Live Account'}
+            </Badge>
+          }
+          actions={
+            <Button variant="outline" size="sm" onClick={() => navigate('/app/customers')}>
+              <ArrowLeft className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+              All Customers
+            </Button>
+          }
+        />
+      </motion.div>
 
       {/* Unified Segmented KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg border border-border bg-card overflow-hidden">
+      <motion.div
+        variants={itemVariants}
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg border border-border bg-card overflow-hidden"
+      >
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
             Predicted 90-Day Revenue
           </div>
           <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
-            {formatCurrency(customer.prediction?.predicted90dRevenue ?? null, currency)}
+            <AnimatedMetricValue
+              value={customer.prediction?.predicted90dRevenue ?? null}
+              formatter={(v) => formatCurrency(v, currency)}
+            />
           </div>
           <div className="text-xs text-foreground-muted">Model forward horizon expectation</div>
         </div>
@@ -184,7 +198,10 @@ function LiveCustomerProfilePage() {
             Historical Net Revenue
           </div>
           <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
-            {formatCurrency(customer.historicalRevenue, currency)}
+            <AnimatedMetricValue
+              value={customer.historicalRevenue}
+              formatter={(v) => formatCurrency(v, currency)}
+            />
           </div>
           <div className="text-xs text-foreground-muted">
             Cumulative pre-cutoff orders net of returns
@@ -196,7 +213,10 @@ function LiveCustomerProfilePage() {
             Purchase Frequency
           </div>
           <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
-            {formatNumber(customer.rfm?.frequency ?? customer.totalOrders)}
+            <AnimatedMetricValue
+              value={customer.rfm?.frequency ?? customer.totalOrders}
+              formatter={(v) => formatNumber(v !== null && v !== undefined ? Math.round(v) : null)}
+            />
           </div>
           <div className="text-xs text-foreground-muted">
             Avg. order value: {formatCurrency(customer.averageOrderValue, currency)}
@@ -216,10 +236,13 @@ function LiveCustomerProfilePage() {
             Last purchase: {formatDate(customer.lastPurchaseDate)}
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Real Measured Comparison Chart & Model Prediction Spec */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
+      <motion.div
+        variants={itemVariants}
+        className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0"
+      >
         <Card className="lg:col-span-7 p-5 space-y-4 min-w-0">
           <div className="space-y-1 border-b border-border/70 pb-3">
             <h2 className="text-sm font-medium text-foreground">Value Profile Comparison</h2>
@@ -265,6 +288,7 @@ function LiveCustomerProfilePage() {
                     fill={chartHex.series2}
                     radius={[3, 3, 0, 0]}
                     maxBarSize={48}
+                    {...chartMotion}
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -335,7 +359,7 @@ function LiveCustomerProfilePage() {
             </p>
           )}
         </Card>
-      </div>
+      </motion.div>
 
       {/* Structured Ledger Attributes */}
       <Card className="p-5 space-y-4">

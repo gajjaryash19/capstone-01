@@ -7,6 +7,7 @@ import { gsap } from '@/lib/motion/gsap'
 import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import { ValoraLogo } from '@/components/brand/ValoraLogo'
 import { useAuth } from '@/context/AuthContext'
 import { cn } from '@/lib/utils'
 
@@ -106,15 +107,17 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
         )}
       >
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
-          {/* Pure Typographic Identity */}
+          {/* Primary Valora Brand Identity */}
           <Link
             to="/"
-            className="inline-flex items-baseline outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm py-0.5 transition-opacity hover:opacity-75 shrink-0"
+            onClick={() => {
+              scrollTo(0)
+              setMenuOpen(false)
+            }}
+            className="inline-flex items-center outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm py-0.5 transition-opacity hover:opacity-80 shrink-0"
             aria-label="Valora Home"
           >
-            <span className="text-sm sm:text-base font-medium tracking-[0.28em] uppercase text-foreground">
-              Valora
-            </span>
+            <ValoraLogo variant="primary" size="sm" />
           </Link>
 
           {/* Unboxed Architectural Navigation Links */}

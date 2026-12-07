@@ -16,6 +16,7 @@ import { prefersReducedMotion } from '@/lib/motion/device'
 import { useTheme } from '@/hooks/useTheme'
 import { cn } from '@/lib/utils'
 import { LOADER_SESSION_KEY, shouldRenderInitialLoader } from './loaderState'
+import { ValoraLogo, ValoraSymbol } from './ValoraLogo'
 
 export interface ValoraLoaderProps {
   onComplete?: () => void
@@ -35,6 +36,7 @@ export function ValoraLoader({ onComplete, onReveal, force = false }: ValoraLoad
   const veilRef = useRef<HTMLDivElement>(null)
   const topBarRef = useRef<HTMLDivElement>(null)
   const bottomBarRef = useRef<HTMLDivElement>(null)
+  const symbolRef = useRef<SVGSVGElement>(null)
   const trackWrapRef = useRef<HTMLDivElement>(null)
   const fillBarRef = useRef<HTMLDivElement>(null)
   const coreCircleRef = useRef<HTMLDivElement>(null)
@@ -102,6 +104,34 @@ export function ValoraLoader({ onComplete, onReveal, force = false }: ValoraLoad
         gsap.set(coreCircleRef.current, { scale: 0.25, opacity: 0 })
         gsap.set(expansionRingRef.current, { scale: 0.1, opacity: 0 })
         gsap.set([topBarRef.current, bottomBarRef.current], { opacity: 0, y: 8 })
+
+        if (symbolRef.current) {
+          const leftWing = symbolRef.current.querySelector('[data-logo-part="left-wing"]')
+          const rightWing = symbolRef.current.querySelector('[data-logo-part="right-wing"]')
+          const core = symbolRef.current.querySelector('[data-logo-part="core"]')
+
+          if (leftWing) gsap.set(leftWing, { x: -4, opacity: 0.35 })
+          if (rightWing) gsap.set(rightWing, { x: 4, opacity: 0.35 })
+          if (core) gsap.set(core, { scale: 0.35, opacity: 0, transformOrigin: 'center center' })
+
+          if (leftWing && rightWing) {
+            gsap.to([leftWing, rightWing], {
+              x: 0,
+              opacity: 1,
+              duration: 0.48,
+              ease: 'power3.out',
+            })
+          }
+          if (core) {
+            gsap.to(core, {
+              scale: 1,
+              opacity: 1,
+              duration: 0.44,
+              delay: 0.12,
+              ease: 'power2.out',
+            })
+          }
+        }
 
         gsap.to([topBarRef.current, bottomBarRef.current], {
           opacity: 1,
@@ -188,6 +218,16 @@ export function ValoraLoader({ onComplete, onReveal, force = false }: ValoraLoad
             0,
           )
           .to(
+            symbolRef.current,
+            {
+              scale: 0.25,
+              opacity: 0,
+              duration: 0.2,
+              ease: 'power3.in',
+            },
+            0,
+          )
+          .to(
             trackWrapRef.current,
             {
               width: 14,
@@ -262,7 +302,7 @@ export function ValoraLoader({ onComplete, onReveal, force = false }: ValoraLoad
               if (!cancelled) triggerSafeReveal()
             },
             [],
-            0.36,
+            0.32,
           )
       })
     }
@@ -315,19 +355,12 @@ export function ValoraLoader({ onComplete, onReveal, force = false }: ValoraLoad
 
       {/* Stage 1 Composition Grid */}
       <div className="relative z-10 h-full mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 py-6 sm:py-8 flex flex-col justify-between">
-        {/* Top Row: Pure Wordmark & Real Readiness Stage Status */}
+        {/* Top Row: Unified Brand Logo & Real Readiness Stage Status */}
         <div
           ref={topBarRef}
           className="flex items-center justify-between gap-4 will-change-transform"
         >
-          <span
-            className={cn(
-              'text-xs sm:text-sm font-medium tracking-[0.3em] uppercase',
-              isLight ? 'text-[#111318]' : 'text-[#f4f5f7]',
-            )}
-          >
-            Valora
-          </span>
+          <ValoraLogo variant="primary" size="sm" tone={isLight ? 'light' : 'dark'} />
 
           <div
             className={cn(
@@ -343,8 +376,17 @@ export function ValoraLoader({ onComplete, onReveal, force = false }: ValoraLoad
           </div>
         </div>
 
-        {/* Center Pivot: Thin Progress Line -> Morphing Shape Core */}
-        <div className="flex items-center justify-center">
+        {/* Center Pivot: Animated Brand Emblem + Progress Line -> Morphing Shape Core */}
+        <div className="flex flex-col items-center justify-center gap-5">
+          <div className="relative flex items-center justify-center h-12">
+            <ValoraSymbol
+              svgRef={symbolRef}
+              size="xl"
+              tone={isLight ? 'light' : 'dark'}
+              className="will-change-transform"
+            />
+          </div>
+
           <div className="relative flex items-center justify-center h-8">
             <div
               ref={trackWrapRef}
