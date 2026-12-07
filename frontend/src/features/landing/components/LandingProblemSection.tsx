@@ -231,10 +231,7 @@ export function LandingProblemSection() {
               01 — WHY CUSTOMER VALUE MATTERS
             </div>
 
-            <h2
-              ref={headingRef}
-              className="text-[clamp(2.1rem,3.8vw,3.5rem)] font-medium tracking-[-0.04em] leading-[1.03] text-foreground"
-            >
+            <h2 className="text-[clamp(2rem,3.6vw,3.45rem)] font-medium tracking-[-0.038em] leading-[1.05] text-foreground">
               Not every customer creates the same value.
             </h2>
 
@@ -246,8 +243,7 @@ export function LandingProblemSection() {
 
             {/* Architectural Cohort Legend */}
             <div
-              ref={cohortsRef}
-              className="pt-2 divide-y divide-border/60 border-t border-b border-border/60"
+              className="pt-2 divide-y divide-border/70 border-t border-b border-border/70"
               onMouseLeave={() => setActiveCohort(null)}
             >
               {COHORTS.map((cohort) => {

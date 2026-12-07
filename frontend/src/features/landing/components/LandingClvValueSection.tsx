@@ -357,10 +357,7 @@ export function LandingClvValueSection() {
               02 — WHAT LIFETIME VALUE REVEALS
             </div>
 
-            <h2
-              ref={headingRef}
-              className="text-[clamp(2.1rem,3.8vw,3.5rem)] font-medium tracking-[-0.04em] leading-[1.03] text-foreground"
-            >
+            <h2 className="text-[clamp(2rem,3.6vw,3.45rem)] font-medium tracking-[-0.038em] leading-[1.05] text-foreground">
               See the value beyond the transaction.
             </h2>
 
@@ -370,10 +367,7 @@ export function LandingClvValueSection() {
               defined 90-day forecast horizon.
             </p>
 
-            <div
-              ref={pillarsRef}
-              className="divide-y divide-border/60 border-t border-b border-border/60"
-            >
+            <div className="divide-y divide-border/70 border-t border-b border-border/70">
               {CLV_PILLARS.map((pillar) => (
                 <div key={pillar.code} className="flex items-baseline gap-4 py-3.5">
                   <span className="font-mono text-xs font-semibold text-accent w-5 shrink-0">

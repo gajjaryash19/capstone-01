@@ -74,40 +74,16 @@ export function LandingRetentionSection() {
         })
       }
 
-      if (copyRef.current) {
-        const restCopy = Array.from(copyRef.current.children).filter(
-          (el) => el !== headingRef.current,
-        )
-        if (restCopy.length) {
-          gsap.from(restCopy, {
-            opacity: 0,
-            y: 14,
-            duration: 0.6,
-            stagger: 0.08,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: copyRef.current,
-              start: 'top 84%',
-              once: true,
-            },
-          })
-        }
-      }
-
-      // Desktop scroll cadence progression; mobile users control cadence selection directly
-      const mm = gsap.matchMedia()
-      mm.add('(min-width: 768px)', () => {
-        gsap.timeline({
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top 62%',
-            end: 'center 32%',
-            onEnter: () => setSelectedIdx(0),
-            onUpdate: (self) => {
-              const next = self.progress < 0.34 ? 0 : self.progress < 0.68 ? 1 : 2
-              setSelectedIdx(next)
-            },
+      // Sync behavioral rhythm reveal with vertical scroll, while yielding cleanly to manual clicks
+      gsap.timeline({
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: 'top 62%',
+          end: 'center 32%',
+          onEnter: () => setSelectedIdx(0),
+          onUpdate: (self) => {
+            const next = self.progress < 0.34 ? 0 : self.progress < 0.68 ? 1 : 2
+            setSelectedIdx(next)
           },
         })
       })
@@ -131,10 +107,7 @@ export function LandingRetentionSection() {
               03 — UNDERSTANDING CUSTOMER BEHAVIOR
             </div>
 
-            <h2
-              ref={headingRef}
-              className="text-[clamp(2.1rem,3.8vw,3.5rem)] font-medium tracking-[-0.04em] leading-[1.03] text-foreground"
-            >
+            <h2 className="text-[clamp(2rem,3.6vw,3.45rem)] font-medium tracking-[-0.038em] leading-[1.05] text-foreground">
               Know who is slipping away.
             </h2>
 
@@ -242,21 +215,9 @@ export function LandingRetentionSection() {
                 })}
               </div>
 
-            <div className="pt-3 border-t border-border/50 min-h-[2.5rem] flex items-center text-xs text-foreground">
-              <AnimatePresence mode="wait">
-                <motion.span
-                  key={activePhase.id}
-                  initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
-                  transition={{
-                    duration: shouldReduceMotion ? 0.01 : DURATION.fast,
-                    ease: EASINGS.out,
-                  }}
-                >
-                  {activePhase.signalInterpretation}
-                </motion.span>
-              </AnimatePresence>
+              <div className="pt-3 border-t border-border/60 text-xs text-foreground">
+                {activePhase.signalInterpretation}
+              </div>
             </div>
           </div>
         </div>
