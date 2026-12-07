@@ -23,7 +23,7 @@ export function RetentionOpportunitiesSection({ data }: RetentionOpportunitiesSe
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <ShieldAlert className="h-4 w-4 text-red-400" />
+              <ShieldAlert className="h-4 w-4 text-red-600 dark:text-red-400" />
               <CardTitle>Retention Opportunities</CardTitle>
             </div>
             <CardDescription className="mt-0.5">
@@ -46,7 +46,7 @@ export function RetentionOpportunitiesSection({ data }: RetentionOpportunitiesSe
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <AlertCircle className="h-3.5 w-3.5 text-red-400" />
+              <AlertCircle className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
               <span>High-Value at Risk ({data.highValueAtRisk.length})</span>
             </button>
             <button
@@ -90,14 +90,14 @@ export function RetentionOpportunitiesSection({ data }: RetentionOpportunitiesSe
                   predicted CLV ≥ $4,000
                 </strong>{' '}
                 and{' '}
-                <strong className="text-red-400 font-semibold font-mono">
+                <strong className="text-red-600 dark:text-red-400 font-semibold font-mono">
                   churn risk &gt; 65%
                 </strong>
                 .
               </span>
               <span className="font-medium text-foreground">
                 Total At-Risk Exposure:{' '}
-                <strong className="text-red-400 font-semibold font-mono tabular-nums">
+                <strong className="text-red-600 dark:text-red-400 font-semibold font-mono tabular-nums">
                   {formatCurrency(data.totalAtRiskClv)}
                 </strong>
               </span>
@@ -108,7 +108,7 @@ export function RetentionOpportunitiesSection({ data }: RetentionOpportunitiesSe
                 ({ customer, exposureShareOfCohort, daysSinceLastPurchase }) => (
                   <div
                     key={customer.id}
-                    className="rounded-lg border border-red-500/30 bg-red-950/20 p-4 flex flex-col justify-between space-y-3 hover:border-red-500/50 transition-colors"
+                    className="rounded-lg border border-red-500/30 bg-red-500/10 dark:bg-red-950/20 p-4 flex flex-col justify-between space-y-3 hover:border-red-500/50 transition-colors"
                   >
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
@@ -145,7 +145,7 @@ export function RetentionOpportunitiesSection({ data }: RetentionOpportunitiesSe
                         </div>
                         <div className="flex justify-between items-center text-muted-foreground">
                           <span>Churn Probability:</span>
-                          <span className="font-semibold text-red-400 font-mono tabular-nums">
+                          <span className="font-semibold text-red-600 dark:text-red-400 font-mono tabular-nums">
                             {formatPercent(customer.churnProbability * 100, 0)}
                           </span>
                         </div>
@@ -159,9 +159,9 @@ export function RetentionOpportunitiesSection({ data }: RetentionOpportunitiesSe
 
                       {/* Churn Probability Visual Meter */}
                       <div className="space-y-1 pt-1">
-                        <div className="w-full bg-red-950/60 h-1.5 rounded-full overflow-hidden border border-red-900/40">
+                        <div className="w-full bg-red-500/15 dark:bg-red-950/60 h-1.5 rounded-full overflow-hidden border border-red-500/25 dark:border-red-900/40">
                           <div
-                            className="bg-red-400 h-full rounded-full"
+                            className="bg-red-600 dark:bg-red-400 h-full rounded-full"
                             style={{ width: `${customer.churnProbability * 100}%` }}
                           />
                         </div>
@@ -282,7 +282,7 @@ export function RetentionOpportunitiesSection({ data }: RetentionOpportunitiesSe
                     </div>
                     <p className="text-[11px] text-muted-foreground">
                       {customer.company} • Last purchase: {customer.lastPurchaseDate} • Churn Prob:{' '}
-                      <span className="font-mono text-amber-400 font-medium">
+                      <span className="font-mono text-amber-600 dark:text-amber-400 font-medium">
                         {formatPercent(churnProbability * 100, 0)}
                       </span>
                     </p>

@@ -48,9 +48,9 @@ export function SegmentDetailDrillDown({
   const getRiskBadge = (risk: string) => {
     switch (risk) {
       case 'high':
-        return 'border-red-500/30 bg-red-500/10 text-red-400 font-semibold'
+        return 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 font-semibold'
       case 'moderate':
-        return 'border-amber-500/30 bg-amber-500/10 text-amber-400 font-medium'
+        return 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 font-medium'
       case 'low':
       default:
         return 'border-border bg-muted/40 text-muted-foreground font-medium'

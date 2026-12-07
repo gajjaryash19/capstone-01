@@ -6,7 +6,6 @@ import { useQuery } from '@tanstack/react-query'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { systemService } from '@/services/system'
 import { SimpleTooltip } from '@/components/ui/Tooltip'
-import { Badge } from '@/components/ui/Badge'
 import { ThemeToggle } from '@/components/navigation/ThemeToggle'
 import { useAuth } from '@/context/AuthContext'
 import {
@@ -28,12 +27,14 @@ const pageTitles: Record<string, string> = {
   '/app': 'Overview',
   '/app/': 'Overview',
   '/app/customers': 'Customers',
+  '/app/evaluation': 'Model Evaluation',
   '/app/segments': 'Segments',
   '/app/predictions': 'Predictions',
   '/app/insights': 'Insights',
   '/app/settings': 'Settings',
   '/overview': 'Overview',
   '/customers': 'Customers',
+  '/evaluation': 'Model Evaluation',
   '/segments': 'Segments',
   '/predictions': 'Predictions',
   '/insights': 'Insights',
@@ -48,7 +49,7 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
     location.pathname.startsWith('/app/customers/') || location.pathname.startsWith('/customers/')
   const currentTitle = isCustomerDetail
     ? 'Customer Profile'
-    : pageTitles[location.pathname] || 'Customer Intelligence'
+    : pageTitles[location.pathname] || 'Overview'
 
   const rawDisplayName =
     (user?.user_metadata?.full_name as string | undefined)?.trim() ||
@@ -66,11 +67,10 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
     navigate('/login', { replace: true })
   }
 
-  // Dynamic document title synchronization for browser tab identity
   useEffect(() => {
     const tabTitle =
       location.pathname === '/app' || location.pathname === '/app/'
-        ? 'Valora — Customer Intelligence'
+        ? 'Valora — Overview'
         : `${currentTitle} — Valora`
     document.title = tabTitle
   }, [location.pathname, currentTitle])
@@ -83,23 +83,21 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
     queryKey: ['system-health'],
     queryFn: systemService.getHealth,
     refetchInterval: 30000,
-    retry: 1,
+    retry: false,
   })
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-border bg-card/95 px-4 sm:px-6 select-none transition-colors duration-150 shadow-xs">
-      <div className="flex items-center gap-3">
-        {/* Mobile & Tablet Hamburger Toggle */}
+    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/95 px-3 sm:px-6 select-none transition-colors duration-150">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         <button
           type="button"
           onClick={onToggleMobile}
           aria-label="Open navigation menu"
-          className="rounded-md p-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:bg-muted/70 hover:text-foreground lg:hidden cursor-pointer transition-all duration-150 active:scale-90"
+          className="rounded-md p-2 min-h-[40px] min-w-[40px] flex items-center justify-center text-muted-foreground hover:bg-muted/60 hover:text-foreground lg:hidden cursor-pointer transition-colors"
         >
-          <Menu className="h-5 w-5" />
+          <Menu className="h-4 w-4" />
         </button>
 
-        {/* Desktop Sidebar Toggle */}
         {onToggleCollapse && (
           <SimpleTooltip
             content={collapsed ? 'Expand sidebar (Ctrl+B)' : 'Collapse sidebar (Ctrl+B)'}
@@ -108,23 +106,22 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
               type="button"
               onClick={onToggleCollapse}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="hidden lg:flex rounded-md p-1.5 text-muted-foreground hover:bg-muted/70 hover:text-foreground transition-all duration-150 active:scale-90 cursor-pointer"
+              className="hidden lg:flex rounded-md p-1.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
             >
               <PanelLeft className="h-4 w-4" />
             </button>
           </SimpleTooltip>
         )}
 
-        {/* Breadcrumb Hierarchy */}
-        <nav aria-label="Breadcrumbs" className="flex items-center gap-2 text-xs">
+        <nav aria-label="Breadcrumbs" className="flex items-center gap-2 text-xs min-w-0">
           <Link
             to="/app"
-            className="text-muted-foreground hover:text-foreground transition-colors hidden sm:inline font-medium"
+            className="text-foreground-muted hover:text-foreground transition-colors hidden sm:inline font-medium"
           >
             Valora
           </Link>
           <span
-            className="text-muted-foreground/40 hidden sm:inline select-none"
+            className="text-foreground-subtle/60 hidden sm:inline select-none"
             aria-hidden="true"
           >
             /
@@ -134,12 +131,12 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
             <>
               <Link
                 to="/app/customers"
-                className="text-muted-foreground hover:text-foreground transition-colors hidden sm:inline"
+                className="text-foreground-muted hover:text-foreground transition-colors hidden sm:inline"
               >
                 Customers
               </Link>
               <span
-                className="text-muted-foreground/40 hidden sm:inline select-none"
+                className="text-foreground-subtle/60 hidden sm:inline select-none"
                 aria-hidden="true"
               >
                 /
@@ -151,7 +148,7 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 2 }}
                   transition={{ duration: 0.14, ease: 'easeOut' }}
-                  className="font-semibold text-foreground inline-block"
+                  className="font-medium text-foreground inline-block truncate"
                 >
                   {currentTitle}
                 </motion.span>
@@ -165,7 +162,7 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 2 }}
                 transition={{ duration: 0.14, ease: 'easeOut' }}
-                className="font-semibold text-foreground inline-block"
+                className="font-medium text-foreground inline-block truncate"
               >
                 {currentTitle}
               </motion.span>
@@ -174,21 +171,20 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
         </nav>
       </div>
 
-      <div className="flex items-center gap-3">
-        {/* Link back to marketing website */}
+      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
         <Link
           to="/"
           onPointerEnter={() => prefetchRoute('landing')}
-          className="text-xs text-muted-foreground hover:text-foreground transition-colors hidden md:inline-flex items-center gap-1 font-medium px-2 py-1 rounded hover:bg-muted/40"
+          className="text-xs text-foreground-muted hover:text-foreground transition-colors hidden md:inline-flex items-center px-2 py-1 rounded-md hover:bg-muted/40"
         >
-          <span>Website</span>
+          Homepage
         </Link>
 
-        {/* Global Theme Toggle */}
-        <ThemeToggle />
-        {/* Environment / Health Indicator */}
+        <ThemeToggle className="h-8 w-8" />
+
+        {/* Quiet API Status Indicator */}
         <div
-          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[11px] text-muted-foreground"
+          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-[11px] font-mono text-foreground-muted"
           title={
             isSuccess
               ? `Backend Status: ${health?.status}`
@@ -199,39 +195,34 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
         >
           {isSuccess ? (
             <>
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-accent" />
-              </span>
-              <Wifi className="h-3 w-3 text-muted-foreground shrink-0" />
-              <span className="font-medium text-foreground hidden sm:inline">API Active</span>
+              <span className="h-1.5 w-1.5 rounded-full bg-accent shrink-0" />
+              <Wifi className="h-3 w-3 text-foreground-muted shrink-0 hidden sm:inline" />
+              <span className="text-foreground hidden sm:inline">API Ready</span>
             </>
           ) : isError ? (
             <>
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
-              <WifiOff className="h-3 w-3 text-amber-500 shrink-0" />
-              <span className="font-medium text-foreground hidden sm:inline">API Standby</span>
+              <span className="h-1.5 w-1.5 rounded-full bg-warning shrink-0" />
+              <WifiOff className="h-3 w-3 text-warning shrink-0 hidden sm:inline" />
+              <span className="text-foreground hidden sm:inline">API Offline</span>
             </>
           ) : (
             <>
-              <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground animate-pulse shrink-0" />
+              <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground shrink-0" />
               <span className="hidden sm:inline">Connecting</span>
             </>
           )}
         </div>
 
-        {/* Intelligence Platform Badge */}
-        <Badge variant="neutral" className="hidden sm:inline-flex text-[11px] font-mono">
-          Customer Intelligence
-        </Badge>
-
-        {/* User Profile & Account Dropdown (only when authenticated) */}
         {user ? (
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex items-center gap-2 rounded-full border border-border bg-surface p-1 pr-2.5 text-xs text-foreground hover:bg-surface-elevated hover:border-border-strong transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-accent">
-              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-accent-foreground font-mono text-[10px] font-bold">
+            <DropdownMenuTrigger
+              aria-label={`Account menu${rawDisplayName ? ` for ${rawDisplayName}` : ''}`}
+              className="flex items-center gap-2 rounded-full border border-border bg-surface p-0.5 md:pr-2.5 text-xs text-foreground hover:border-border-strong transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-accent"
+            >
+              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-foreground text-background font-mono text-[10px] font-semibold">
                 {userInitials}
               </div>
-              <span className="font-mono text-xs max-w-[120px] truncate hidden md:inline">
+              <span className="font-mono text-[11px] max-w-[110px] truncate hidden md:inline">
                 {rawDisplayName}
               </span>
             </DropdownMenuTrigger>
@@ -253,11 +244,11 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
                 className="cursor-pointer text-xs flex items-center gap-2"
               >
                 <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                <span>Platform Settings</span>
+                <span>Settings</span>
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={handleSignOut}
-                className="cursor-pointer text-xs text-red-500 focus:text-red-400 focus:bg-red-500/10 flex items-center gap-2"
+                className="cursor-pointer text-xs text-destructive focus:text-destructive focus:bg-destructive/10 flex items-center gap-2"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>Sign Out</span>
@@ -268,7 +259,7 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
           <Link
             to="/login"
             onPointerEnter={() => prefetchRoute('login')}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-mono font-medium text-foreground hover:bg-surface-elevated transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground hover:border-border-strong transition-colors"
           >
             <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
             <span>Sign In</span>

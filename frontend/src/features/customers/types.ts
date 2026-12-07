@@ -25,6 +25,7 @@ export interface CustomerListItem {
   name: string | null
   email: string | null
   company: string | null
+  country?: string | null
   avatarInitials: string
   segment: string | null
   predictedClv: number | null

@@ -71,7 +71,7 @@ export function SegmentSummaryCards({ summary, selectedSegment }: SegmentSummary
               <div className="mt-2.5">
                 <div
                   className={`text-xl sm:text-2xl font-bold tracking-tight font-mono tabular-nums ${
-                    card.isRisk ? 'text-red-400' : 'text-foreground'
+                    card.isRisk ? 'text-red-600 dark:text-red-400' : 'text-foreground'
                   }`}
                 >
                   {card.value}

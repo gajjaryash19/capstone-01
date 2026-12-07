@@ -70,7 +70,7 @@ function CustomSegmentTooltip({ active, payload }: CustomTooltipProps) {
         <div className="flex justify-between">
           <span>High-Risk Accounts:</span>
           <strong
-            className={`${item.highRiskCount > 0 ? 'text-red-400' : 'text-muted-foreground'} font-semibold font-mono tabular-nums`}
+            className={`${item.highRiskCount > 0 ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground'} font-semibold font-mono tabular-nums`}
           >
             {item.highRiskCount} account{item.highRiskCount === 1 ? '' : 's'}
           </strong>
@@ -273,7 +273,9 @@ export function SegmentInsightsSection({ segmentData }: SegmentInsightsSectionPr
                       <span className="text-muted-foreground">{card.opportunity}</span>
                     </div>
                     <div className="text-foreground/90">
-                      <strong className="text-amber-400 block font-medium">Risk Factor:</strong>
+                      <strong className="text-amber-600 dark:text-amber-400 block font-medium">
+                        Risk Factor:
+                      </strong>
                       <span className="text-muted-foreground">{card.concern}</span>
                     </div>
                   </div>

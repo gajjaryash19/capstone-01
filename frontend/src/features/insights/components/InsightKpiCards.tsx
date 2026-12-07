@@ -69,9 +69,9 @@ function InsightKpiCardsComponent({ summary }: InsightKpiCardsProps) {
                 <div
                   className={`text-xl sm:text-2xl font-bold tracking-tight font-mono tabular-nums ${
                     card.isRisk
-                      ? 'text-red-400'
+                      ? 'text-red-600 dark:text-red-400'
                       : card.isWarning
-                        ? 'text-amber-400'
+                        ? 'text-amber-600 dark:text-amber-400'
                         : 'text-foreground'
                   }`}
                 >

@@ -177,7 +177,7 @@ function SegmentPerformanceTableComponent({
                       <span
                         className={`inline-flex items-center rounded-md px-2 py-0.5 font-mono text-xs tabular-nums border ${
                           seg.highRiskPercentage > 30
-                            ? 'border-red-500/30 bg-red-500/10 text-red-400 font-semibold'
+                            ? 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 font-semibold'
                             : 'border-border bg-muted/40 text-muted-foreground'
                         }`}
                       >

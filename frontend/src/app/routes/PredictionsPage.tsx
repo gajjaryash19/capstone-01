@@ -1,230 +1,543 @@
-import { useMemo, useCallback } from 'react'
+import { lazy, Suspense, useState, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
-import { Download, Check, Sparkles, Database } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { RefreshCw, ArrowUp, ArrowDown, ArrowUpDown, ArrowUpRight, Search, X } from 'lucide-react'
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ReferenceLine,
+} from 'recharts'
+import { DATA_MODE } from '@/config/constants'
+import { analyticsService, type CustomerSummaryResponse } from '@/services/analytics'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
-import { getStaggerContainer, getItemVariants } from '@/styles/motion'
+import { Badge } from '@/components/ui/Badge'
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card'
+import { Input } from '@/components/ui/Input'
+import { LoadingState } from '@/components/feedback/LoadingState'
+import { ErrorState } from '@/components/feedback/ErrorState'
+import { EmptyState } from '@/components/feedback/EmptyState'
 import {
-  usePredictionsDirectory,
-  PredictionKpiCards,
-  PredictionDistributionChart,
-  ModelEvaluationCard,
-  PredictionFilterBar,
-  PredictionTable,
-  PredictionCardList,
-  PredictionPagination,
-  calculatePredictionDistribution,
-  calculateSegmentPredictionBreakdown,
-  MODEL_METADATA,
-  type EnrichedPredictionCustomer,
-} from '@/features/predictions'
-import { MOCK_CUSTOMERS } from '@/features/customers/mockData'
+  Table,
+  TableHeader,
+  TableBody,
+  TableHead,
+  TableRow,
+  TableCell,
+} from '@/components/ui/Table'
+import { CustomerPagination } from '@/features/customers/components/CustomerPagination'
+import { useChartTheme } from '@/hooks/useChartTheme'
+import { useDebounce } from '@/hooks/useDebounce'
+import { formatCurrency, formatDate, formatNumber } from '@/lib/formatters'
+import { prefetchRoute } from '@/lib/router/prefetch'
+import { cn } from '@/lib/utils'
 
-export function PredictionsPage() {
+const DemoPredictionsPage = lazy(() =>
+  import('./demo/DemoPredictionsPage').then((m) => ({ default: m.DemoPredictionsPage })),
+)
+
+type PredictionSortKey = 'predictedClv' | 'historicalRevenue' | 'totalOrders' | 'lastPurchaseDate'
+
+interface PageChartPoint {
+  id: string
+  label: string
+  predicted90d: number
+  historicalNet: number
+}
+
+function PredictionBarTooltip({
+  active,
+  payload,
+  currency,
+}: {
+  active?: boolean
+  payload?: Array<{ payload?: PageChartPoint }>
+  currency: string
+}) {
+  if (!active || !payload || payload.length === 0) return null
+  const pt = payload[0]?.payload
+  if (!pt) return null
+  return (
+    <div className="rounded-md border border-border bg-popover p-2.5 text-xs text-popover-foreground shadow-sm">
+      <div className="font-medium text-foreground mb-1">{pt.label}</div>
+      <div className="flex items-center justify-between gap-4">
+        <span className="text-foreground-muted">Predicted 90d</span>
+        <span className="font-mono font-semibold text-accent">
+          {formatCurrency(pt.predicted90d, currency)}
+        </span>
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <span className="text-foreground-muted">Historical Net</span>
+        <span className="font-mono font-medium text-foreground">
+          {formatCurrency(pt.historicalNet, currency)}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function LivePredictionsPage() {
   const navigate = useNavigate()
   const shouldReduceMotion = useReducedMotion()
+  const chartHex = useChartTheme()
 
-  const {
-    customers,
-    totalItems,
-    totalPages,
-    page,
-    pageSize,
-    startIndex,
-    endIndex,
-    globalKpis,
-    filteredKpis,
-    searchQuery,
-    segmentFilter,
-    tierFilter,
-    deltaFilter,
-    sortField,
-    sortDirection,
-    hasActiveFilters,
-    exportSuccess,
-    setSearchQuery,
-    setSegmentFilter,
-    setTierFilter,
-    setDeltaFilter,
-    setSort,
-    setPage,
-    setPageSize,
-    resetFilters,
-    exportToCsv,
-  } = usePredictionsDirectory()
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
+  const [sortField, setSortField] = useState<PredictionSortKey>('predictedClv')
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
+  const [searchInput, setSearchInput] = useState('')
+  const debouncedQuery = useDebounce(searchInput, 200)
 
-  // Deterministic chart data
-  const distributionBins = useMemo(() => calculatePredictionDistribution(MOCK_CUSTOMERS), [])
-  const segmentBreakdown = useMemo(() => calculateSegmentPredictionBreakdown(MOCK_CUSTOMERS), [])
+  const summaryQuery = useQuery({
+    queryKey: ['analytics', 'summary'],
+    queryFn: () => analyticsService.getSummary(),
+  })
 
-  const handleSelectCustomer = useCallback(
-    (customer: EnrichedPredictionCustomer) => {
-      navigate(`/app/customers/${customer.id}`)
-    },
-    [navigate],
+  const customersQuery = useQuery({
+    queryKey: ['analytics', 'predictions-list', page, pageSize, debouncedQuery, sortField, sortDir],
+    queryFn: () =>
+      analyticsService.getCustomers({
+        page,
+        pageSize,
+        q: debouncedQuery.trim() || undefined,
+        sort: sortField,
+        dir: sortDir,
+      }),
+    placeholderData: (prev) => prev,
+  })
+
+  const summary = summaryQuery.data
+  const pageData = customersQuery.data
+  const items = useMemo(() => pageData?.items ?? [], [pageData?.items])
+  const currency = summary?.currency ?? 'GBP'
+
+  const refetchAll = useCallback(async () => {
+    await Promise.all([summaryQuery.refetch(), customersQuery.refetch()])
+  }, [summaryQuery, customersQuery])
+
+  const handleSort = (field: PredictionSortKey) => {
+    if (sortField === field) {
+      setSortDir((prev) => (prev === 'desc' ? 'asc' : 'desc'))
+    } else {
+      setSortField(field)
+      setSortDir('desc')
+    }
+    setPage(1)
+  }
+
+  const handlePageSizeChange = (size: number) => {
+    setPageSize(size)
+    setPage(1)
+  }
+
+  const chartData = useMemo<PageChartPoint[]>(
+    () =>
+      items
+        .filter((c) => c.predictedClv !== null)
+        .slice(0, 10)
+        .map((c) => ({
+          id: c.id,
+          label: c.name ? c.name.slice(0, 12) : `ID ${c.id}`,
+          predicted90d: c.predictedClv ?? 0,
+          historicalNet: c.historicalRevenue ?? 0,
+        })),
+    [items],
   )
 
-  const containerVariants = getStaggerContainer(shouldReduceMotion, 0.04)
-  const itemVariants = getItemVariants(shouldReduceMotion)
+  if ((summaryQuery.isPending && !summary) || (customersQuery.isPending && !pageData)) {
+    return <LoadingState message="Loading live 90-day predictions..." />
+  }
+
+  const activeError = customersQuery.error ?? summaryQuery.error
+  if (activeError && !pageData && !summary) {
+    return (
+      <ErrorState
+        title="Predictions unavailable"
+        message={activeError.message}
+        onRetry={() => void refetchAll()}
+      />
+    )
+  }
+
+  const totalCustomers = pageData?.total ?? summary?.totalCustomers ?? 0
+  const hasAnyPredictions =
+    totalCustomers > 0 ||
+    (summary?.predictedClvTotal !== null && summary?.predictedClvTotal !== undefined)
+
+  if (!hasAnyPredictions && !debouncedQuery) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Predictions"
+          description="Live 90-day customer revenue forecasts generated from the latest published model run."
+          actions={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void refetchAll()}
+              loading={summaryQuery.isFetching || customersQuery.isFetching}
+            >
+              {!(summaryQuery.isFetching || customersQuery.isFetching) && (
+                <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              Refresh
+            </Button>
+          }
+        />
+        <EmptyState
+          title="No model predictions imported"
+          description="No 90-day customer forecasts exist in the connected backend yet. Run the model scoring pipeline to populate live predictions."
+          action={
+            <Button variant="outline" size="sm" onClick={() => void refetchAll()}>
+              Retry check
+            </Button>
+          }
+        />
+      </div>
+    )
+  }
+
+  const startIndex = totalCustomers === 0 ? 0 : (page - 1) * pageSize + 1
+  const endIndex = Math.min(page * pageSize, totalCustomers)
+
+  const renderSortBtn = (field: PredictionSortKey, label: string, alignRight = true) => {
+    const active = sortField === field
+    return (
+      <TableHead className={cn(alignRight ? 'text-right' : 'text-left')}>
+        <button
+          type="button"
+          onClick={() => handleSort(field)}
+          className={cn(
+            'inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] cursor-pointer hover:text-foreground transition-colors',
+            active ? 'text-foreground font-semibold' : 'text-foreground-subtle',
+          )}
+        >
+          <span>{label}</span>
+          {active ? (
+            sortDir === 'asc' ? (
+              <ArrowUp className="h-3 w-3 text-accent" />
+            ) : (
+              <ArrowDown className="h-3 w-3 text-accent" />
+            )
+          ) : (
+            <ArrowUpDown className="h-3 w-3 opacity-35" />
+          )}
+        </button>
+      </TableHead>
+    )
+  }
 
   return (
     <motion.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="show"
-      className="space-y-5 sm:space-y-6 max-w-7xl mx-auto"
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: shouldReduceMotion ? 0.01 : 0.18 }}
+      className="space-y-6 min-w-0"
     >
-      {/* Page Title & Context Header */}
-      <motion.div variants={itemVariants}>
-        <PageHeader
-          title="CLV Predictions"
-          description="Forecast customer lifetime value, value distributions, and model accuracy."
-          badge={
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs text-muted-foreground bg-surface px-2.5 py-1 rounded-md border border-border">
-                Sample Data • 36 Accounts
-              </span>
-              <span className="font-mono text-xs text-foreground/80 bg-surface-elevated px-2 py-0.5 rounded border border-border">
-                12-Month Forecast
-              </span>
-            </div>
-          }
-          actions={
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={exportToCsv}
-                className="gap-1.5 cursor-pointer text-xs h-8 bg-surface border-border"
-                aria-label="Export prediction records to CSV"
-              >
-                {exportSuccess ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-foreground" />
-                    <span>Exported CSV</span>
-                  </>
-                ) : (
-                  <>
-                    <Download className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span>Export CSV</span>
-                  </>
-                )}
-              </Button>
-            </div>
-          }
-        />
-      </motion.div>
+      <PageHeader
+        title="Predictions"
+        description="Inspect model-backed 90-day expected revenue across individual customer accounts."
+        badge={
+          summary?.modelMetadata ? (
+            <Badge variant="neutral" dot className="font-mono text-[10px]">
+              {summary.modelMetadata.name} · {summary.modelMetadata.horizonDays}d
+            </Badge>
+          ) : (
+            <Badge variant="neutral" dot className="font-mono text-[10px]">
+              Live API · {currency}
+            </Badge>
+          )
+        }
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void refetchAll()}
+            loading={summaryQuery.isFetching || customersQuery.isFetching}
+          >
+            {!(summaryQuery.isFetching || customersQuery.isFetching) && (
+              <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            Refresh
+          </Button>
+        }
+      />
 
-      {/* Model Environment Transparency Notice */}
-      <motion.div
-        variants={itemVariants}
-        className="rounded-lg border border-border bg-surface p-3.5 sm:p-4 text-xs text-muted-foreground flex items-start gap-3"
-      >
-        <Database className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-        <div className="space-y-1">
-          <p className="font-semibold text-foreground">
-            Model Environment: BG/NBD + Gamma-Gamma Baseline
-          </p>
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
-            Customer projections estimate purchase frequency (BG/NBD) and expected monetary value
-            (Gamma-Gamma) across a 12-month forward horizon using sample customer data. Live billing
-            sync activates when data connectors are linked.
-          </p>
+      {activeError && (
+        <div
+          role="alert"
+          className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive flex items-center justify-between gap-2"
+        >
+          <span>Could not refresh predictions: {activeError.message}</span>
+          <Button variant="outline" size="sm" onClick={() => void refetchAll()}>
+            Retry
+          </Button>
         </div>
-      </motion.div>
+      )}
 
-      {/* Summary KPI Cards */}
-      <motion.section variants={itemVariants} aria-label="Prediction Summary Metrics">
-        <PredictionKpiCards
-          kpis={hasActiveFilters ? filteredKpis : globalKpis}
-          filteredCount={totalItems}
-          isFiltered={hasActiveFilters}
-        />
-      </motion.section>
-
-      {/* Predicted Value Distribution & Model Evaluation Cards */}
-      <motion.div
-        variants={itemVariants}
-        className="grid gap-5 sm:gap-6 grid-cols-1 lg:grid-cols-2"
-      >
-        <section aria-label="Customer Value Distribution Chart">
-          <PredictionDistributionChart
-            distributionBins={distributionBins}
-            segmentBreakdown={segmentBreakdown}
-          />
-        </section>
-
-        <section aria-label="Model Performance & Evaluation Protocol">
-          <ModelEvaluationCard metadata={MODEL_METADATA} kpis={globalKpis} />
-        </section>
-      </motion.div>
-
-      {/* Prediction Explorer Section */}
-      <motion.section
-        variants={itemVariants}
-        aria-label="Customer Prediction Explorer"
-        className="space-y-3 sm:space-y-4"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-          <div>
-            <h2 className="text-base sm:text-lg font-semibold tracking-tight text-foreground flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-foreground/80" />
-              <span>Prediction Explorer</span>
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Search, filter, and compare predicted customer value against past purchases.
-            </p>
+      {/* Portfolio Prediction Totals Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg border border-border bg-card overflow-hidden">
+        <div className="p-4 sm:p-5 space-y-1.5">
+          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
+            Portfolio 90-Day Forecast
+          </div>
+          <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
+            {formatCurrency(summary?.predictedClvTotal, currency)}
+          </div>
+          <div className="text-xs text-foreground-muted">
+            Expected net revenue across {formatNumber(summary?.totalCustomers)} scored accounts
           </div>
         </div>
 
-        {/* Filter Bar */}
-        <PredictionFilterBar
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          segmentFilter={segmentFilter}
-          onSegmentChange={setSegmentFilter}
-          tierFilter={tierFilter}
-          onTierChange={setTierFilter}
-          deltaFilter={deltaFilter}
-          onDeltaChange={setDeltaFilter}
-          onResetFilters={resetFilters}
-          hasActiveFilters={hasActiveFilters}
-          totalFiltered={totalItems}
-          totalAll={globalKpis.totalCustomers}
-        />
-
-        {/* Desktop & Tablet Table */}
-        <div className="hidden sm:block">
-          <PredictionTable
-            customers={customers}
-            sortField={sortField}
-            sortDirection={sortDirection}
-            onSort={setSort}
-            onSelectCustomer={handleSelectCustomer}
-            onResetFilters={resetFilters}
-            hasActiveFilters={hasActiveFilters}
-          />
+        <div className="p-4 sm:p-5 space-y-1.5">
+          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
+            Mean Account Forecast
+          </div>
+          <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
+            {formatCurrency(summary?.averageClv, currency)}
+          </div>
+          <div className="text-xs text-foreground-muted">
+            Average 90-day prediction per customer record
+          </div>
         </div>
 
-        {/* Mobile Card List */}
-        <div className="block sm:hidden">
-          <PredictionCardList customers={customers} onSelectCustomer={handleSelectCustomer} />
+        <div className="p-4 sm:p-5 space-y-1.5">
+          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
+            Cutoff Discipline
+          </div>
+          <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
+            {formatDate(summary?.cutoffDate)}
+          </div>
+          <div className="text-xs text-foreground-muted">
+            Pre-cutoff features predict next{' '}
+            {formatNumber(summary?.modelMetadata?.horizonDays ?? 90)} days
+          </div>
+        </div>
+      </div>
+
+      {/* Interactive Recharts Chart of Current Page Accounts */}
+      {chartData.length > 0 && (
+        <Card className="min-w-0 overflow-hidden">
+          <CardHeader className="pb-4 border-b border-border/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <CardTitle>Account Forecast Comparison (Current View)</CardTitle>
+              <CardDescription className="mt-1">
+                Comparing backend 90-day revenue predictions against observed historical net revenue
+                for the displayed accounts.
+              </CardDescription>
+            </div>
+            <Badge variant="neutral" className="font-mono text-[10px] shrink-0">
+              Page {page} · {currency}
+            </Badge>
+          </CardHeader>
+          <CardContent className="pt-5">
+            <div
+              className="h-60 sm:h-64 w-full min-w-0"
+              role="img"
+              aria-label="Bar chart comparing predicted 90-day revenue versus historical net revenue for current table page"
+            >
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} debounce={100}>
+                <BarChart data={chartData} margin={{ top: 10, right: 16, left: -4, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={chartHex.grid} vertical={false} />
+                  <ReferenceLine y={0} stroke={chartHex.grid} />
+                  <XAxis
+                    dataKey="label"
+                    stroke={chartHex.axis}
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={{ stroke: chartHex.grid }}
+                  />
+                  <YAxis
+                    stroke={chartHex.axis}
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={(val: number) =>
+                      Math.abs(val) >= 1000 ? `${(val / 1000).toFixed(1)}k` : String(val)
+                    }
+                  />
+                  <Tooltip
+                    content={<PredictionBarTooltip currency={currency} />}
+                    cursor={{ fill: chartHex.cursor }}
+                  />
+                  <Bar
+                    dataKey="predicted90d"
+                    name="Predicted 90d Revenue"
+                    fill={chartHex.series2}
+                    radius={[3, 3, 0, 0]}
+                    maxBarSize={32}
+                    onClick={(entry) => {
+                      const id = (entry as { id?: string } | undefined)?.id
+                      if (id) navigate(`/app/customers/${encodeURIComponent(id)}`)
+                    }}
+                    className="cursor-pointer"
+                  />
+                  <Bar
+                    dataKey="historicalNet"
+                    name="Historical Net"
+                    fill={chartHex.series1}
+                    radius={[3, 3, 0, 0]}
+                    maxBarSize={32}
+                    onClick={(entry) => {
+                      const id = (entry as { id?: string } | undefined)?.id
+                      if (id) navigate(`/app/customers/${encodeURIComponent(id)}`)
+                    }}
+                    className="cursor-pointer"
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Search Bar & Prediction Table */}
+      <Card className="overflow-hidden">
+        <div className="border-b border-border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-md">
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-foreground-subtle pointer-events-none"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              value={searchInput}
+              onChange={(e) => {
+                setSearchInput(e.target.value)
+                setPage(1)
+              }}
+              placeholder="Search predicted accounts by ID, name, or country..."
+              aria-label="Search predicted accounts"
+              className="pl-9 pr-8 h-9 text-xs bg-background border-border"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchInput('')
+                  setPage(1)
+                }}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          <span className="font-mono text-[11px] text-foreground-muted tabular-nums">
+            {formatNumber(totalCustomers)} Matching Records
+          </span>
         </div>
 
-        {/* Pagination Controls */}
-        <PredictionPagination
+        <Table aria-label="Customer 90-day revenue predictions">
+          <TableHeader className="bg-surface-elevated/40">
+            <TableRow className="hover:bg-transparent">
+              <TableHead>
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-foreground-subtle">
+                  Customer
+                </span>
+              </TableHead>
+              {renderSortBtn('predictedClv', 'Predicted 90d Revenue', true)}
+              {renderSortBtn('historicalRevenue', 'Historical Net', true)}
+              {renderSortBtn('totalOrders', 'Orders', true)}
+              {renderSortBtn('lastPurchaseDate', 'Last Order', false)}
+              <TableHead className="text-right">
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-foreground-subtle">
+                  Details
+                </span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="h-36 text-center text-xs text-foreground-muted">
+                  No customer predictions match &ldquo;{debouncedQuery}&rdquo;.
+                </TableCell>
+              </TableRow>
+            ) : (
+              items.map((row: CustomerSummaryResponse) => {
+                const label = row.name ?? `Customer ${row.id}`
+                return (
+                  <TableRow
+                    key={row.id}
+                    onClick={() => navigate(`/app/customers/${encodeURIComponent(row.id)}`)}
+                    onPointerEnter={() => prefetchRoute('customerProfile')}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`Inspect prediction for ${label}`}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        navigate(`/app/customers/${encodeURIComponent(row.id)}`)
+                      }
+                    }}
+                    className="cursor-pointer hover:bg-surface-elevated/55 group outline-none focus-visible:bg-surface-elevated/60"
+                  >
+                    <TableCell>
+                      <div className="font-medium text-foreground text-xs">{label}</div>
+                      <div className="font-mono text-[11px] text-foreground-muted">
+                        {row.id}
+                        {row.country ? ` · ${row.country}` : ''}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right font-mono font-medium tabular-nums text-accent">
+                      {formatCurrency(row.predictedClv, currency)}
+                    </TableCell>
+                    <TableCell className="text-right font-mono tabular-nums text-foreground">
+                      {formatCurrency(row.historicalRevenue, currency)}
+                    </TableCell>
+                    <TableCell className="text-right font-mono tabular-nums text-foreground-muted">
+                      {formatNumber(row.totalOrders)}
+                    </TableCell>
+                    <TableCell className="font-mono text-[11px] text-foreground-muted">
+                      {formatDate(row.lastPurchaseDate)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground-muted group-hover:text-foreground">
+                        <span>Inspect</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                )
+              })
+            )}
+          </TableBody>
+        </Table>
+      </Card>
+
+      {totalCustomers > 0 && (
+        <CustomerPagination
           page={page}
-          totalPages={totalPages}
+          totalPages={pageData?.totalPages ?? 1}
           pageSize={pageSize}
-          totalItems={totalItems}
+          totalItems={totalCustomers}
           startIndex={startIndex}
           endIndex={endIndex}
           onPageChange={setPage}
-          onPageSizeChange={setPageSize}
+          onPageSizeChange={handlePageSizeChange}
         />
-      </motion.section>
+      )}
     </motion.div>
+  )
+}
+
+export function PredictionsPage() {
+  if (DATA_MODE === 'api') {
+    return <LivePredictionsPage />
+  }
+  return (
+    <Suspense fallback={<LoadingState message="Loading prediction explorer..." />}>
+      <DemoPredictionsPage />
+    </Suspense>
   )
 }
 

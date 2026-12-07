@@ -1,3 +1,6 @@
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+import { clientEnv } from './env'
+
+export const API_BASE_URL = clientEnv.apiBaseUrl
 export const APP_NAME = 'Customer Analytics Platform'
-export const DATA_MODE = import.meta.env.VITE_DATA_MODE === 'api' ? 'api' : 'demo'
+// Live data is the default; demo fixtures are opt-in for development only.
+export const DATA_MODE = clientEnv.dataMode

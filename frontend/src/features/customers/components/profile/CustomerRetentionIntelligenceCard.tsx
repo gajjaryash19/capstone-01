@@ -25,16 +25,16 @@ export function CustomerRetentionIntelligenceCard({
       case 'high':
         return {
           label: 'HIGH CHURN RISK',
-          color: 'text-red-400',
-          badgeClass: 'border-red-500/30 bg-red-500/10 text-red-400',
+          color: 'text-red-600 dark:text-red-400',
+          badgeClass: 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400',
           icon: ShieldAlert,
           interpretation: 'High churn risk (>65%). Recommend proactive check-in or outreach.',
         }
       case 'moderate':
         return {
           label: 'MODERATE CHURN RISK',
-          color: 'text-amber-400',
-          badgeClass: 'border-amber-500/30 bg-amber-500/10 text-amber-400',
+          color: 'text-amber-600 dark:text-amber-400',
+          badgeClass: 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400',
           icon: ShieldAlert,
           interpretation: 'Moderate churn risk (30–65%). Time between orders has increased.',
         }

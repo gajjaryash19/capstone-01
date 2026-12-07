@@ -1,13 +1,3 @@
-/**
- * Valora Auth Layout
- *
- * Distinctive, premium split composition tailored to Valora's brand aesthetic.
- * Left brand panel features typography, architectural metadata, and platform ethos.
- * Right panel houses the centered authentication form with controlled spacing.
- * On mobile/tablet, smoothly transitions to a clean, focused single-column composition.
- * Fully supports Light Mode and Dark Mode via centralized design tokens.
- */
-
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
@@ -18,102 +8,120 @@ interface AuthLayoutProps {
   children?: ReactNode
 }
 
+const PRINCIPLES = [
+  {
+    index: '01',
+    title: 'Signed Net Revenue Ledger',
+    detail: 'Reconciles customer orders and returns in native GBP without synthetic adjustments.',
+  },
+  {
+    index: '02',
+    title: 'Temporal Cutoff Discipline',
+    detail: 'Strictly separates historical features from 90-day forward evaluation horizons.',
+  },
+  {
+    index: '03',
+    title: 'Out-of-Time Model Verification',
+    detail: 'Benchmarks tree-based predictions directly against transparent validation baselines.',
+  },
+] as const
+
 export function AuthLayout({ children }: AuthLayoutProps) {
   const location = useLocation()
   const shouldReduceMotion = useReducedMotion()
+
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background text-foreground antialiased selection:bg-foreground selection:text-background">
-      {/* Left Brand Panel (Desktop) */}
-      <div className="hidden lg:flex lg:w-1/2 flex-col justify-between p-12 xl:p-16 border-r border-border bg-surface relative overflow-hidden select-none">
-        {/* Subtle Architectural Grid Lines */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-[linear-gradient(to_right,var(--color-border-subtle)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-border-subtle)_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] opacity-60 pointer-events-none"
-        />
-
-        {/* Top Header Identity */}
-        <div className="relative z-10 flex items-center justify-between">
+      {/* Left Brand Editorial Panel (Desktop) */}
+      <div className="hidden lg:flex lg:w-[48%] xl:w-1/2 flex-col justify-between p-12 xl:p-16 border-r border-border bg-surface select-none">
+        <div className="flex items-center justify-between">
           <Link
             to="/"
             onPointerEnter={() => prefetchRoute('landing')}
-            className="flex flex-col focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md transition-opacity hover:opacity-90"
+            className="inline-flex items-baseline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm py-0.5 hover:opacity-80 transition-opacity"
             aria-label="Valora Home"
           >
-            <span className="text-sm font-semibold tracking-tight text-foreground leading-tight">
+            <span className="text-sm font-medium tracking-[0.28em] uppercase text-foreground">
               Valora
             </span>
-            <span className="text-[10px] text-muted-foreground font-normal leading-tight mt-0.5">
-              Customer Intelligence
-            </span>
           </Link>
+
           <div className="flex items-center gap-3">
-            <ThemeToggle />
-            <span className="font-mono text-xs text-foreground-subtle uppercase tracking-wider">
-              AUTH CONSOLE
-            </span>
+            <Link
+              to="/"
+              onPointerEnter={() => prefetchRoute('landing')}
+              className="text-xs text-foreground-muted hover:text-foreground transition-colors"
+            >
+              Homepage
+            </Link>
+            <ThemeToggle className="h-8 w-8" />
           </div>
         </div>
 
-        {/* Center Philosophy Composition */}
-        <div className="relative z-10 my-auto py-12 max-w-lg space-y-8">
+        <div className="my-auto py-12 max-w-lg space-y-10">
           <div className="space-y-4">
-            <h2 className="text-3xl xl:text-4xl font-light tracking-tight text-foreground leading-tight">
-              Know the value of every customer. Before it happens.
+            <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-foreground-subtle">
+              Customer Lifetime Value Workspace
+            </div>
+            <h2 className="text-3xl xl:text-[2.5rem] font-medium tracking-[-0.035em] text-foreground leading-[1.08]">
+              Know the value of every customer.
             </h2>
-            <p className="text-sm xl:text-base text-foreground-muted font-light leading-relaxed">
-              Predict customer lifetime value, spot churn risk early, and take action with
-              confidence.
+            <p className="text-sm xl:text-[15px] text-foreground-muted leading-relaxed">
+              Understand customer lifetime value, uncover retention risks, and turn customer data
+              into better decisions.
             </p>
           </div>
 
-          {/* Minimal Live Intelligence Metric Pill */}
-          <div className="rounded-xl border border-border bg-surface-elevated/80 p-4 space-y-2 font-mono text-xs">
-            <div className="flex items-center justify-between text-foreground-subtle">
-              <span>CALIBRATED CORE</span>
-              <span className="text-accent font-semibold">BG/NBD + GAMMA</span>
-            </div>
-            <div className="flex justify-between items-baseline pt-1 border-t border-border/60 text-[11px]">
-              <span className="text-foreground-muted">Evaluation Benchmark:</span>
-              <span className="text-foreground font-bold">94.2% MAPE (36 Accounts)</span>
-            </div>
+          <div className="divide-y divide-border/70 border-t border-b border-border/70">
+            {PRINCIPLES.map((item) => (
+              <div key={item.index} className="py-3.5 flex items-start gap-4">
+                <span className="font-mono text-[10px] text-accent pt-0.5 shrink-0">
+                  {item.index}
+                </span>
+                <div className="space-y-0.5">
+                  <div className="text-xs font-medium text-foreground">{item.title}</div>
+                  <p className="text-[11px] leading-relaxed text-foreground-muted">{item.detail}</p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* Bottom Technical Baseline */}
-        <div className="relative z-10 flex items-center justify-between text-xs font-mono text-foreground-subtle border-t border-border/60 pt-6">
-          <span>SECURE AUTHENTICATION</span>
-          <span>ENCRYPTED TOKENS</span>
+        <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.18em] text-foreground-subtle border-t border-border/60 pt-6">
+          <span>Supabase Authentication</span>
+          <span>Live Ledger Workspace</span>
         </div>
       </div>
 
       {/* Right Authentication Form Area */}
-      <div className="flex-1 flex flex-col justify-between p-6 sm:p-10 lg:p-12 xl:p-16 min-h-screen lg:min-h-0 bg-background">
-        {/* Mobile Top Header */}
-        <div className="flex lg:hidden items-center justify-between pb-6 border-b border-border select-none">
+      <div className="flex-1 flex flex-col justify-between p-5 sm:p-10 lg:p-12 xl:p-16 min-h-screen lg:min-h-0 bg-background">
+        {/* Mobile Top Bar */}
+        <div className="flex lg:hidden items-center justify-between pb-5 border-b border-border select-none">
           <Link
             to="/"
             onPointerEnter={() => prefetchRoute('landing')}
-            className="flex flex-col focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md"
+            className="inline-flex items-baseline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm py-0.5"
             aria-label="Valora Home"
           >
-            <span className="text-xs font-semibold tracking-tight text-foreground leading-tight">
+            <span className="text-sm font-medium tracking-[0.26em] uppercase text-foreground">
               Valora
             </span>
-            <span className="text-[9px] text-muted-foreground font-normal leading-tight mt-0.5">
-              Customer Intelligence
-            </span>
           </Link>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <span className="text-[10px] font-mono text-foreground-subtle uppercase tracking-wider hidden sm:inline">
-              Customer Intelligence
-            </span>
+          <div className="flex items-center gap-3">
+            <Link
+              to="/"
+              onPointerEnter={() => prefetchRoute('landing')}
+              className="text-xs text-foreground-muted hover:text-foreground transition-colors"
+            >
+              Homepage
+            </Link>
+            <ThemeToggle className="h-8 w-8" />
           </div>
         </div>
 
-        {/* Centered Form Wrapper with Fluid Transition */}
+        {/* Centered Restraint Form Frame */}
         <div className="my-auto py-8 sm:py-12 w-full max-w-md mx-auto">
-          <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-xl space-y-6 overflow-hidden">
+          <div className="rounded-lg border border-border bg-surface p-6 sm:p-8 overflow-hidden">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div
                 key={location.pathname}
@@ -128,18 +136,15 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           </div>
         </div>
 
-        {/* Bottom Mobile/Footer Notice */}
-        <div className="pt-6 border-t border-border/60 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-mono text-foreground-subtle select-none">
-          <span>© 2026 Valora Customer Intelligence</span>
-          <div className="flex items-center gap-3 text-[11px]">
-            <Link
-              to="/"
-              onPointerEnter={() => prefetchRoute('landing')}
-              className="hover:text-foreground transition-colors"
-            >
-              Website
-            </Link>
-          </div>
+        <div className="pt-5 border-t border-border/60 flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle select-none">
+          <span>Valora — Customer Intelligence</span>
+          <Link
+            to="/"
+            onPointerEnter={() => prefetchRoute('landing')}
+            className="hover:text-foreground transition-colors"
+          >
+            Back to story
+          </Link>
         </div>
       </div>
     </div>
