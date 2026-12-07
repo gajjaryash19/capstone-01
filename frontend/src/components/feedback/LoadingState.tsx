@@ -28,17 +28,15 @@ export function LoadingState({
     >
       {showBranded ? (
         <div className="flex flex-col items-center gap-3">
-          <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-surface-elevated border border-border shadow-xs text-foreground">
-            <Loader2 className="h-5 w-5 animate-spin text-accent" />
-          </div>
-          <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase font-mono">
+          <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden="true" />
+          <span className="font-mono text-[10px] font-medium tracking-[0.18em] text-foreground-muted uppercase">
             {message}
           </span>
         </div>
       ) : (
         <>
-          <Loader2 className="h-4 w-4 animate-spin text-foreground mb-2.5" />
-          <span className="text-xs">{message}</span>
+          <Loader2 className="h-4 w-4 animate-spin text-foreground mb-2.5" aria-hidden="true" />
+          <span className="text-xs text-foreground-muted">{message}</span>
         </>
       )}
     </div>

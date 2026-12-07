@@ -5,7 +5,6 @@ import { ProtectedRoute, PublicAuthRoute, AuthCallbackRoute } from './routes/Pro
 import { AuthLayout } from './layouts/AuthLayout'
 import { routeLoaders } from '@/lib/router/prefetch'
 
-// Trigger prefetch immediately on initial root load
 if (
   typeof window !== 'undefined' &&
   (window.location.pathname === '/' || window.location.pathname === '')
@@ -38,6 +37,9 @@ const CustomersPage = lazy(() =>
 const CustomerProfilePage = lazy(() =>
   import('./routes/CustomerProfilePage').then((m) => ({ default: m.CustomerProfilePage })),
 )
+const EvaluationPage = lazy(() =>
+  import('./routes/EvaluationPage').then((m) => ({ default: m.EvaluationPage })),
+)
 const SegmentsPage = lazy(() =>
   import('./routes/SegmentsPage').then((m) => ({ default: m.SegmentsPage })),
 )
@@ -64,10 +66,8 @@ export function Router() {
     <BrowserRouter>
       <Suspense fallback={<LoadingState message="Loading Valora..." fullPage />}>
         <Routes>
-          {/* Standalone Marketing Landing Page */}
           <Route path="/" element={<LandingPage />} />
 
-          {/* Authentication Routes (Public only: redirects to /app if already signed in) */}
           <Route
             path="/login"
             element={
@@ -115,6 +115,7 @@ export function Router() {
               <Route path="overview" element={<Navigate to="/app" replace />} />
               <Route path="customers" element={<CustomersPage />} />
               <Route path="customers/:customerId" element={<CustomerProfilePage />} />
+              <Route path="evaluation" element={<EvaluationPage />} />
               <Route path="segments" element={<SegmentsPage />} />
               <Route path="predictions" element={<PredictionsPage />} />
               <Route path="insights" element={<InsightsPage />} />
@@ -122,16 +123,16 @@ export function Router() {
             </Route>
           </Route>
 
-          {/* Backward compatibility redirects for legacy direct URLs */}
+          {/* Direct shortcut redirects */}
           <Route path="/overview" element={<Navigate to="/app" replace />} />
           <Route path="/customers" element={<Navigate to="/app/customers" replace />} />
           <Route path="/customers/:customerId" element={<CustomerRedirect />} />
+          <Route path="/evaluation" element={<Navigate to="/app/evaluation" replace />} />
           <Route path="/segments" element={<Navigate to="/app/segments" replace />} />
           <Route path="/predictions" element={<Navigate to="/app/predictions" replace />} />
           <Route path="/insights" element={<Navigate to="/app/insights" replace />} />
           <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
 
-          {/* Catch-all 404 */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>

@@ -1,103 +1,365 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { gsap } from '@/lib/motion/gsap'
 import { useGsapAnimation } from '@/lib/motion/useGsapAnimation'
+import { prefersReducedMotion } from '@/lib/motion/device'
+import { cn } from '@/lib/utils'
 
-const problemNarrative = [
+type CohortKey = 'compounding' | 'low' | 'declining'
+
+interface CheckpointState {
+  id: 'origin' | 'cutoff' | 'horizon'
+  label: string
+  x: number
+  insight: string
+}
+
+interface CohortMeta {
+  key: CohortKey
+  index: string
+  label: string
+  summary: string
+  pathD: string
+  pointsAt: { origin: number; cutoff: number; horizon: number }
+  strokeClass: string
+  dotClass: string
+}
+
+const CHECKPOINTS: CheckpointState[] = [
   {
-    num: '01',
-    label: 'LOOKING BACKWARD',
-    title: 'Trailing spend conceals imminent churn.',
-    body: 'Traditional business intelligence treats past revenue as an indicator of future loyalty. A major enterprise account that silently stopped purchasing weeks ago still appears as a high-tier champion in backward-looking reports until the account is completely lost.',
+    id: 'origin',
+    label: 'Day 01 / Origin',
+    x: 92,
+    insight:
+      'At initial purchase, single-order revenue looks nearly indistinguishable across buyers.',
   },
   {
-    num: '02',
-    label: 'ONE-SIZE-FITS-ALL AVERAGES',
-    title: 'Aggregated averages wipe out high-margin equity.',
-    body: 'Reporting a uniform 3% monthly churn treats all customers identically. But when customer value follows an 80/20 Pareto distribution, losing a single high-tier relationship destroys as much cashflow as losing thirty entry-tier accounts.',
+    id: 'cutoff',
+    label: 'Cutoff / T0',
+    x: 285,
+    insight:
+      'By the observation boundary, repeat frequency starts separating steady vs. sporadic accounts.',
   },
   {
-    num: '03',
-    label: 'ACTING TOO LATE',
-    title: 'Post-cancellation outreach arrives too late.',
-    body: 'Reaching out after a customer formally disconnects or enters dormancy succeeds less than 15% of the time. Without calculating real-time transaction dropout probability, success teams react to damage rather than preventing it.',
+    id: 'horizon',
+    label: '+90d Horizon',
+    x: 560,
+    insight:
+      'Compounding buyers drive long-term portfolio yield while episodic and declining cohorts flatten.',
+  },
+]
+
+const COHORTS: CohortMeta[] = [
+  {
+    key: 'compounding',
+    index: '01',
+    label: 'High-value compounding',
+    summary: 'Consistent repeat orders accumulate steadily past the cutoff window.',
+    pathD: 'M 40 282 C 135 274, 210 248, 285 210 C 370 165, 455 104, 560 44',
+    pointsAt: { origin: 277, cutoff: 210, horizon: 44 },
+    strokeClass: 'stroke-accent',
+    dotClass: 'bg-accent',
+  },
+  {
+    key: 'low',
+    index: '02',
+    label: 'Low-value episodic',
+    summary: 'One-off buyers stay near baseline after their initial checkout.',
+    pathD: 'M 40 282 C 130 278, 225 270, 315 266 C 410 262, 485 258, 560 254',
+    pointsAt: { origin: 279, cutoff: 267, horizon: 254 },
+    strokeClass: 'stroke-foreground-muted',
+    dotClass: 'bg-foreground-muted',
+  },
+  {
+    key: 'declining',
+    index: '03',
+    label: 'Declining engagement',
+    summary: 'Early order momentum weakens as intervals widen before outreach.',
+    pathD: 'M 40 282 C 120 240, 195 154, 285 150 C 365 148, 455 196, 560 232',
+    pointsAt: { origin: 256, cutoff: 150, horizon: 232 },
+    strokeClass: 'stroke-warning',
+    dotClass: 'bg-warning',
   },
 ]
 
 export function LandingProblemSection() {
-  const containerRef = useRef<HTMLDivElement>(null)
+  const sectionRef = useRef<HTMLElement>(null)
+  const copyRef = useRef<HTMLDivElement>(null)
+  const pathRefs = useRef<Record<CohortKey, SVGPathElement | null>>({
+    compounding: null,
+    low: null,
+    declining: null,
+  })
+  const [activeCohort, setActiveCohort] = useState<CohortKey | null>(null)
+  const [checkpointIdx, setCheckpointIdx] = useState<number>(2)
 
   useGsapAnimation(
-    (context) => {
-      if (context.data.isReduced) return
+    () => {
+      if (!sectionRef.current) return
 
-      context.add(() => {
-        gsap.from('.problem-row', {
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: 'top 80%',
-          },
+      const lowPath = pathRefs.current.low
+      const decliningPath = pathRefs.current.declining
+      const compoundingPath = pathRefs.current.compounding
+      const paths = [lowPath, decliningPath, compoundingPath].filter((p): p is SVGPathElement =>
+        Boolean(p),
+      )
+
+      if (prefersReducedMotion()) {
+        for (const path of paths) {
+          gsap.set(path, { strokeDashoffset: 0, opacity: 1 })
+        }
+        return
+      }
+
+      if (copyRef.current) {
+        gsap.from(copyRef.current.children, {
           opacity: 0,
-          y: 20,
-          duration: 0.7,
-          stagger: 0.15,
-          ease: 'power2.out',
-          clearProps: 'transform',
+          y: 18,
+          duration: 0.65,
+          stagger: 0.08,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: copyRef.current,
+            start: 'top 84%',
+            once: true,
+          },
         })
+      }
+
+      for (const path of paths) {
+        const length = path.getTotalLength()
+        gsap.set(path, {
+          strokeDasharray: length,
+          strokeDashoffset: length,
+        })
+      }
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: 'top 70%',
+          end: 'center 35%',
+          scrub: 0.6,
+        },
       })
+
+      if (lowPath) tl.to(lowPath, { strokeDashoffset: 0, duration: 1, ease: 'none' }, 0)
+      if (decliningPath)
+        tl.to(decliningPath, { strokeDashoffset: 0, duration: 1.1, ease: 'none' }, 0.18)
+      if (compoundingPath) {
+        tl.to(compoundingPath, { strokeDashoffset: 0, duration: 1.2, ease: 'none' }, 0.34)
+      }
     },
-    { scope: containerRef },
+    { scope: sectionRef },
   )
+
+  const checkpoint = CHECKPOINTS[checkpointIdx] ?? CHECKPOINTS[2]
 
   return (
     <section
       id="problem"
-      ref={containerRef}
-      className="relative py-20 sm:py-28 lg:py-36 border-b border-border bg-background"
+      ref={sectionRef}
+      className="relative bg-background py-28 sm:py-36 lg:py-44 border-t border-border/50"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-16 sm:mb-24">
-          <div className="lg:col-span-4">
-            <span className="font-mono text-xs text-accent font-semibold uppercase tracking-wider block mb-2">
-              SECTION 02 — THE PROBLEM
-            </span>
-            <span className="text-sm font-mono text-foreground-subtle">THE CRM BLIND SPOT</span>
-          </div>
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-start">
+          {/* Editorial Inquiry */}
+          <div ref={copyRef} className="lg:col-span-5 space-y-6 sm:space-y-8">
+            <div className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-foreground-subtle">
+              01 — WHY CUSTOMER VALUE MATTERS
+            </div>
 
-          <div className="lg:col-span-8">
-            <h2 className="text-3xl sm:text-5xl lg:text-6xl font-light tracking-tight text-foreground leading-tight">
-              Businesses collect endless data, but struggle to see what customers will do tomorrow.
+            <h2 className="text-[clamp(2.1rem,3.8vw,3.5rem)] font-medium tracking-[-0.04em] leading-[1.03] text-foreground">
+              Not every customer creates the same value.
             </h2>
-          </div>
-        </div>
 
-        {/* Editorial Rows */}
-        <div className="divide-y divide-border border-t border-b border-border">
-          {problemNarrative.map((item) => (
+            <p className="text-base sm:text-[1.05rem] leading-[1.68] text-foreground-muted">
+              Transaction counts alone flatten meaningful differences between buyers. When teams
+              judge performance on aggregate averages, retention effort misses the accounts that
+              compound—or quietly erode—long-term revenue.
+            </p>
+
+            {/* Architectural Hairline Trajectory Key */}
             <div
-              key={item.num}
-              className="problem-row py-10 sm:py-14 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start group hover:bg-surface-elevated/40 transition-colors duration-200"
+              className="pt-2 divide-y divide-border/60 border-t border-b border-border/60"
+              onMouseLeave={() => setActiveCohort(null)}
             >
-              <div className="lg:col-span-2 font-mono text-sm sm:text-base text-foreground-subtle">
-                ({item.num})
-              </div>
+              {COHORTS.map((cohort) => {
+                const isActive = activeCohort === cohort.key
+                const isDimmed = activeCohort !== null && !isActive
 
-              <div className="lg:col-span-4">
-                <span className="font-mono text-[11px] text-foreground-muted tracking-widest uppercase block mb-1">
-                  {item.label}
-                </span>
-                <h3 className="text-xl sm:text-2xl font-light text-foreground tracking-tight">
-                  {item.title}
-                </h3>
-              </div>
+                return (
+                  <button
+                    key={cohort.key}
+                    type="button"
+                    onMouseEnter={() => setActiveCohort(cohort.key)}
+                    onFocus={() => setActiveCohort(cohort.key)}
+                    onBlur={() => setActiveCohort(null)}
+                    className={cn(
+                      'w-full text-left py-4 transition-opacity duration-200 flex items-start gap-4 cursor-pointer outline-none focus-visible:bg-surface/40',
+                      isDimmed ? 'opacity-35' : 'opacity-100',
+                    )}
+                  >
+                    <span
+                      className={cn('mt-2 h-2 w-2 rounded-full shrink-0', cohort.dotClass)}
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-medium text-foreground">{cohort.label}</span>
+                        <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
+                          {cohort.index}
+                        </span>
+                      </div>
+                      <p className="text-xs sm:text-[13px] leading-relaxed text-foreground-muted">
+                        {cohort.summary}
+                      </p>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
 
-              <div className="lg:col-span-6">
-                <p className="text-sm sm:text-base text-foreground-muted font-light leading-relaxed">
-                  {item.body}
-                </p>
+          {/* Open Borderless Architectural Drafting Stage */}
+          <div className="lg:col-span-7 border-t border-b border-border/60 py-6 sm:py-8 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-foreground-subtle">
+                Cohort Value Separation
+              </div>
+              <div
+                className="inline-flex items-center rounded-full border border-border bg-background p-1 gap-1"
+                role="group"
+                aria-label="Inspect timeline checkpoint"
+              >
+                {CHECKPOINTS.map((cp, idx) => (
+                  <button
+                    key={cp.id}
+                    type="button"
+                    onClick={() => setCheckpointIdx(idx)}
+                    className={cn(
+                      'rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors cursor-pointer',
+                      checkpointIdx === idx
+                        ? 'bg-foreground text-background font-medium'
+                        : 'text-foreground-muted hover:text-foreground',
+                    )}
+                  >
+                    {cp.label}
+                  </button>
+                ))}
               </div>
             </div>
-          ))}
+
+            <div className="relative pt-2">
+              <svg
+                viewBox="0 0 600 320"
+                role="img"
+                aria-label="Behavioral divergence showing compounding, episodic low-value, and declining customer trajectories"
+                className="w-full h-auto overflow-visible select-none"
+              >
+                {[60, 128, 196, 264].map((yPos) => (
+                  <line
+                    key={yPos}
+                    x1="40"
+                    x2="560"
+                    y1={yPos}
+                    y2={yPos}
+                    className="stroke-border/50"
+                    strokeWidth="1"
+                    strokeDasharray="3 5"
+                  />
+                ))}
+
+                <line
+                  x1="285"
+                  x2="285"
+                  y1="26"
+                  y2="292"
+                  className="stroke-border-strong"
+                  strokeWidth="1"
+                  strokeDasharray="4 4"
+                />
+
+                <line
+                  x1={checkpoint.x}
+                  x2={checkpoint.x}
+                  y1="20"
+                  y2="294"
+                  className="stroke-accent/75 transition-all duration-300"
+                  strokeWidth="1.25"
+                />
+
+                {COHORTS.map((cohort) => {
+                  const isFocused = activeCohort === null || activeCohort === cohort.key
+                  const cyVal = cohort.pointsAt[checkpoint.id]
+
+                  return (
+                    <g
+                      key={cohort.key}
+                      className="transition-opacity duration-200"
+                      style={{ opacity: isFocused ? 1 : 0.2 }}
+                    >
+                      <path
+                        ref={(el) => {
+                          pathRefs.current[cohort.key] = el
+                        }}
+                        d={cohort.pathD}
+                        fill="none"
+                        strokeWidth={cohort.key === 'compounding' ? 2.8 : 2}
+                        strokeLinecap="round"
+                        className={cohort.strokeClass}
+                      />
+                      <circle
+                        cx={checkpoint.x}
+                        cy={cyVal}
+                        r={cohort.key === 'compounding' ? 5.5 : 4.5}
+                        className={cn(
+                          'transition-all duration-300',
+                          cohort.key === 'compounding'
+                            ? 'fill-accent stroke-background'
+                            : cohort.key === 'declining'
+                              ? 'fill-warning stroke-background'
+                              : 'fill-foreground-muted stroke-background',
+                        )}
+                        strokeWidth="2"
+                      />
+                    </g>
+                  )
+                })}
+
+                <text
+                  x="40"
+                  y="310"
+                  className="fill-foreground-subtle font-mono text-[10px] uppercase tracking-[0.14em]"
+                >
+                  Acquisition
+                </text>
+                <text
+                  x="285"
+                  y="310"
+                  textAnchor="middle"
+                  className="fill-foreground-subtle font-mono text-[10px] uppercase tracking-[0.14em]"
+                >
+                  Observation Cutoff
+                </text>
+                <text
+                  x="560"
+                  y="310"
+                  textAnchor="end"
+                  className="fill-foreground-subtle font-mono text-[10px] uppercase tracking-[0.14em]"
+                >
+                  +90d Window
+                </text>
+              </svg>
+            </div>
+
+            <div className="pt-4 border-t border-border/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <span className="text-foreground">{checkpoint.insight}</span>
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle shrink-0">
+                Normalized Pattern
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </section>

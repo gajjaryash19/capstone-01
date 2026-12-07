@@ -1,125 +1,323 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { gsap } from '@/lib/motion/gsap'
 import { useGsapAnimation } from '@/lib/motion/useGsapAnimation'
+import { prefersReducedMotion } from '@/lib/motion/device'
+import { cn } from '@/lib/utils'
 
-const clvDimensions = [
+const CLV_PILLARS = [
   {
-    step: '01',
-    name: 'RECENCY',
-    formula: 't_x',
-    title: 'Time Since Last Transaction',
-    description:
-      'How recently a customer transacted. In non-contractual models, elapsed silence is the primary signal of potential latent churn.',
+    code: 'R',
+    name: 'Recency',
+    description: 'How recently a customer placed a qualifying order before the cutoff date.',
   },
   {
-    step: '02',
-    name: 'FREQUENCY',
-    formula: 'x',
-    title: 'Repeat Transaction Cadence',
-    description:
-      'The number of repeat purchases observed during the observation window. Dictates underlying customer velocity and purchasing rhythm.',
+    code: 'F',
+    name: 'Frequency',
+    description: 'How reliably repeat orders accumulate across active relationship intervals.',
   },
   {
-    step: '03',
-    name: 'MONETARY VALUE',
-    formula: 'm_x',
-    title: 'Average Order Spend',
-    description:
-      'The mean financial value per order. Modeled independently of frequency to prevent volume skew from corrupting margin expectations.',
+    code: 'M',
+    name: 'Net Monetary',
+    description: 'Signed historical revenue preserving both purchases and return adjustments.',
   },
-  {
-    step: '04',
-    name: 'LIFETIME HORIZON',
-    formula: 'E[Y(t)]',
-    title: 'Conditional Forward Expectancy',
-    description:
-      'The mathematical synthesis that projects cumulative revenue across 30-day, 90-day, and 12-month forward horizons with confidence intervals.',
-  },
-]
+] as const
+
+const ORDER_IMPULSES = [
+  { x: 64, barY: 196, barH: 54, curveY: 242 },
+  { x: 124, barY: 204, barH: 46, curveY: 222 },
+  { x: 184, barY: 176, barH: 74, curveY: 192 },
+  { x: 244, barY: 188, barH: 62, curveY: 162 },
+  { x: 304, barY: 162, barH: 88, curveY: 132 },
+] as const
 
 export function LandingClvValueSection() {
-  const containerRef = useRef<HTMLDivElement>(null)
+  const sectionRef = useRef<HTMLElement>(null)
+  const historyPathRef = useRef<SVGPathElement>(null)
+  const forecastPathRef = useRef<SVGPathElement>(null)
+  const confidenceAreaRef = useRef<SVGPathElement>(null)
+  const copyRef = useRef<HTMLDivElement>(null)
+  const [lensMode, setLensMode] = useState<'clv' | 'transaction'>('clv')
 
   useGsapAnimation(
-    (context) => {
-      if (context.data.isReduced) return
+    () => {
+      if (!sectionRef.current) return
 
-      context.add(() => {
-        gsap.from('.clv-dimension-card', {
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: 'top 80%',
-          },
+      const historyPath = historyPathRef.current
+      const forecastPath = forecastPathRef.current
+      const areaEl = confidenceAreaRef.current
+
+      if (prefersReducedMotion()) {
+        if (historyPath) gsap.set(historyPath, { strokeDashoffset: 0, opacity: 1 })
+        if (forecastPath) gsap.set(forecastPath, { strokeDashoffset: 0, opacity: 1 })
+        if (areaEl) gsap.set(areaEl, { opacity: 1 })
+        return
+      }
+
+      if (copyRef.current) {
+        gsap.from(copyRef.current.children, {
           opacity: 0,
-          y: 24,
+          y: 18,
           duration: 0.65,
-          stagger: 0.1,
-          ease: 'power2.out',
-          clearProps: 'all',
+          stagger: 0.08,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: copyRef.current,
+            start: 'top 84%',
+            once: true,
+          },
         })
+      }
+
+      if (historyPath) {
+        const hLen = historyPath.getTotalLength()
+        gsap.set(historyPath, { strokeDasharray: hLen, strokeDashoffset: hLen })
+      }
+      if (forecastPath) {
+        const fLen = forecastPath.getTotalLength()
+        gsap.set(forecastPath, { strokeDasharray: fLen, strokeDashoffset: fLen })
+      }
+      if (areaEl) gsap.set(areaEl, { opacity: 0 })
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: 'top 70%',
+          end: 'center 34%',
+          scrub: 0.65,
+        },
       })
+
+      if (historyPath) tl.to(historyPath, { strokeDashoffset: 0, duration: 1.15, ease: 'none' }, 0)
+      if (forecastPath)
+        tl.to(forecastPath, { strokeDashoffset: 0, duration: 1.1, ease: 'none' }, 0.95)
+      if (areaEl) tl.to(areaEl, { opacity: 1, duration: 0.55, ease: 'power2.out' }, 1.2)
     },
-    { scope: containerRef },
+    { scope: sectionRef },
   )
 
   return (
     <section
-      id="clv-value"
-      ref={containerRef}
-      className="relative py-20 sm:py-28 lg:py-36 border-b border-border bg-background"
+      id="understand-value"
+      ref={sectionRef}
+      className="relative bg-background py-28 sm:py-36 lg:py-44 border-t border-border/50"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-16 sm:mb-20">
-          <div className="lg:col-span-4">
-            <span className="font-mono text-xs text-accent font-semibold uppercase tracking-wider block mb-2">
-              SECTION 04 — UNDERSTAND CUSTOMER VALUE
-            </span>
-            <span className="text-sm font-mono text-foreground-subtle">
-              THE ANATOMY OF LIFETIME VALUE
-            </span>
-          </div>
-
-          <div className="lg:col-span-8">
-            <h2 className="text-3xl sm:text-5xl font-light tracking-tight text-foreground leading-tight">
-              Customer Lifetime Value is not a single number. It is an evolving probabilistic curve.
-            </h2>
-          </div>
-        </div>
-
-        {/* 4 Architectural Columns */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {clvDimensions.map((dim) => (
-            <div
-              key={dim.step}
-              className="clv-dimension-card rounded-xl border border-border bg-surface p-6 flex flex-col justify-between space-y-6 hover:border-border-strong transition-colors duration-200"
-            >
-              <div className="space-y-4">
-                <div className="flex items-center justify-between font-mono text-xs text-foreground-subtle">
-                  <span>({dim.step})</span>
-                  <span className="text-accent font-semibold">{dim.formula}</span>
-                </div>
-
-                <div>
-                  <span className="text-[10px] font-mono tracking-widest text-foreground-muted uppercase block mb-1">
-                    {dim.name}
-                  </span>
-                  <h3 className="text-base font-medium text-foreground tracking-tight">
-                    {dim.title}
-                  </h3>
-                </div>
-
-                <p className="text-xs text-foreground-muted font-light leading-relaxed">
-                  {dim.description}
-                </p>
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-start">
+          {/* Open Hairline-Framed Timeline Stage */}
+          <div className="lg:col-span-7 order-2 lg:order-1 border-t border-b border-border/60 py-6 sm:py-8 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-foreground-subtle">
+                Analytical Lens Comparison
               </div>
 
-              <div className="pt-4 border-t border-border/60 flex items-center justify-between text-[11px] font-mono text-foreground-subtle">
-                <span>PARAMETER</span>
-                <span className="text-foreground">CONTINUOUS</span>
+              <div
+                className="inline-flex items-center rounded-full border border-border bg-background p-1 gap-1"
+                role="group"
+                aria-label="Compare transaction lens versus lifetime value lens"
+              >
+                <button
+                  type="button"
+                  onClick={() => setLensMode('transaction')}
+                  className={cn(
+                    'rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors cursor-pointer',
+                    lensMode === 'transaction'
+                      ? 'bg-foreground text-background font-medium'
+                      : 'text-foreground-muted hover:text-foreground',
+                  )}
+                >
+                  Single Orders
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLensMode('clv')}
+                  className={cn(
+                    'rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors cursor-pointer',
+                    lensMode === 'clv'
+                      ? 'bg-accent text-accent-foreground font-medium'
+                      : 'text-foreground-muted hover:text-foreground',
+                  )}
+                >
+                  Lifetime Value
+                </button>
               </div>
             </div>
-          ))}
+
+            <div className="relative pt-2">
+              <svg
+                viewBox="0 0 600 300"
+                role="img"
+                aria-label="Comparison showing isolated historical receipts versus continuous Customer Lifetime Value trajectory past cutoff"
+                className="w-full h-auto overflow-visible select-none"
+              >
+                <defs>
+                  <linearGradient id="valoraClvEnvelope" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.02" />
+                  </linearGradient>
+                </defs>
+
+                {[56, 120, 184, 250].map((yPos) => (
+                  <line
+                    key={yPos}
+                    x1="40"
+                    x2="560"
+                    y1={yPos}
+                    y2={yPos}
+                    className="stroke-border/50"
+                    strokeWidth="1"
+                    strokeDasharray="2 5"
+                  />
+                ))}
+
+                <line
+                  x1="40"
+                  x2="560"
+                  y1="250"
+                  y2="250"
+                  className="stroke-border-strong"
+                  strokeWidth="1"
+                />
+
+                <line
+                  x1="332"
+                  x2="332"
+                  y1="20"
+                  y2="256"
+                  className="stroke-accent/70"
+                  strokeWidth="1.25"
+                  strokeDasharray="4 4"
+                />
+                <text
+                  x="332"
+                  y="12"
+                  textAnchor="middle"
+                  className="fill-accent font-mono text-[10px] uppercase tracking-[0.16em]"
+                >
+                  Cutoff T0
+                </text>
+
+                <g
+                  className={cn(
+                    'transition-opacity duration-300',
+                    lensMode === 'transaction' ? 'opacity-100' : 'opacity-20',
+                  )}
+                >
+                  {ORDER_IMPULSES.map((order, idx) => (
+                    <rect
+                      key={idx}
+                      x={order.x - 10}
+                      y={order.barY}
+                      width="20"
+                      height={order.barH}
+                      rx="2"
+                      className={
+                        lensMode === 'transaction' ? 'fill-foreground' : 'fill-border-strong'
+                      }
+                    />
+                  ))}
+                </g>
+
+                <g
+                  className={cn(
+                    'transition-opacity duration-300',
+                    lensMode === 'clv' ? 'opacity-100' : 'opacity-15',
+                  )}
+                >
+                  <path
+                    ref={confidenceAreaRef}
+                    d="M 332 122 C 405 94, 480 62, 560 36 L 560 112 C 480 120, 405 128, 332 132 Z"
+                    fill="url(#valoraClvEnvelope)"
+                  />
+                  <path
+                    ref={historyPathRef}
+                    d="M 40 250 C 96 238, 150 212, 204 184 C 254 158, 294 138, 332 126"
+                    fill="none"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    className="stroke-foreground"
+                  />
+                  <path
+                    ref={forecastPathRef}
+                    d="M 332 126 C 405 104, 480 86, 560 72"
+                    fill="none"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                    strokeDasharray="7 5"
+                    className="stroke-accent"
+                  />
+                  {ORDER_IMPULSES.map((pt, idx) => (
+                    <circle
+                      key={idx}
+                      cx={pt.x}
+                      cy={pt.curveY}
+                      r="4"
+                      className="fill-foreground stroke-background"
+                      strokeWidth="2"
+                    />
+                  ))}
+                </g>
+
+                <text
+                  x="40"
+                  y="282"
+                  className="fill-foreground-subtle font-mono text-[10px] uppercase tracking-[0.14em]"
+                >
+                  Historical Ledger
+                </text>
+                <text
+                  x="560"
+                  y="282"
+                  textAnchor="end"
+                  className={cn(
+                    'font-mono text-[10px] uppercase tracking-[0.14em] transition-colors',
+                    lensMode === 'clv' ? 'fill-accent' : 'fill-foreground-subtle',
+                  )}
+                >
+                  {lensMode === 'clv' ? '+90-Day Conditional Horizon' : 'Future Window Unknown'}
+                </text>
+              </svg>
+            </div>
+
+            <div className="pt-4 border-t border-border/50 text-xs text-foreground">
+              {lensMode === 'transaction'
+                ? 'Viewing isolated invoices treats purchase history as closed receipts and reveals nothing beyond the last order.'
+                : 'Viewing through Customer Lifetime Value connects cadence and net order size across Cutoff T0 to quantify expected 90-day yield.'}
+            </div>
+          </div>
+
+          {/* Right Narrative Answering Question 2 */}
+          <div ref={copyRef} className="lg:col-span-5 order-1 lg:order-2 space-y-6 sm:space-y-8">
+            <div className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-foreground-subtle">
+              02 — WHAT LIFETIME VALUE REVEALS
+            </div>
+
+            <h2 className="text-[clamp(2.1rem,3.8vw,3.5rem)] font-medium tracking-[-0.04em] leading-[1.03] text-foreground">
+              See the value beyond the transaction.
+            </h2>
+
+            <p className="text-base sm:text-[1.05rem] leading-[1.68] text-foreground-muted">
+              Instead of stopping at yesterday&apos;s gross invoice, Customer Lifetime Value
+              measures the enduring economic potential of each buyer relationship net of returns
+              across a clearly defined 90-day forecast horizon.
+            </p>
+
+            <div className="divide-y divide-border/60 border-t border-b border-border/60">
+              {CLV_PILLARS.map((pillar) => (
+                <div key={pillar.code} className="flex items-baseline gap-4 py-4">
+                  <span className="font-mono text-xs font-semibold text-accent w-5 shrink-0">
+                    {pillar.code}
+                  </span>
+                  <div className="space-y-0.5">
+                    <div className="text-sm font-medium text-foreground">{pillar.name}</div>
+                    <p className="text-xs sm:text-[13px] leading-relaxed text-foreground-muted">
+                      {pillar.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </section>

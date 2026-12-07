@@ -2,14 +2,8 @@
  * Valora Intelligent Route Prefetching Engine
  *
  * Silently prefetches route chunks during idle time or hover interactions.
- * Eliminates loading spinner flashes and ensures zero-latency navigation
- * across marketing, authentication, and the analytics workspace.
- *
- * Connection-aware: skips idle prefetching when the user enables data-saver
- * or is on slow cellular connections (2G / slow-2G).
  */
 
-// Route dynamic import loaders matching router.tsx
 export const routeLoaders = {
   landing: () => import('@/app/routes/LandingPage'),
   login: () => import('@/app/routes/LoginPage'),
@@ -20,6 +14,7 @@ export const routeLoaders = {
   overview: () => import('@/app/routes/OverviewPage'),
   customers: () => import('@/app/routes/CustomersPage'),
   customerProfile: () => import('@/app/routes/CustomerProfilePage'),
+  evaluation: () => import('@/app/routes/EvaluationPage'),
   segments: () => import('@/app/routes/SegmentsPage'),
   predictions: () => import('@/app/routes/PredictionsPage'),
   insights: () => import('@/app/routes/InsightsPage'),
@@ -30,9 +25,6 @@ type RouteKey = keyof typeof routeLoaders
 
 const loadedRoutes = new Set<RouteKey>()
 
-/**
- * Checks if the user is on a bandwidth-constrained connection or data-saver mode.
- */
 export function shouldAvoidPrefetch(): boolean {
   if (typeof navigator === 'undefined') return false
   const nav = navigator as {
@@ -48,9 +40,6 @@ export function shouldAvoidPrefetch(): boolean {
   return false
 }
 
-/**
- * Prefetch a single route module chunk.
- */
 export function prefetchRoute(key: RouteKey): void {
   if (loadedRoutes.has(key) || typeof window === 'undefined') return
   if (shouldAvoidPrefetch()) return
@@ -67,9 +56,6 @@ export function prefetchRoute(key: RouteKey): void {
   }
 }
 
-/**
- * Prefetches primary workspace routes during idle browser time.
- */
 export function prefetchWorkspaceRoutes(): void {
   if (typeof window === 'undefined' || shouldAvoidPrefetch()) return
 
@@ -78,6 +64,7 @@ export function prefetchWorkspaceRoutes(): void {
   schedule(() => {
     prefetchRoute('overview')
     prefetchRoute('customers')
+    prefetchRoute('evaluation')
     prefetchRoute('segments')
     prefetchRoute('predictions')
     prefetchRoute('insights')
@@ -85,10 +72,6 @@ export function prefetchWorkspaceRoutes(): void {
   })
 }
 
-/**
- * Prefetches high-value entry routes (login, signup) from the landing page during idle browser time.
- * Eager workspace and visualization chunks are deferred until direct user pointer hover.
- */
 export function prefetchEntryRoutes(): void {
   if (typeof window === 'undefined' || shouldAvoidPrefetch()) return
 

@@ -84,17 +84,18 @@ function CustomerFilterBarComponent({
   }
 
   useEffect(() => {
-    if (debouncedQuery !== searchQuery) {
+    if (debouncedQuery === localQuery && debouncedQuery !== searchQuery) {
       onSearchChange(debouncedQuery)
     }
-  }, [debouncedQuery, searchQuery, onSearchChange])
+  }, [debouncedQuery, localQuery, searchQuery, onSearchChange])
 
   useEffect(() => {
+    if (!isApiMode || debouncedSegment !== localSegment) return
     const value = debouncedSegment.trim()
-    if (isApiMode && value !== segmentFilter && (value || segmentFilter !== 'all')) {
+    if (value !== segmentFilter && (value || segmentFilter !== 'all')) {
       onSegmentChange(value || 'all')
     }
-  }, [debouncedSegment, segmentFilter, onSegmentChange, isApiMode])
+  }, [debouncedSegment, localSegment, segmentFilter, onSegmentChange, isApiMode])
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 sm:p-4 shadow-xs min-w-0">
@@ -157,14 +158,29 @@ function CustomerFilterBarComponent({
         </span>
 
         {isApiMode ? (
-          <Input
-            id="segment-filter"
-            aria-label="Filter by source-provided segment"
-            value={localSegment}
-            onChange={(event) => setLocalSegment(event.target.value)}
-            placeholder="Source segment"
-            className="h-8 w-40 text-xs"
-          />
+          <div className="relative flex items-center">
+            <Input
+              id="segment-filter"
+              aria-label="Filter by source-provided segment"
+              value={localSegment}
+              onChange={(event) => setLocalSegment(event.target.value)}
+              placeholder="Source segment"
+              className="h-8 w-40 pr-7 text-xs"
+            />
+            {localSegment && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLocalSegment('')
+                  onSegmentChange('all')
+                }}
+                aria-label="Clear segment filter"
+                className="absolute right-1.5 rounded-xs p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </div>
         ) : (
           <div className="flex items-center">
             <select

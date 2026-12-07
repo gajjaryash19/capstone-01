@@ -13,7 +13,6 @@ from backend.app.core.exceptions import (
     handle_validation_exception,
 )
 from fastapi.exceptions import RequestValidationError
-from backend.app.api.routes.health import router as health_router
 from backend.app.api.router import api_router
 
 configure_logging()

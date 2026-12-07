@@ -529,3 +529,64 @@ def test_import_does_not_clear_existing_customer_attributes_when_source_is_null(
     assert customer.status == "active"
     assert customer.first_purchase_date == date(2010, 1, 1)
     db.close()
+
+
+def test_empty_database_returns_clean_empty_responses_without_fabrication(backend_db):
+    client, _ = backend_db
+
+    summary_res = client.get("/api/v1/summary")
+    assert summary_res.status_code == 200
+    summary = summary_res.json()
+    assert summary["totalCustomers"] == 0
+    assert summary["historicalRevenue"] is None
+    assert summary["predictedClvTotal"] is None
+    assert summary["kpis"] == []
+    assert summary["modelMetadata"] is None
+
+    customers_res = client.get("/api/v1/customers")
+    assert customers_res.status_code == 200
+    customers = customers_res.json()
+    assert customers["items"] == []
+    assert customers["total"] == 0
+    assert customers["totalPages"] == 0
+
+    eval_res = client.get("/api/v1/model/evaluation")
+    assert eval_res.status_code == 200
+    eval_payload = eval_res.json()
+    assert eval_payload["status"] == "not_available"
+    assert eval_payload["splits"] == {}
+    assert eval_payload["comparison"] == []
+
+
+def test_customer_search_sort_detail_and_404_contract(backend_db):
+    client, test_sessions = backend_db
+    db = test_sessions()
+    db.add(Customer(customer_id="CUST-ALPHA", name="Alice Johnson", country="United Kingdom"))
+    db.commit()
+    db.close()
+
+    insert_customer_history(test_sessions)
+
+    # Case-insensitive search matches Alice Johnson across mixed casing
+    search_res = client.get("/api/v1/customers?q=aLiCe")
+    assert search_res.status_code == 200
+    search_payload = search_res.json()
+    assert search_payload["total"] == 1
+    assert search_payload["items"][0]["id"] == "CUST-ALPHA"
+
+    # Sorting ascending by historicalRevenue orders -20.0 before 100.0
+    sort_res = client.get("/api/v1/customers?sort=historicalRevenue&dir=asc&pageSize=10")
+    assert sort_res.status_code == 200
+    sort_ids = [item["id"] for item in sort_res.json()["items"] if item["historicalRevenue"] is not None]
+    assert sort_ids == ["1001", "1002"]
+
+    # Detail keeps pActive null when neither p_active nor churn_probability was calculated
+    detail_res = client.get("/api/v1/customers/1001")
+    assert detail_res.status_code == 200
+    assert detail_res.json()["rfm"]["pActive"] is None
+
+    # Unknown customer returns structured 404 contract error
+    missing_res = client.get("/api/v1/customers/DOES-NOT-EXIST")
+    assert missing_res.status_code == 404
+    assert missing_res.json()["error"]["code"] == "CUSTOMER_NOT_FOUND"
+    assert missing_res.json()["error"]["field"] == "customer_id"

@@ -12,7 +12,6 @@ import type {
   CustomerSortField,
   SortDirection,
 } from '../types'
-import { MOCK_CUSTOMERS, calculateCustomerKpis } from '../mockData'
 
 const RISK_WEIGHTS: Record<string, number> = {
   low: 1,
@@ -59,7 +58,38 @@ function fromApiRecord(
   }
 }
 
-export function useCustomerDirectory(initialCustomers: CustomerRecord[] = MOCK_CUSTOMERS) {
+function calculateEmptyKpis() {
+  return {
+    totalCustomers: 0,
+    highValueCustomers: 0,
+    atRiskCustomers: 0,
+    averageClv: 0,
+    totalClv: 0,
+    totalHistoricalRevenue: 0,
+    averageChurnRisk: 0,
+  }
+}
+
+function summarizeDemoCustomers(customers: CustomerRecord[]) {
+  if (customers.length === 0) return calculateEmptyKpis()
+  const totalCustomers = customers.length
+  const totalClv = customers.reduce((sum, c) => sum + c.predictedClv, 0)
+  const totalHistoricalRevenue = customers.reduce((sum, c) => sum + c.historicalRevenue, 0)
+  const highValueCustomers = customers.filter((c) => c.predictedClv >= 10000).length
+  const atRiskCustomers = customers.filter((c) => c.churnRisk === 'high').length
+  const avgRisk = customers.reduce((sum, c) => sum + c.churnProbability, 0) / totalCustomers
+  return {
+    totalCustomers,
+    highValueCustomers,
+    atRiskCustomers,
+    averageClv: totalClv / totalCustomers,
+    totalClv,
+    totalHistoricalRevenue,
+    averageChurnRisk: avgRisk,
+  }
+}
+
+export function useCustomerDirectory(initialCustomers: CustomerRecord[] = []) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [exportSuccess, setExportSuccess] = useState(false)
 
@@ -123,14 +153,11 @@ export function useCustomerDirectory(initialCustomers: CustomerRecord[] = MOCK_C
     enabled: isApiMode,
   })
 
-  const selectedCustomerId = searchParams.get('customerId')
-  const selectedCustomer = useMemo(() => {
-    if (!selectedCustomerId) return null
-    return initialCustomers.find((c) => c.id === selectedCustomerId) || null
-  }, [selectedCustomerId, initialCustomers])
-
-  // Centralized dataset KPIs
-  const demoGlobalKpis = useMemo(() => calculateCustomerKpis(initialCustomers), [initialCustomers])
+  // Centralized dataset KPIs (no-op in API mode where server summary provides KPIs)
+  const demoGlobalKpis = useMemo(
+    () => (isApiMode ? calculateEmptyKpis() : summarizeDemoCustomers(initialCustomers)),
+    [initialCustomers, isApiMode],
+  )
 
   // Helper to update search params immutably
   const updateParams = useCallback(
@@ -259,19 +286,6 @@ export function useCustomerDirectory(initialCustomers: CustomerRecord[] = MOCK_C
     [updateParams],
   )
 
-  const handleSelectCustomer = useCallback(
-    (customer: CustomerRecord | null) => {
-      updateParams((params) => {
-        if (customer) {
-          params.set('customerId', customer.id)
-        } else {
-          params.delete('customerId')
-        }
-      })
-    },
-    [updateParams],
-  )
-
   const hasActiveFilters = useMemo(() => {
     return (
       searchQuery.trim().length > 0 ||
@@ -281,8 +295,9 @@ export function useCustomerDirectory(initialCustomers: CustomerRecord[] = MOCK_C
     )
   }, [searchQuery, segmentFilter, churnRiskFilter, clvTierFilter])
 
-  // Filtered dataset
+  // Filtered dataset (skipped in API mode because filtering is server-side)
   const filteredCustomers = useMemo(() => {
+    if (isApiMode) return []
     return initialCustomers.filter((customer) => {
       // Search filter (name, email, id, company)
       if (searchQuery.trim()) {
@@ -319,10 +334,11 @@ export function useCustomerDirectory(initialCustomers: CustomerRecord[] = MOCK_C
 
       return true
     })
-  }, [initialCustomers, searchQuery, segmentFilter, churnRiskFilter, clvTierFilter])
+  }, [initialCustomers, searchQuery, segmentFilter, churnRiskFilter, clvTierFilter, isApiMode])
 
   // Sorted dataset
   const sortedCustomers = useMemo(() => {
+    if (isApiMode) return []
     return [...filteredCustomers].sort((a, b) => {
       let comparison: number
       switch (sortField) {
@@ -355,7 +371,7 @@ export function useCustomerDirectory(initialCustomers: CustomerRecord[] = MOCK_C
       }
       return sortDirection === 'asc' ? comparison : -comparison
     })
-  }, [filteredCustomers, sortField, sortDirection])
+  }, [filteredCustomers, sortField, sortDirection, isApiMode])
 
   // Paginated records
   const totalItems = sortedCustomers.length
@@ -363,15 +379,19 @@ export function useCustomerDirectory(initialCustomers: CustomerRecord[] = MOCK_C
   const safePage = Math.min(page, totalPages)
 
   const paginatedCustomers = useMemo(() => {
+    if (isApiMode) return []
     const start = (safePage - 1) * pageSize
     return sortedCustomers.slice(start, start + pageSize)
-  }, [sortedCustomers, safePage, pageSize])
+  }, [sortedCustomers, safePage, pageSize, isApiMode])
 
   const startIndex = totalItems === 0 ? 0 : (safePage - 1) * pageSize + 1
   const endIndex = Math.min(safePage * pageSize, totalItems)
 
   // Filtered dataset KPIs for immediate context
-  const filteredKpis = useMemo(() => calculateCustomerKpis(filteredCustomers), [filteredCustomers])
+  const filteredKpis = useMemo(
+    () => (isApiMode ? calculateEmptyKpis() : summarizeDemoCustomers(filteredCustomers)),
+    [filteredCustomers, isApiMode],
+  )
 
   const apiItems = useMemo(
     () => customerQuery.data?.items.map(fromApiRecord) ?? [],
@@ -432,12 +452,21 @@ export function useCustomerDirectory(initialCustomers: CustomerRecord[] = MOCK_C
   }, [apiItems, initialCustomers.length, isApiMode, sortedCustomers])
 
   const apiSummary = summaryQuery.data
-  const apiGlobalKpis = {
-    totalCustomers: apiSummary?.totalCustomers ?? null,
-    highValueCustomers: apiSummary?.highValueCount ?? null,
-    atRiskCustomers: apiSummary?.atRiskCount ?? null,
-    averageClv: apiSummary?.averageClv ?? null,
-  }
+  const apiGlobalKpis = useMemo(
+    () => ({
+      totalCustomers: apiSummary?.totalCustomers ?? null,
+      highValueCustomers: apiSummary?.highValueCount ?? null,
+      atRiskCustomers: apiSummary?.atRiskCount ?? null,
+      averageClv: apiSummary?.averageClv ?? null,
+    }),
+    [apiSummary],
+  )
+  const refetchCustomers = customerQuery.refetch
+  const refetchSummary = summaryQuery.refetch
+  const refresh = useCallback(async () => {
+    if (!isApiMode) return
+    await Promise.all([refetchCustomers(), refetchSummary()])
+  }, [isApiMode, refetchCustomers, refetchSummary])
   const liveTotal = customerQuery.data?.total ?? 0
   const livePage = customerQuery.data?.page ?? page
   const livePageSize = customerQuery.data?.pageSize ?? pageSize
@@ -464,15 +493,16 @@ export function useCustomerDirectory(initialCustomers: CustomerRecord[] = MOCK_C
     sortField,
     sortDirection,
     hasActiveFilters,
-    selectedCustomer,
     exportSuccess,
     dataMode: DATA_MODE,
+    isInitialLoading:
+      isApiMode &&
+      !customerQuery.data &&
+      !summaryQuery.data &&
+      (customerQuery.isPending || summaryQuery.isPending),
     isLoading: isApiMode && (customerQuery.isFetching || summaryQuery.isFetching),
     error: isApiMode ? (customerQuery.error ?? summaryQuery.error) : null,
-    refresh: async () => {
-      if (!isApiMode) return
-      await Promise.all([customerQuery.refetch(), summaryQuery.refetch()])
-    },
+    refresh,
 
     // Actions
     setSearchQuery: handleSearchChange,
@@ -483,7 +513,6 @@ export function useCustomerDirectory(initialCustomers: CustomerRecord[] = MOCK_C
     setPage: handlePageChange,
     setPageSize: handlePageSizeChange,
     resetFilters: handleResetFilters,
-    setSelectedCustomer: handleSelectCustomer,
     exportToCsv,
   }
 }

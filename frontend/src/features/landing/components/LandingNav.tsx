@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Menu, X } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
-import { Button } from '@/components/ui/Button'
 import { ThemeToggle } from '@/components/navigation/ThemeToggle'
 import { gsap } from '@/lib/motion/gsap'
 import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
@@ -17,92 +16,78 @@ interface NavLinkItem {
 }
 
 const navLinks: NavLinkItem[] = [
-  { label: 'Problem', href: '#problem' },
-  { label: 'Platform', href: '#product-showcase' },
-  { label: 'Capabilities', href: '#capabilities' },
-  { label: 'Journey', href: '#journey' },
-  { label: 'Methodology', href: '#methodology' },
+  { label: 'Why Value', href: '#problem' },
+  { label: 'CLV', href: '#understand-value' },
+  { label: 'Behavior', href: '#retention-risk' },
+  { label: 'Decisions', href: '#decisions' },
+  { label: 'Platform', href: '#platform' },
 ]
 
 export interface LandingNavProps {
-  /**
-   * Synchronized with ValoraLoader reveal
-   */
   isRevealed?: boolean
 }
 
 export function LandingNav({ isRevealed = true }: LandingNavProps) {
   const [isScrolled, setIsScrolled] = useState(false)
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
   const hasAnimatedRef = useRef(false)
   const { scrollTo, isReducedMotion } = useSmoothScroll()
   const { user, isLoading } = useAuth()
 
-  // Coordinated entrance animation
   useEffect(() => {
     if (!headerRef.current) return
-    const isReduced = prefersReducedMotion()
-
-    if (isReduced) {
+    if (prefersReducedMotion()) {
       gsap.set(headerRef.current, { opacity: 1, y: 0, clearProps: 'all' })
       return
     }
-
     if (!isRevealed) {
-      gsap.set(headerRef.current, { opacity: 0, y: -24 })
+      gsap.set(headerRef.current, { opacity: 0, y: -10 })
       return
     }
-
     if (hasAnimatedRef.current) return
     hasAnimatedRef.current = true
 
     gsap.to(headerRef.current, {
       opacity: 1,
       y: 0,
-      duration: 0.85,
+      duration: 0.55,
       ease: 'power3.out',
-      delay: 0.08,
-      clearProps: 'transform',
+      delay: 0.04,
+      clearProps: 'transform,opacity',
     })
   }, [isRevealed])
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 40)
+      setIsScrolled(window.scrollY > 32)
     }
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  // Close mobile menu on ESC
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && mobileMenuOpen) {
-        setMobileMenuOpen(false)
+      if (e.key === 'Escape' && menuOpen) {
+        setMenuOpen(false)
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [mobileMenuOpen])
+  }, [menuOpen])
 
-  // Prevent scroll when mobile menu is open
   useEffect(() => {
-    if (mobileMenuOpen) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
+    document.body.style.overflow = menuOpen ? 'hidden' : ''
     return () => {
       document.body.style.overflow = ''
     }
-  }, [mobileMenuOpen])
+  }, [menuOpen])
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     if (href.startsWith('#')) {
       e.preventDefault()
-      scrollTo(href, { offset: -70 })
-      setMobileMenuOpen(false)
+      scrollTo(href, { offset: -64 })
+      setMenuOpen(false)
     }
   }
 
@@ -110,176 +95,137 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
     <>
       <header
         ref={headerRef}
+        data-landing-header="true"
         className={cn(
-          'fixed top-0 left-0 right-0 z-50 select-none transition-colors duration-200 py-3.5',
+          'fixed top-0 left-0 right-0 z-50 select-none transition-[background-color,border-color,padding] duration-300',
           isScrolled
-            ? 'border-b border-border bg-background/95 shadow-xs'
-            : 'border-b border-transparent bg-transparent',
+            ? 'border-b border-border/75 bg-background/85 backdrop-blur-xl py-3'
+            : 'border-b border-transparent bg-transparent py-4 sm:py-5',
         )}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          {/* Brand Identity */}
-          <div className="flex items-center gap-3">
-            <Link
-              to="/"
-              className="flex flex-col outline-hidden focus-visible:ring-1 focus-visible:ring-ring rounded-md transition-transform duration-150 active:scale-[0.98]"
-              aria-label="Valora Home"
-            >
-              <span className="text-sm font-semibold tracking-tight text-foreground leading-tight select-none">
-                Valora
-              </span>
-              <span className="text-[10px] text-muted-foreground font-normal leading-tight select-none">
-                Customer Intelligence
-              </span>
-            </Link>
-          </div>
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
+          {/* Pure Typographic Identity */}
+          <Link
+            to="/"
+            className="inline-flex items-baseline outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm py-0.5 transition-opacity hover:opacity-75 shrink-0"
+            aria-label="Valora Home"
+          >
+            <span className="text-sm sm:text-base font-medium tracking-[0.28em] uppercase text-foreground">
+              Valora
+            </span>
+          </Link>
 
-          {/* Desktop Navigation Links */}
+          {/* Unboxed Architectural Navigation Links */}
           <nav
-            aria-label="Marketing Navigation"
-            className="hidden md:flex items-center gap-1 rounded-full border border-border bg-surface-elevated/95 px-4 py-1.5"
+            aria-label="Story sections"
+            className="hidden lg:flex items-center gap-7 text-xs font-medium tracking-[0.02em]"
           >
             {navLinks.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
                 onClick={(e) => handleNavClick(e, link.href)}
-                className="rounded-full px-3.5 py-1 text-xs font-medium text-foreground-muted transition-all duration-150 hover:text-foreground hover:bg-surface-elevated active:scale-[0.98]"
+                className="text-foreground-muted hover:text-foreground transition-colors whitespace-nowrap py-1"
               >
                 {link.label}
               </a>
             ))}
           </nav>
 
-          {/* Action CTAs & Theme Toggle */}
-          <div className="hidden sm:flex items-center gap-3">
-            <ThemeToggle />
+          {/* Minimal Action Cluster */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <ThemeToggle className="h-8 w-8 rounded-full" />
+
             {!isLoading && !user && (
               <Link
                 to="/login"
                 onPointerEnter={() => prefetchRoute('login')}
-                className="text-xs font-medium text-foreground-muted hover:text-foreground transition-colors duration-150 px-2 py-1"
+                className="hidden sm:inline-flex h-8 items-center px-3 text-xs font-medium text-foreground-muted hover:text-foreground transition-colors whitespace-nowrap"
               >
                 Sign in
               </Link>
             )}
-            <Button
-              asChild
-              size="sm"
-              className="h-8 px-3.5 gap-1.5 text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer transition-all duration-150 active:scale-[0.98] shadow-xs font-mono"
-            >
-              <Link
-                to={user ? '/app' : '/login'}
-                onPointerEnter={() => {
-                  if (user) {
-                    prefetchRoute('appLayout')
-                    prefetchRoute('overview')
-                  } else {
-                    prefetchRoute('login')
-                  }
-                }}
-              >
-                <span>Open Dashboard</span>
-                <ArrowRight className="h-3 w-3" />
-              </Link>
-            </Button>
-          </div>
 
-          {/* Mobile Hamburger Button & Theme Toggle */}
-          <div className="flex sm:hidden items-center gap-2">
-            <ThemeToggle />
-            <Button
-              asChild
-              size="sm"
-              className="h-8 px-2.5 text-[11px] font-mono bg-primary text-primary-foreground hover:bg-primary/90"
+            <Link
+              to={user ? '/app' : '/login'}
+              onPointerEnter={() => prefetchRoute(user ? 'overview' : 'login')}
+              className="group inline-flex h-8 items-center gap-1.5 rounded-full bg-foreground px-3.5 sm:px-4 text-xs font-medium text-background hover:bg-accent hover:text-accent-foreground transition-colors whitespace-nowrap"
             >
-              <Link to={user ? '/app' : '/login'}>{user ? 'Dashboard' : 'Sign in'}</Link>
-            </Button>
+              <span>{user ? 'Open App' : 'Explore Valora'}</span>
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-accent group-hover:bg-accent-foreground transition-colors hidden sm:inline-block"
+                aria-hidden="true"
+              />
+            </Link>
+
             <button
               type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              aria-label={mobileMenuOpen ? 'Close navigation' : 'Open navigation'}
-              aria-expanded={mobileMenuOpen}
-              className="rounded-md p-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-foreground-muted hover:bg-surface-elevated hover:text-foreground transition-colors duration-150 active:scale-90 cursor-pointer"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={menuOpen}
+              className="inline-flex lg:hidden h-8 w-8 items-center justify-center rounded-full border border-border bg-surface text-foreground hover:bg-surface-elevated transition-colors cursor-pointer shrink-0"
             >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile Slide-Over Drawer */}
       <AnimatePresence>
-        {mobileMenuOpen && (
+        {menuOpen && (
           <motion.div
-            initial={isReducedMotion ? false : { opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-40 bg-background/98 md:hidden pt-24 px-6 flex flex-col justify-between pb-8"
+            initial={isReducedMotion ? { opacity: 1 } : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={isReducedMotion ? { opacity: 0 } : { opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-40 bg-background/95 backdrop-blur-xl pt-24 pb-8 px-6 lg:hidden flex flex-col justify-between overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile Navigation"
           >
-            <div className="space-y-6">
-              <div className="border-b border-border pb-5">
-                <span className="text-[10px] font-mono tracking-widest text-foreground-subtle uppercase">
-                  Index
-                </span>
-                <nav className="mt-4 flex flex-col space-y-4">
-                  {navLinks.map((link) => (
-                    <a
-                      key={link.href}
-                      href={link.href}
-                      onClick={(e) => handleNavClick(e, link.href)}
-                      className="text-xl font-light tracking-tight text-foreground hover:text-foreground-muted transition-colors"
-                    >
-                      {link.label}
-                    </a>
-                  ))}
-                </nav>
-              </div>
+            <nav className="flex flex-col space-y-2 border-t border-border/60 pt-4">
+              {navLinks.map((link, idx) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={(e) => handleNavClick(e, link.href)}
+                  className="flex items-center justify-between py-4 border-b border-border/50 text-xl font-medium tracking-tight text-foreground hover:text-accent transition-colors"
+                >
+                  <span>{link.label}</span>
+                  <span className="font-mono text-xs text-foreground-subtle">0{idx + 1}</span>
+                </a>
+              ))}
+            </nav>
 
-              <div className="space-y-2">
-                <span className="text-[10px] font-mono tracking-widest text-foreground-subtle uppercase">
-                  Direct Workspace Modules
-                </span>
-                <div className="grid grid-cols-1 gap-2 pt-1">
+            <div className="space-y-3 pt-8 border-t border-border">
+              {!isLoading && !user && (
+                <div className="grid grid-cols-2 gap-3">
                   <Link
-                    to="/app"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-between rounded-lg border border-border bg-surface p-3 text-xs font-medium text-foreground hover:bg-surface-elevated transition-colors"
+                    to="/login"
+                    onClick={() => setMenuOpen(false)}
+                    className="inline-flex h-11 items-center justify-center rounded-full border border-border bg-surface text-sm font-medium text-foreground"
                   >
-                    <span>Overview Dashboard</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-foreground-muted" />
+                    Sign in
                   </Link>
                   <Link
-                    to="/app/customers"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-between rounded-lg border border-border bg-surface p-3 text-xs font-medium text-foreground hover:bg-surface-elevated transition-colors"
+                    to="/signup"
+                    onClick={() => setMenuOpen(false)}
+                    className="inline-flex h-11 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background"
                   >
-                    <span>Customer Directory</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-foreground-muted" />
-                  </Link>
-                  <Link
-                    to="/app/predictions"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-between rounded-lg border border-border bg-surface p-3 text-xs font-medium text-foreground hover:bg-surface-elevated transition-colors"
-                  >
-                    <span>Predictions</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-foreground-muted" />
+                    Create Account
                   </Link>
                 </div>
-              </div>
-            </div>
-
-            <div className="space-y-3 pt-6 border-t border-border">
-              <Button
-                asChild
-                className="w-full h-11 text-xs font-mono font-semibold bg-primary text-primary-foreground hover:bg-primary/90"
-              >
-                <Link to="/app" onClick={() => setMobileMenuOpen(false)}>
+              )}
+              {user && (
+                <Link
+                  to="/app"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground text-sm font-medium text-background"
+                >
                   <span>Open Dashboard</span>
-                  <ArrowRight className="ml-2 h-4 w-4" />
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
-              </Button>
+              )}
             </div>
           </motion.div>
         )}
@@ -287,3 +233,5 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
     </>
   )
 }
+
+export default LandingNav

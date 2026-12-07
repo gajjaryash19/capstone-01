@@ -81,7 +81,7 @@ export function CustomerProfileKpiCards({ customer }: CustomerProfileKpiCardsPro
               <div className="mt-3">
                 <div
                   className={`text-2xl font-bold tracking-tight font-mono tabular-nums ${
-                    card.isRisk ? 'text-red-400' : 'text-foreground'
+                    card.isRisk ? 'text-red-600 dark:text-red-400' : 'text-foreground'
                   }`}
                 >
                   {card.value}

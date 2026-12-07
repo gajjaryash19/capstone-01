@@ -76,10 +76,10 @@ def list_customers(
         term = q.strip()
         filters.append(
             or_(
-                Customer.customer_id.contains(term, autoescape=True),
-                Customer.name.contains(term, autoescape=True),
-                Customer.email.contains(term, autoescape=True),
-                Customer.company.contains(term, autoescape=True),
+                Customer.customer_id.icontains(term, autoescape=True),
+                Customer.name.icontains(term, autoescape=True),
+                Customer.email.icontains(term, autoescape=True),
+                Customer.company.icontains(term, autoescape=True),
             )
         )
 
@@ -214,7 +214,15 @@ def get_customer_detail(customer_id: str, db: Session = Depends(get_db)):
             monetaryValue=float(metric.monetary_value),
             historicalRevenue=float(metric.historical_revenue),
             snapshotDate=metric.snapshot_date.isoformat(),
-            pActive=float(metric.p_active) if metric.p_active is not None else round(1.0 - float(metric.churn_probability or 0.0), 4),
+            pActive=(
+                float(metric.p_active)
+                if metric.p_active is not None
+                else (
+                    round(1.0 - float(metric.churn_probability), 4)
+                    if metric.churn_probability is not None
+                    else None
+                )
+            ),
         )
 
     prediction_details = None

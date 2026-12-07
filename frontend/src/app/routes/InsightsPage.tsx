@@ -1,181 +1,122 @@
-import { motion, useReducedMotion } from 'motion/react'
-import { Download, Check, Info } from 'lucide-react'
+import { lazy, Suspense } from 'react'
+import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { RefreshCw } from 'lucide-react'
+import { DATA_MODE } from '@/config/constants'
+import { analyticsService } from '@/services/analytics'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
-import { getStaggerContainer, getItemVariants } from '@/styles/motion'
-import {
-  useInsights,
-  InsightKpiCards,
-  InsightFilterBar,
-  PriorityInsightsSection,
-  RetentionOpportunitiesSection,
-  SegmentInsightsSection,
-  ActionRecommendationsSection,
-  InsightDetailModal,
-} from '@/features/insights'
+import { Card } from '@/components/ui/Card'
+import { LiveModuleEmptyState } from '@/components/feedback/EmptyState'
+import { ErrorState } from '@/components/feedback/ErrorState'
+import { LoadingState } from '@/components/feedback/LoadingState'
+import { prefetchRoute } from '@/lib/router/prefetch'
 
-export function InsightsPage() {
-  const shouldReduceMotion = useReducedMotion()
-  const {
-    allInsights,
-    filteredInsights,
-    filteredRecommendations,
-    kpiSummary,
-    segmentComparisons,
-    retentionOpportunities,
-    categoryFilter,
-    priorityFilter,
-    segmentFilter,
-    searchQuery,
-    hasActiveFilters,
-    exportSuccess,
-    selectedInsightModal,
-    setCategoryFilter,
-    setPriorityFilter,
-    setSegmentFilter,
-    setSearchQuery,
-    resetFilters,
-    exportToCsv,
-    setSelectedInsightModal,
-  } = useInsights()
+const DemoInsightsPage = lazy(() =>
+  import('./demo/DemoInsightsPage').then((m) => ({ default: m.DemoInsightsPage })),
+)
 
-  const containerVariants = getStaggerContainer(shouldReduceMotion, 0.04)
-  const itemVariants = getItemVariants(shouldReduceMotion)
+function LiveInsightsPage() {
+  const summaryQuery = useQuery({
+    queryKey: ['analytics', 'summary'],
+    queryFn: () => analyticsService.getSummary(),
+  })
+
+  const summary = summaryQuery.data
+  const insights = summary?.actionableInsights ?? []
+
+  if (summaryQuery.isPending && !summary) {
+    return <LoadingState message="Checking live recommendations feed..." />
+  }
+
+  if (summaryQuery.error && !summary) {
+    return (
+      <ErrorState
+        title="Insights unavailable"
+        message={summaryQuery.error.message}
+        onRetry={() => void summaryQuery.refetch()}
+      />
+    )
+  }
 
   return (
-    <motion.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="show"
-      className="space-y-6 max-w-7xl mx-auto"
-    >
-      {/* 1. Header with Data & Model Status Labels */}
-      <motion.div variants={itemVariants}>
-        <PageHeader
-          title="Insights & Recommendations"
-          description="Key opportunities, retention risks, and recommended actions based on your customer value data."
-          badge={
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="neutral" dot className="shrink-0 font-medium text-[11px]">
-                Demo Analysis
-              </Badge>
-              <Badge
-                variant="outline"
-                className="shrink-0 text-muted-foreground font-mono text-[11px] bg-surface"
-              >
-                36 Sample Customers
-              </Badge>
-            </div>
-          }
-          actions={
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={exportToCsv}
-                className="gap-1.5 cursor-pointer text-xs h-8 bg-surface border-border text-foreground hover:bg-surface-elevated font-medium"
-                aria-label="Export insights to CSV"
-              >
-                {exportSuccess ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-foreground" />
-                    <span className="text-foreground font-medium">Exported CSV</span>
-                  </>
-                ) : (
-                  <>
-                    <Download className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span>Export CSV</span>
-                  </>
-                )}
+    <div className="space-y-6">
+      <PageHeader
+        title="Insights"
+        description="Automated recommendations when supported by an explicit analytical policy engine."
+        badge={
+          <Badge variant="neutral" dot>
+            {insights.length} Active Items
+          </Badge>
+        }
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void summaryQuery.refetch()}
+            loading={summaryQuery.isFetching}
+          >
+            {!summaryQuery.isFetching && (
+              <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            Refresh
+          </Button>
+        }
+      />
+
+      {insights.length > 0 ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          {insights.map((item) => (
+            <Card key={item.id} className="p-5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <Badge variant="accent" className="text-[10px]">
+                  {item.type}
+                </Badge>
+                <span className="font-mono text-[10px] uppercase tracking-wider text-foreground-subtle">
+                  {item.severity}
+                </span>
+              </div>
+              <h2 className="text-sm font-medium text-foreground">{item.title}</h2>
+              <p className="text-xs text-foreground-muted leading-relaxed">{item.description}</p>
+              <div className="pt-2 border-t border-border/60 text-xs text-foreground">
+                Action: {item.recommendedAction}
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <LiveModuleEmptyState
+          title="No automated recommendations connected"
+          description="Actionable policy prescriptions require an active recommendation endpoint. In live mode, Valora never generates fabricated customer alerts."
+          action={
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button asChild variant="outline" size="sm">
+                <Link to="/app" onPointerEnter={() => prefetchRoute('overview')}>
+                  Return to Overview
+                </Link>
+              </Button>
+              <Button asChild size="sm">
+                <Link to="/app/customers" onPointerEnter={() => prefetchRoute('customers')}>
+                  Explore Customer Accounts
+                </Link>
               </Button>
             </div>
           }
         />
-      </motion.div>
+      )}
+    </div>
+  )
+}
 
-      {/* Evaluation Cohort Informational Callout */}
-      <motion.div
-        variants={itemVariants}
-        className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface border border-border px-3.5 py-2.5 text-xs text-muted-foreground"
-      >
-        <div className="flex items-center gap-2">
-          <Info className="h-4 w-4 text-muted-foreground shrink-0" />
-          <span>
-            <strong className="text-foreground font-medium">Demo Data:</strong> Insights and
-            recommendations calculated from 36 sample customer accounts and CLV models.
-          </span>
-        </div>
-        <span className="text-[11px] font-mono text-muted-foreground/80 whitespace-nowrap hidden sm:inline">
-          Automated Analysis
-        </span>
-      </motion.div>
-
-      {/* 2. Top-Level Analytical KPI Summary */}
-      <motion.section variants={itemVariants} aria-label="Key Analytical Indicators">
-        <InsightKpiCards summary={kpiSummary} />
-      </motion.section>
-
-      {/* 3. Interactive Functional Filters */}
-      <motion.section variants={itemVariants} aria-label="Insight Filters">
-        <InsightFilterBar
-          categoryFilter={categoryFilter}
-          priorityFilter={priorityFilter}
-          segmentFilter={segmentFilter}
-          searchQuery={searchQuery}
-          totalCount={allInsights.length}
-          filteredCount={filteredInsights.length}
-          hasActiveFilters={hasActiveFilters}
-          onCategoryChange={setCategoryFilter}
-          onPriorityChange={setPriorityFilter}
-          onSegmentChange={setSegmentFilter}
-          onSearchChange={setSearchQuery}
-          onResetFilters={resetFilters}
-        />
-      </motion.section>
-
-      {/* 4. Priority Business Insights */}
-      <motion.div variants={itemVariants}>
-        <PriorityInsightsSection
-          insights={filteredInsights}
-          onInspectRule={(insight) => setSelectedInsightModal(insight)}
-        />
-      </motion.div>
-
-      {/* 5. Customer Retention Opportunities */}
-      <motion.section
-        variants={itemVariants}
-        aria-label="Customer Retention Deep Dive"
-        style={{ contentVisibility: 'auto', containIntrinsicSize: '0 450px' }}
-      >
-        <RetentionOpportunitiesSection data={retentionOpportunities} />
-      </motion.section>
-
-      {/* 6. Segment Value Contribution & Skew */}
-      <motion.section
-        variants={itemVariants}
-        aria-label="Segment Skew and Value Analysis"
-        style={{ contentVisibility: 'auto', containIntrinsicSize: '0 450px' }}
-      >
-        <SegmentInsightsSection segmentData={segmentComparisons} />
-      </motion.section>
-
-      {/* 7. Action Playbook Recommendations */}
-      <motion.section
-        variants={itemVariants}
-        aria-label="Decision Action Playbooks"
-        style={{ contentVisibility: 'auto', containIntrinsicSize: '0 400px' }}
-      >
-        <ActionRecommendationsSection recommendations={filteredRecommendations} />
-      </motion.section>
-
-      {/* 8. Mathematical Formula & Data Lineage Audit Modal */}
-      <InsightDetailModal
-        insight={selectedInsightModal}
-        isOpen={Boolean(selectedInsightModal)}
-        onClose={() => setSelectedInsightModal(null)}
-      />
-    </motion.div>
+export function InsightsPage() {
+  if (DATA_MODE === 'api') {
+    return <LiveInsightsPage />
+  }
+  return (
+    <Suspense fallback={<LoadingState message="Loading customer insights..." />}>
+      <DemoInsightsPage />
+    </Suspense>
   )
 }
 

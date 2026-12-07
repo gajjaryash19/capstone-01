@@ -1,274 +1,373 @@
+import { lazy, Suspense, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ReferenceLine,
+} from 'recharts'
 import { DATA_MODE } from '@/config/constants'
 import { analyticsService } from '@/services/analytics'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
+import { LoadingState } from '@/components/feedback/LoadingState'
+import { ErrorState } from '@/components/feedback/ErrorState'
+import { useChartTheme } from '@/hooks/useChartTheme'
 import { formatCurrency, formatDate, formatNumber, formatPercent } from '@/lib/formatters'
-import { getStaggerContainer, getItemVariants } from '@/styles/motion'
-import {
-  MOCK_CUSTOMERS,
-  CustomerProfileHeader,
-  CustomerProfileKpiCards,
-  CustomerValueAnalysisCard,
-  CustomerPurchaseBehaviorCard,
-  CustomerRetentionIntelligenceCard,
-  CustomerAnalyticalInsightCard,
-  CustomerNotFound,
-} from '@/features/customers'
+
+const DemoCustomerProfilePage = lazy(() =>
+  import('./demo/DemoCustomerProfilePage').then((m) => ({ default: m.DemoCustomerProfilePage })),
+)
+
+interface MetricBarDatum {
+  metric: string
+  amount: number
+}
+
+function AccountComparisonTooltip({
+  active,
+  payload,
+  currency,
+}: {
+  active?: boolean
+  payload?: Array<{ payload?: MetricBarDatum }>
+  currency: string
+}) {
+  if (!active || !payload || payload.length === 0) return null
+  const datum = payload[0]?.payload
+  if (!datum) return null
+  return (
+    <div className="rounded-md border border-border bg-popover p-2.5 text-xs text-popover-foreground shadow-sm">
+      <div className="font-medium text-foreground">{datum.metric}</div>
+      <div className="mt-1 font-mono font-semibold tabular-nums text-accent">
+        {formatCurrency(datum.amount, currency)}
+      </div>
+    </div>
+  )
+}
 
 function LiveCustomerProfilePage() {
   const { customerId } = useParams<{ customerId: string }>()
   const navigate = useNavigate()
+  const shouldReduceMotion = useReducedMotion()
+  const chartHex = useChartTheme()
+
   const query = useQuery({
     queryKey: ['analytics', 'customer', customerId],
     queryFn: () => analyticsService.getCustomer(customerId ?? ''),
     enabled: Boolean(customerId),
   })
+
   const customer = query.data
   const currency = 'GBP'
+
+  const chartSeries = useMemo<MetricBarDatum[]>(() => {
+    if (!customer) return []
+    const pts: MetricBarDatum[] = []
+    if (customer.historicalRevenue !== null) {
+      pts.push({ metric: 'Historical Net', amount: customer.historicalRevenue })
+    }
+    if (customer.averageOrderValue !== null) {
+      pts.push({ metric: 'Avg Order Value', amount: customer.averageOrderValue })
+    }
+    if (customer.prediction?.predicted90dRevenue !== undefined && customer.prediction !== null) {
+      pts.push({ metric: 'Predicted 90d', amount: customer.prediction.predicted90dRevenue })
+    }
+    return pts
+  }, [customer])
 
   if (!customerId) {
     return <p className="p-6 text-sm text-muted-foreground">No customer ID was provided.</p>
   }
 
   if (query.isPending) {
-    return (
-      <p className="p-6 text-sm text-muted-foreground" role="status">
-        Loading customer record…
-      </p>
-    )
+    return <LoadingState message="Loading customer record..." />
   }
 
   if (query.error || !customer) {
     return (
-      <Card className="p-6">
+      <div className="space-y-4">
         <PageHeader
           title="Customer record unavailable"
-          description={customerId ?? 'No customer ID'}
+          description={`Requested customer ID: ${customerId}`}
+          actions={
+            <Button variant="outline" size="sm" onClick={() => navigate('/app/customers')}>
+              <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+              Back to Customers
+            </Button>
+          }
         />
-        <p className="mt-4 text-sm text-destructive" role="alert">
-          {query.error instanceof Error
-            ? query.error.message
-            : 'No customer record was returned by the API.'}
-        </p>
-        <div className="mt-4 flex gap-2">
-          <Button variant="outline" onClick={() => void query.refetch()}>
-            Retry
-          </Button>
-          <Button variant="outline" onClick={() => navigate('/app/customers')}>
-            <ArrowLeft className="mr-2 h-4 w-4" /> Back to customers
-          </Button>
-        </div>
-      </Card>
+        <ErrorState
+          title="Unable to load customer record"
+          message={
+            query.error instanceof Error
+              ? query.error.message
+              : 'No customer record was returned by the API.'
+          }
+          onRetry={() => void query.refetch()}
+        />
+      </div>
     )
   }
 
-  const fields: Array<[string, string]> = [
-    ['Company', customer.company ?? 'Not available'],
-    ['Email', customer.email ?? 'Not available'],
-    ['Country', customer.country ?? 'Not available'],
-    ['Source segment', customer.segment ?? 'Not available'],
-    ['Status', customer.status ?? 'Not available'],
-    ['First purchase', formatDate(customer.joinedDate)],
-    ['Last purchase', formatDate(customer.lastPurchaseDate)],
-    ['Observed purchase count', formatNumber(customer.totalOrders)],
-    ['Historical net revenue', formatCurrency(customer.historicalRevenue, currency)],
-    ['Average order value', formatCurrency(customer.averageOrderValue, currency)],
-    ['Churn risk', customer.churnRisk ?? 'Not available'],
+  const profileRows: Array<[string, string]> = [
+    ['Customer ID', customer.id],
+    ['Country', customer.country ?? '—'],
+    ['Company', customer.company ?? '—'],
+    ['Email', customer.email ?? '—'],
+    ['Source segment', customer.segment ?? '—'],
+    ['Status', customer.status ?? '—'],
+    ['First order', formatDate(customer.joinedDate)],
+    ['Last order', formatDate(customer.lastPurchaseDate)],
+    ['RFM snapshot date', formatDate(customer.rfm?.snapshotDate)],
+    ['Churn risk tier', customer.churnRisk ?? 'Not scored'],
     [
       'Churn probability',
       customer.churnProbability === null
-        ? 'Not available'
+        ? 'Not scored'
         : formatPercent(customer.churnProbability * 100),
     ],
     [
       'P(active)',
       customer.rfm?.pActive === null || customer.rfm?.pActive === undefined
-        ? 'Not available'
+        ? 'Not scored'
         : formatPercent(customer.rfm.pActive * 100),
     ],
-    ['RFM snapshot', formatDate(customer.rfm?.snapshotDate)],
-  ]
-
-  const metrics = [
-    [
-      'Predicted 90-day revenue',
-      formatCurrency(customer.prediction?.predicted90dRevenue ?? null, currency),
-    ],
-    ['Historical net revenue', formatCurrency(customer.historicalRevenue, currency)],
-    ['Distinct purchases', formatNumber(customer.rfm?.frequency ?? customer.totalOrders)],
-    ['Days since last purchase', formatNumber(customer.rfm?.recencyDays ?? null)],
   ]
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      className="space-y-5 sm:space-y-6"
+      transition={{ duration: shouldReduceMotion ? 0.01 : 0.18 }}
+      className="space-y-6 min-w-0"
     >
       <PageHeader
-        title={customer.name ?? customer.id}
-        description={`Customer record ${customer.id}. Monetary values are signed GBP net revenue.`}
+        title={customer.name ?? `Customer ${customer.id}`}
+        description={`Ledger record ${customer.id}. Monetary totals represent signed net spend in ${currency}.`}
         badge={
           <Badge variant="neutral" dot>
-            Live API
+            {customer.country ?? 'Live Account'}
           </Badge>
         }
         actions={
-          <Button variant="outline" onClick={() => navigate('/app/customers')}>
-            <ArrowLeft className="mr-2 h-4 w-4" /> Customers
+          <Button variant="outline" size="sm" onClick={() => navigate('/app/customers')}>
+            <ArrowLeft className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+            All Customers
           </Button>
         }
       />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {metrics.map(([label, value]) => (
-          <Card key={label} className="p-4">
-            <p className="text-xs text-muted-foreground">{label}</p>
-            <p className="mt-2 text-xl font-semibold tabular-nums">{value}</p>
-          </Card>
-        ))}
+
+      {/* Unified Segmented KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg border border-border bg-card overflow-hidden">
+        <div className="p-4 sm:p-5 space-y-1.5">
+          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
+            Predicted 90-Day Revenue
+          </div>
+          <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
+            {formatCurrency(customer.prediction?.predicted90dRevenue ?? null, currency)}
+          </div>
+          <div className="text-xs text-foreground-muted">Model forward horizon expectation</div>
+        </div>
+
+        <div className="p-4 sm:p-5 space-y-1.5">
+          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
+            Historical Net Revenue
+          </div>
+          <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
+            {formatCurrency(customer.historicalRevenue, currency)}
+          </div>
+          <div className="text-xs text-foreground-muted">
+            Cumulative pre-cutoff orders net of returns
+          </div>
+        </div>
+
+        <div className="p-4 sm:p-5 space-y-1.5">
+          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
+            Purchase Frequency
+          </div>
+          <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
+            {formatNumber(customer.rfm?.frequency ?? customer.totalOrders)}
+          </div>
+          <div className="text-xs text-foreground-muted">
+            Avg. order value: {formatCurrency(customer.averageOrderValue, currency)}
+          </div>
+        </div>
+
+        <div className="p-4 sm:p-5 space-y-1.5">
+          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
+            Recency at Cutoff
+          </div>
+          <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
+            {customer.rfm?.recencyDays !== undefined && customer.rfm?.recencyDays !== null
+              ? `${formatNumber(customer.rfm.recencyDays)}d`
+              : '—'}
+          </div>
+          <div className="text-xs text-foreground-muted">
+            Last purchase: {formatDate(customer.lastPurchaseDate)}
+          </div>
+        </div>
       </div>
-      <Card className="p-4 sm:p-5">
-        <h2 className="text-sm font-semibold">Customer details</h2>
-        <dl className="mt-4 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-          {fields.map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className="mt-1 break-words text-sm">{value}</dd>
+
+      {/* Real Measured Comparison Chart & Model Prediction Spec */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
+        <Card className="lg:col-span-7 p-5 space-y-4 min-w-0">
+          <div className="space-y-1 border-b border-border/70 pb-3">
+            <h2 className="text-sm font-medium text-foreground">Value Profile Comparison</h2>
+            <p className="text-xs text-foreground-muted">
+              Measured historical net revenue and average order value versus predicted 90-day
+              horizon in {currency}.
+            </p>
+          </div>
+
+          {chartSeries.length > 0 ? (
+            <div
+              className="h-56 w-full min-w-0"
+              role="img"
+              aria-label="Bar chart comparing customer historical net revenue, average order value, and predicted 90-day revenue"
+            >
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} debounce={100}>
+                <BarChart data={chartSeries} margin={{ top: 10, right: 16, left: -4, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={chartHex.grid} vertical={false} />
+                  <ReferenceLine y={0} stroke={chartHex.grid} />
+                  <XAxis
+                    dataKey="metric"
+                    stroke={chartHex.axis}
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={{ stroke: chartHex.grid }}
+                  />
+                  <YAxis
+                    stroke={chartHex.axis}
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={(val: number) =>
+                      Math.abs(val) >= 1000 ? `${(val / 1000).toFixed(1)}k` : String(val)
+                    }
+                  />
+                  <Tooltip
+                    content={<AccountComparisonTooltip currency={currency} />}
+                    cursor={{ fill: chartHex.cursor }}
+                  />
+                  <Bar
+                    dataKey="amount"
+                    name={`Amount (${currency})`}
+                    fill={chartHex.series2}
+                    radius={[3, 3, 0, 0]}
+                    maxBarSize={48}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <p className="text-xs text-foreground-muted py-8 text-center">
+              Insufficient numeric revenue metrics recorded for chart rendering.
+            </p>
+          )}
+        </Card>
+
+        <Card className="lg:col-span-5 p-5 space-y-4">
+          <div className="space-y-1 border-b border-border/70 pb-3">
+            <h2 className="text-sm font-medium text-foreground">90-Day Forecast Contract</h2>
+            <p className="text-xs text-foreground-muted">
+              Inference metadata linking this account to its published model run.
+            </p>
+          </div>
+
+          {customer.prediction ? (
+            <dl className="grid grid-cols-2 gap-4 text-xs pt-1">
+              <div>
+                <dt className="text-foreground-subtle">Model Version</dt>
+                <dd className="mt-1 font-mono text-foreground">
+                  {customer.prediction.modelVersion}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-foreground-subtle">Cutoff Date</dt>
+                <dd className="mt-1 font-mono text-foreground">
+                  {formatDate(customer.prediction.cutoffDate)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-foreground-subtle">Horizon Window</dt>
+                <dd className="mt-1 font-mono text-foreground">
+                  {formatNumber(customer.prediction.horizonDays)} days
+                </dd>
+              </div>
+              <div>
+                <dt className="text-foreground-subtle">Predicted Orders</dt>
+                <dd className="mt-1 font-mono text-foreground">
+                  {customer.prediction.predictedOrders !== null
+                    ? formatNumber(customer.prediction.predictedOrders)
+                    : 'Not scored'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-foreground-subtle">Confidence Low</dt>
+                <dd className="mt-1 font-mono text-foreground">
+                  {customer.prediction.confidenceLow !== null
+                    ? formatCurrency(customer.prediction.confidenceLow, currency)
+                    : '—'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-foreground-subtle">Confidence High</dt>
+                <dd className="mt-1 font-mono text-foreground">
+                  {customer.prediction.confidenceHigh !== null
+                    ? formatCurrency(customer.prediction.confidenceHigh, currency)
+                    : '—'}
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="text-xs text-foreground-muted py-4">
+              No forward prediction record exists for this customer in the latest snapshot.
+            </p>
+          )}
+        </Card>
+      </div>
+
+      {/* Structured Ledger Attributes */}
+      <Card className="p-5 space-y-4">
+        <div className="border-b border-border/70 pb-3">
+          <h2 className="text-sm font-medium text-foreground">Behavioral &amp; Account Record</h2>
+          <p className="text-xs text-foreground-muted mt-0.5">
+            Complete non-fabricated fields stored for this customer entity.
+          </p>
+        </div>
+
+        <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 text-xs">
+          {profileRows.map(([label, value]) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-foreground-subtle">{label}</dt>
+              <dd className="mt-1 break-words font-mono text-foreground">{value}</dd>
             </div>
           ))}
         </dl>
       </Card>
-      <Card className="p-4 sm:p-5">
-        <h2 className="text-sm font-semibold">Model forecast</h2>
-        {customer.prediction ? (
-          <dl className="mt-4 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div>
-              <dt className="text-xs text-muted-foreground">Model</dt>
-              <dd className="mt-1 text-sm">{customer.prediction.modelVersion}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Cutoff date</dt>
-              <dd className="mt-1 text-sm">{formatDate(customer.prediction.cutoffDate)}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Horizon</dt>
-              <dd className="mt-1 text-sm">{formatNumber(customer.prediction.horizonDays)} days</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Confidence low</dt>
-              <dd className="mt-1 text-sm">
-                {formatCurrency(customer.prediction.confidenceLow, currency)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Confidence high</dt>
-              <dd className="mt-1 text-sm">
-                {formatCurrency(customer.prediction.confidenceHigh, currency)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Predicted orders</dt>
-              <dd className="mt-1 text-sm">{formatNumber(customer.prediction.predictedOrders)}</dd>
-            </div>
-          </dl>
-        ) : (
-          <p className="mt-3 text-sm text-muted-foreground">
-            No forecast is available for this customer.
-          </p>
-        )}
-      </Card>
-      <p className="text-xs text-muted-foreground">
-        Forecasts are fixed-horizon revenue proxies, not lifetime profit. Insights and customer
-        classifications are not supplied by the live API.
-      </p>
-    </motion.div>
-  )
-}
-
-function DemoCustomerProfilePage() {
-  const { customerId } = useParams<{ customerId: string }>()
-  const shouldReduceMotion = useReducedMotion()
-
-  const customer = MOCK_CUSTOMERS.find((c) => c.id === customerId)
-
-  if (!customer) {
-    return (
-      <motion.div
-        initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2 }}
-      >
-        <CustomerNotFound customerId={customerId} />
-      </motion.div>
-    )
-  }
-
-  const containerVariants = getStaggerContainer(shouldReduceMotion, 0.05)
-  const itemVariants = getItemVariants(shouldReduceMotion)
-
-  return (
-    <motion.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="show"
-      className="space-y-5 sm:space-y-6"
-    >
-      {/* Profile Header & Identity */}
-      <motion.div variants={itemVariants}>
-        <CustomerProfileHeader customer={customer} />
-      </motion.div>
-
-      {/* Profile KPI Cards */}
-      <motion.section variants={itemVariants} aria-label="Customer KPI Summary">
-        <CustomerProfileKpiCards customer={customer} />
-      </motion.section>
-
-      {/* Main Customer Valuation & Benchmark Analysis */}
-      <motion.section variants={itemVariants} aria-label="Valuation and Benchmark Analysis">
-        <CustomerValueAnalysisCard customer={customer} />
-      </motion.section>
-
-      {/* Behavioral Analysis & Retention Intelligence Grid */}
-      <motion.div
-        variants={itemVariants}
-        className="grid gap-5 sm:gap-6 grid-cols-1 lg:grid-cols-2"
-      >
-        <CustomerPurchaseBehaviorCard customer={customer} />
-        <CustomerRetentionIntelligenceCard customer={customer} />
-      </motion.div>
-
-      {/* Analytical Insight & Strategic Recommendation */}
-      <motion.section variants={itemVariants} aria-label="Analytical Insights">
-        <CustomerAnalyticalInsightCard customer={customer} />
-      </motion.section>
-
-      {/* Model Attribution and Evaluation Footer */}
-      <motion.div
-        variants={itemVariants}
-        className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-muted-foreground pt-2 border-t border-border/60"
-      >
-        <div className="flex items-center gap-2">
-          <span className="h-1.5 w-1.5 rounded-full bg-foreground/60" />
-          <span>Evaluation Engine: BG/NBD + Gamma-Gamma v2.4</span>
-          <span>•</span>
-          <span>Cohort Reference: 2026-11-19</span>
-        </div>
-        <div className="font-mono text-muted-foreground/80">
-          Account Intelligence Record: {customer.id}
-        </div>
-      </motion.div>
     </motion.div>
   )
 }
 
 export function CustomerProfilePage() {
-  return DATA_MODE === 'api' ? <LiveCustomerProfilePage /> : <DemoCustomerProfilePage />
+  if (DATA_MODE === 'api') {
+    return <LiveCustomerProfilePage />
+  }
+  return (
+    <Suspense fallback={<LoadingState message="Loading demo customer profile..." />}>
+      <DemoCustomerProfilePage />
+    </Suspense>
+  )
 }
 
 export default CustomerProfilePage

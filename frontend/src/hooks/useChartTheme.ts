@@ -20,43 +20,43 @@ export interface ChartThemeColors {
 
 export const chartThemes: Record<ResolvedTheme, ChartThemeColors> = {
   dark: {
-    series1: '#e4e4e7', // Crisp Silver / Observed CLV
-    series2: '#a1a1aa', // Muted Zinc / ML Projected
+    series1: '#f4f5f6', // Crisp Slate Foreground / Observed CLV
+    series2: '#a4b7ff', // Redesigned Periwinkle Accent / ML Projected
     series3: '#71717a', // Deep Neutral / High-Tier
-    series4: '#d4d4d8', // Light Silver / Mid-Tier
+    series4: '#9298a2', // Muted Slate / Mid-Tier
     series5: '#ef4444', // Semantic Red / Churn Risk
-    grid: '#27292d',
-    axis: '#96989d',
-    axisSubtle: '#62656b',
+    grid: '#202329',
+    axis: '#858b96',
+    axisSubtle: '#6d737d',
     cursor: 'rgba(255, 255, 255, 0.04)',
-    tooltipBg: '#18191c',
-    tooltipBorder: '#27292d',
+    tooltipBg: '#14171b',
+    tooltipBorder: '#23262c',
     positive: '#10b981',
-    neutral: '#96989d',
+    neutral: '#9298a2',
     warning: '#f59e0b',
     negative: '#ef4444',
   },
   light: {
-    series1: '#18181b', // Zinc-900 / Observed
-    series2: '#52525b', // Zinc-600 / Projected
-    series3: '#71717a', // Zinc-500 / High-Tier
-    series4: '#a1a1aa', // Zinc-400 / Mid-Tier
-    series5: '#ef4444', // Red-500 / Churn Risk
-    grid: '#e4e4e7',
-    axis: '#71717a',
-    axisSubtle: '#a1a1aa',
-    cursor: 'rgba(0, 0, 0, 0.04)',
+    series1: '#111318', // Deep Slate Ink / Observed CLV
+    series2: '#4460d6', // Indigo-Blue Accent / ML Projected
+    series3: '#6d7584', // Slate-600 / High-Tier
+    series4: '#9aa2b1', // Slate-400 / Mid-Tier
+    series5: '#dc2626', // Semantic Red / Churn Risk
+    grid: '#e5e8f0',
+    axis: '#5c6472',
+    axisSubtle: '#7f8796',
+    cursor: 'rgba(17, 19, 24, 0.04)',
     tooltipBg: '#ffffff',
-    tooltipBorder: '#e4e4e7',
+    tooltipBorder: '#dfe3ec',
     positive: '#059669',
-    neutral: '#71717a',
+    neutral: '#5c6472',
     warning: '#d97706',
-    negative: '#ef4444',
+    negative: '#dc2626',
   },
 }
 
 /**
- * Returns reactive, monochromatic theme-aware hex colors for Recharts SVG rendering.
+ * Returns reactive, theme-aware hex colors for Recharts SVG rendering.
  * Automatically updates when the active theme toggles between Dark and Light.
  */
 export function useChartTheme(): ChartThemeColors {

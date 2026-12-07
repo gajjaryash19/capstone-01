@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { ArrowUpDown, ArrowUp, ArrowDown, ExternalLink, Users, Building2 } from 'lucide-react'
+import { ArrowUpDown, ArrowUp, ArrowDown, ArrowUpRight, Users } from 'lucide-react'
 import {
   Table,
   TableHeader,
@@ -27,28 +27,76 @@ interface CustomerTableProps {
   hasActiveFilters: boolean
 }
 
+function getRiskCell(risk: string | null) {
+  if (!risk) {
+    return (
+      <span
+        className="font-mono text-xs text-foreground-subtle"
+        title="Risk score not supplied in snapshot"
+      >
+        —
+      </span>
+    )
+  }
+  switch (risk) {
+    case 'low':
+      return (
+        <Badge variant="neutral" dot className="font-mono text-[10px]">
+          LOW
+        </Badge>
+      )
+    case 'moderate':
+      return (
+        <Badge variant="warning" dot className="font-mono text-[10px]">
+          MODERATE
+        </Badge>
+      )
+    case 'high':
+      return (
+        <Badge variant="destructive" dot className="font-mono text-[10px]">
+          HIGH
+        </Badge>
+      )
+    default:
+      return (
+        <Badge variant="neutral" dot className="font-mono text-[10px]">
+          {risk.toUpperCase()}
+        </Badge>
+      )
+  }
+}
+
+function getSegmentCell(segment: string | null) {
+  if (!segment) {
+    return <span className="font-mono text-xs text-foreground-subtle">—</span>
+  }
+  return (
+    <span className="inline-flex items-center rounded-md border border-border bg-surface-elevated/60 px-2 py-0.5 font-mono text-[10px] text-foreground">
+      {segment}
+    </span>
+  )
+}
+
 interface CustomerTableRowProps {
   customer: CustomerListItem
   onSelectCustomer: (customer: CustomerListItem) => void
-  getSegmentBadge: (segment: string | null) => string
-  getRiskBadge: (risk: string | null) => React.ReactNode
 }
 
 const CustomerTableRow = memo(function CustomerTableRow({
   customer,
   onSelectCustomer,
-  getSegmentBadge,
-  getRiskBadge,
 }: CustomerTableRowProps) {
+  const displayName = customer.name ?? `Customer ${customer.id}`
+  const secondaryMeta = customer.company ?? customer.country
+
   return (
     <TableRow
-      key={customer.id}
       onClick={() => onSelectCustomer(customer)}
       onPointerEnter={() => prefetchRoute('customerProfile')}
-      className="cursor-pointer transition-colors duration-150 ease-out hover:bg-surface-elevated/60 group focus-visible:bg-surface-elevated/60 outline-none"
+      className="cursor-pointer transition-colors duration-100 ease-out hover:bg-surface-elevated/55 group focus-visible:bg-surface-elevated/60 outline-none"
       tabIndex={0}
       role="button"
-      aria-label={`View customer details for ${customer.name}`}
+      aria-label={`View customer details for ${displayName}`}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
@@ -56,86 +104,54 @@ const CustomerTableRow = memo(function CustomerTableRow({
         }
       }}
     >
-      {/* Customer: Avatar, Name, ID & Company */}
-      <TableCell className="px-2 sm:px-2.5 py-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-elevated text-foreground font-semibold text-xs border border-border shadow-2xs">
-            {customer.avatarInitials}
-          </div>
-          <div className="min-w-0">
-            <div className="font-semibold text-foreground truncate group-hover:text-foreground transition-colors flex items-center gap-1.5 text-xs">
-              <span>{customer.name ?? 'Name unavailable'}</span>
-            </div>
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <span className="font-mono">{customer.id}</span>
-              <span className="text-muted-foreground/50">•</span>
-              <span className="truncate flex items-center gap-0.5">
-                <Building2 className="h-2.5 w-2.5 inline" />
-                {customer.company ?? 'Company unavailable'}
-              </span>
-            </div>
+      <TableCell className="px-3.5 py-3">
+        <div className="min-w-0 space-y-0.5">
+          <div className="font-medium text-foreground truncate text-xs">{displayName}</div>
+          <div className="flex items-center gap-1.5 text-[11px] text-foreground-muted">
+            <span className="font-mono">{customer.id}</span>
+            {secondaryMeta && (
+              <>
+                <span className="text-border-strong">·</span>
+                <span className="truncate">{secondaryMeta}</span>
+              </>
+            )}
           </div>
         </div>
       </TableCell>
 
-      {/* Segment Badge */}
-      <TableCell className="px-2 sm:px-2.5 py-3 whitespace-nowrap">
-        <span
-          className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-mono border ${getSegmentBadge(
-            customer.segment,
-          )}`}
-        >
-          {customer.segment ?? 'Not available'}
-        </span>
+      <TableCell className="px-3 py-3 whitespace-nowrap">
+        {getSegmentCell(customer.segment)}
       </TableCell>
 
-      {/* Predicted CLV */}
-      <TableCell className="px-2 sm:px-2.5 py-3 text-right font-mono font-semibold tabular-nums text-foreground">
-        <span className="text-foreground">
-          {formatCurrency(customer.predictedClv, customer.currency)}
-        </span>
+      <TableCell className="px-3 py-3 text-right font-mono font-medium tabular-nums text-accent">
+        {formatCurrency(customer.predictedClv, customer.currency)}
       </TableCell>
 
-      {/* Historical Revenue */}
-      <TableCell className="px-2 sm:px-2.5 py-3 text-right font-mono font-medium tabular-nums text-muted-foreground">
+      <TableCell className="px-3 py-3 text-right font-mono tabular-nums text-foreground">
         {formatCurrency(customer.historicalRevenue, customer.currency)}
       </TableCell>
 
-      {/* Total Orders */}
-      <TableCell className="px-2 sm:px-2.5 py-3 text-right font-mono tabular-nums text-muted-foreground">
+      <TableCell className="px-3 py-3 text-right font-mono tabular-nums text-foreground-muted">
         {formatNumber(customer.totalOrders)}
       </TableCell>
 
-      {/* Average Order Value */}
-      <TableCell className="px-2 sm:px-2.5 py-3 text-right font-mono tabular-nums text-foreground">
+      <TableCell className="px-3 py-3 text-right font-mono tabular-nums text-foreground-muted">
         {formatCurrency(customer.averageOrderValue, customer.currency)}
       </TableCell>
 
-      {/* Last Purchase */}
-      <TableCell className="px-2 sm:px-2.5 py-3 text-muted-foreground whitespace-nowrap text-[11px] font-mono">
+      <TableCell className="px-3 py-3 text-foreground-muted whitespace-nowrap text-[11px] font-mono">
         {formatDate(customer.lastPurchaseDate)}
       </TableCell>
 
-      {/* Churn Risk */}
-      <TableCell className="px-2 sm:px-2.5 py-3 whitespace-nowrap">
-        {getRiskBadge(customer.churnRisk)}
+      <TableCell className="px-3 py-3 whitespace-nowrap">
+        {getRiskCell(customer.churnRisk)}
       </TableCell>
 
-      {/* Action / Detail Access */}
-      <TableCell className="px-2 sm:px-2.5 py-3 text-right pr-3">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={(e) => {
-            e.stopPropagation()
-            onSelectCustomer(customer)
-          }}
-          className="h-7 px-2 text-[11px] gap-1 cursor-pointer hover:bg-surface-elevated border-border"
-          aria-label={`Inspect ${customer.name ?? customer.id}`}
-        >
-          <span>View</span>
-          <ExternalLink className="h-3 w-3 text-muted-foreground" />
-        </Button>
+      <TableCell className="px-3.5 py-3 text-right">
+        <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground-muted group-hover:text-foreground transition-colors">
+          <span>Inspect</span>
+          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
       </TableCell>
     </TableRow>
   )
@@ -153,7 +169,6 @@ function CustomerTableComponent({
   onResetFilters,
   hasActiveFilters,
 }: CustomerTableProps) {
-  // Column sort button helper
   const renderSortableHeader = (
     field: CustomerSortField,
     label: string,
@@ -166,28 +181,26 @@ function CustomerTableComponent({
       <TableHead
         scope="col"
         aria-sort={ariaSortValue}
-        className={`px-2 sm:px-2.5 h-9 text-xs font-semibold ${
-          alignRight ? 'text-right' : 'text-left'
-        }`}
+        className={`px-3 h-10 text-xs font-medium ${alignRight ? 'text-right' : 'text-left'}`}
       >
         <button
           type="button"
           onClick={() => onSort(field)}
-          className={`inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider hover:text-foreground transition-all duration-150 active:scale-95 cursor-pointer group outline-hidden focus-visible:ring-1 focus-visible:ring-ring rounded-xs px-1 py-0.5 -mx-1 select-none ${
-            isSorted ? 'text-foreground font-semibold' : 'text-muted-foreground'
+          className={`inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] hover:text-foreground transition-colors cursor-pointer group outline-hidden focus-visible:ring-1 focus-visible:ring-ring rounded-xs px-1 py-0.5 -mx-1 select-none ${
+            isSorted ? 'text-foreground font-semibold' : 'text-foreground-subtle'
           }`}
           aria-label={`Sort by ${label} (${ariaSortValue})`}
         >
           <span>{label}</span>
-          <span className="shrink-0 text-muted-foreground/60 group-hover:text-foreground">
+          <span className="shrink-0">
             {isSorted ? (
               sortDirection === 'asc' ? (
-                <ArrowUp className="h-3 w-3 text-foreground" />
+                <ArrowUp className="h-3 w-3 text-accent" />
               ) : (
-                <ArrowDown className="h-3 w-3 text-foreground" />
+                <ArrowDown className="h-3 w-3 text-accent" />
               )
             ) : (
-              <ArrowUpDown className="h-3 w-3 opacity-40 group-hover:opacity-100" />
+              <ArrowUpDown className="h-3 w-3 opacity-35 group-hover:opacity-100" />
             )}
           </span>
         </button>
@@ -195,81 +208,35 @@ function CustomerTableComponent({
     )
   }
 
-  const getRiskBadge = (risk: string | null) => {
-    if (!risk) {
-      return (
-        <Badge variant="neutral" dot className="font-mono text-[10px]">
-          NOT AVAILABLE
-        </Badge>
-      )
-    }
-    switch (risk) {
-      case 'low':
-        return (
-          <Badge variant="neutral" dot className="font-mono text-[10px]">
-            LOW
-          </Badge>
-        )
-      case 'moderate':
-        return (
-          <Badge variant="warning" dot className="font-mono text-[10px]">
-            MODERATE
-          </Badge>
-        )
-      case 'high':
-        return (
-          <Badge variant="destructive" dot className="font-mono text-[10px]">
-            HIGH
-          </Badge>
-        )
-      default:
-        return (
-          <Badge variant="neutral" dot className="font-mono text-[10px]">
-            {risk.toUpperCase()}
-          </Badge>
-        )
-    }
-  }
-
-  const getSegmentBadge = (segment: string | null) => {
-    switch (segment) {
-      case 'Enterprise':
-        return 'border-foreground/30 bg-surface-elevated text-foreground font-semibold'
-      case 'Mid-Market':
-        return 'border-border bg-muted/60 text-foreground/90 font-medium'
-      case 'Growth':
-        return 'border-border bg-muted/40 text-muted-foreground font-medium'
-      case 'Standard':
-      default:
-        return 'border-border/60 bg-muted/20 text-muted-foreground/80'
-    }
-  }
-
   return (
-    <div className="relative w-full overflow-hidden rounded-lg border border-border bg-card shadow-xs">
+    <div className="relative w-full overflow-hidden rounded-lg border border-border bg-card">
       <div className="overflow-x-auto">
-        <Table className="w-full text-xs">
+        <Table aria-label="Customer directory table" className="w-full text-xs">
+          <caption className="sr-only">
+            Customer directory with predicted 90-day revenue, historical net revenue, order counts,
+            and retention risk
+          </caption>
           <TableHeader className="bg-surface-elevated/40">
             <TableRow className="hover:bg-transparent">
               {renderSortableHeader('name', 'Customer')}
-              <TableHead scope="col" className="px-2 sm:px-2.5 h-9 text-left text-xs font-semibold">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              <TableHead scope="col" className="px-3 h-10 text-left">
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-foreground-subtle font-medium">
                   Segment
                 </span>
               </TableHead>
               {renderSortableHeader(
                 'predictedClv',
-                isApiMode ? '90-Day Revenue' : 'Predicted CLV',
+                isApiMode ? 'Predicted 90d' : 'Predicted CLV',
                 true,
               )}
-              {renderSortableHeader('historicalRevenue', 'Hist. Revenue', true)}
+              {renderSortableHeader('historicalRevenue', 'Hist. Net', true)}
               {renderSortableHeader('totalOrders', 'Orders', true)}
               {renderSortableHeader('averageOrderValue', 'AOV', true)}
-              {renderSortableHeader('lastPurchaseDate', 'Last Purchase')}
-              {renderSortableHeader('churnRisk', 'Churn Risk')}
-              <TableHead scope="col" className="text-right px-2 sm:px-2.5 pr-3">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Action
+              {renderSortableHeader('lastPurchaseDate', 'Last Order')}
+              {renderSortableHeader('churnRisk', 'Risk')}
+              <TableHead scope="col" className="text-right px-3.5">
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-foreground-subtle font-medium">
+                  Profile
                 </span>
               </TableHead>
             </TableRow>
@@ -280,22 +247,24 @@ function CustomerTableComponent({
               <TableRow>
                 <TableCell colSpan={9} className="h-44 text-center">
                   <div className="flex flex-col items-center justify-center gap-2 py-8 text-muted-foreground">
-                    <Users className="h-8 w-8 text-muted-foreground/40" />
+                    <Users className="h-7 w-7 text-foreground-subtle/60" aria-hidden="true" />
                     <p
-                      className="text-sm font-semibold text-foreground"
+                      className="text-sm font-medium text-foreground"
                       role={isLoading ? 'status' : undefined}
                     >
                       {isLoading
-                        ? 'Loading customer data…'
+                        ? 'Loading customer data...'
                         : isError
                           ? 'Customer data is unavailable.'
-                          : 'No customers match your criteria'}
+                          : hasActiveFilters
+                            ? 'No customers match your filters'
+                            : 'No customer records imported'}
                     </p>
                     {!isLoading && !isError && (
-                      <p className="text-xs text-muted-foreground max-w-sm">
+                      <p className="text-xs text-foreground-muted max-w-sm">
                         {hasActiveFilters
-                          ? 'Try clearing your search query or loosening segment or risk filters.'
-                          : 'No accounts are available in this cohort.'}
+                          ? 'Clear search terms or broaden filters to see records.'
+                          : 'Import customer ledger metrics to populate the directory.'}
                       </p>
                     )}
                     {hasActiveFilters && !isError && (
@@ -303,9 +272,9 @@ function CustomerTableComponent({
                         variant="outline"
                         size="sm"
                         onClick={onResetFilters}
-                        className="mt-2 text-xs cursor-pointer border-border-strong"
+                        className="mt-2 text-xs cursor-pointer"
                       >
-                        Reset All Filters
+                        Reset Filters
                       </Button>
                     )}
                   </div>
@@ -317,8 +286,6 @@ function CustomerTableComponent({
                   key={customer.id}
                   customer={customer}
                   onSelectCustomer={onSelectCustomer}
-                  getSegmentBadge={getSegmentBadge}
-                  getRiskBadge={getRiskBadge}
                 />
               ))
             )}

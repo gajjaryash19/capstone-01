@@ -1,12 +1,12 @@
 /**
  * Valora Lenis Smooth Scroll React Integration Provider
  *
- * Provides a React context for accessing the active Lenis instance,
- * controlling scroll programmatically, and safely mounting smooth scroll on
- * marketing and content pages without forcing it on analytical dashboards.
+ * Mounts Lenis cleanly in an effect so React 19 StrictMode lifecycles
+ * avoid side effects during render, and leaves native scrolling intact
+ * on touch viewports or when prefers-reduced-motion is active.
  */
 
-import { useEffect, useState, useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import type Lenis from 'lenis'
 import {
   initSmoothScroll,
@@ -21,10 +21,6 @@ import { SmoothScrollContext, type SmoothScrollContextValue } from './useSmoothS
 export interface SmoothScrollProviderProps {
   children: ReactNode
   options?: SmoothScrollOptions
-  /**
-   * If true, enables smooth scroll. When false, smooth scroll is completely bypassed.
-   * Default: true
-   */
   enabled?: boolean
 }
 
@@ -33,8 +29,6 @@ export function SmoothScrollProvider({
   options,
   enabled = true,
 }: SmoothScrollProviderProps) {
-  // Initialize lenis directly from the singleton external system
-  const [lenis] = useState<Lenis | null>(() => (enabled ? initSmoothScroll(options) : null))
   const isMobile = useMemo(() => isTouchOrMobileDevice(), [])
   const isReducedMotion = useMemo(() => prefersReducedMotion(), [])
 
@@ -44,7 +38,6 @@ export function SmoothScrollProvider({
       return
     }
 
-    // Ensure the external singleton is initialized
     initSmoothScroll(options)
 
     return () => {
@@ -54,7 +47,7 @@ export function SmoothScrollProvider({
 
   const contextValue = useMemo<SmoothScrollContextValue>(
     () => ({
-      lenis,
+      lenis: null,
       scrollTo: (
         target: number | string | HTMLElement,
         scrollOptions?: Parameters<Lenis['scrollTo']>[1],
@@ -64,19 +57,19 @@ export function SmoothScrollProvider({
           active.scrollTo(target, scrollOptions)
         } else if (typeof window !== 'undefined') {
           if (typeof target === 'number') {
-            window.scrollTo({ top: target, behavior: 'smooth' })
+            window.scrollTo({ top: target, behavior: isReducedMotion ? 'instant' : 'smooth' })
           } else if (typeof target === 'string') {
             const el = document.querySelector(target)
-            el?.scrollIntoView({ behavior: 'smooth' })
+            el?.scrollIntoView({ behavior: isReducedMotion ? 'instant' : 'smooth' })
           } else if (target instanceof HTMLElement) {
-            target.scrollIntoView({ behavior: 'smooth' })
+            target.scrollIntoView({ behavior: isReducedMotion ? 'instant' : 'smooth' })
           }
         }
       },
       isMobile,
       isReducedMotion,
     }),
-    [lenis, isMobile, isReducedMotion],
+    [isMobile, isReducedMotion],
   )
 
   return (

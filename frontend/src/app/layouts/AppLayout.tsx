@@ -5,7 +5,6 @@ import { AppSidebar } from '@/components/navigation/AppSidebar'
 import { AppHeader } from '@/components/navigation/AppHeader'
 import { ErrorBoundary } from '@/components/feedback/ErrorBoundary'
 import { LoadingState } from '@/components/feedback/LoadingState'
-import { DATA_MODE } from '@/config/constants'
 import { EASINGS, DURATION } from '@/styles/motion'
 import { prefetchWorkspaceRoutes } from '@/lib/router/prefetch'
 
@@ -16,18 +15,15 @@ export function AppLayout() {
   const mainRef = useRef<HTMLElement>(null)
   const shouldReduceMotion = useReducedMotion()
 
-  // Silently prefetch remaining workspace tabs for instant navigation
   useEffect(() => {
     prefetchWorkspaceRoutes()
   }, [])
 
-  // Keyboard shortcut listener: ESC to close drawer, Ctrl/Cmd+B to toggle sidebar
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && mobileOpen) {
         setMobileOpen(false)
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
-        // Prevent default browser bookmark behavior on Ctrl+B
         e.preventDefault()
         setCollapsed((prev) => !prev)
       }
@@ -36,19 +32,13 @@ export function AppLayout() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [mobileOpen])
 
-  // Prevent background scroll when mobile drawer is open
   useEffect(() => {
-    if (mobileOpen) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
+    document.body.style.overflow = mobileOpen ? 'hidden' : ''
     return () => {
       document.body.style.overflow = ''
     }
   }, [mobileOpen])
 
-  // Ensure the dashboard viewport never creates an outer document scrollbar
   useEffect(() => {
     document.documentElement.classList.add('overflow-hidden')
     document.body.classList.add('overflow-hidden')
@@ -58,7 +48,6 @@ export function AppLayout() {
     }
   }, [])
 
-  // Instant scroll-to-top on distinct route change (avoids scroll memory preserving awkward offsets)
   useEffect(() => {
     if (mainRef.current) {
       mainRef.current.scrollTo({ top: 0, behavior: 'instant' })
@@ -67,12 +56,19 @@ export function AppLayout() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background text-foreground antialiased selection:bg-foreground selection:text-background">
-      {/* Desktop Persistent Sidebar */}
+      <a
+        href="#workspace-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-primary-foreground focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
+
+      {/* Persistent Collapsible Sidebar */}
       <div className="hidden lg:flex lg:shrink-0">
         <AppSidebar collapsed={collapsed} onToggleCollapse={() => setCollapsed((prev) => !prev)} />
       </div>
 
-      {/* Mobile / Tablet Slide-Over Navigation with fluid entrance/exit */}
+      {/* Responsive Mobile Navigation Drawer */}
       <AnimatePresence>
         {mobileOpen && (
           <div
@@ -81,7 +77,6 @@ export function AppLayout() {
             aria-label="Navigation Menu"
             className="fixed inset-0 z-50 flex lg:hidden"
           >
-            {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -91,7 +86,6 @@ export function AppLayout() {
               onClick={() => setMobileOpen(false)}
               aria-hidden="true"
             />
-            {/* Drawer Panel */}
             <motion.div
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
@@ -100,7 +94,7 @@ export function AppLayout() {
                 duration: shouldReduceMotion ? 0.01 : DURATION.moderate,
                 ease: EASINGS.out,
               }}
-              className="relative z-50 flex w-72 max-w-[85vw] flex-col shadow-xl"
+              className="relative z-50 flex w-64 max-w-[82vw] flex-col"
             >
               <AppSidebar isMobile collapsed={false} onCloseMobile={() => setMobileOpen(false)} />
             </motion.div>
@@ -108,26 +102,19 @@ export function AppLayout() {
         )}
       </AnimatePresence>
 
-      {/* Main App Content Flow */}
+      {/* Main Content Shell */}
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
         <AppHeader
           collapsed={collapsed}
           onToggleCollapse={() => setCollapsed((prev) => !prev)}
           onToggleMobile={() => setMobileOpen((prev) => !prev)}
         />
-        <div
-          className="border-b border-border bg-surface-elevated/60 px-4 py-1.5 text-center text-[11px] text-muted-foreground"
-          role="status"
-        >
-          {DATA_MODE === 'api'
-            ? 'API mode: Overview and customer records are live; Predictions, Segments, and Insights remain demo sample views.'
-            : 'Demo mode: displaying sample customer data.'}
-        </div>
         <main
+          id="workspace-main"
+          tabIndex={-1}
           ref={mainRef}
-          className="relative flex-1 overflow-y-auto overflow-x-hidden bg-background p-3.5 sm:p-5 md:p-8 scroll-smooth"
+          className="relative flex-1 overflow-y-auto overflow-x-hidden bg-background p-4 sm:p-6 lg:p-8 scroll-smooth outline-none"
         >
-          {/* Fluid route cross-fade without layout shift */}
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.div
               key={location.pathname}
@@ -138,14 +125,10 @@ export function AppLayout() {
                 duration: shouldReduceMotion ? 0.01 : 0.14,
                 ease: [0.16, 1, 0.3, 1],
               }}
-              className="mx-auto max-w-7xl"
+              className="mx-auto max-w-[1440px]"
             >
               <ErrorBoundary>
-                <Suspense
-                  fallback={
-                    <LoadingState message="Loading module view..." className="h-64" branded />
-                  }
-                >
+                <Suspense fallback={<LoadingState message="Loading module..." className="h-64" />}>
                   <Outlet />
                 </Suspense>
               </ErrorBoundary>
