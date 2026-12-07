@@ -1,4 +1,5 @@
 import { memo, useMemo, useState } from 'react'
+import { useReducedMotion } from 'motion/react'
 import {
   ResponsiveContainer,
   BarChart,
@@ -13,6 +14,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Badge } from '@/components/ui/Badge'
 import { useChartTheme } from '@/hooks/useChartTheme'
 import { formatCurrency } from '@/lib/formatters'
+import { getChartAnimationProps } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 import type { ModelEvaluationResponse } from '@/services/analytics'
 
@@ -136,6 +138,8 @@ function LiveEvaluationComparisonChartComponent({
   currency,
 }: LiveEvaluationComparisonChartProps) {
   const chartHex = useChartTheme()
+  const shouldReduceMotion = useReducedMotion()
+  const chartMotion = getChartAnimationProps(shouldReduceMotion)
   const hasValidationSplit = Boolean(splits?.validation && splits.validation.length > 0)
   const [selectedSplit, setSelectedSplit] = useState<'test' | 'validation'>('test')
 
@@ -251,6 +255,7 @@ function LiveEvaluationComparisonChartComponent({
                 fill={chartHex.series2}
                 radius={[3, 3, 0, 0]}
                 maxBarSize={38}
+                {...chartMotion}
               />
               <Bar
                 dataKey="baseline"
@@ -258,6 +263,7 @@ function LiveEvaluationComparisonChartComponent({
                 fill={chartHex.series3}
                 radius={[3, 3, 0, 0]}
                 maxBarSize={38}
+                {...chartMotion}
               />
             </BarChart>
           </ResponsiveContainer>

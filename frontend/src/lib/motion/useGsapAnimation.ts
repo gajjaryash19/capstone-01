@@ -96,6 +96,45 @@ export function revealElements(
 }
 
 /**
+ * Reveals editorial display headlines using a vertical clip-path mask paired with subtle lift.
+ * Bypasses spatial masking cleanly when prefers-reduced-motion is active.
+ */
+export function revealClipHeading(
+  elements: gsap.DOMTarget,
+  vars: gsap.TweenVars = {},
+): gsap.core.Tween {
+  const isReduced = prefersReducedMotion()
+
+  if (isReduced) {
+    return gsap.set(elements, {
+      opacity: 1,
+      y: 0,
+      clipPath: 'inset(0% 0% 0% 0%)',
+      clearProps: 'all',
+    })
+  }
+
+  return gsap.fromTo(
+    elements,
+    {
+      opacity: 0,
+      y: vars.y ?? 20,
+      clipPath: 'inset(0% 0% 100% 0%)',
+    },
+    {
+      opacity: 1,
+      y: 0,
+      clipPath: 'inset(0% 0% 0% 0%)',
+      duration: vars.duration ?? 0.72,
+      ease: vars.ease ?? 'power4.out',
+      stagger: vars.stagger ?? 0.08,
+      clearProps: 'transform,opacity,clipPath',
+      ...vars,
+    },
+  )
+}
+
+/**
  * Creates a ScrollTrigger-linked reveal for a container or its children.
  */
 export function createScrollReveal(

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { gsap } from '@/lib/motion/gsap'
-import { useGsapAnimation } from '@/lib/motion/useGsapAnimation'
+import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimation'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { cn } from '@/lib/utils'
 
@@ -84,6 +84,8 @@ const COHORTS: CohortMeta[] = [
 export function LandingProblemSection() {
   const sectionRef = useRef<HTMLElement>(null)
   const copyRef = useRef<HTMLDivElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const cohortsRef = useRef<HTMLDivElement>(null)
   const pathRefs = useRef<Record<CohortKey, SVGPathElement | null>>({
     compounding: null,
     low: null,
@@ -110,17 +112,49 @@ export function LandingProblemSection() {
         return
       }
 
+      if (headingRef.current) {
+        revealClipHeading(headingRef.current, {
+          duration: 0.72,
+          scrollTrigger: {
+            trigger: headingRef.current,
+            start: 'top 85%',
+            once: true,
+          },
+        })
+      }
+
       if (copyRef.current) {
-        gsap.from(copyRef.current.children, {
+        const restCopy = Array.from(copyRef.current.children).filter(
+          (el) => el !== headingRef.current && el !== cohortsRef.current,
+        )
+        if (restCopy.length) {
+          gsap.from(restCopy, {
+            opacity: 0,
+            y: 14,
+            duration: 0.6,
+            stagger: 0.08,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: copyRef.current,
+              start: 'top 84%',
+              once: true,
+            },
+          })
+        }
+      }
+
+      if (cohortsRef.current) {
+        gsap.from(cohortsRef.current.children, {
           opacity: 0,
-          y: 18,
-          duration: 0.65,
-          stagger: 0.08,
-          ease: 'power3.out',
+          x: -10,
+          duration: 0.5,
+          stagger: 0.07,
+          ease: 'power2.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
-            trigger: copyRef.current,
-            start: 'top 84%',
+            trigger: cohortsRef.current,
+            start: 'top 86%',
             once: true,
           },
         })
@@ -134,21 +168,49 @@ export function LandingProblemSection() {
         })
       }
 
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: 'top 70%',
-          end: 'center 35%',
-          scrub: 0.6,
-        },
+      const mm = gsap.matchMedia()
+
+      mm.add('(min-width: 768px)', () => {
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 70%',
+            end: 'center 35%',
+            scrub: 0.6,
+          },
+        })
+
+        if (lowPath) tl.to(lowPath, { strokeDashoffset: 0, duration: 1, ease: 'none' }, 0)
+        if (decliningPath)
+          tl.to(decliningPath, { strokeDashoffset: 0, duration: 1.1, ease: 'none' }, 0.18)
+        if (compoundingPath) {
+          tl.to(compoundingPath, { strokeDashoffset: 0, duration: 1.2, ease: 'none' }, 0.34)
+        }
       })
 
-      if (lowPath) tl.to(lowPath, { strokeDashoffset: 0, duration: 1, ease: 'none' }, 0)
-      if (decliningPath)
-        tl.to(decliningPath, { strokeDashoffset: 0, duration: 1.1, ease: 'none' }, 0.18)
-      if (compoundingPath) {
-        tl.to(compoundingPath, { strokeDashoffset: 0, duration: 1.2, ease: 'none' }, 0.34)
-      }
+      mm.add('(max-width: 767px)', () => {
+        const mobileTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 76%',
+            once: true,
+          },
+        })
+        if (lowPath)
+          mobileTl.to(lowPath, { strokeDashoffset: 0, duration: 0.75, ease: 'power2.out' }, 0)
+        if (decliningPath)
+          mobileTl.to(
+            decliningPath,
+            { strokeDashoffset: 0, duration: 0.85, ease: 'power2.out' },
+            0.12,
+          )
+        if (compoundingPath)
+          mobileTl.to(
+            compoundingPath,
+            { strokeDashoffset: 0, duration: 0.95, ease: 'power2.out' },
+            0.22,
+          )
+      })
     },
     { scope: sectionRef },
   )
@@ -169,7 +231,10 @@ export function LandingProblemSection() {
               01 — WHY CUSTOMER VALUE MATTERS
             </div>
 
-            <h2 className="text-[clamp(2.1rem,3.8vw,3.5rem)] font-medium tracking-[-0.04em] leading-[1.03] text-foreground">
+            <h2
+              ref={headingRef}
+              className="text-[clamp(2.1rem,3.8vw,3.5rem)] font-medium tracking-[-0.04em] leading-[1.03] text-foreground"
+            >
               Not every customer creates the same value.
             </h2>
 
@@ -181,6 +246,7 @@ export function LandingProblemSection() {
 
             {/* Architectural Hairline Trajectory Key */}
             <div
+              ref={cohortsRef}
               className="pt-2 divide-y divide-border/60 border-t border-b border-border/60"
               onMouseLeave={() => setActiveCohort(null)}
             >

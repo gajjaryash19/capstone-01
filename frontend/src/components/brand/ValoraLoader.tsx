@@ -262,7 +262,7 @@ export function ValoraLoader({ onComplete, onReveal, force = false }: ValoraLoad
               if (!cancelled) triggerSafeReveal()
             },
             [],
-            0.36,
+            0.32,
           )
       })
     }

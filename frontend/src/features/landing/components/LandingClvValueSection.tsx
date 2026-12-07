@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { gsap } from '@/lib/motion/gsap'
-import { useGsapAnimation } from '@/lib/motion/useGsapAnimation'
+import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimation'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { cn } from '@/lib/utils'
 
@@ -36,6 +36,8 @@ export function LandingClvValueSection() {
   const forecastPathRef = useRef<SVGPathElement>(null)
   const confidenceAreaRef = useRef<SVGPathElement>(null)
   const copyRef = useRef<HTMLDivElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const pillarsRef = useRef<HTMLDivElement>(null)
   const [lensMode, setLensMode] = useState<'clv' | 'transaction'>('clv')
 
   useGsapAnimation(
@@ -53,17 +55,49 @@ export function LandingClvValueSection() {
         return
       }
 
+      if (headingRef.current) {
+        revealClipHeading(headingRef.current, {
+          duration: 0.72,
+          scrollTrigger: {
+            trigger: headingRef.current,
+            start: 'top 85%',
+            once: true,
+          },
+        })
+      }
+
       if (copyRef.current) {
-        gsap.from(copyRef.current.children, {
+        const restCopy = Array.from(copyRef.current.children).filter(
+          (el) => el !== headingRef.current && el !== pillarsRef.current,
+        )
+        if (restCopy.length) {
+          gsap.from(restCopy, {
+            opacity: 0,
+            y: 14,
+            duration: 0.6,
+            stagger: 0.08,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: copyRef.current,
+              start: 'top 84%',
+              once: true,
+            },
+          })
+        }
+      }
+
+      if (pillarsRef.current) {
+        gsap.from(pillarsRef.current.children, {
           opacity: 0,
-          y: 18,
-          duration: 0.65,
+          x: 12,
+          duration: 0.52,
           stagger: 0.08,
-          ease: 'power3.out',
+          ease: 'power2.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
-            trigger: copyRef.current,
-            start: 'top 84%',
+            trigger: pillarsRef.current,
+            start: 'top 86%',
             once: true,
           },
         })
@@ -79,19 +113,43 @@ export function LandingClvValueSection() {
       }
       if (areaEl) gsap.set(areaEl, { opacity: 0 })
 
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: 'top 70%',
-          end: 'center 34%',
-          scrub: 0.65,
-        },
+      const mm = gsap.matchMedia()
+
+      mm.add('(min-width: 768px)', () => {
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 70%',
+            end: 'center 34%',
+            scrub: 0.65,
+          },
+        })
+
+        if (historyPath)
+          tl.to(historyPath, { strokeDashoffset: 0, duration: 1.15, ease: 'none' }, 0)
+        if (forecastPath)
+          tl.to(forecastPath, { strokeDashoffset: 0, duration: 1.1, ease: 'none' }, 0.95)
+        if (areaEl) tl.to(areaEl, { opacity: 1, duration: 0.55, ease: 'power2.out' }, 1.2)
       })
 
-      if (historyPath) tl.to(historyPath, { strokeDashoffset: 0, duration: 1.15, ease: 'none' }, 0)
-      if (forecastPath)
-        tl.to(forecastPath, { strokeDashoffset: 0, duration: 1.1, ease: 'none' }, 0.95)
-      if (areaEl) tl.to(areaEl, { opacity: 1, duration: 0.55, ease: 'power2.out' }, 1.2)
+      mm.add('(max-width: 767px)', () => {
+        const mobileTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 76%',
+            once: true,
+          },
+        })
+        if (historyPath)
+          mobileTl.to(historyPath, { strokeDashoffset: 0, duration: 0.75, ease: 'power2.out' }, 0)
+        if (forecastPath)
+          mobileTl.to(
+            forecastPath,
+            { strokeDashoffset: 0, duration: 0.75, ease: 'power2.out' },
+            0.35,
+          )
+        if (areaEl) mobileTl.to(areaEl, { opacity: 1, duration: 0.45, ease: 'power2.out' }, 0.55)
+      })
     },
     { scope: sectionRef },
   )
@@ -292,7 +350,10 @@ export function LandingClvValueSection() {
               02 — WHAT LIFETIME VALUE REVEALS
             </div>
 
-            <h2 className="text-[clamp(2.1rem,3.8vw,3.5rem)] font-medium tracking-[-0.04em] leading-[1.03] text-foreground">
+            <h2
+              ref={headingRef}
+              className="text-[clamp(2.1rem,3.8vw,3.5rem)] font-medium tracking-[-0.04em] leading-[1.03] text-foreground"
+            >
               See the value beyond the transaction.
             </h2>
 
@@ -302,7 +363,10 @@ export function LandingClvValueSection() {
               across a clearly defined 90-day forecast horizon.
             </p>
 
-            <div className="divide-y divide-border/60 border-t border-b border-border/60">
+            <div
+              ref={pillarsRef}
+              className="divide-y divide-border/60 border-t border-b border-border/60"
+            >
               {CLV_PILLARS.map((pillar) => (
                 <div key={pillar.code} className="flex items-baseline gap-4 py-4">
                   <span className="font-mono text-xs font-semibold text-accent w-5 shrink-0">

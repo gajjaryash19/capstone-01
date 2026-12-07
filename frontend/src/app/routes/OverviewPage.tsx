@@ -5,6 +5,7 @@ import { RefreshCw, ArrowRight } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { DATA_MODE } from '@/config/constants'
 import { analyticsService } from '@/services/analytics'
+import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
@@ -14,6 +15,7 @@ import { ErrorState } from '@/components/feedback/ErrorState'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { formatCurrency, formatDate, formatNumber, formatPercent } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import { getItemVariants, getStaggerContainer } from '@/styles/motion'
 
 const DemoOverviewPage = lazy(() =>
   import('./demo/DemoOverviewPage').then((m) => ({ default: m.DemoOverviewPage })),
@@ -143,36 +145,40 @@ function LiveOverviewPage() {
 
   const comparison = evaluation?.comparison ?? []
   const segmentHealth = summary?.segmentHealth ?? []
+  const containerVariants = getStaggerContainer(shouldReduceMotion, 0.04)
+  const itemVariants = getItemVariants(shouldReduceMotion)
 
   return (
     <motion.div
-      initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: shouldReduceMotion ? 0.01 : 0.18 }}
+      variants={containerVariants}
+      initial="hidden"
+      animate="show"
       className="space-y-6 min-w-0"
     >
-      <PageHeader
-        title="Overview"
-        description="Portfolio customer lifetime value metrics, top 90-day forecasted accounts, and verified model evaluation."
-        badge={
-          <Badge variant="neutral" dot>
-            Live API · {currency}
-          </Badge>
-        }
-        actions={
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void refresh()}
-              loading={isRefreshing}
-            >
-              {!isRefreshing && <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />}
-              Refresh
-            </Button>
-          </div>
-        }
-      />
+      <motion.div variants={itemVariants}>
+        <PageHeader
+          title="Overview"
+          description="Portfolio customer lifetime value metrics, top 90-day forecasted accounts, and verified model evaluation."
+          badge={
+            <Badge variant="neutral" dot>
+              Live API · {currency}
+            </Badge>
+          }
+          actions={
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void refresh()}
+                loading={isRefreshing}
+              >
+                {!isRefreshing && <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />}
+                Refresh
+              </Button>
+            </div>
+          }
+        />
+      </motion.div>
 
       {error && (
         <div
@@ -184,14 +190,20 @@ function LiveOverviewPage() {
       )}
 
       {/* Clear Typographic Two-Tier Portfolio Hierarchy */}
-      <div className="rounded-lg border border-border bg-card overflow-hidden">
+      <motion.div
+        variants={itemVariants}
+        className="rounded-lg border border-border bg-card overflow-hidden"
+      >
         <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border">
           <div className="p-5 sm:p-6 space-y-2">
             <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
               Predicted 90-Day Revenue
             </div>
             <div className="text-2xl sm:text-3xl font-medium tracking-tight tabular-nums font-mono text-foreground">
-              {formatCurrency(summary?.predictedClvTotal, currency)}
+              <AnimatedMetricValue
+                value={summary?.predictedClvTotal}
+                formatter={(v) => formatCurrency(v, currency)}
+              />
             </div>
             <p className="text-xs text-foreground-muted">
               Sum of forward 90-day forecasts after cutoff {formatDate(summary?.cutoffDate)}
@@ -203,7 +215,10 @@ function LiveOverviewPage() {
               Historical Net Revenue
             </div>
             <div className="text-2xl sm:text-3xl font-medium tracking-tight tabular-nums font-mono text-foreground">
-              {formatCurrency(summary?.historicalRevenue, currency)}
+              <AnimatedMetricValue
+                value={summary?.historicalRevenue}
+                formatter={(v) => formatCurrency(v, currency)}
+              />
             </div>
             <p className="text-xs text-foreground-muted">
               Signed historical ledger total net of returns and credit cancellations
@@ -215,7 +230,12 @@ function LiveOverviewPage() {
               Snapshot Accounts
             </div>
             <div className="text-2xl sm:text-3xl font-medium tracking-tight tabular-nums font-mono text-foreground">
-              {formatNumber(summary?.totalCustomers)}
+              <AnimatedMetricValue
+                value={summary?.totalCustomers}
+                formatter={(v) =>
+                  formatNumber(v !== null && v !== undefined ? Math.round(v) : null)
+                }
+              />
             </div>
             <p className="text-xs text-foreground-muted">
               Evaluated distinct customer IDs in current run snapshot
@@ -228,20 +248,26 @@ function LiveOverviewPage() {
           <div className="px-5 py-3.5 flex items-center justify-between gap-4">
             <span className="text-xs text-foreground-muted">Average Predicted 90-Day Revenue</span>
             <span className="font-mono text-sm font-medium tabular-nums text-foreground">
-              {formatCurrency(summary?.averageClv, currency)}
+              <AnimatedMetricValue
+                value={summary?.averageClv}
+                formatter={(v) => formatCurrency(v, currency)}
+              />
             </span>
           </div>
           <div className="px-5 py-3.5 flex items-center justify-between gap-4">
             <span className="text-xs text-foreground-muted">Observed Repeat Purchase Rate</span>
             <span className="font-mono text-sm font-medium tabular-nums text-foreground">
-              {formatPercent(summary?.repeatPurchaseRate)}
+              <AnimatedMetricValue
+                value={summary?.repeatPurchaseRate}
+                formatter={(v) => formatPercent(v)}
+              />
             </span>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Primary Visual Visualizations: Real Top Predicted Accounts + Holdout Evaluation */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 min-w-0">
+      <motion.div variants={itemVariants} className="grid grid-cols-1 xl:grid-cols-2 gap-6 min-w-0">
         {topCustomers.length > 0 && (
           <Suspense
             fallback={<LoadingState message="Loading forecast chart..." className="h-64" />}
@@ -262,10 +288,10 @@ function LiveOverviewPage() {
             />
           </Suspense>
         )}
-      </div>
+      </motion.div>
 
       {/* Concise Model Governance & Evaluation Link Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <Card className="lg:col-span-7 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
             <h2 className="text-sm font-medium text-foreground">Active Model Run</h2>
@@ -346,7 +372,7 @@ function LiveOverviewPage() {
             </Link>
           </div>
         </Card>
-      </div>
+      </motion.div>
 
       {/* Source Segments Table (Rendered Only When Source Populates Segment Data) */}
       {segmentHealth.length > 0 && (

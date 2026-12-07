@@ -14,7 +14,9 @@ export interface LandingHeroProps {
 
 export function LandingHero({ isRevealed = true }: LandingHeroProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const contentLayerRef = useRef<HTMLDivElement>(null)
   const headlineRef = useRef<HTMLHeadingElement>(null)
+  const cursiveWordRef = useRef<HTMLSpanElement>(null)
   const supportRef = useRef<HTMLParagraphElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
   const visualLayerRef = useRef<HTMLDivElement>(null)
@@ -30,21 +32,32 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
     if (!containerRef.current) return
 
     const headlineEl = headlineRef.current
+    const cursiveEl = cursiveWordRef.current
     const supportEl = supportRef.current
     const actionButtons = actionsRef.current ? Array.from(actionsRef.current.children) : []
     const visualEl = visualLayerRef.current
+    const contentEl = contentLayerRef.current
     const baselineEl = baselineRef.current
-    const allTargets = [headlineEl, supportEl, ...actionButtons, visualEl, baselineEl].filter(
-      Boolean,
-    )
+    const allTargets = [
+      headlineEl,
+      cursiveEl,
+      supportEl,
+      ...actionButtons,
+      visualEl,
+      contentEl,
+      baselineEl,
+    ].filter(Boolean)
 
-    if (prefersReducedMotion() || startedRevealedRef.current) {
+    if (prefersReducedMotion()) {
       gsap.set(allTargets, { opacity: 1, y: 0, scale: 1, clearProps: 'all' })
       hasAnimatedRef.current = true
       return
     }
 
-    if (!isRevealed) {
+    if (startedRevealedRef.current) {
+      gsap.set(allTargets, { opacity: 1, y: 0, scale: 1, clearProps: 'all' })
+      hasAnimatedRef.current = true
+    } else if (!isRevealed) {
       if (headlineEl) {
         gsap.set(headlineEl, {
           opacity: 0,
@@ -52,6 +65,7 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
           clipPath: 'inset(0% 0% 100% 0%)',
         })
       }
+      if (cursiveEl) gsap.set(cursiveEl, { opacity: 0.6, y: 6 })
       if (supportEl) gsap.set(supportEl, { opacity: 0, y: 14 })
       if (actionButtons.length) gsap.set(actionButtons, { opacity: 0, y: 10 })
       if (visualEl) gsap.set(visualEl, { opacity: 0, scale: 0.96 })
@@ -59,42 +73,76 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
       return
     }
 
-    if (hasAnimatedRef.current) return
-    hasAnimatedRef.current = true
-
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
-        defaults: { ease: 'power3.out' },
-        onComplete: () => {
-          gsap.set(allTargets, { clearProps: 'transform,opacity,clipPath' })
-        },
-      })
-
-      if (visualEl) {
-        tl.to(visualEl, { opacity: 1, scale: 1, duration: 0.9, ease: 'power2.out' }, 0)
-      }
-      if (headlineEl) {
-        tl.to(
-          headlineEl,
-          {
-            opacity: 1,
-            y: 0,
-            clipPath: 'inset(0% 0% 0% 0%)',
-            duration: 0.72,
-            ease: 'power4.out',
+      if (!hasAnimatedRef.current) {
+        hasAnimatedRef.current = true
+        const tl = gsap.timeline({
+          defaults: { ease: 'power3.out' },
+          onComplete: () => {
+            gsap.set(allTargets, { clearProps: 'transform,opacity,clipPath' })
           },
-          0.04,
-        )
+        })
+
+        if (visualEl) {
+          tl.to(visualEl, { opacity: 1, scale: 1, duration: 0.9, ease: 'power2.out' }, 0)
+        }
+        if (headlineEl) {
+          tl.to(
+            headlineEl,
+            {
+              opacity: 1,
+              y: 0,
+              clipPath: 'inset(0% 0% 0% 0%)',
+              duration: 0.72,
+              ease: 'power4.out',
+            },
+            0.04,
+          )
+        }
+        if (cursiveEl) {
+          tl.to(cursiveEl, { opacity: 1, y: 0, duration: 0.52, ease: 'power3.out' }, 0.14)
+        }
+        if (supportEl) {
+          tl.to(supportEl, { opacity: 1, y: 0, duration: 0.56 }, 0.16)
+        }
+        if (actionButtons.length) {
+          tl.to(actionButtons, { opacity: 1, y: 0, duration: 0.46, stagger: 0.08 }, 0.24)
+        }
+        if (baselineEl) {
+          tl.to(baselineEl, { opacity: 1, y: 0, duration: 0.42 }, 0.36)
+        }
       }
-      if (supportEl) {
-        tl.to(supportEl, { opacity: 1, y: 0, duration: 0.56 }, 0.16)
-      }
-      if (actionButtons.length) {
-        tl.to(actionButtons, { opacity: 1, y: 0, duration: 0.46, stagger: 0.08 }, 0.24)
-      }
-      if (baselineEl) {
-        tl.to(baselineEl, { opacity: 1, y: 0, duration: 0.42 }, 0.36)
-      }
+
+      // Desktop-only subtle scroll-driven parallax separating sculpture field from typography
+      const mm = gsap.matchMedia()
+      mm.add('(min-width: 768px)', () => {
+        if (visualEl) {
+          gsap.to(visualEl, {
+            yPercent: 9,
+            scale: 1.03,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: containerRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: true,
+            },
+          })
+        }
+        if (contentEl) {
+          gsap.to(contentEl, {
+            y: -26,
+            opacity: 0.85,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: containerRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: true,
+            },
+          })
+        }
+      })
     }, containerRef)
 
     return () => ctx.revert()
@@ -132,7 +180,7 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
       </div>
 
       {/* Main Editorial Negative-Space Grid */}
-      <div className="relative z-10 flex-1 flex items-center">
+      <div ref={contentLayerRef} className="relative z-10 flex-1 flex items-center">
         <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-12 py-8 sm:py-12">
           <div className="max-w-2xl xl:max-w-3xl space-y-6 sm:space-y-8">
             <h1
@@ -140,7 +188,10 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
               className="text-[clamp(2.75rem,6vw,5.4rem)] font-medium tracking-[-0.044em] leading-[1.03] text-foreground will-change-transform"
             >
               Know the value of{' '}
-              <span className="font-[family-name:var(--font-cursive)] font-normal tracking-[0.01em] text-[1.18em] leading-[0.86] px-[0.04em] text-accent">
+              <span
+                ref={cursiveWordRef}
+                className="font-[family-name:var(--font-cursive)] font-normal tracking-[0.01em] text-[1.18em] leading-[0.86] px-[0.04em] inline-block text-accent will-change-transform"
+              >
                 every
               </span>{' '}
               customer.

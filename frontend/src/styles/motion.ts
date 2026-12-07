@@ -18,8 +18,11 @@ export const EASINGS = {
   /** GSAP-equivalent easing strings */
   gsap: {
     out: 'power2.out',
+    editorial: 'power3.out',
+    reveal: 'power4.out',
     inOut: 'power2.inOut',
     sharp: 'power3.in',
+    scrub: 'none',
   },
 } as const
 
@@ -107,6 +110,16 @@ export function getPageVariants(shouldReduceMotion: boolean | null | undefined =
         ease: EASINGS.sharp,
       },
     },
+  }
+}
+
+/** Restrained chart animation configuration respecting prefers-reduced-motion */
+export function getChartAnimationProps(shouldReduceMotion: boolean | null | undefined = false) {
+  const isReduced = Boolean(shouldReduceMotion)
+  return {
+    isAnimationActive: !isReduced,
+    animationDuration: isReduced ? 0 : Math.round(DURATION_MS.chart * 0.85),
+    animationEasing: 'ease-out' as const,
   }
 }
 
