@@ -25,8 +25,8 @@ The importer reads `data-pipeline/exports/customers_metrics.json`,
 `predictions_90d.json`, and optionally `model_evaluation.json` by default.
 
 Run `python -m backend.app.cli.import_pipeline --dry-run` before a real import. The backend
-requires `DATABASE_URL` to point to PostgreSQL; it has no SQLite fallback. Tests use an
-isolated in-memory SQLite database.
+and test suite require `DATABASE_URL` (or `TEST_DATABASE_URL` for tests) to point to
+PostgreSQL; there is no SQLite fallback.
 
 For the standalone M3 handoff ZIP, the three JSON import artifacts are included under
 `data-pipeline/exports/`; no workbook or credentials are included. Run

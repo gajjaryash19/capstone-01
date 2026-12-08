@@ -1,12 +1,15 @@
 import json
+import os
+import uuid
 from datetime import date
 from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, func, select
+from sqlalchemy import create_engine, func, select, text
 from sqlalchemy.orm import sessionmaker
 
+from backend.app.core.config import Settings, settings
 from backend.app.db.base import Base
 from backend.app.db.models import (
     Customer,
@@ -21,10 +24,18 @@ from backend.app.services.importer import PipelineImporter
 
 
 @pytest.fixture
-def backend_db(tmp_path):
+def backend_db():
+    test_db_url = os.environ.get("TEST_DATABASE_URL") or settings.database_url
+    normalized_url = Settings.normalize_postgres_url(test_db_url)
+    schema_name = f"test_valora_{uuid.uuid4().hex[:12]}"
+
+    admin_engine = create_engine(normalized_url)
+    with admin_engine.begin() as conn:
+        conn.execute(text(f'CREATE SCHEMA "{schema_name}"'))
+
     engine = create_engine(
-        f"sqlite:///{tmp_path / 'backend-test.db'}",
-        connect_args={"check_same_thread": False},
+        normalized_url,
+        connect_args={"options": f"-csearch_path={schema_name}"},
     )
     Base.metadata.create_all(bind=engine)
     test_sessions = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -37,10 +48,15 @@ def backend_db(tmp_path):
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
-    with TestClient(app) as test_client:
-        yield test_client, test_sessions
-    app.dependency_overrides.pop(get_db, None)
-    engine.dispose()
+    try:
+        with TestClient(app) as test_client:
+            yield test_client, test_sessions
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
+        with admin_engine.begin() as conn:
+            conn.execute(text(f'DROP SCHEMA IF EXISTS "{schema_name}" CASCADE'))
+        admin_engine.dispose()
 
 
 def insert_customer_history(test_sessions):

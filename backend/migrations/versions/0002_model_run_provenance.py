@@ -21,27 +21,27 @@ def upgrade() -> None:
         "model_runs",
         sa.Column("currency", sa.String(length=3), server_default="GBP", nullable=False),
     )
-    with op.batch_alter_table("customers") as batch_op:
-        batch_op.alter_column(
-            "status",
-            existing_type=sa.String(length=50),
-            existing_nullable=False,
-            existing_server_default="active",
-            nullable=True,
-            server_default=None,
-        )
+    op.alter_column(
+        "customers",
+        "status",
+        existing_type=sa.String(length=50),
+        existing_nullable=False,
+        existing_server_default="active",
+        nullable=True,
+        server_default=None,
+    )
 
 
 def downgrade() -> None:
     op.execute("UPDATE customers SET status = 'active' WHERE status IS NULL")
-    with op.batch_alter_table("customers") as batch_op:
-        batch_op.alter_column(
-            "status",
-            existing_type=sa.String(length=50),
-            existing_nullable=True,
-            nullable=False,
-            server_default="active",
-        )
+    op.alter_column(
+        "customers",
+        "status",
+        existing_type=sa.String(length=50),
+        existing_nullable=True,
+        nullable=False,
+        server_default="active",
+    )
     op.drop_column("model_runs", "currency")
     op.drop_column("model_runs", "policy_status")
     op.drop_column("model_runs", "policy_version")

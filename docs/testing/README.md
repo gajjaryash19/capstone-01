@@ -20,8 +20,9 @@ python -m pytest -q
 ```
 
 The suite covers API behavior, database-backed contracts, signed monetary values, and
-non-committing pipeline dry runs. The tests use temporary SQLite databases and do not
-modify the configured development database.
+non-committing pipeline dry runs. Tests require a PostgreSQL database configured via
+`TEST_DATABASE_URL` or `DATABASE_URL`; contract tests run inside isolated temporary schemas
+and drop those schemas on teardown so they do not modify existing development tables.
 
 ## Verify migrations on PostgreSQL
 

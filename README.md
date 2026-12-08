@@ -26,7 +26,7 @@ Valora unifies a narrative editorial homepage (`/`) with a dark-first analytical
 
 ### Backend
 - **Framework:** FastAPI + Uvicorn (Python 3.11+)
-- **Database:** SQLAlchemy 2 + Alembic (`DATABASE_URL` targeting PostgreSQL; SQLite supported in tests)
+- **Database:** SQLAlchemy 2 + Alembic (`DATABASE_URL` targeting PostgreSQL)
 - **Testing:** Pytest, HTTPX / FastAPI `TestClient`
 
 ---

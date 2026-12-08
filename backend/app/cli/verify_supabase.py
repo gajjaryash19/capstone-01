@@ -31,11 +31,8 @@ def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = Fals
         "supabase.co" in parsed_db_url.host
         or "pooler.supabase.com" in parsed_db_url.host
     )
-    is_postgres = db_url.startswith("postgresql")
-    is_sqlite = db_url.startswith("sqlite")
-
     print("[*] Configured Database URL : (credentials hidden)")
-    print(f"[*] Engine Type             : {'Supabase PostgreSQL' if is_supabase else ('PostgreSQL' if is_postgres else 'SQLite (Local Fallback)')}")
+    print(f"[*] Engine Type             : {'Supabase PostgreSQL' if is_supabase else 'PostgreSQL'}")
     print(f"[*] Supabase URL            : {settings.supabase_url or '(Not set in .env)'}")
     print(f"[*] Supabase Key            : {'Configured' if settings.supabase_key else '(Not set in .env)'}")
 
@@ -44,7 +41,7 @@ def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = Fals
     try:
         engine = create_engine(db_url, pool_pre_ping=True)
         with engine.connect() as conn:
-            result = conn.execute(text("SELECT version()")) if not is_sqlite else conn.execute(text("SELECT sqlite_version()"))
+            result = conn.execute(text("SELECT version()"))
             server_version = result.scalar()
         print(f"  [+] Connection SUCCESSFUL!")
         print(f"  [+] Server Version: {server_version}")
@@ -145,15 +142,12 @@ def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = Fals
 
     # 4. Check Supabase Auth Schema
     print("\n[4/4] Checking Supabase Auth Integration...")
-    if is_postgres or is_supabase:
-        try:
-            with engine.connect() as conn:
-                auth_users_count = conn.execute(text("SELECT COUNT(*) FROM auth.users")).scalar()
-                print(f"  [+] Supabase Auth schema detected! {auth_users_count} registered user account(s) found in 'auth.users'.")
-        except Exception:
-            print("  [*] Note: 'auth.users' table is managed by Supabase Auth (permission restricted to superuser/service_role).")
-    else:
-        print("  [*] Using local SQLite engine. Supabase Auth works via client JWT sessions on the frontend.")
+    try:
+        with engine.connect() as conn:
+            auth_users_count = conn.execute(text("SELECT COUNT(*) FROM auth.users")).scalar()
+            print(f"  [+] Supabase Auth schema detected! {auth_users_count} registered user account(s) found in 'auth.users'.")
+    except Exception:
+        print("  [*] Note: 'auth.users' table is managed by Supabase Auth (permission restricted to superuser/service_role).")
 
     print("\n" + "=" * 65)
     print("      DIAGNOSTIC SUMMARY: ALL CHECKS COMPLETED")
