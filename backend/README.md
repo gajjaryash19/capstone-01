@@ -63,5 +63,5 @@ ambiguous improvement score.
 
 From the repository root, run `python -m pytest -q`.
 See [docs/testing/README.md](../docs/testing/README.md) for PostgreSQL migration, dry-run,
-and diagnostic CLI verification steps. Automated tests set an isolated in-memory SQLite URL
-before importing the application; production and local development require PostgreSQL.
+and diagnostic CLI verification steps. Automated tests also require PostgreSQL (`TEST_DATABASE_URL`
+or `DATABASE_URL`) and run database-backed contract tests inside isolated temporary schemas.

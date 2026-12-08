@@ -1,4 +1,4 @@
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -40,9 +40,23 @@ class Settings(BaseSettings):
     def allowed_origins(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
-    @property
-    def sqlalchemy_database_url(self) -> str:
-        url = self.database_url
+    @field_validator("database_url")
+    @classmethod
+    def validate_postgres_database_url(cls, value: str) -> str:
+        normalized = value.strip()
+        if not (
+            normalized.startswith("postgres://")
+            or normalized.startswith("postgresql://")
+            or normalized.startswith("postgresql+")
+        ):
+            raise ValueError(
+                "DATABASE_URL must be a PostgreSQL connection string "
+                "(starting with postgresql://, postgres://, or postgresql+...)."
+            )
+        return normalized
+
+    @staticmethod
+    def normalize_postgres_url(url: str) -> str:
         if url.startswith("postgres://"):
             url = url.replace("postgres://", "postgresql+psycopg2://", 1)
         elif url.startswith("postgresql://") and not url.startswith("postgresql+"):
@@ -54,6 +68,10 @@ class Settings(BaseSettings):
             url = f"{url}{separator}sslmode=require"
 
         return url
+
+    @property
+    def sqlalchemy_database_url(self) -> str:
+        return self.normalize_postgres_url(self.database_url)
 
 
 settings = Settings()
