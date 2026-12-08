@@ -138,7 +138,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
           </nav>
 
           {/* Minimal Action Cluster */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <ThemeToggle className="h-8 w-8 rounded-full" />
 
             {!isLoading && !user && (
@@ -154,7 +154,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
             <Link
               to={user ? '/app' : '/login'}
               onPointerEnter={() => prefetchRoute(user ? 'overview' : 'login')}
-              className="group inline-flex h-8 items-center gap-1.5 rounded-full bg-foreground px-3.5 sm:px-4 text-xs font-medium text-background hover:bg-accent hover:text-accent-foreground transition-colors whitespace-nowrap"
+              className="group inline-flex h-8 items-center gap-1.5 rounded-full bg-foreground px-2.5 sm:px-4 text-[11px] sm:text-xs font-medium text-background hover:bg-accent hover:text-accent-foreground transition-colors whitespace-nowrap"
             >
               <span>{user ? 'Open App' : 'Explore Valora'}</span>
               <span

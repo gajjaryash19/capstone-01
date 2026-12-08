@@ -193,7 +193,7 @@ export function LandingFooter() {
           className="grid grid-cols-1 md:grid-cols-12 gap-12 lg:gap-16 pb-16 sm:pb-20 lg:pb-24"
         >
           {/* B. Prominent Brand Identity Area */}
-          <div className="md:col-span-12 lg:col-span-5 flex flex-col justify-between space-y-6">
+          <div className="md:col-span-12 lg:col-span-5 min-w-0 flex flex-col justify-between space-y-6">
             <div className="space-y-5">
               <Link
                 to="/"
@@ -218,7 +218,7 @@ export function LandingFooter() {
           {/* C. Navigation Groups (Verified Routes Only) */}
           <nav
             aria-label="Footer navigation"
-            className="md:col-span-12 lg:col-span-6 lg:col-start-7 grid grid-cols-2 sm:grid-cols-3 gap-10 sm:gap-8"
+            className="md:col-span-12 lg:col-span-6 lg:col-start-7 min-w-0 grid grid-cols-2 sm:grid-cols-3 gap-10 sm:gap-8"
           >
             {/* Platform */}
             <div className="space-y-4">
@@ -318,13 +318,13 @@ export function LandingFooter() {
         >
           <div className="relative flex justify-center">
             {/* Base restrained structural wordmark */}
-            <span className="block w-full text-center font-sans font-semibold uppercase leading-[0.82] tracking-[-0.055em] text-[clamp(3.75rem,17.8vw,16.5rem)] text-foreground/[0.09] dark:text-foreground/[0.07]">
+            <span className="block w-full text-center font-sans font-semibold uppercase leading-[0.82] tracking-[-0.055em] text-[clamp(3.35rem,16.8vw,16.5rem)] text-foreground/[0.09] dark:text-foreground/[0.07]">
               VALORA
             </span>
 
             {/* Cursor-illuminated luminous typography layer */}
             <span
-              className="pointer-events-none absolute inset-0 block w-full text-center font-sans font-semibold uppercase leading-[0.82] tracking-[-0.055em] text-[clamp(3.75rem,17.8vw,16.5rem)] bg-gradient-to-b from-foreground/90 via-foreground/55 to-accent/85 dark:from-foreground/85 dark:via-foreground/45 dark:to-accent/70 bg-clip-text text-transparent"
+              className="pointer-events-none absolute inset-0 block w-full text-center font-sans font-semibold uppercase leading-[0.82] tracking-[-0.055em] text-[clamp(3.35rem,16.8vw,16.5rem)] bg-gradient-to-b from-foreground/90 via-foreground/55 to-accent/85 dark:from-foreground/85 dark:via-foreground/45 dark:to-accent/70 bg-clip-text text-transparent"
               style={{
                 maskImage:
                   'radial-gradient(38% 120% at var(--glow-x) 82%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.42) 48%, rgba(0,0,0,0.12) 100%)',

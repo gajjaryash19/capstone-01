@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -11,7 +12,10 @@ from backend.app.schemas.summary import (
     KpiItem,
     ModelSummaryMetadata,
     SegmentHealthItem,
+    TierDistributionItem,
 )
+from backend.app.services.insights import generate_actionable_insights
+from backend.app.services.segmentation import SEGMENT_ORDER
 
 router = APIRouter(tags=["Summary"])
 
@@ -76,14 +80,67 @@ def get_dashboard_summary(
         else None
     )
 
+    pred_by_customer = {
+        p.customer_id: p.predicted_90d_revenue
+        for p in predictions
+        if p.predicted_90d_revenue is not None
+    }
+
     segment_groups: dict[str, list[CustomerMetric]] = {}
     for metric in metrics:
         if metric.segment:
             segment_groups.setdefault(metric.segment, []).append(metric)
 
+    order_rank = {name: idx for idx, name in enumerate(SEGMENT_ORDER)}
+    ordered_segments = sorted(
+        segment_groups.items(),
+        key=lambda item: (order_rank.get(item[0], len(SEGMENT_ORDER)), item[0]),
+    )
+
     segment_health = []
-    for segment_name, group in sorted(segment_groups.items()):
-        group_revenue = sum((item.historical_revenue for item in group), start=0)
+    tier_distribution = []
+    for segment_name, group in ordered_segments:
+        group_revenue = sum((item.historical_revenue for item in group), start=Decimal("0.00"))
+        p_active_vals = [float(item.p_active) for item in group if item.p_active is not None]
+        retention_rate = (
+            round(100.0 * sum(p_active_vals) / len(p_active_vals), 1)
+            if p_active_vals
+            else None
+        )
+
+        risk_vals = [item.churn_risk for item in group if item.churn_risk is not None]
+        seg_churn_risk = None
+        seg_status = None
+        if risk_vals:
+            high_share = sum(r == "high" for r in risk_vals) / len(risk_vals)
+            elevated_share = sum(r in {"high", "moderate"} for r in risk_vals) / len(risk_vals)
+            if high_share >= 0.5:
+                seg_churn_risk = "high"
+            elif elevated_share >= 0.4:
+                seg_churn_risk = "moderate"
+            else:
+                seg_churn_risk = "low"
+
+            if retention_rate is not None and retention_rate >= 65.0 and group_revenue > 0:
+                seg_status = "expanding"
+            elif seg_churn_risk == "high":
+                seg_status = "at-risk"
+            else:
+                seg_status = "stable"
+
+        seg_preds = [
+            float(pred_by_customer[item.customer_id])
+            for item in group
+            if item.customer_id in pred_by_customer
+        ]
+        avg_clv = round(sum(seg_preds) / len(seg_preds), 2) if seg_preds else None
+        customer_share = round(100.0 * len(group) / len(metrics), 1) if metrics else None
+        revenue_share = (
+            round(float(group_revenue / historical_total * 100), 1)
+            if historical_total and historical_total != 0
+            else None
+        )
+
         segment_health.append(
             SegmentHealthItem(
                 id=f"segment-{segment_name.lower().replace(' ', '-')}",
@@ -91,10 +148,21 @@ def get_dashboard_summary(
                 tier=segment_name,
                 customerCount=len(group),
                 averageSpend=round(float(group_revenue / len(group)), 2),
-                retentionRate=None,
-                churnRisk=None,
+                retentionRate=retention_rate,
+                churnRisk=seg_churn_risk,
                 clvGrowth=None,
-                status=None,
+                status=seg_status,
+            )
+        )
+        tier_distribution.append(
+            TierDistributionItem(
+                tier=segment_name,
+                label=segment_name,
+                customerShare=customer_share,
+                revenueShare=revenue_share,
+                customerCount=len(group),
+                totalRevenue=round(float(group_revenue), 2),
+                avgClv=avg_clv,
             )
         )
 
@@ -163,15 +231,27 @@ def get_dashboard_summary(
             currency=latest_run.currency,
         )
 
+    currency = latest_run.currency if latest_run else "GBP"
+    actionable_insights = generate_actionable_insights(
+        metrics,
+        predictions,
+        currency=currency,
+    )
+    high_value_count = (
+        len(segment_groups["Champions"])
+        if "Champions" in segment_groups
+        else (len(segment_groups["Enterprise"]) if "Enterprise" in segment_groups else None)
+    )
+
     return DashboardSummaryResponse(
         cutoffDate=cutoff_date.isoformat() if cutoff_date else None,
-        currency="GBP",
+        currency=currency,
         totalCustomers=len(metrics),
         historicalRevenue=round(float(historical_total), 2) if historical_total is not None else None,
         predictedClvTotal=round(float(predicted_total), 2) if predicted_total is not None else None,
         averageClv=round(float(average_prediction), 2) if average_prediction is not None else None,
         repeatPurchaseRate=round(repeat_rate, 1) if repeat_rate is not None else None,
-        highValueCount=None,
+        highValueCount=high_value_count,
         atRiskCount=(
             sum(metric.churn_risk == "high" for metric in metrics)
             if any(metric.churn_risk is not None for metric in metrics)
@@ -179,8 +259,8 @@ def get_dashboard_summary(
         ),
         kpis=kpis,
         trajectory=[],
-        tierDistribution=[],
+        tierDistribution=tier_distribution,
         segmentHealth=segment_health,
-        actionableInsights=[],
+        actionableInsights=actionable_insights,
         modelMetadata=model_metadata,
     )

@@ -18,6 +18,7 @@ export const routeLoaders = {
   segments: () => import('@/app/routes/SegmentsPage'),
   predictions: () => import('@/app/routes/PredictionsPage'),
   insights: () => import('@/app/routes/InsightsPage'),
+  upload: () => import('@/app/routes/UploadPage'),
   settings: () => import('@/app/routes/SettingsPage'),
 } as const
 

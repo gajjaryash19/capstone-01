@@ -13,6 +13,7 @@ from alembic import command
 from backend.app.core.config import settings
 from backend.app.core.logging import configure_logging, get_logger
 from backend.app.services.importer import PipelineImporter
+from backend.app.services.segmentation import score_snapshot_metrics
 from backend.app.db.session import SessionLocal
 
 configure_logging()
@@ -127,7 +128,11 @@ def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = Fals
                     predictions_file,
                     evaluation_file if evaluation_file.exists() else None,
                 )
-                print(f"  [+] Data successfully seeded! Processed {report.customers_processed} customers, {report.predictions_imported} predictions.")
+                scored = score_snapshot_metrics(db)
+                print(
+                    f"  [+] Data successfully seeded! Processed {report.customers_processed} customers, "
+                    f"{report.predictions_imported} predictions, {scored} RFM segments scored."
+                )
             except Exception as s_exc:
                 logger.error("Pipeline seed failed (%s).", type(s_exc).__name__)
                 print(f"  [-] Seeding failed ({type(s_exc).__name__}).")

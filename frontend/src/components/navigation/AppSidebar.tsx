@@ -6,6 +6,7 @@ import {
   TrendingUp,
   Layers,
   Sparkles,
+  Upload,
   Settings,
   PanelLeftClose,
   PanelLeftOpen,
@@ -35,6 +36,7 @@ const primaryNavItems: LineSidebarItem[] = [
 ]
 
 const secondaryNavItems: LineSidebarItem[] = [
+  { label: 'Upload CSV', to: '/app/upload', icon: Upload },
   { label: 'Settings', to: '/app/settings', icon: Settings },
 ]
 

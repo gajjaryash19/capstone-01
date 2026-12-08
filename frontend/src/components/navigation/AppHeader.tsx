@@ -31,6 +31,7 @@ const pageTitles: Record<string, string> = {
   '/app/segments': 'Segments',
   '/app/predictions': 'Predictions',
   '/app/insights': 'Insights',
+  '/app/upload': 'Upload CSV',
   '/app/settings': 'Settings',
   '/overview': 'Overview',
   '/customers': 'Customers',
@@ -38,6 +39,7 @@ const pageTitles: Record<string, string> = {
   '/segments': 'Segments',
   '/predictions': 'Predictions',
   '/insights': 'Insights',
+  '/upload': 'Upload CSV',
   '/settings': 'Settings',
 }
 

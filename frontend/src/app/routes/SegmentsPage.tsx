@@ -19,7 +19,7 @@ import {
   TableRow,
   TableCell,
 } from '@/components/ui/Table'
-import { formatCurrency, formatNumber } from '@/lib/formatters'
+import { formatCurrency, formatNumber, formatPercent } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
 
 const DemoSegmentsPage = lazy(() =>
@@ -34,7 +34,15 @@ function LiveSegmentsPage() {
 
   const summary = summaryQuery.data
   const segments = summary?.segmentHealth ?? []
+  const tierByName = new Map((summary?.tierDistribution ?? []).map((tier) => [tier.tier, tier]))
   const currency = summary?.currency ?? 'GBP'
+
+  const getRiskVariant = (risk: string | null) => {
+    if (risk === 'high') return 'destructive' as const
+    if (risk === 'moderate') return 'warning' as const
+    if (risk === 'low') return 'success' as const
+    return 'neutral' as const
+  }
 
   if (summaryQuery.isPending && !summary) {
     return <LoadingState message="Checking source segment classifications..." />
@@ -80,34 +88,65 @@ function LiveSegmentsPage() {
           <Table aria-label="Source segments breakdown">
             <TableHeader className="bg-surface-elevated/40">
               <TableRow className="hover:bg-transparent">
-                <TableHead>Source Segment</TableHead>
+                <TableHead>Segment</TableHead>
                 <TableHead className="text-right">Customers</TableHead>
+                <TableHead className="text-right">Share</TableHead>
                 <TableHead className="text-right">Avg. Historical Net ({currency})</TableHead>
+                <TableHead className="text-right">Avg. 90d Forecast ({currency})</TableHead>
+                <TableHead className="text-right">Avg. P(Active)</TableHead>
+                <TableHead>Churn Risk</TableHead>
                 <TableHead className="text-right">Directory</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {segments.map((seg) => (
-                <TableRow key={seg.id}>
-                  <TableCell className="font-medium text-foreground">{seg.name}</TableCell>
-                  <TableCell className="text-right font-mono tabular-nums text-foreground">
-                    {formatNumber(seg.customerCount)}
-                  </TableCell>
-                  <TableCell className="text-right font-mono tabular-nums text-foreground">
-                    {formatCurrency(seg.averageSpend, currency)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Link
-                      to={`/app/customers?segment=${encodeURIComponent(seg.name)}`}
-                      onPointerEnter={() => prefetchRoute('customers')}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:text-foreground transition-colors"
-                    >
-                      <span>Filter</span>
-                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                    </Link>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {segments.map((seg) => {
+                const tier = tierByName.get(seg.tier)
+                return (
+                  <TableRow key={seg.id}>
+                    <TableCell className="font-medium text-foreground">{seg.name}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums text-foreground">
+                      {formatNumber(seg.customerCount)}
+                    </TableCell>
+                    <TableCell className="text-right font-mono tabular-nums text-foreground-muted">
+                      {tier?.customerShare !== null && tier?.customerShare !== undefined
+                        ? formatPercent(tier.customerShare)
+                        : '—'}
+                    </TableCell>
+                    <TableCell className="text-right font-mono tabular-nums text-foreground">
+                      {formatCurrency(seg.averageSpend, currency)}
+                    </TableCell>
+                    <TableCell className="text-right font-mono tabular-nums text-foreground">
+                      {tier?.avgClv !== null && tier?.avgClv !== undefined
+                        ? formatCurrency(tier.avgClv, currency)
+                        : '—'}
+                    </TableCell>
+                    <TableCell className="text-right font-mono tabular-nums text-foreground">
+                      {seg.retentionRate !== null && seg.retentionRate !== undefined
+                        ? formatPercent(seg.retentionRate)
+                        : '—'}
+                    </TableCell>
+                    <TableCell>
+                      {seg.churnRisk ? (
+                        <Badge variant={getRiskVariant(seg.churnRisk)} dot className="capitalize">
+                          {seg.churnRisk}
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-foreground-subtle">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Link
+                        to={`/app/customers?segment=${encodeURIComponent(seg.name)}`}
+                        onPointerEnter={() => prefetchRoute('customers')}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:text-foreground transition-colors"
+                      >
+                        <span>Filter</span>
+                        <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                      </Link>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
             </TableBody>
           </Table>
         </Card>

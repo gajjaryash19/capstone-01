@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { RefreshCw } from 'lucide-react'
+import { ArrowRight, RefreshCw } from 'lucide-react'
 import { DATA_MODE } from '@/config/constants'
 import { analyticsService } from '@/services/analytics'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -68,19 +68,37 @@ function LiveInsightsPage() {
       {insights.length > 0 ? (
         <div className="grid gap-4 md:grid-cols-2">
           {insights.map((item) => (
-            <Card key={item.id} className="p-5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <Badge variant="accent" className="text-[10px]">
-                  {item.type}
-                </Badge>
-                <span className="font-mono text-[10px] uppercase tracking-wider text-foreground-subtle">
-                  {item.severity}
-                </span>
+            <Card key={item.id} className="p-5 flex flex-col justify-between gap-3">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="accent" className="text-[10px] capitalize">
+                      {item.type}
+                    </Badge>
+                    <Badge variant="neutral" className="text-[10px]">
+                      {item.cohortTarget}
+                    </Badge>
+                  </div>
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-foreground-subtle">
+                    {item.severity}
+                  </span>
+                </div>
+                <h2 className="text-sm font-medium text-foreground">{item.title}</h2>
+                <p className="text-xs text-foreground-muted leading-relaxed">{item.description}</p>
+                <div className="rounded-md bg-surface-elevated/50 px-3 py-2 text-[11px] font-mono text-foreground">
+                  Impact: {item.impactEstimate}
+                </div>
               </div>
-              <h2 className="text-sm font-medium text-foreground">{item.title}</h2>
-              <p className="text-xs text-foreground-muted leading-relaxed">{item.description}</p>
-              <div className="pt-2 border-t border-border/60 text-xs text-foreground">
-                Action: {item.recommendedAction}
+              <div className="pt-2.5 border-t border-border/60 flex items-center justify-between gap-3 text-xs">
+                <span className="text-foreground">{item.recommendedAction}</span>
+                <Link
+                  to={`/app/customers?segment=${encodeURIComponent(item.cohortTarget)}`}
+                  onPointerEnter={() => prefetchRoute('customers')}
+                  className="inline-flex items-center gap-1 shrink-0 font-medium text-accent hover:text-foreground transition-colors"
+                >
+                  <span>View</span>
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                </Link>
               </div>
             </Card>
           ))}
