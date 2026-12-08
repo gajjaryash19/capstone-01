@@ -1,0 +1,70 @@
+from typing import Dict, List, Literal, Optional
+from pydantic import BaseModel, Field
+
+
+class CsvColumnMapping(BaseModel):
+    customerId: str = Field(..., min_length=1, description="Column containing unique customer identifier")
+    invoiceDate: str = Field(..., min_length=1, description="Column containing transaction date/timestamp")
+    invoiceId: Optional[str] = Field(None, description="Optional column for order/invoice ID")
+    amountMode: Literal["line_total", "quantity_x_price"] = "line_total"
+    amountColumn: Optional[str] = Field(None, description="Column with signed line/order total")
+    quantityColumn: Optional[str] = Field(None, description="Quantity column when amountMode=quantity_x_price")
+    unitPriceColumn: Optional[str] = Field(None, description="Unit price column when amountMode=quantity_x_price")
+    countryColumn: Optional[str] = Field(None, description="Optional customer country column")
+    customerNameColumn: Optional[str] = Field(None, description="Optional customer name column")
+    customerEmailColumn: Optional[str] = Field(None, description="Optional customer email column")
+    segmentColumn: Optional[str] = Field(None, description="Optional pre-assigned customer segment column")
+
+
+class SuggestedCsvMapping(BaseModel):
+    customerId: Optional[str] = None
+    invoiceDate: Optional[str] = None
+    invoiceId: Optional[str] = None
+    amountMode: Literal["line_total", "quantity_x_price"] = "line_total"
+    amountColumn: Optional[str] = None
+    quantityColumn: Optional[str] = None
+    unitPriceColumn: Optional[str] = None
+    countryColumn: Optional[str] = None
+    customerNameColumn: Optional[str] = None
+    customerEmailColumn: Optional[str] = None
+    segmentColumn: Optional[str] = None
+
+
+class CsvPreviewRequest(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=255)
+    csvText: str = Field(..., min_length=1, max_length=26_000_000)
+
+
+class CsvPreviewResponse(BaseModel):
+    filename: str
+    columns: List[str]
+    totalRows: int
+    sampleRows: List[Dict[str, Optional[str]]]
+    suggestedMapping: SuggestedCsvMapping
+
+
+class CsvAnalyzeRequest(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=255)
+    csvText: str = Field(..., min_length=1, max_length=26_000_000)
+    mapping: CsvColumnMapping
+    currency: str = Field("GBP", min_length=3, max_length=3)
+    horizonDays: int = Field(90, ge=30, le=365)
+
+
+class UploadJobResponse(BaseModel):
+    jobId: str
+    filename: str
+    status: str
+    stage: str
+    currency: str
+    horizonDays: int
+    rawRows: Optional[int] = None
+    cleanRows: Optional[int] = None
+    customersProcessed: Optional[int] = None
+    modelRunId: Optional[str] = None
+    cutoffDate: Optional[str] = None
+    evaluationMode: Optional[str] = None
+    summaryNotes: Optional[Dict[str, object]] = None
+    errorMessage: Optional[str] = None
+    createdAt: str
+    completedAt: Optional[str] = None

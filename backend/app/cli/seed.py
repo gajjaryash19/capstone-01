@@ -6,6 +6,7 @@ from alembic import command
 
 from backend.app.db.session import SessionLocal
 from backend.app.services.importer import PipelineImporter
+from backend.app.services.segmentation import score_snapshot_metrics
 from backend.app.core.logging import configure_logging, get_logger
 
 configure_logging()
@@ -39,8 +40,9 @@ def seed_database():
             predictions_file,
             eval_file if eval_file.exists() else None,
         )
-        logger.info("Database successfully seeded! Report: %s", report)
-        print("Database seed completed successfully.")
+        scored = score_snapshot_metrics(db)
+        logger.info("Database successfully seeded! Report: %s, scored=%s", report, scored)
+        print(f"Database seed completed successfully ({scored} customer metrics scored).")
     except Exception as exc:
         logger.error("Seeding failed (%s).", type(exc).__name__)
         sys.exit(1)

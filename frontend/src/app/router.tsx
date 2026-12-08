@@ -49,6 +49,9 @@ const PredictionsPage = lazy(() =>
 const InsightsPage = lazy(() =>
   import('./routes/InsightsPage').then((m) => ({ default: m.InsightsPage })),
 )
+const UploadPage = lazy(() =>
+  import('./routes/UploadPage').then((m) => ({ default: m.UploadPage })),
+)
 const SettingsPage = lazy(() =>
   import('./routes/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 )
@@ -119,6 +122,7 @@ export function Router() {
               <Route path="segments" element={<SegmentsPage />} />
               <Route path="predictions" element={<PredictionsPage />} />
               <Route path="insights" element={<InsightsPage />} />
+              <Route path="upload" element={<UploadPage />} />
               <Route path="settings" element={<SettingsPage />} />
             </Route>
           </Route>
@@ -131,6 +135,7 @@ export function Router() {
           <Route path="/segments" element={<Navigate to="/app/segments" replace />} />
           <Route path="/predictions" element={<Navigate to="/app/predictions" replace />} />
           <Route path="/insights" element={<Navigate to="/app/insights" replace />} />
+          <Route path="/upload" element={<Navigate to="/app/upload" replace />} />
           <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
 
           <Route path="*" element={<NotFoundPage />} />

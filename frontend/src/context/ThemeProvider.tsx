@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, type ReactNode } from 'react'
+import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
+import { prefersReducedMotion } from '@/lib/motion/device'
 import { ThemeContext } from './ThemeContext'
 import {
   type Theme,
@@ -8,6 +9,11 @@ import {
   getSystemTheme,
 } from './theme-types'
 
+const THEME_COLOR_HEX: Record<ResolvedTheme, string> = {
+  dark: '#08090b',
+  light: '#f6f7f9',
+}
+
 function applyThemeToDOM(resolved: ResolvedTheme) {
   if (typeof document === 'undefined') return
   const root = document.documentElement
@@ -15,11 +21,17 @@ function applyThemeToDOM(resolved: ResolvedTheme) {
   root.classList.toggle('dark', resolved === 'dark')
   root.classList.toggle('light', resolved === 'light')
   root.style.colorScheme = resolved
+
+  const metaTheme = document.querySelector('meta[name="theme-color"]')
+  if (metaTheme) {
+    metaTheme.setAttribute('content', THEME_COLOR_HEX[resolved])
+  }
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(getStoredTheme)
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(getSystemTheme)
+  const transitionTimerRef = useRef<number | null>(null)
 
   // Derived state: zero cascading setState within useEffect
   const resolvedTheme: ResolvedTheme = theme === 'system' ? systemTheme : theme
@@ -35,6 +47,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, [theme, resolvedTheme])
 
+  // Cleanup theme-transitioning class timer on unmount
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current)
+      }
+      if (typeof document !== 'undefined') {
+        document.documentElement.classList.remove('theme-transitioning')
+      }
+    }
+  }, [])
+
   // System media query change listener
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -49,6 +73,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const setTheme = useCallback((newTheme: Theme) => {
+    if (typeof document !== 'undefined' && !prefersReducedMotion()) {
+      const root = document.documentElement
+      root.classList.add('theme-transitioning')
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current)
+      }
+      transitionTimerRef.current = window.setTimeout(() => {
+        root.classList.remove('theme-transitioning')
+        transitionTimerRef.current = null
+      }, 320)
+    }
     setThemeState(newTheme)
   }, [])
 

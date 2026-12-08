@@ -63,6 +63,7 @@ export function ValoraSymbol({ size = 'md', tone = 'auto', className, svgRef }: 
       height={px}
       viewBox="0 0 24 24"
       fill="none"
+      shapeRendering="geometricPrecision"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
       className={cn('shrink-0 overflow-visible', palette.ink, className)}
@@ -83,7 +84,7 @@ export function ValoraSymbol({ size = 'md', tone = 'auto', className, svgRef }: 
       <path
         data-logo-part="core"
         d="M12 3.1L14.55 6.35L12 9.6L9.45 6.35L12 3.1Z"
-        className={cn(tone === 'monochrome' ? 'opacity-85' : palette.accent)}
+        className={palette.accent}
         fill="currentColor"
       />
     </svg>

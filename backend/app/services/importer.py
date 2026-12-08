@@ -270,7 +270,15 @@ class PipelineImporter:
                     "p_active": rec.p_active,
                 }
                 if existing_metric:
-                    if not _matches_values(existing_metric, metric_values):
+                    comparable_values = {
+                        k: v
+                        for k, v in metric_values.items()
+                        if not (
+                            k in {"segment", "churn_risk", "churn_probability", "p_active"}
+                            and v is None
+                        )
+                    }
+                    if not _matches_values(existing_metric, comparable_values):
                         raise ValueError(
                             f"Customer metric for '{rec.customer_id}' at "
                             f"{rec.snapshot_date.isoformat()} already exists with different values."

@@ -39,24 +39,45 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Coordinated Environmental Theme Transition */
-body,
-aside,
-header,
-main,
-nav,
-[role='dialog'],
-[role='region'],
-.bg-card,
-.bg-surface,
-.bg-surface-elevated,
-.border-border,
-.border-border-subtle,
-.border-border-strong {
-  transition:
-    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+/* Coordinated Environmental Theme Transition (active during theme switches only) */
+html.theme-transitioning body,
+html.theme-transitioning aside,
+html.theme-transitioning header,
+html.theme-transitioning footer,
+html.theme-transitioning section,
+html.theme-transitioning main,
+html.theme-transitioning nav,
+html.theme-transitioning table,
+html.theme-transitioning th,
+html.theme-transitioning td,
+html.theme-transitioning [role='dialog'],
+html.theme-transitioning [role='region'],
+html.theme-transitioning [class*='bg-'],
+html.theme-transitioning [class*='border-'],
+html.theme-transitioning [class*='text-'] {
+  transition-property: background-color, border-color, color, fill, stroke !important;
+  transition-duration: 280ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-transitioning body,
+  html.theme-transitioning aside,
+  html.theme-transitioning header,
+  html.theme-transitioning footer,
+  html.theme-transitioning section,
+  html.theme-transitioning main,
+  html.theme-transitioning nav,
+  html.theme-transitioning table,
+  html.theme-transitioning th,
+  html.theme-transitioning td,
+  html.theme-transitioning [role='dialog'],
+  html.theme-transitioning [role='region'],
+  html.theme-transitioning [class*='bg-'],
+  html.theme-transitioning [class*='border-'],
+  html.theme-transitioning [class*='text-'] {
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Ensure accessible screen-reader-only nodes never bleed outside layout bounds */
