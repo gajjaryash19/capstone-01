@@ -26,3 +26,7 @@ export function formatPercent(val: number | null | undefined, decimals = 1): str
   if (val === null || val === undefined || !Number.isFinite(val)) return '—'
   return `${val.toFixed(decimals)}%`
 }
+
+export function formatCompactAxisTick(val: number): string {
+  return Math.abs(val) >= 1000 ? `${(val / 1000).toFixed(1)}k` : String(val)
+}

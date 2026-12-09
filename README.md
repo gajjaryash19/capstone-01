@@ -1,6 +1,6 @@
 # Valora — Customer Lifetime Value Intelligence Platform
 
-> **Repository:** `capstone-01` | **Focus:** Historical customer intelligence, retention diagnostics, out-of-time model evaluation, and 90-day signed net-revenue forecasts backed by PostgreSQL + FastAPI.
+> **Repository:** `capstone-01` | **Focus:** Historical customer intelligence, retention diagnostics, out-of-time model evaluation, dynamic CSV modeling, and 90-day signed net-revenue forecasts backed by PostgreSQL + FastAPI.
 
 ---
 
@@ -9,12 +9,47 @@
 Valora unifies a narrative editorial homepage (`/`) with a dark-first analytical workspace (`/app`) built around transparent, real-data Customer Lifetime Value analysis:
 
 - **Homepage (`/`):** Preloader curtain veil, interactive 3D customer value sculpture hero, and five progressive storytelling acts explaining *why customer value matters*, *what lifetime value reveals*, *how businesses understand customer behavior*, *how analytics supports decisions*, and *how Valora delivers these capabilities*.
-- **Analytics Workspace (`/app`):** Collapsible navigation shell hosting live Overview Analytics (`/app`), Customer Intelligence (`/app/customers`), Customer Profile Detail (`/app/customers/:id`), Model Evaluation (`/app/evaluation`), 90-Day Revenue Predictions (`/app/predictions`), Source Segments (`/app/segments`), Insights (`/app/insights`), and Settings (`/app/settings`).
+- **Analytics Workspace (`/app`):** Collapsible navigation shell hosting Overview Analytics (`/app`), Customer Intelligence (`/app/customers`), Customer Profile Detail (`/app/customers/:id`), Model Evaluation (`/app/evaluation`), 90-Day Revenue Predictions (`/app/predictions`), Source Segments (`/app/segments`), Insights (`/app/insights`), CSV Upload & Training (`/app/upload`), and Settings (`/app/settings`).
 - **Authentication (`/login`, `/signup`, `/forgot-password`, `/reset-password`):** Supabase Auth with email/password and Google OAuth, enforcing protected route gates on `/app/*`.
 
 ---
 
-## 2. Technology Stack
+## 2. Repository Structure
+
+```text
+capstone-01/
+├── backend/
+│   ├── app/
+│   │   ├── api/routes/          # Thin FastAPI route handlers (health, system, summary, customers, evaluation, uploads)
+│   │   ├── cli/                 # Operational CLIs (import_pipeline, score_segments, seed, verify_supabase)
+│   │   ├── core/                # Pydantic settings, structured logging, exception handlers
+│   │   ├── db/                  # SQLAlchemy engine/session, ORM models, shared query helpers
+│   │   ├── ml/                  # Dynamic RFM snapshot builder & RandomForest CLV trainer
+│   │   ├── schemas/             # Pydantic request/response contracts
+│   │   └── services/            # Domain services (summary, evaluation, customer, csv_upload, importer, segmentation, insights)
+│   ├── migrations/              # Alembic schema migrations
+│   └── requirements.txt
+├── frontend/
+│   ├── public/                  # Static fonts and favicon
+│   └── src/
+│       ├── app/                 # Providers, router, layouts (AppLayout, AuthLayout), and thin route pages
+│       ├── components/          # Shared brand, feedback, navigation, and UI primitives
+│       ├── config/              # Runtime env validation and constants
+│       ├── context/             # ThemeProvider and AuthProvider contexts
+│       ├── features/            # Feature modules (auth, clv-overview, customer-segments, customers, data-upload, insights, landing, model-evaluation, predictions)
+│       ├── hooks/               # Reusable hooks (useTheme, useChartTheme, useDebounce)
+│       ├── lib/                 # API client, formatters, Supabase loader, GSAP/Lenis motion engine, route prefetcher
+│       ├── services/            # Typed API and Auth service clients
+│       └── styles/              # Tailwind CSS v4 theme tokens, typography, globals, and motion presets
+├── data-pipeline/               # Offline UCI Online Retail II cleaning, feature engineering, modeling & JSON exports
+├── docs/                        # API, architecture, data policy, performance, and testing documentation
+├── scripts/                     # Bundle size budget verification script
+└── tests/                       # Pytest backend contract, CSV upload, segmentation, and settings tests
+```
+
+---
+
+## 3. Technology Stack
 
 ### Frontend
 - **Core:** React 19, TypeScript, Vite 8, React Router 7
@@ -24,14 +59,15 @@ Valora unifies a narrative editorial homepage (`/`) with a dark-first analytical
 - **Charts:** Recharts 3
 - **Auth:** `@supabase/supabase-js`
 
-### Backend
+### Backend & Pipeline
 - **Framework:** FastAPI + Uvicorn (Python 3.11+)
 - **Database:** SQLAlchemy 2 + Alembic (`DATABASE_URL` targeting PostgreSQL)
+- **ML & Data:** pandas, NumPy, scikit-learn (`RandomForestRegressor`)
 - **Testing:** Pytest, HTTPX / FastAPI `TestClient`
 
 ---
 
-## 3. Installation & Environment Configuration
+## 4. Installation & Environment Configuration
 
 ### Prerequisites
 - Node.js v20+ and npm v10+
@@ -73,13 +109,12 @@ npm run dev
 
 Frontend environment variables (`frontend/.env`):
 - `VITE_API_BASE_URL` — FastAPI base URL (defaults to `http://localhost:8000`)
-- `VITE_DATA_MODE` — `api` (default; real backend endpoints cleanly showing empty states when unpopulated) or `demo`
 - `VITE_SUPABASE_URL` — Supabase Project URL (`https://<project-ref>.supabase.co`)
 - `VITE_SUPABASE_PUBLISHABLE_KEY` — Public Supabase publishable (`anon`) key only; secret keys are blocked at startup validation
 
 ---
 
-## 4. Verification Commands
+## 5. Verification Commands
 
 ```powershell
 # Frontend checks
@@ -92,10 +127,12 @@ npm --prefix frontend run check:size
 .venv\Scripts\pytest.exe -v
 ```
 
+See [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md), and [docs/testing/README.md](docs/testing/README.md) for detailed operational and testing guidance.
+
 ---
 
-## 5. Strict Data Integrity Guarantees
+## 6. Strict Data Integrity Guarantees
 
-- Monetary metrics report signed net revenue in `GBP`, preserving cancellations and returns.
+- Monetary metrics report signed net revenue in the configured currency (default `GBP`), preserving cancellations and returns.
 - Missing optional columns (`churnRisk`, `pActive`, `segment`) render explicit null indicators (`—` / `Not scored`) rather than invented numbers.
 - Modules without connected backend outputs (`/app/insights`, or `/app/segments` when `segmentHealth` is empty) render structured empty states instead of placeholder records.

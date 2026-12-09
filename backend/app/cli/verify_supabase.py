@@ -4,21 +4,16 @@ Verifies database connection, Alembic migrations, pipeline tables, and Supabase 
 """
 import argparse
 import sys
-from pathlib import Path
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import make_url
-from alembic.config import Config
-from alembic import command
 
+from backend.app.cli._bootstrap import REPO_ROOT, run_migrations, seed_pipeline_exports
 from backend.app.core.config import settings
 from backend.app.core.logging import configure_logging, get_logger
-from backend.app.services.importer import PipelineImporter
-from backend.app.services.segmentation import score_snapshot_metrics
 from backend.app.db.session import SessionLocal
 
 configure_logging()
 logger = get_logger(__name__)
-REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = False):
@@ -69,12 +64,7 @@ def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = Fals
         if auto_migrate:
             print("  [*] Applying Alembic migrations (upgrade head)...")
             try:
-                alembic_cfg = Config(str(REPO_ROOT / "alembic.ini"))
-                alembic_cfg.set_main_option(
-                    "script_location",
-                    str(REPO_ROOT / "backend" / "migrations"),
-                )
-                command.upgrade(alembic_cfg, "head")
+                run_migrations()
                 print("  [+] Migrations applied successfully!")
                 inspector = inspect(engine)
                 existing_tables = inspector.get_table_names()
@@ -111,24 +101,10 @@ def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = Fals
     if counts.get("customers", 0) == 0:
         print("  [!] Database has empty customer records.")
         if auto_seed:
-            print("  [*] Ingesting Member 2 pipeline exports into database...")
-            exports_dir = REPO_ROOT / "data-pipeline" / "exports"
-            metrics_file = exports_dir / "customers_metrics.json"
-            predictions_file = exports_dir / "predictions_90d.json"
-            evaluation_file = exports_dir / "model_evaluation.json"
-            if not metrics_file.exists() or not predictions_file.exists():
-                print(f"  [-] Required pipeline exports are missing from {exports_dir}.")
-                engine.dispose()
-                return False
+            print("  [*] Ingesting pipeline exports into database...")
             db = SessionLocal()
             try:
-                importer = PipelineImporter(db)
-                report = importer.import_from_files(
-                    metrics_file,
-                    predictions_file,
-                    evaluation_file if evaluation_file.exists() else None,
-                )
-                scored = score_snapshot_metrics(db)
+                report, scored = seed_pipeline_exports(db)
                 print(
                     f"  [+] Data successfully seeded! Processed {report.customers_processed} customers, "
                     f"{report.predictions_imported} predictions, {scored} RFM segments scored."
@@ -185,10 +161,9 @@ def update_env_file(database_url: str, supabase_url: str = None, supabase_anon_k
     if supabase_url:
         replace_or_append("VITE_SUPABASE_URL", supabase_url)
     if supabase_anon_key:
-        replace_or_append("VITE_SUPABASE_ANON_KEY", supabase_anon_key)
+        replace_or_append("VITE_SUPABASE_PUBLISHABLE_KEY", supabase_anon_key)
 
     replace_or_append("VITE_API_BASE_URL", "http://localhost:8000")
-    replace_or_append("VITE_USE_LIVE_API", "true")
     replace_or_append("CORS_ORIGINS", "http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173")
 
     env_path.write_text("\n".join(new_lines) + "\n", encoding="utf-8")

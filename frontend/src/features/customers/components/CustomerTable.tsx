@@ -16,7 +16,6 @@ import type { CustomerListItem, CustomerSortField, SortDirection } from '../type
 
 interface CustomerTableProps {
   customers: CustomerListItem[]
-  isApiMode?: boolean
   isLoading?: boolean
   isError?: boolean
   sortField: CustomerSortField
@@ -159,7 +158,6 @@ const CustomerTableRow = memo(function CustomerTableRow({
 
 function CustomerTableComponent({
   customers,
-  isApiMode = false,
   isLoading = false,
   isError = false,
   sortField,
@@ -224,11 +222,7 @@ function CustomerTableComponent({
                   Segment
                 </span>
               </TableHead>
-              {renderSortableHeader(
-                'predictedClv',
-                isApiMode ? 'Predicted 90d' : 'Predicted CLV',
-                true,
-              )}
+              {renderSortableHeader('predictedClv', 'Predicted 90d', true)}
               {renderSortableHeader('historicalRevenue', 'Hist. Net', true)}
               {renderSortableHeader('totalOrders', 'Orders', true)}
               {renderSortableHeader('averageOrderValue', 'AOV', true)}

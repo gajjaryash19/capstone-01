@@ -11,7 +11,7 @@
 
   --color-elevated: var(--elevated);
   --color-popover: var(--popover);
-  --popover-foreground: var(--popover-foreground);
+  --color-popover-foreground: var(--popover-foreground);
 
   --color-foreground: var(--foreground);
   --color-foreground-muted: var(--foreground-muted);

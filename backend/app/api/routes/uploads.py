@@ -13,7 +13,7 @@ from backend.app.schemas.upload import (
     CsvPreviewResponse,
     UploadJobResponse,
 )
-from backend.app.services.csv_pipeline import (
+from backend.app.services.csv_upload_service import (
     create_upload_job,
     preview_csv,
     process_csv_upload_job,
@@ -79,7 +79,7 @@ def preview_uploaded_csv(payload: CsvPreviewRequest):
         return preview_csv(payload.filename, payload.csvText)
     except ValueError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "error": {
                     "code": "INVALID_CSV",

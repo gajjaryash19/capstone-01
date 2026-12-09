@@ -8,7 +8,7 @@
 
 import { useLayoutEffect, useEffect, useRef, type RefObject } from 'react'
 import { gsap, ScrollTrigger } from './gsap'
-import { prefersReducedMotion } from './lenis'
+import { prefersReducedMotion } from './device'
 
 // In browser use useLayoutEffect to prevent flash of unstyled content; fallback to useEffect on SSR
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect

@@ -16,7 +16,7 @@ import { ArrowRight } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { useChartTheme } from '@/hooks/useChartTheme'
-import { formatCurrency } from '@/lib/formatters'
+import { formatCurrency, formatCompactAxisTick } from '@/lib/formatters'
 import { getChartAnimationProps } from '@/styles/motion'
 import type { CustomerSummaryResponse } from '@/services/analytics'
 
@@ -142,9 +142,7 @@ function LiveTopForecastsChartComponent({ customers, currency }: LiveTopForecast
                 fontSize={11}
                 tickLine={false}
                 axisLine={false}
-                tickFormatter={(val: number) =>
-                  Math.abs(val) >= 1000 ? `${(val / 1000).toFixed(1)}k` : String(val)
-                }
+                tickFormatter={formatCompactAxisTick}
               />
               <Tooltip
                 content={<ForecastAccountTooltip currency={currency} />}

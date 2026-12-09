@@ -433,13 +433,7 @@ cd frontend
 npm run lhci
 ```
 
-#### 4. Real-Device Interaction Latency Benchmark (Filter & Sort)
-Benchmarks debounced filter input keystroke latency and table column sort latency against Chrome DevTools Protocol:
-```bash
-node scripts/measure_interaction.mjs
-```
-
-#### 5. Standalone Mobile Lighthouse Audits
+#### 4. Standalone Mobile Lighthouse Audits
 To reproduce the simulated mobile throttling audits against `vite preview`:
 ```bash
 # Terminal 1: Launch preview server

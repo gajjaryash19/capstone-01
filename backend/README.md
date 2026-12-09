@@ -1,9 +1,25 @@
 # Backend
 
-FastAPI analytics API backed by SQLAlchemy and Alembic. `DATABASE_URL` is required and
-must point to PostgreSQL for application operation. The API is read-only and
-serves values imported from the offline data pipeline. It does not expose authentication,
-file uploads, campaign execution, or direct database access to browsers.
+FastAPI analytics API backed by SQLAlchemy, Alembic, and PostgreSQL (`DATABASE_URL` is required; there is no SQLite fallback). It serves customer lifetime value analytics imported from `data-pipeline/exports` as well as dynamic CSV dataset uploads trained in-process.
+
+## Architecture
+
+```text
+backend/app/
+├── api/
+│   ├── router.py              # Aggregates all API route modules
+│   └── routes/                # Thin FastAPI endpoint handlers
+├── cli/                       # import_pipeline, score_segments, seed, verify_supabase
+├── core/                      # Pydantic Settings, logging setup, exception handlers
+├── db/
+│   ├── models/                # SQLAlchemy ORM models (customers, metrics, runs, predictions, eval, upload_jobs)
+│   ├── queries.py             # Shared latest-run and latest-snapshot query builders
+│   └── session.py             # Engine, SessionLocal, get_db dependency
+├── ml/
+│   └── clv_trainer.py         # RFM feature snapshots, naive baselines, and RandomForestRegressor trainer
+├── schemas/                   # Pydantic request/response contracts
+└── services/                  # Business logic (customer, summary, evaluation, csv_upload, importer, segmentation, insights)
+```
 
 ## Setup
 
@@ -19,25 +35,33 @@ python -m alembic upgrade head
 uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-The app has no SQLite fallback. The root `.env` is ignored by Git and must contain a valid
-`DATABASE_URL`; the app does not create PostgreSQL databases, so provision the target
-database first, then apply migrations.
+## CLI Utilities
 
-## Pipeline import
+- **Import offline pipeline exports** (`data-pipeline/exports` by default):
 
-Pipeline JSON files default to `data-pipeline/exports`. Validate and roll back the import
-transaction with:
+  ```powershell
+  python -m backend.app.cli.import_pipeline --dry-run
+  python -m backend.app.cli.import_pipeline
+  ```
 
-```powershell
-python -m backend.app.cli.import_pipeline --dry-run
-```
+- **Score RFM segments & churn risk** on persisted customer metric snapshots:
 
-Remove `--dry-run` to commit. The importer validates the files and database writes in one
-transaction; signed revenue/predictions are retained, and unavailable customer attributes
-remain null. GBP amounts are rounded to cents before persistence, and import reconciliation
-totals match the values stored in the database. Exact re-imports are idempotent; changing a
-published model run, customer snapshot, prediction, or evaluation record fails and rolls
-back. Publish changed outputs under a new model run ID.
+  ```powershell
+  python -m backend.app.cli.score_segments --dry-run
+  python -m backend.app.cli.score_segments
+  ```
+
+- **Migrate and seed in one step**:
+
+  ```powershell
+  python -m backend.app.cli.seed
+  ```
+
+- **Diagnose PostgreSQL / Supabase connectivity**:
+
+  ```powershell
+  python -m backend.app.cli.verify_supabase
+  ```
 
 ## Routes
 
@@ -47,21 +71,23 @@ The API is mounted at both the root and `/api/v1`:
 |---|---|
 | `GET /health` | Service and optional database health |
 | `GET /api/v1/system` | Service metadata |
-| `GET /api/v1/summary` | Stored summary metrics and model provenance |
-| `GET /api/v1/customers` | Paginated, searchable customer analytics |
-| `GET /api/v1/customers/{customer_id}` | Customer detail |
-| `GET /api/v1/model/evaluation` | Stored evaluation metrics and measured baseline comparisons |
+| `GET /api/v1/summary` | Portfolio KPIs, segment breakdown, insights, and model provenance |
+| `GET /api/v1/customers` | Paginated, searchable, filterable customer analytics |
+| `GET /api/v1/customers/{customer_id}` | Customer detail, RFM metrics, and 90-day prediction |
+| `GET /api/v1/model/evaluation` | Stored split metrics and measured MAE/RMSE baseline comparisons |
+| `POST /api/v1/uploads/preview` | Inspect CSV headers, sample rows, and suggested column mappings |
+| `POST /api/v1/uploads/analyze` | Queue CSV cleaning, RandomForest CLV training, RFM scoring, and DB persistence |
+| `GET /api/v1/uploads` | List recent CSV upload jobs |
+| `GET /api/v1/uploads/{job_id}` | Poll status and summary metrics for an upload job |
 
-Interactive OpenAPI documentation is available at `/docs`. Summary time-series, approved
-customer tiers, and intervention insights are not inferred where supporting data or policy
-is unavailable; those collections are empty and those values are null.
-Evaluation comparisons report percentage improvement only for MAE and RMSE. Other test
-metrics, including bias and zero-spend share, remain available as split metrics without an
-ambiguous improvement score.
+Interactive OpenAPI documentation is available at `/docs`.
 
 ## Tests
 
-From the repository root, run `python -m pytest -q`.
-See [docs/testing/README.md](../docs/testing/README.md) for PostgreSQL migration, dry-run,
-and diagnostic CLI verification steps. Automated tests also require PostgreSQL (`TEST_DATABASE_URL`
-or `DATABASE_URL`) and run database-backed contract tests inside isolated temporary schemas.
+From the repository root:
+
+```powershell
+python -m pytest -v
+```
+
+See [docs/testing/README.md](../docs/testing/README.md) for PostgreSQL migration, dry-run, and diagnostic CLI verification steps. Automated tests require PostgreSQL (`TEST_DATABASE_URL` or `DATABASE_URL`) and run database-backed contract tests inside isolated temporary schemas.

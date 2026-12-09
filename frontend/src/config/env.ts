@@ -1,8 +1,5 @@
-export type DataMode = 'api' | 'demo'
-
 export interface EnvValidationResult {
   apiBaseUrl: string
-  dataMode: DataMode
   supabaseUrl: string | undefined
   supabaseClientKey: string | undefined
   isSupabaseConfigured: boolean
@@ -53,15 +50,6 @@ export function validateClientEnvironment(
     }
   }
 
-  const rawMode =
-    typeof rawEnv.VITE_DATA_MODE === 'string' ? rawEnv.VITE_DATA_MODE.trim().toLowerCase() : ''
-  let dataMode: DataMode = 'api'
-  if (rawMode === 'demo') {
-    dataMode = 'demo'
-  } else if (rawMode && rawMode !== 'api') {
-    warnings.push(`Unsupported VITE_DATA_MODE "${rawMode}"; defaulting to "api".`)
-  }
-
   const rawSupabaseUrl =
     typeof rawEnv.VITE_SUPABASE_URL === 'string' ? rawEnv.VITE_SUPABASE_URL.trim() : undefined
   const rawClientKey =
@@ -93,7 +81,6 @@ export function validateClientEnvironment(
 
   return {
     apiBaseUrl,
-    dataMode,
     supabaseUrl: rawSupabaseUrl,
     supabaseClientKey: rawClientKey,
     isSupabaseConfigured,

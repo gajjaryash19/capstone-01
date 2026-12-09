@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { API_BASE_URL, APP_NAME, DATA_MODE } from '@/config/constants'
+import { API_BASE_URL, APP_NAME } from '@/config/constants'
 import { clientEnv } from '@/config/env'
 import { useTheme, type Theme } from '@/hooks/useTheme'
 import { useAuth } from '@/context/AuthContext'
@@ -220,9 +220,7 @@ export function SettingsPage() {
               </div>
               <div>
                 <span className="text-foreground-subtle block">Data Mode</span>
-                <span className="font-mono uppercase text-foreground mt-0.5 block">
-                  {DATA_MODE}
-                </span>
+                <span className="font-mono uppercase text-foreground mt-0.5 block">Live API</span>
               </div>
               <div>
                 <span className="text-foreground-subtle block">API Health</span>

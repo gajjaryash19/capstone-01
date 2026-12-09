@@ -7,7 +7,6 @@ import type { CustomerListItem } from '../types'
 
 interface CustomerCardListProps {
   customers: CustomerListItem[]
-  isApiMode?: boolean
   onSelectCustomer: (customer: CustomerListItem) => void
 }
 
@@ -41,11 +40,7 @@ function getMobileRiskBadge(risk: string | null) {
   }
 }
 
-function CustomerCardListComponent({
-  customers,
-  isApiMode = false,
-  onSelectCustomer,
-}: CustomerCardListProps) {
+function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCardListProps) {
   return (
     <div className="space-y-3 sm:hidden">
       {customers.map((customer) => {
@@ -88,7 +83,7 @@ function CustomerCardListComponent({
             <div className="mt-3.5 grid grid-cols-2 gap-3 rounded-md bg-surface-elevated/40 p-3 text-xs border border-border/60">
               <div>
                 <span className="font-mono text-[10px] text-foreground-subtle uppercase tracking-wider block">
-                  {isApiMode ? 'Predicted 90d' : 'Predicted CLV'}
+                  Predicted 90d
                 </span>
                 <div className="text-xs font-medium text-accent font-mono tabular-nums mt-0.5">
                   {formatCurrency(customer.predictedClv, customer.currency)}

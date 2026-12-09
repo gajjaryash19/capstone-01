@@ -15,13 +15,9 @@ import { CustomerFilterBar } from '@/features/customers/components/CustomerFilte
 import { CustomerTable } from '@/features/customers/components/CustomerTable'
 import { CustomerCardList } from '@/features/customers/components/CustomerCardList'
 import { CustomerPagination } from '@/features/customers/components/CustomerPagination'
-import type { CustomerListItem, CustomerRecord } from '@/features/customers/types'
+import type { CustomerListItem } from '@/features/customers/types'
 
-interface CustomersDirectoryViewProps {
-  initialCustomers?: CustomerRecord[]
-}
-
-export function CustomersDirectoryView({ initialCustomers = [] }: CustomersDirectoryViewProps) {
+export function CustomersDirectoryView() {
   const navigate = useNavigate()
   const shouldReduceMotion = useReducedMotion()
   const {
@@ -33,15 +29,14 @@ export function CustomersDirectoryView({ initialCustomers = [] }: CustomersDirec
     startIndex,
     endIndex,
     globalKpis,
+    currency,
     searchQuery,
     segmentFilter,
     churnRiskFilter,
-    clvTierFilter,
     sortField,
     sortDirection,
     hasActiveFilters,
     exportSuccess,
-    dataMode,
     isInitialLoading,
     isLoading,
     error,
@@ -49,13 +44,12 @@ export function CustomersDirectoryView({ initialCustomers = [] }: CustomersDirec
     setSearchQuery,
     setSegmentFilter,
     setChurnRiskFilter,
-    setClvTierFilter,
     setSort,
     setPage,
     setPageSize,
     resetFilters,
     exportToCsv,
-  } = useCustomerDirectory(initialCustomers)
+  } = useCustomerDirectory()
 
   const handleSelectCustomer = useCallback(
     (customer: CustomerListItem) => {
@@ -91,11 +85,7 @@ export function CustomersDirectoryView({ initialCustomers = [] }: CustomersDirec
       <motion.div variants={itemVariants}>
         <PageHeader
           title="Customers"
-          description={
-            dataMode === 'api'
-              ? 'Search, filter, and inspect individual customer ledgers and 90-day revenue predictions.'
-              : 'Browse customer accounts, lifetime value, and retention risk tiers.'
-          }
+          description="Search, filter, and inspect individual customer ledgers and 90-day revenue predictions."
           badge={
             <Badge variant="neutral" dot className="shrink-0 font-mono text-[10px]">
               {formatNumber(globalKpis.totalCustomers)} Accounts
@@ -109,11 +99,7 @@ export function CustomersDirectoryView({ initialCustomers = [] }: CustomersDirec
                 onClick={exportToCsv}
                 disabled={isLoading || customers.length === 0}
                 className="gap-1.5 cursor-pointer text-xs"
-                aria-label={
-                  dataMode === 'api'
-                    ? 'Export current customer page to CSV'
-                    : 'Export filtered customers to CSV'
-                }
+                aria-label="Export current customer page to CSV"
               >
                 {exportSuccess ? (
                   <>
@@ -123,23 +109,21 @@ export function CustomersDirectoryView({ initialCustomers = [] }: CustomersDirec
                 ) : (
                   <>
                     <Download className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                    <span>{dataMode === 'api' ? 'Export Page' : 'Export CSV'}</span>
+                    <span>Export Page</span>
                   </>
                 )}
               </Button>
-              {dataMode === 'api' && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void refresh()}
-                  loading={isLoading}
-                  className="gap-1.5 cursor-pointer text-xs"
-                  aria-label="Refresh customer data"
-                >
-                  {!isLoading && <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
-                  <span className="sr-only sm:not-sr-only">Refresh</span>
-                </Button>
-              )}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void refresh()}
+                loading={isLoading}
+                className="gap-1.5 cursor-pointer text-xs"
+                aria-label="Refresh customer data"
+              >
+                {!isLoading && <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
+                <span className="sr-only sm:not-sr-only">Refresh</span>
+              </Button>
             </div>
           }
         />
@@ -150,8 +134,7 @@ export function CustomersDirectoryView({ initialCustomers = [] }: CustomersDirec
           kpis={globalKpis}
           filteredCount={totalItems}
           isFiltered={hasActiveFilters}
-          currency={dataMode === 'api' ? 'GBP' : 'USD'}
-          isApiMode={dataMode === 'api'}
+          currency={currency}
         />
       </motion.section>
 
@@ -163,13 +146,10 @@ export function CustomersDirectoryView({ initialCustomers = [] }: CustomersDirec
           onSegmentChange={setSegmentFilter}
           churnRiskFilter={churnRiskFilter}
           onChurnRiskChange={setChurnRiskFilter}
-          clvTierFilter={clvTierFilter}
-          onClvTierChange={setClvTierFilter}
           onResetFilters={resetFilters}
           hasActiveFilters={hasActiveFilters}
           totalFiltered={totalItems}
           totalAll={globalKpis.totalCustomers}
-          isApiMode={dataMode === 'api'}
         />
       </motion.section>
 
@@ -194,7 +174,6 @@ export function CustomersDirectoryView({ initialCustomers = [] }: CustomersDirec
         <div className="hidden sm:block">
           <CustomerTable
             customers={customers}
-            isApiMode={dataMode === 'api'}
             isLoading={isLoading}
             isError={Boolean(error)}
             sortField={sortField}
@@ -235,11 +214,7 @@ export function CustomersDirectoryView({ initialCustomers = [] }: CustomersDirec
               )}
             </div>
           ) : (
-            <CustomerCardList
-              customers={customers}
-              isApiMode={dataMode === 'api'}
-              onSelectCustomer={handleSelectCustomer}
-            />
+            <CustomerCardList customers={customers} onSelectCustomer={handleSelectCustomer} />
           )}
         </div>
 

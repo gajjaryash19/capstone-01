@@ -8,15 +8,13 @@ interface CustomerKpiCardsProps {
   filteredCount?: number
   isFiltered?: boolean
   currency?: string
-  isApiMode?: boolean
 }
 
 function CustomerKpiCardsComponent({
   kpis,
   filteredCount,
   isFiltered = false,
-  currency = 'USD',
-  isApiMode = false,
+  currency = 'GBP',
 }: CustomerKpiCardsProps) {
   const items: Array<{
     id: string
@@ -32,17 +30,13 @@ function CustomerKpiCardsComponent({
       value: formatNumber(kpis.totalCustomers),
       context: isFiltered
         ? `${formatNumber(filteredCount ?? 0)} accounts match active filters`
-        : isApiMode
-          ? 'Evaluated records in current snapshot'
-          : 'Total active customer accounts',
+        : 'Evaluated records in current snapshot',
     },
     {
       id: 'kpi-avg-clv',
-      title: isApiMode ? 'Avg. Predicted 90d Revenue' : 'Average Predicted CLV',
+      title: 'Avg. Predicted 90d Revenue',
       value: formatCurrency(kpis.averageClv, currency),
-      context: isApiMode
-        ? 'Mean model forecast across scored accounts'
-        : 'Mean lifetime value across cohort',
+      context: 'Mean model forecast across scored accounts',
       accent: true,
     },
   ]
@@ -61,7 +55,7 @@ function CustomerKpiCardsComponent({
       id: 'kpi-high-value',
       title: 'High-Value Accounts',
       value: formatNumber(kpis.highValueCustomers),
-      context: isApiMode ? 'Flagged high-value cohort' : 'Predicted CLV >= $10,000',
+      context: 'Flagged high-value cohort',
     })
   }
 
@@ -70,7 +64,7 @@ function CustomerKpiCardsComponent({
       id: 'kpi-at-risk',
       title: 'At-Risk Accounts',
       value: formatNumber(kpis.atRiskCustomers),
-      context: isApiMode ? 'Pipeline risk score present' : '>65% estimated churn risk',
+      context: 'Pipeline risk score present',
       warn: kpis.atRiskCustomers > 0,
     })
   }

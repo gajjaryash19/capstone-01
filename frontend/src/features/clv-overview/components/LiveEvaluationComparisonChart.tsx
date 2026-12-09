@@ -13,7 +13,7 @@ import {
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { useChartTheme } from '@/hooks/useChartTheme'
-import { formatCurrency } from '@/lib/formatters'
+import { formatCurrency, formatCompactAxisTick } from '@/lib/formatters'
 import { getChartAnimationProps } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 import type { ModelEvaluationResponse } from '@/services/analytics'
@@ -240,9 +240,7 @@ function LiveEvaluationComparisonChartComponent({
                 fontSize={11}
                 tickLine={false}
                 axisLine={false}
-                tickFormatter={(val: number) =>
-                  val >= 1000 ? `${(val / 1000).toFixed(1)}k` : String(val)
-                }
+                tickFormatter={formatCompactAxisTick}
               />
               <Tooltip
                 content={<ComparisonTooltip currency={currency} splitLabel={splitLabel} />}
