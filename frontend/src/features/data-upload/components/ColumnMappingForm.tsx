@@ -1,0 +1,222 @@
+import { Sparkles } from 'lucide-react'
+import type { CsvColumnMapping, CsvPreviewResponse } from '@/services/uploads'
+import { Button } from '@/components/ui/Button'
+import { Badge } from '@/components/ui/Badge'
+import { Card } from '@/components/ui/Card'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/Table'
+import { formatNumber } from '@/lib/formatters'
+
+interface ColumnMappingFormProps {
+  preview: CsvPreviewResponse
+  mapping: CsvColumnMapping
+  currency: string
+  canAnalyze: boolean
+  isSubmitting: boolean
+  onChangeMapping: (updater: (prev: CsvColumnMapping) => CsvColumnMapping) => void
+  onChangeCurrency: (currency: string) => void
+  onAnalyze: () => void
+}
+
+export function ColumnMappingForm({
+  preview,
+  mapping,
+  currency,
+  canAnalyze,
+  isSubmitting,
+  onChangeMapping,
+  onChangeCurrency,
+  onAnalyze,
+}: ColumnMappingFormProps) {
+  const columns = preview.columns
+
+  const renderSelect = (
+    id: string,
+    label: string,
+    value: string | null,
+    onChange: (next: string | null) => void,
+    required = false,
+  ) => (
+    <label htmlFor={id} className="space-y-1.5 block">
+      <span className="text-xs font-medium text-foreground">
+        {label} {required && <span className="text-destructive">*</span>}
+      </span>
+      <select
+        id={id}
+        value={value ?? ''}
+        onChange={(e) => onChange(e.target.value || null)}
+        className="w-full h-9 rounded-md border border-border bg-surface-elevated/60 px-2.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+      >
+        <option value="">{required ? 'Select column...' : 'None (optional)'}</option>
+        {columns.map((col) => (
+          <option key={col} value={col}>
+            {col}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+
+  return (
+    <Card className="p-6 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-4">
+        <div>
+          <h2 className="text-sm font-medium text-foreground">Map Columns</h2>
+          <p className="text-xs text-foreground-muted mt-0.5">
+            Detected {formatNumber(preview.totalRows)} rows and {preview.columns.length} columns.
+            Verify the fields below before running the model.
+          </p>
+        </div>
+        <Badge variant="neutral" className="font-mono text-[11px]">
+          {preview.filename}
+        </Badge>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {renderSelect(
+          'map-customer-id',
+          'Customer ID',
+          mapping.customerId,
+          (val) => onChangeMapping((m) => ({ ...m, customerId: val ?? '' })),
+          true,
+        )}
+        {renderSelect(
+          'map-invoice-date',
+          'Transaction Date',
+          mapping.invoiceDate,
+          (val) => onChangeMapping((m) => ({ ...m, invoiceDate: val ?? '' })),
+          true,
+        )}
+        {renderSelect('map-invoice-id', 'Order / Invoice ID', mapping.invoiceId, (val) =>
+          onChangeMapping((m) => ({ ...m, invoiceId: val })),
+        )}
+
+        <label htmlFor="map-amount-mode" className="space-y-1.5 block">
+          <span className="text-xs font-medium text-foreground">Revenue Calculation *</span>
+          <select
+            id="map-amount-mode"
+            value={mapping.amountMode}
+            onChange={(e) =>
+              onChangeMapping((m) => ({
+                ...m,
+                amountMode: e.target.value as CsvColumnMapping['amountMode'],
+              }))
+            }
+            className="w-full h-9 rounded-md border border-border bg-surface-elevated/60 px-2.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+          >
+            <option value="line_total">Single Amount / Total Column</option>
+            <option value="quantity_x_price">Quantity × Unit Price</option>
+          </select>
+        </label>
+
+        {mapping.amountMode === 'line_total' ? (
+          renderSelect(
+            'map-amount',
+            'Amount / Revenue Column',
+            mapping.amountColumn,
+            (val) => onChangeMapping((m) => ({ ...m, amountColumn: val })),
+            true,
+          )
+        ) : (
+          <>
+            {renderSelect(
+              'map-quantity',
+              'Quantity Column',
+              mapping.quantityColumn,
+              (val) => onChangeMapping((m) => ({ ...m, quantityColumn: val })),
+              true,
+            )}
+            {renderSelect(
+              'map-unit-price',
+              'Unit Price Column',
+              mapping.unitPriceColumn,
+              (val) => onChangeMapping((m) => ({ ...m, unitPriceColumn: val })),
+              true,
+            )}
+          </>
+        )}
+
+        <label htmlFor="map-currency" className="space-y-1.5 block">
+          <span className="text-xs font-medium text-foreground">Currency</span>
+          <select
+            id="map-currency"
+            value={currency}
+            onChange={(e) => onChangeCurrency(e.target.value)}
+            className="w-full h-9 rounded-md border border-border bg-surface-elevated/60 px-2.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+          >
+            <option value="GBP">GBP (£)</option>
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+            <option value="INR">INR (₹)</option>
+          </select>
+        </label>
+
+        {renderSelect('map-country', 'Country', mapping.countryColumn, (val) =>
+          onChangeMapping((m) => ({ ...m, countryColumn: val })),
+        )}
+        {renderSelect('map-name', 'Customer Name', mapping.customerNameColumn, (val) =>
+          onChangeMapping((m) => ({ ...m, customerNameColumn: val })),
+        )}
+        {renderSelect('map-segment', 'Segment (optional)', mapping.segmentColumn, (val) =>
+          onChangeMapping((m) => ({ ...m, segmentColumn: val })),
+        )}
+      </div>
+
+      {preview.sampleRows.length > 0 && (
+        <div className="space-y-2">
+          <div className="text-xs font-medium text-foreground-muted">
+            Sample Rows (first {preview.sampleRows.length})
+          </div>
+          <div className="overflow-x-auto rounded-md border border-border">
+            <Table>
+              <TableHeader className="bg-surface-elevated/40">
+                <TableRow>
+                  {preview.columns.map((col) => (
+                    <TableHead key={col} className="text-[11px] whitespace-nowrap">
+                      {col}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {preview.sampleRows.map((row, idx) => (
+                  <TableRow key={idx}>
+                    {preview.columns.map((col) => (
+                      <TableCell
+                        key={col}
+                        className="text-xs font-mono whitespace-nowrap text-foreground-muted"
+                      >
+                        {row[col] ?? '—'}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border/70">
+        <p className="text-[11px] text-foreground-muted">
+          Running analysis replaces the current workspace dataset in PostgreSQL with this CSV.
+        </p>
+        <Button
+          type="button"
+          onClick={onAnalyze}
+          disabled={!canAnalyze || isSubmitting}
+          loading={isSubmitting}
+        >
+          <Sparkles className="mr-2 h-3.5 w-3.5" />
+          Analyze &amp; Train Model
+        </Button>
+      </div>
+    </Card>
+  )
+}

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, ArrowLeft, AlertCircle, CheckCircle, AlertTriangle } from 'lucide-react'
+import { ArrowRight, ArrowLeft } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import { AuthErrorAlert, SupabaseSetupNotice } from '@/features/auth/components/AuthStatusBanners'
+import { AuthSuccessCard } from '@/features/auth/components/AuthSuccessCard'
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -38,26 +40,16 @@ export function ForgotPasswordPage() {
 
   if (isSuccess) {
     return (
-      <div className="space-y-6 text-center py-4">
-        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-accent/15 text-accent border border-accent/30">
-          <CheckCircle className="h-5 w-5" />
-        </div>
-        <div className="space-y-2">
-          <h1 className="text-xl font-medium text-foreground">Check your email</h1>
-          <p className="text-xs text-foreground-muted leading-relaxed max-w-sm mx-auto">
+      <AuthSuccessCard
+        title="Check your email"
+        description={
+          <>
             We sent password reset instructions to{' '}
             <span className="font-mono text-foreground font-medium">{email}</span>. Use the link in
             that email to choose a new password.
-          </p>
-        </div>
-        <div className="pt-2">
-          <Button asChild variant="outline" className="w-full h-10 text-xs font-medium">
-            <Link to="/login" onPointerEnter={() => prefetchRoute('login')}>
-              Back to Sign In
-            </Link>
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
     )
   }
 
@@ -72,30 +64,8 @@ export function ForgotPasswordPage() {
         </p>
       </div>
 
-      {!isConfigured && (
-        <div className="rounded-md border border-warning/35 bg-warning/10 p-3 text-xs text-foreground space-y-1">
-          <div className="flex items-center gap-1.5 font-medium text-warning">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>Supabase Setup Required</span>
-          </div>
-          <p className="text-[11px] text-foreground-muted leading-relaxed">
-            Configure <code className="font-mono text-foreground">VITE_SUPABASE_URL</code> and{' '}
-            <code className="font-mono text-foreground">VITE_SUPABASE_PUBLISHABLE_KEY</code> in{' '}
-            <code className="font-mono text-foreground">frontend/.env</code> to trigger recovery
-            emails.
-          </p>
-        </div>
-      )}
-
-      {errorMsg && (
-        <div
-          role="alert"
-          className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive flex items-start gap-2"
-        >
-          <AlertCircle className="h-4 w-4 shrink-0 text-destructive mt-0.5" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
+      {!isConfigured && <SupabaseSetupNotice actionLabel="trigger recovery emails" />}
+      {errorMsg && <AuthErrorAlert message={errorMsg} />}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">

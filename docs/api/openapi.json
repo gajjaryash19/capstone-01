@@ -1,41 +1,1286 @@
 {
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CLV Customer Intelligence API",
+    "description": "API for customer lifetime value prediction and customer analytics",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Health Check",
+        "description": "Health check endpoint reporting basic service status.\nNo secrets or credentials exposed.",
+        "operationId": "health_health_check_api_v1_health",
+        "parameters": [
+          {
+            "name": "detailed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Include detailed component health",
+              "default": false,
+              "title": "Detailed"
+            },
+            "description": "Include detailed component health"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "System Info",
+        "operationId": "system_system_info_api_v1_system",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/summary": {
+      "get": {
+        "tags": [
+          "Summary"
+        ],
+        "summary": "Get Dashboard Summary",
+        "description": "Return latest portfolio KPIs, segment breakdowns, insights, and model metadata.",
+        "operationId": "summary_get_dashboard_summary_api_v1_dashboard_summary",
+        "parameters": [
+          {
+            "name": "horizon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "const": "90d",
+              "type": "string",
+              "description": "Supported forecast horizon",
+              "default": "90d",
+              "title": "Horizon"
+            },
+            "description": "Supported forecast horizon"
+          },
+          {
+            "name": "segment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Optional source-provided segment filter",
+              "default": "all",
+              "title": "Segment"
+            },
+            "description": "Optional source-provided segment filter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardSummaryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/summary": {
+      "get": {
+        "tags": [
+          "Summary"
+        ],
+        "summary": "Get Dashboard Summary",
+        "description": "Return latest portfolio KPIs, segment breakdowns, insights, and model metadata.",
+        "operationId": "summary_get_dashboard_summary_api_v1_summary",
+        "parameters": [
+          {
+            "name": "horizon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "const": "90d",
+              "type": "string",
+              "description": "Supported forecast horizon",
+              "default": "90d",
+              "title": "Horizon"
+            },
+            "description": "Supported forecast horizon"
+          },
+          {
+            "name": "segment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Optional source-provided segment filter",
+              "default": "all",
+              "title": "Segment"
+            },
+            "description": "Optional source-provided segment filter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardSummaryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/customers": {
+      "get": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "List Customers",
+        "description": "Paginated, searchable, and filterable customer analytics directory.",
+        "operationId": "customers_list_customers_api_v1_customers",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 1,
+              "description": "1-based page index",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "1-based page index"
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Records per page, max 100",
+              "default": 10,
+              "title": "Pagesize"
+            },
+            "description": "Records per page, max 100"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Search name, email, company, or customer_id",
+              "title": "Q"
+            },
+            "description": "Search name, email, company, or customer_id"
+          },
+          {
+            "name": "segment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by source-provided segment",
+              "title": "Segment"
+            },
+            "description": "Filter by source-provided segment"
+          },
+          {
+            "name": "churnRisk",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by calculated churn risk",
+              "title": "Churnrisk"
+            },
+            "description": "Filter by calculated churn risk"
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by country",
+              "title": "Country"
+            },
+            "description": "Filter by country"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "id",
+                "name",
+                "historicalRevenue",
+                "totalOrders",
+                "averageOrderValue",
+                "lastPurchaseDate",
+                "churnRisk",
+                "predictedClv"
+              ],
+              "type": "string",
+              "description": "Sort field name",
+              "default": "predictedClv",
+              "title": "Sort"
+            },
+            "description": "Sort field name"
+          },
+          {
+            "name": "dir",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string",
+              "description": "Sort direction",
+              "default": "desc",
+              "title": "Dir"
+            },
+            "description": "Sort direction"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_CustomerSummary_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/customers/{customer_id}": {
+      "get": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Get Customer Detail",
+        "description": "Retrieve full customer details, historical RFM metrics, and batch 90-day predictions.",
+        "operationId": "customers_get_customer_detail_api_v1_customers_customer_id",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model/evaluation": {
+      "get": {
+        "tags": [
+          "Model Evaluation"
+        ],
+        "summary": "Get Model Evaluation",
+        "description": "Return holdout split metrics and MAE/RMSE baseline comparisons for the latest run.",
+        "operationId": "model_evaluation_get_model_evaluation_api_v1_model_evaluation",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelEvaluationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model-evaluation": {
+      "get": {
+        "tags": [
+          "Model Evaluation"
+        ],
+        "summary": "Get Model Evaluation",
+        "description": "Return holdout split metrics and MAE/RMSE baseline comparisons for the latest run.",
+        "operationId": "model_evaluation_get_model_evaluation_api_v1_model-evaluation",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelEvaluationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/uploads/preview": {
+      "post": {
+        "tags": [
+          "Dataset Uploads"
+        ],
+        "summary": "Preview Uploaded Csv",
+        "description": "Inspect uploaded CSV headers, sample rows, and suggest column mappings.",
+        "operationId": "dataset_uploads_preview_uploaded_csv_api_v1_uploads_preview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CsvPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsvPreviewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/uploads/analyze": {
+      "post": {
+        "tags": [
+          "Dataset Uploads"
+        ],
+        "summary": "Analyze Uploaded Csv",
+        "description": "Queue asynchronous cleaning, dynamic CLV modeling, and RFM scoring for an uploaded CSV.",
+        "operationId": "dataset_uploads_analyze_uploaded_csv_api_v1_uploads_analyze",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CsvAnalyzeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadJobResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/uploads": {
+      "get": {
+        "tags": [
+          "Dataset Uploads"
+        ],
+        "summary": "List Upload Jobs",
+        "description": "List recent CSV upload and training jobs.",
+        "operationId": "dataset_uploads_list_upload_jobs_api_v1_uploads",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UploadJobResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Dataset Uploads List Upload Jobs Api V1 Uploads"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/uploads/{job_id}": {
+      "get": {
+        "tags": [
+          "Dataset Uploads"
+        ],
+        "summary": "Get Upload Job",
+        "description": "Retrieve the current status and metrics of a CSV upload job.",
+        "operationId": "dataset_uploads_get_upload_job_api_v1_uploads_job_id",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadJobResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Health Check",
+        "description": "Health check endpoint reporting basic service status.\nNo secrets or credentials exposed.",
+        "operationId": "health_health_check_health",
+        "parameters": [
+          {
+            "name": "detailed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Include detailed component health",
+              "default": false,
+              "title": "Detailed"
+            },
+            "description": "Include detailed component health"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/system": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "System Info",
+        "operationId": "system_system_info_system",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/summary": {
+      "get": {
+        "tags": [
+          "Summary"
+        ],
+        "summary": "Get Dashboard Summary",
+        "description": "Return latest portfolio KPIs, segment breakdowns, insights, and model metadata.",
+        "operationId": "summary_get_dashboard_summary_dashboard_summary",
+        "parameters": [
+          {
+            "name": "horizon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "const": "90d",
+              "type": "string",
+              "description": "Supported forecast horizon",
+              "default": "90d",
+              "title": "Horizon"
+            },
+            "description": "Supported forecast horizon"
+          },
+          {
+            "name": "segment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Optional source-provided segment filter",
+              "default": "all",
+              "title": "Segment"
+            },
+            "description": "Optional source-provided segment filter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardSummaryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/summary": {
+      "get": {
+        "tags": [
+          "Summary"
+        ],
+        "summary": "Get Dashboard Summary",
+        "description": "Return latest portfolio KPIs, segment breakdowns, insights, and model metadata.",
+        "operationId": "summary_get_dashboard_summary_summary",
+        "parameters": [
+          {
+            "name": "horizon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "const": "90d",
+              "type": "string",
+              "description": "Supported forecast horizon",
+              "default": "90d",
+              "title": "Horizon"
+            },
+            "description": "Supported forecast horizon"
+          },
+          {
+            "name": "segment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Optional source-provided segment filter",
+              "default": "all",
+              "title": "Segment"
+            },
+            "description": "Optional source-provided segment filter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardSummaryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/customers": {
+      "get": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "List Customers",
+        "description": "Paginated, searchable, and filterable customer analytics directory.",
+        "operationId": "customers_list_customers_customers",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 1,
+              "description": "1-based page index",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "1-based page index"
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Records per page, max 100",
+              "default": 10,
+              "title": "Pagesize"
+            },
+            "description": "Records per page, max 100"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Search name, email, company, or customer_id",
+              "title": "Q"
+            },
+            "description": "Search name, email, company, or customer_id"
+          },
+          {
+            "name": "segment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by source-provided segment",
+              "title": "Segment"
+            },
+            "description": "Filter by source-provided segment"
+          },
+          {
+            "name": "churnRisk",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by calculated churn risk",
+              "title": "Churnrisk"
+            },
+            "description": "Filter by calculated churn risk"
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by country",
+              "title": "Country"
+            },
+            "description": "Filter by country"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "id",
+                "name",
+                "historicalRevenue",
+                "totalOrders",
+                "averageOrderValue",
+                "lastPurchaseDate",
+                "churnRisk",
+                "predictedClv"
+              ],
+              "type": "string",
+              "description": "Sort field name",
+              "default": "predictedClv",
+              "title": "Sort"
+            },
+            "description": "Sort field name"
+          },
+          {
+            "name": "dir",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string",
+              "description": "Sort direction",
+              "default": "desc",
+              "title": "Dir"
+            },
+            "description": "Sort direction"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_CustomerSummary_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/customers/{customer_id}": {
+      "get": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Get Customer Detail",
+        "description": "Retrieve full customer details, historical RFM metrics, and batch 90-day predictions.",
+        "operationId": "customers_get_customer_detail_customers_customer_id",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/model/evaluation": {
+      "get": {
+        "tags": [
+          "Model Evaluation"
+        ],
+        "summary": "Get Model Evaluation",
+        "description": "Return holdout split metrics and MAE/RMSE baseline comparisons for the latest run.",
+        "operationId": "model_evaluation_get_model_evaluation_model_evaluation",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelEvaluationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/model-evaluation": {
+      "get": {
+        "tags": [
+          "Model Evaluation"
+        ],
+        "summary": "Get Model Evaluation",
+        "description": "Return holdout split metrics and MAE/RMSE baseline comparisons for the latest run.",
+        "operationId": "model_evaluation_get_model_evaluation_model-evaluation",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelEvaluationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/uploads/preview": {
+      "post": {
+        "tags": [
+          "Dataset Uploads"
+        ],
+        "summary": "Preview Uploaded Csv",
+        "description": "Inspect uploaded CSV headers, sample rows, and suggest column mappings.",
+        "operationId": "dataset_uploads_preview_uploaded_csv_uploads_preview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CsvPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsvPreviewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/uploads/analyze": {
+      "post": {
+        "tags": [
+          "Dataset Uploads"
+        ],
+        "summary": "Analyze Uploaded Csv",
+        "description": "Queue asynchronous cleaning, dynamic CLV modeling, and RFM scoring for an uploaded CSV.",
+        "operationId": "dataset_uploads_analyze_uploaded_csv_uploads_analyze",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CsvAnalyzeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadJobResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/uploads": {
+      "get": {
+        "tags": [
+          "Dataset Uploads"
+        ],
+        "summary": "List Upload Jobs",
+        "description": "List recent CSV upload and training jobs.",
+        "operationId": "dataset_uploads_list_upload_jobs_uploads",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UploadJobResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Dataset Uploads List Upload Jobs Uploads"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/uploads/{job_id}": {
+      "get": {
+        "tags": [
+          "Dataset Uploads"
+        ],
+        "summary": "Get Upload Job",
+        "description": "Retrieve the current status and metrics of a CSV upload job.",
+        "operationId": "dataset_uploads_get_upload_job_uploads_job_id",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadJobResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/": {
+      "get": {
+        "summary": "Root",
+        "operationId": "api_root_",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
   "components": {
     "schemas": {
       "ActionableInsightItem": {
         "properties": {
-          "cohortTarget": {
-            "title": "Cohorttarget",
-            "type": "string"
-          },
-          "description": {
-            "title": "Description",
-            "type": "string"
-          },
           "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "impactEstimate": {
-            "title": "Impactestimate",
-            "type": "string"
-          },
-          "recommendedAction": {
-            "title": "Recommendedaction",
-            "type": "string"
-          },
-          "severity": {
-            "title": "Severity",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
+            "type": "string",
+            "title": "Id"
           },
           "type": {
-            "title": "Type",
-            "type": "string"
+            "type": "string",
+            "title": "Type"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "impactEstimate": {
+            "type": "string",
+            "title": "Impactestimate"
+          },
+          "recommendedAction": {
+            "type": "string",
+            "title": "Recommendedaction"
+          },
+          "cohortTarget": {
+            "type": "string",
+            "title": "Cohorttarget"
           }
         },
+        "type": "object",
         "required": [
           "id",
           "type",
@@ -46,38 +1291,63 @@
           "recommendedAction",
           "cohortTarget"
         ],
-        "title": "ActionableInsightItem",
-        "type": "object"
+        "title": "ActionableInsightItem"
       },
-      "CustomerDetail": {
+      "CsvAnalyzeRequest": {
         "properties": {
-          "averageOrderValue": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Observed average order value (GBP)",
-            "title": "Averageordervalue"
+          "filename": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Filename"
           },
-          "churnProbability": {
-            "anyOf": [
-              {
-                "maximum": 1.0,
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Estimated churn probability, when calculated",
-            "title": "Churnprobability"
+          "csvText": {
+            "type": "string",
+            "maxLength": 26000000,
+            "minLength": 1,
+            "title": "Csvtext"
           },
-          "churnRisk": {
+          "mapping": {
+            "$ref": "#/components/schemas/CsvColumnMapping"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "default": "GBP"
+          },
+          "horizonDays": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 30.0,
+            "title": "Horizondays",
+            "default": 90
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "csvText",
+          "mapping"
+        ],
+        "title": "CsvAnalyzeRequest"
+      },
+      "CsvColumnMapping": {
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Customerid",
+            "description": "Column containing unique customer identifier"
+          },
+          "invoiceDate": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Invoicedate",
+            "description": "Column containing transaction date/timestamp"
+          },
+          "invoiceId": {
             "anyOf": [
               {
                 "type": "string"
@@ -86,8 +1356,209 @@
                 "type": "null"
               }
             ],
-            "description": "Source-provided churn risk, when calculated",
-            "title": "Churnrisk"
+            "title": "Invoiceid",
+            "description": "Optional column for order/invoice ID"
+          },
+          "amountMode": {
+            "type": "string",
+            "enum": [
+              "line_total",
+              "quantity_x_price"
+            ],
+            "title": "Amountmode",
+            "default": "line_total"
+          },
+          "amountColumn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amountcolumn",
+            "description": "Column with signed line/order total"
+          },
+          "quantityColumn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantitycolumn",
+            "description": "Quantity column when amountMode=quantity_x_price"
+          },
+          "unitPriceColumn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unitpricecolumn",
+            "description": "Unit price column when amountMode=quantity_x_price"
+          },
+          "countryColumn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Countrycolumn",
+            "description": "Optional customer country column"
+          },
+          "customerNameColumn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customernamecolumn",
+            "description": "Optional customer name column"
+          },
+          "customerEmailColumn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customeremailcolumn",
+            "description": "Optional customer email column"
+          },
+          "segmentColumn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segmentcolumn",
+            "description": "Optional pre-assigned customer segment column"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customerId",
+          "invoiceDate"
+        ],
+        "title": "CsvColumnMapping"
+      },
+      "CsvPreviewRequest": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Filename"
+          },
+          "csvText": {
+            "type": "string",
+            "maxLength": 26000000,
+            "minLength": 1,
+            "title": "Csvtext"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "csvText"
+        ],
+        "title": "CsvPreviewRequest"
+      },
+      "CsvPreviewResponse": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "totalRows": {
+            "type": "integer",
+            "title": "Totalrows"
+          },
+          "sampleRows": {
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Samplerows"
+          },
+          "suggestedMapping": {
+            "$ref": "#/components/schemas/SuggestedCsvMapping"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "columns",
+          "totalRows",
+          "sampleRows",
+          "suggestedMapping"
+        ],
+        "title": "CsvPreviewResponse"
+      },
+      "CustomerDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Customer identifier, e.g. CUST-1001 or UCI ID"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Source-provided customer name, when available"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           },
           "company": {
             "anyOf": [
@@ -111,7 +1582,7 @@
             ],
             "title": "Country"
           },
-          "email": {
+          "segment": {
             "anyOf": [
               {
                 "type": "string"
@@ -120,26 +1591,10 @@
                 "type": "null"
               }
             ],
-            "title": "Email"
+            "title": "Segment",
+            "description": "Source-provided segment, when calculated"
           },
-          "historicalRevenue": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Observed signed historical net revenue (GBP)",
-            "title": "Historicalrevenue"
-          },
-          "id": {
-            "description": "Customer identifier, e.g. CUST-1001 or UCI ID",
-            "title": "Id",
-            "type": "string"
-          },
-          "joinedDate": {
+          "status": {
             "anyOf": [
               {
                 "type": "string"
@@ -148,32 +1603,8 @@
                 "type": "null"
               }
             ],
-            "description": "ISO date YYYY-MM-DD",
-            "title": "Joineddate"
-          },
-          "lastPurchaseDate": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "ISO date YYYY-MM-DD",
-            "title": "Lastpurchasedate"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Source-provided customer name, when available",
-            "title": "Name"
+            "title": "Status",
+            "description": "Source-provided customer status, when available"
           },
           "predictedClv": {
             "anyOf": [
@@ -184,18 +1615,94 @@
                 "type": "null"
               }
             ],
-            "description": "Predicted signed 90-day revenue proxy (GBP), null if no forecast",
-            "title": "Predictedclv"
+            "title": "Predictedclv",
+            "description": "Predicted signed 90-day revenue proxy (GBP), null if no forecast"
           },
-          "prediction": {
+          "historicalRevenue": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/CustomerPredictionDetails"
+                "type": "number"
               },
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Historicalrevenue",
+            "description": "Observed signed historical net revenue (GBP)"
+          },
+          "totalOrders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totalorders",
+            "description": "Observed distinct purchase count"
+          },
+          "averageOrderValue": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Averageordervalue",
+            "description": "Observed average order value (GBP)"
+          },
+          "lastPurchaseDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastpurchasedate",
+            "description": "ISO date YYYY-MM-DD"
+          },
+          "joinedDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joineddate",
+            "description": "ISO date YYYY-MM-DD"
+          },
+          "churnRisk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Churnrisk",
+            "description": "Source-provided churn risk, when calculated"
+          },
+          "churnProbability": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Churnprobability",
+            "description": "Estimated churn probability, when calculated"
           },
           "rfm": {
             "anyOf": [
@@ -207,52 +1714,38 @@
               }
             ]
           },
-          "segment": {
+          "prediction": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/CustomerPredictionDetails"
               },
               {
                 "type": "null"
               }
-            ],
-            "description": "Source-provided segment, when calculated",
-            "title": "Segment"
-          },
-          "status": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Source-provided customer status, when available",
-            "title": "Status"
-          },
-          "totalOrders": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Observed distinct purchase count",
-            "title": "Totalorders"
+            ]
           }
         },
+        "type": "object",
         "required": [
           "id"
         ],
-        "title": "CustomerDetail",
-        "type": "object"
+        "title": "CustomerDetail"
       },
       "CustomerPredictionDetails": {
         "properties": {
-          "confidenceHigh": {
+          "modelRunId": {
+            "type": "string",
+            "title": "Modelrunid"
+          },
+          "modelVersion": {
+            "type": "string",
+            "title": "Modelversion"
+          },
+          "predicted90dRevenue": {
+            "type": "number",
+            "title": "Predicted90Drevenue"
+          },
+          "predictedOrders": {
             "anyOf": [
               {
                 "type": "number"
@@ -261,7 +1754,7 @@
                 "type": "null"
               }
             ],
-            "title": "Confidencehigh"
+            "title": "Predictedorders"
           },
           "confidenceLow": {
             "anyOf": [
@@ -274,32 +1767,7 @@
             ],
             "title": "Confidencelow"
           },
-          "cutoffDate": {
-            "title": "Cutoffdate",
-            "type": "string"
-          },
-          "generatedAt": {
-            "title": "Generatedat",
-            "type": "string"
-          },
-          "horizonDays": {
-            "default": 90,
-            "title": "Horizondays",
-            "type": "integer"
-          },
-          "modelRunId": {
-            "title": "Modelrunid",
-            "type": "string"
-          },
-          "modelVersion": {
-            "title": "Modelversion",
-            "type": "string"
-          },
-          "predicted90dRevenue": {
-            "title": "Predicted90Drevenue",
-            "type": "number"
-          },
-          "predictedOrders": {
+          "confidenceHigh": {
             "anyOf": [
               {
                 "type": "number"
@@ -308,9 +1776,23 @@
                 "type": "null"
               }
             ],
-            "title": "Predictedorders"
+            "title": "Confidencehigh"
+          },
+          "cutoffDate": {
+            "type": "string",
+            "title": "Cutoffdate"
+          },
+          "horizonDays": {
+            "type": "integer",
+            "title": "Horizondays",
+            "default": 90
+          },
+          "generatedAt": {
+            "type": "string",
+            "title": "Generatedat"
           }
         },
+        "type": "object",
         "required": [
           "modelRunId",
           "modelVersion",
@@ -318,28 +1800,38 @@
           "cutoffDate",
           "generatedAt"
         ],
-        "title": "CustomerPredictionDetails",
-        "type": "object"
+        "title": "CustomerPredictionDetails"
       },
       "CustomerRfmMetrics": {
         "properties": {
           "frequency": {
-            "default": 0,
-            "description": "Distinct purchase count as of cutoff",
+            "type": "integer",
             "title": "Frequency",
-            "type": "integer"
+            "description": "Distinct purchase count as of cutoff",
+            "default": 0
           },
-          "historicalRevenue": {
-            "default": 0.0,
-            "description": "Signed historical net revenue (GBP)",
-            "title": "Historicalrevenue",
-            "type": "number"
+          "recencyDays": {
+            "type": "integer",
+            "title": "Recencydays",
+            "description": "Days since last purchase as of cutoff",
+            "default": 0
           },
           "monetaryValue": {
-            "default": 0.0,
-            "description": "Average monetary value per order (GBP)",
+            "type": "number",
             "title": "Monetaryvalue",
-            "type": "number"
+            "description": "Average monetary value per order (GBP)",
+            "default": 0.0
+          },
+          "historicalRevenue": {
+            "type": "number",
+            "title": "Historicalrevenue",
+            "description": "Signed historical net revenue (GBP)",
+            "default": 0.0
+          },
+          "snapshotDate": {
+            "type": "string",
+            "title": "Snapshotdate",
+            "description": "Date of calculation cutoff"
           },
           "pActive": {
             "anyOf": [
@@ -350,56 +1842,24 @@
                 "type": "null"
               }
             ],
-            "description": "P(Active) probability",
-            "title": "Pactive"
-          },
-          "recencyDays": {
-            "default": 0,
-            "description": "Days since last purchase as of cutoff",
-            "title": "Recencydays",
-            "type": "integer"
-          },
-          "snapshotDate": {
-            "description": "Date of calculation cutoff",
-            "title": "Snapshotdate",
-            "type": "string"
+            "title": "Pactive",
+            "description": "P(Active) probability"
           }
         },
+        "type": "object",
         "required": [
           "snapshotDate"
         ],
-        "title": "CustomerRfmMetrics",
-        "type": "object"
+        "title": "CustomerRfmMetrics"
       },
       "CustomerSummary": {
         "properties": {
-          "averageOrderValue": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Observed average order value (GBP)",
-            "title": "Averageordervalue"
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Customer identifier, e.g. CUST-1001 or UCI ID"
           },
-          "churnProbability": {
-            "anyOf": [
-              {
-                "maximum": 1.0,
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Estimated churn probability, when calculated",
-            "title": "Churnprobability"
-          },
-          "churnRisk": {
+          "name": {
             "anyOf": [
               {
                 "type": "string"
@@ -408,8 +1868,19 @@
                 "type": "null"
               }
             ],
-            "description": "Source-provided churn risk, when calculated",
-            "title": "Churnrisk"
+            "title": "Name",
+            "description": "Source-provided customer name, when available"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           },
           "company": {
             "anyOf": [
@@ -433,82 +1904,6 @@
             ],
             "title": "Country"
           },
-          "email": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Email"
-          },
-          "historicalRevenue": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Observed signed historical net revenue (GBP)",
-            "title": "Historicalrevenue"
-          },
-          "id": {
-            "description": "Customer identifier, e.g. CUST-1001 or UCI ID",
-            "title": "Id",
-            "type": "string"
-          },
-          "joinedDate": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "ISO date YYYY-MM-DD",
-            "title": "Joineddate"
-          },
-          "lastPurchaseDate": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "ISO date YYYY-MM-DD",
-            "title": "Lastpurchasedate"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Source-provided customer name, when available",
-            "title": "Name"
-          },
-          "predictedClv": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Predicted signed 90-day revenue proxy (GBP), null if no forecast",
-            "title": "Predictedclv"
-          },
           "segment": {
             "anyOf": [
               {
@@ -518,8 +1913,8 @@
                 "type": "null"
               }
             ],
-            "description": "Source-provided segment, when calculated",
-            "title": "Segment"
+            "title": "Segment",
+            "description": "Source-provided segment, when calculated"
           },
           "status": {
             "anyOf": [
@@ -530,50 +1925,10 @@
                 "type": "null"
               }
             ],
-            "description": "Source-provided customer status, when available",
-            "title": "Status"
+            "title": "Status",
+            "description": "Source-provided customer status, when available"
           },
-          "totalOrders": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Observed distinct purchase count",
-            "title": "Totalorders"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "title": "CustomerSummary",
-        "type": "object"
-      },
-      "DashboardSummaryResponse": {
-        "properties": {
-          "actionableInsights": {
-            "items": {
-              "$ref": "#/components/schemas/ActionableInsightItem"
-            },
-            "title": "Actionableinsights",
-            "type": "array"
-          },
-          "atRiskCount": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Unavailable unless churn-risk labels were calculated",
-            "title": "Atriskcount"
-          },
-          "averageClv": {
+          "predictedClv": {
             "anyOf": [
               {
                 "type": "number"
@@ -582,38 +1937,8 @@
                 "type": "null"
               }
             ],
-            "description": "Mean predicted revenue among customers with a forecast (GBP)",
-            "title": "Averageclv"
-          },
-          "currency": {
-            "default": "GBP",
-            "description": "Currency code for all monetary fields",
-            "title": "Currency",
-            "type": "string"
-          },
-          "cutoffDate": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Snapshot cutoff date YYYY-MM-DD",
-            "title": "Cutoffdate"
-          },
-          "highValueCount": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Unavailable unless an approved high-value definition exists",
-            "title": "Highvaluecount"
+            "title": "Predictedclv",
+            "description": "Predicted signed 90-day revenue proxy (GBP), null if no forecast"
           },
           "historicalRevenue": {
             "anyOf": [
@@ -624,25 +1949,126 @@
                 "type": "null"
               }
             ],
-            "description": "Observed signed historical net revenue (GBP)",
-            "title": "Historicalrevenue"
+            "title": "Historicalrevenue",
+            "description": "Observed signed historical net revenue (GBP)"
           },
-          "kpis": {
-            "items": {
-              "$ref": "#/components/schemas/KpiItem"
-            },
-            "title": "Kpis",
-            "type": "array"
-          },
-          "modelMetadata": {
+          "totalOrders": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ModelSummaryMetadata"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Totalorders",
+            "description": "Observed distinct purchase count"
+          },
+          "averageOrderValue": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Averageordervalue",
+            "description": "Observed average order value (GBP)"
+          },
+          "lastPurchaseDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastpurchasedate",
+            "description": "ISO date YYYY-MM-DD"
+          },
+          "joinedDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joineddate",
+            "description": "ISO date YYYY-MM-DD"
+          },
+          "churnRisk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Churnrisk",
+            "description": "Source-provided churn risk, when calculated"
+          },
+          "churnProbability": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Churnprobability",
+            "description": "Estimated churn probability, when calculated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "CustomerSummary"
+      },
+      "DashboardSummaryResponse": {
+        "properties": {
+          "cutoffDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoffdate",
+            "description": "Snapshot cutoff date YYYY-MM-DD"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "description": "Currency code for all monetary fields",
+            "default": "GBP"
+          },
+          "totalCustomers": {
+            "type": "integer",
+            "title": "Totalcustomers",
+            "description": "Total identified valid customers"
+          },
+          "historicalRevenue": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Historicalrevenue",
+            "description": "Observed signed historical net revenue (GBP)"
           },
           "predictedClvTotal": {
             "anyOf": [
@@ -653,8 +2079,20 @@
                 "type": "null"
               }
             ],
-            "description": "Total predicted signed revenue for the model run's horizon (GBP)",
-            "title": "Predictedclvtotal"
+            "title": "Predictedclvtotal",
+            "description": "Total predicted signed revenue for the model run's horizon (GBP)"
+          },
+          "averageClv": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Averageclv",
+            "description": "Mean predicted revenue among customers with a forecast (GBP)"
           },
           "repeatPurchaseRate": {
             "anyOf": [
@@ -665,47 +2103,94 @@
                 "type": "null"
               }
             ],
-            "description": "Percentage with more than one distinct purchase",
-            "title": "Repeatpurchaserate"
+            "title": "Repeatpurchaserate",
+            "description": "Percentage with more than one distinct purchase"
           },
-          "segmentHealth": {
+          "highValueCount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highvaluecount",
+            "description": "Unavailable unless an approved high-value definition exists"
+          },
+          "atRiskCount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atriskcount",
+            "description": "Unavailable unless churn-risk labels were calculated"
+          },
+          "kpis": {
             "items": {
-              "$ref": "#/components/schemas/SegmentHealthItem"
+              "$ref": "#/components/schemas/KpiItem"
             },
-            "title": "Segmenthealth",
-            "type": "array"
-          },
-          "tierDistribution": {
-            "items": {
-              "$ref": "#/components/schemas/TierDistributionItem"
-            },
-            "title": "Tierdistribution",
-            "type": "array"
-          },
-          "totalCustomers": {
-            "description": "Total identified valid customers",
-            "title": "Totalcustomers",
-            "type": "integer"
+            "type": "array",
+            "title": "Kpis"
           },
           "trajectory": {
             "items": {
               "$ref": "#/components/schemas/TrajectoryPoint"
             },
-            "title": "Trajectory",
-            "type": "array"
+            "type": "array",
+            "title": "Trajectory"
+          },
+          "tierDistribution": {
+            "items": {
+              "$ref": "#/components/schemas/TierDistributionItem"
+            },
+            "type": "array",
+            "title": "Tierdistribution"
+          },
+          "segmentHealth": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentHealthItem"
+            },
+            "type": "array",
+            "title": "Segmenthealth"
+          },
+          "actionableInsights": {
+            "items": {
+              "$ref": "#/components/schemas/ActionableInsightItem"
+            },
+            "type": "array",
+            "title": "Actionableinsights"
+          },
+          "modelMetadata": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelSummaryMetadata"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
+        "type": "object",
         "required": [
           "totalCustomers"
         ],
-        "title": "DashboardSummaryResponse",
-        "type": "object"
+        "title": "DashboardSummaryResponse"
       },
       "ErrorDetail": {
         "properties": {
           "code": {
-            "title": "Code",
-            "type": "string"
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
           },
           "field": {
             "anyOf": [
@@ -717,18 +2202,14 @@
               }
             ],
             "title": "Field"
-          },
-          "message": {
-            "title": "Message",
-            "type": "string"
           }
         },
+        "type": "object",
         "required": [
           "code",
           "message"
         ],
-        "title": "ErrorDetail",
-        "type": "object"
+        "title": "ErrorDetail"
       },
       "HTTPValidationError": {
         "properties": {
@@ -736,32 +2217,26 @@
             "items": {
               "$ref": "#/components/schemas/ValidationError"
             },
-            "title": "Detail",
-            "type": "array"
+            "type": "array",
+            "title": "Detail"
           }
         },
-        "title": "HTTPValidationError",
-        "type": "object"
+        "type": "object",
+        "title": "HTTPValidationError"
       },
       "KpiItem": {
         "properties": {
-          "change": {
-            "default": "Not available",
-            "title": "Change",
-            "type": "string"
-          },
-          "changeType": {
-            "default": "neutral",
-            "title": "Changetype",
-            "type": "string"
-          },
-          "icon": {
-            "title": "Icon",
-            "type": "string"
-          },
           "id": {
-            "title": "Id",
-            "type": "string"
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
           },
           "numericValue": {
             "anyOf": [
@@ -774,23 +2249,30 @@
             ],
             "title": "Numericvalue"
           },
+          "change": {
+            "type": "string",
+            "title": "Change",
+            "default": "Not available"
+          },
+          "changeType": {
+            "type": "string",
+            "title": "Changetype",
+            "default": "neutral"
+          },
           "period": {
-            "title": "Period",
-            "type": "string"
+            "type": "string",
+            "title": "Period"
           },
           "secondaryContext": {
-            "title": "Secondarycontext",
-            "type": "string"
+            "type": "string",
+            "title": "Secondarycontext"
           },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "value": {
-            "title": "Value",
-            "type": "string"
+          "icon": {
+            "type": "string",
+            "title": "Icon"
           }
         },
+        "type": "object",
         "required": [
           "id",
           "title",
@@ -799,18 +2281,25 @@
           "secondaryContext",
           "icon"
         ],
-        "title": "KpiItem",
-        "type": "object"
+        "title": "KpiItem"
       },
       "MetricComparison": {
         "properties": {
-          "baseline": {
-            "title": "Baseline",
-            "type": "number"
+          "metric": {
+            "type": "string",
+            "title": "Metric"
           },
           "baselineName": {
-            "title": "Baselinename",
-            "type": "string"
+            "type": "string",
+            "title": "Baselinename"
+          },
+          "baseline": {
+            "type": "number",
+            "title": "Baseline"
+          },
+          "model": {
+            "type": "number",
+            "title": "Model"
           },
           "improvementPct": {
             "anyOf": [
@@ -822,84 +2311,22 @@
               }
             ],
             "title": "Improvementpct"
-          },
-          "metric": {
-            "title": "Metric",
-            "type": "string"
-          },
-          "model": {
-            "title": "Model",
-            "type": "number"
           }
         },
+        "type": "object",
         "required": [
           "metric",
           "baselineName",
           "baseline",
           "model"
         ],
-        "title": "MetricComparison",
-        "type": "object"
+        "title": "MetricComparison"
       },
       "ModelEvaluationResponse": {
         "properties": {
-          "comparison": {
-            "items": {
-              "$ref": "#/components/schemas/MetricComparison"
-            },
-            "title": "Comparison",
-            "type": "array"
-          },
-          "currency": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Currency"
-          },
-          "cutoffDate": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cutoffdate"
-          },
-          "dataSourceVersion": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Datasourceversion"
-          },
-          "horizonDays": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Horizondays"
-          },
-          "limitations": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Limitations",
-            "type": "array"
+          "modelRunId": {
+            "type": "string",
+            "title": "Modelrunid"
           },
           "modelName": {
             "anyOf": [
@@ -912,50 +2339,6 @@
             ],
             "title": "Modelname"
           },
-          "modelRunId": {
-            "title": "Modelrunid",
-            "type": "string"
-          },
-          "policyStatus": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Policystatus"
-          },
-          "policyVersion": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Policyversion"
-          },
-          "splits": {
-            "additionalProperties": {
-              "items": {
-                "$ref": "#/components/schemas/SplitMetric"
-              },
-              "type": "array"
-            },
-            "title": "Splits",
-            "type": "object"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "trainingCohortSize": {
-            "title": "Trainingcohortsize",
-            "type": "integer"
-          },
           "version": {
             "anyOf": [
               {
@@ -966,48 +2349,8 @@
               }
             ],
             "title": "Version"
-          }
-        },
-        "required": [
-          "modelRunId",
-          "trainingCohortSize",
-          "status",
-          "splits",
-          "comparison"
-        ],
-        "title": "ModelEvaluationResponse",
-        "type": "object"
-      },
-      "ModelSummaryMetadata": {
-        "properties": {
-          "currency": {
-            "default": "GBP",
-            "title": "Currency",
-            "type": "string"
           },
           "cutoffDate": {
-            "title": "Cutoffdate",
-            "type": "string"
-          },
-          "evaluationStatus": {
-            "default": "not_available",
-            "title": "Evaluationstatus",
-            "type": "string"
-          },
-          "horizonDays": {
-            "default": 90,
-            "title": "Horizondays",
-            "type": "integer"
-          },
-          "lastRunTimestamp": {
-            "title": "Lastruntimestamp",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "policyStatus": {
             "anyOf": [
               {
                 "type": "string"
@@ -1016,7 +2359,29 @@
                 "type": "null"
               }
             ],
-            "title": "Policystatus"
+            "title": "Cutoffdate"
+          },
+          "horizonDays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Horizondays"
+          },
+          "dataSourceVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datasourceversion"
           },
           "policyVersion": {
             "anyOf": [
@@ -1029,15 +2394,132 @@
             ],
             "title": "Policyversion"
           },
-          "trainingCohortSize": {
-            "title": "Trainingcohortsize",
-            "type": "integer"
+          "policyStatus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policystatus"
           },
-          "version": {
-            "title": "Version",
-            "type": "string"
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "trainingCohortSize": {
+            "type": "integer",
+            "title": "Trainingcohortsize"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "splits": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/SplitMetric"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Splits"
+          },
+          "comparison": {
+            "items": {
+              "$ref": "#/components/schemas/MetricComparison"
+            },
+            "type": "array",
+            "title": "Comparison"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
           }
         },
+        "type": "object",
+        "required": [
+          "modelRunId",
+          "trainingCohortSize",
+          "status",
+          "splits",
+          "comparison"
+        ],
+        "title": "ModelEvaluationResponse"
+      },
+      "ModelSummaryMetadata": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "lastRunTimestamp": {
+            "type": "string",
+            "title": "Lastruntimestamp"
+          },
+          "trainingCohortSize": {
+            "type": "integer",
+            "title": "Trainingcohortsize"
+          },
+          "cutoffDate": {
+            "type": "string",
+            "title": "Cutoffdate"
+          },
+          "horizonDays": {
+            "type": "integer",
+            "title": "Horizondays",
+            "default": 90
+          },
+          "evaluationStatus": {
+            "type": "string",
+            "title": "Evaluationstatus",
+            "default": "not_available"
+          },
+          "policyVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policyversion"
+          },
+          "policyStatus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policystatus"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": "GBP"
+          }
+        },
+        "type": "object",
         "required": [
           "name",
           "version",
@@ -1045,8 +2527,7 @@
           "trainingCohortSize",
           "cutoffDate"
         ],
-        "title": "ModelSummaryMetadata",
-        "type": "object"
+        "title": "ModelSummaryMetadata"
       },
       "PaginatedResponse_CustomerSummary_": {
         "properties": {
@@ -1054,35 +2535,36 @@
             "items": {
               "$ref": "#/components/schemas/CustomerSummary"
             },
-            "title": "Items",
-            "type": "array"
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "Total matching records before pagination"
           },
           "page": {
-            "description": "1-based current page number",
+            "type": "integer",
             "minimum": 1.0,
             "title": "Page",
-            "type": "integer"
+            "description": "1-based current page number"
           },
           "pageSize": {
-            "description": "Page size limit",
+            "type": "integer",
             "maximum": 100.0,
             "minimum": 1.0,
             "title": "Pagesize",
-            "type": "integer"
-          },
-          "total": {
-            "description": "Total matching records before pagination",
-            "minimum": 0.0,
-            "title": "Total",
-            "type": "integer"
+            "description": "Page size limit"
           },
           "totalPages": {
-            "description": "Total pages available",
+            "type": "integer",
             "minimum": 0.0,
             "title": "Totalpages",
-            "type": "integer"
+            "description": "Total pages available"
           }
         },
+        "type": "object",
         "required": [
           "items",
           "total",
@@ -1090,11 +2572,26 @@
           "pageSize",
           "totalPages"
         ],
-        "title": "PaginatedResponse[CustomerSummary]",
-        "type": "object"
+        "title": "PaginatedResponse[CustomerSummary]"
       },
       "SegmentHealthItem": {
         "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "tier": {
+            "type": "string",
+            "title": "Tier"
+          },
+          "customerCount": {
+            "type": "integer",
+            "title": "Customercount"
+          },
           "averageSpend": {
             "anyOf": [
               {
@@ -1105,6 +2602,17 @@
               }
             ],
             "title": "Averagespend"
+          },
+          "retentionRate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retentionrate"
           },
           "churnRisk": {
             "anyOf": [
@@ -1128,29 +2636,6 @@
             ],
             "title": "Clvgrowth"
           },
-          "customerCount": {
-            "title": "Customercount",
-            "type": "integer"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "retentionRate": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Retentionrate"
-          },
           "status": {
             "anyOf": [
               {
@@ -1161,48 +2646,44 @@
               }
             ],
             "title": "Status"
-          },
-          "tier": {
-            "title": "Tier",
-            "type": "string"
           }
         },
+        "type": "object",
         "required": [
           "id",
           "name",
           "tier",
           "customerCount"
         ],
-        "title": "SegmentHealthItem",
-        "type": "object"
+        "title": "SegmentHealthItem"
       },
       "SplitMetric": {
         "properties": {
-          "isBaseline": {
-            "default": false,
-            "title": "Isbaseline",
-            "type": "boolean"
-          },
           "metricName": {
-            "title": "Metricname",
-            "type": "string"
+            "type": "string",
+            "title": "Metricname"
           },
           "metricValue": {
-            "title": "Metricvalue",
-            "type": "number"
+            "type": "number",
+            "title": "Metricvalue"
           },
           "sampleCount": {
-            "title": "Samplecount",
-            "type": "integer"
+            "type": "integer",
+            "title": "Samplecount"
+          },
+          "isBaseline": {
+            "type": "boolean",
+            "title": "Isbaseline",
+            "default": false
           }
         },
+        "type": "object",
         "required": [
           "metricName",
           "metricValue",
           "sampleCount"
         ],
-        "title": "SplitMetric",
-        "type": "object"
+        "title": "SplitMetric"
       },
       "StandardErrorResponse": {
         "properties": {
@@ -1210,51 +2691,169 @@
             "$ref": "#/components/schemas/ErrorDetail"
           }
         },
+        "type": "object",
         "required": [
           "error"
         ],
-        "title": "StandardErrorResponse",
-        "type": "object"
+        "title": "StandardErrorResponse"
       },
-      "SystemResponse": {
+      "SuggestedCsvMapping": {
         "properties": {
-          "app_name": {
-            "title": "App Name",
-            "type": "string"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "version": {
-            "title": "Version",
-            "type": "string"
-          }
-        },
-        "required": [
-          "app_name",
-          "version",
-          "status"
-        ],
-        "title": "SystemResponse",
-        "type": "object"
-      },
-      "TierDistributionItem": {
-        "properties": {
-          "avgClv": {
+          "customerId": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Avgclv"
+            "title": "Customerid"
           },
-          "customerCount": {
-            "title": "Customercount",
-            "type": "integer"
+          "invoiceDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoicedate"
+          },
+          "invoiceId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoiceid"
+          },
+          "amountMode": {
+            "type": "string",
+            "enum": [
+              "line_total",
+              "quantity_x_price"
+            ],
+            "title": "Amountmode",
+            "default": "line_total"
+          },
+          "amountColumn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amountcolumn"
+          },
+          "quantityColumn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantitycolumn"
+          },
+          "unitPriceColumn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unitpricecolumn"
+          },
+          "countryColumn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Countrycolumn"
+          },
+          "customerNameColumn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customernamecolumn"
+          },
+          "customerEmailColumn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customeremailcolumn"
+          },
+          "segmentColumn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segmentcolumn"
+          }
+        },
+        "type": "object",
+        "title": "SuggestedCsvMapping"
+      },
+      "SystemResponse": {
+        "properties": {
+          "app_name": {
+            "type": "string",
+            "title": "App Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "app_name",
+          "version",
+          "status"
+        ],
+        "title": "SystemResponse"
+      },
+      "TierDistributionItem": {
+        "properties": {
+          "tier": {
+            "type": "string",
+            "title": "Tier"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
           },
           "customerShare": {
             "anyOf": [
@@ -1267,10 +2866,6 @@
             ],
             "title": "Customershare"
           },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          },
           "revenueShare": {
             "anyOf": [
               {
@@ -1282,9 +2877,9 @@
             ],
             "title": "Revenueshare"
           },
-          "tier": {
-            "title": "Tier",
-            "type": "string"
+          "customerCount": {
+            "type": "integer",
+            "title": "Customercount"
           },
           "totalRevenue": {
             "anyOf": [
@@ -1296,43 +2891,32 @@
               }
             ],
             "title": "Totalrevenue"
+          },
+          "avgClv": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avgclv"
           }
         },
+        "type": "object",
         "required": [
           "tier",
           "label",
           "customerCount"
         ],
-        "title": "TierDistributionItem",
-        "type": "object"
+        "title": "TierDistributionItem"
       },
       "TrajectoryPoint": {
         "properties": {
-          "confidenceHigh": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Confidencehigh"
-          },
-          "confidenceLow": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Confidencelow"
-          },
           "month": {
-            "title": "Month",
-            "type": "string"
+            "type": "string",
+            "title": "Month"
           },
           "observedClv": {
             "anyOf": [
@@ -1355,23 +2939,181 @@
               }
             ],
             "title": "Predictedclv"
+          },
+          "confidenceLow": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidencelow"
+          },
+          "confidenceHigh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidencehigh"
           }
         },
+        "type": "object",
         "required": [
           "month"
         ],
-        "title": "TrajectoryPoint",
-        "type": "object"
+        "title": "TrajectoryPoint"
+      },
+      "UploadJobResponse": {
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "title": "Jobid"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "horizonDays": {
+            "type": "integer",
+            "title": "Horizondays"
+          },
+          "rawRows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rawrows"
+          },
+          "cleanRows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleanrows"
+          },
+          "customersProcessed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customersprocessed"
+          },
+          "modelRunId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelrunid"
+          },
+          "cutoffDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoffdate"
+          },
+          "evaluationMode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluationmode"
+          },
+          "summaryNotes": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summarynotes"
+          },
+          "errorMessage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errormessage"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          },
+          "completedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobId",
+          "filename",
+          "status",
+          "stage",
+          "currency",
+          "horizonDays",
+          "createdAt"
+        ],
+        "title": "UploadJobResponse"
       },
       "ValidationError": {
         "properties": {
-          "ctx": {
-            "title": "Context",
-            "type": "object"
-          },
-          "input": {
-            "title": "Input"
-          },
           "loc": {
             "items": {
               "anyOf": [
@@ -1383,955 +3125,32 @@
                 }
               ]
             },
-            "title": "Location",
-            "type": "array"
+            "type": "array",
+            "title": "Location"
           },
           "msg": {
-            "title": "Message",
-            "type": "string"
+            "type": "string",
+            "title": "Message"
           },
           "type": {
-            "title": "Error Type",
-            "type": "string"
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
           }
         },
+        "type": "object",
         "required": [
           "loc",
           "msg",
           "type"
         ],
-        "title": "ValidationError",
-        "type": "object"
-      }
-    }
-  },
-  "info": {
-    "description": "API for customer lifetime value prediction and customer analytics",
-    "title": "CLV Customer Intelligence API",
-    "version": "0.1.0"
-  },
-  "openapi": "3.1.0",
-  "paths": {
-    "/": {
-      "get": {
-        "operationId": "api_root_",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Root"
-      }
-    },
-    "/api/v1/customers": {
-      "get": {
-        "description": "Paginated, searchable, and filterable customer analytics directory.\nCombines identified customer master with latest metrics and 90-day predictions.",
-        "operationId": "customers_list_customers_api_v1_customers",
-        "parameters": [
-          {
-            "description": "1-based page index",
-            "in": "query",
-            "name": "page",
-            "required": false,
-            "schema": {
-              "default": 1,
-              "description": "1-based page index",
-              "maximum": 100000,
-              "minimum": 1,
-              "title": "Page",
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Records per page, max 100",
-            "in": "query",
-            "name": "pageSize",
-            "required": false,
-            "schema": {
-              "default": 10,
-              "description": "Records per page, max 100",
-              "maximum": 100,
-              "minimum": 1,
-              "title": "Pagesize",
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Search name, email, company, or customer_id",
-            "in": "query",
-            "name": "q",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 100,
-                  "minLength": 1,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Search name, email, company, or customer_id",
-              "title": "Q"
-            }
-          },
-          {
-            "description": "Filter by source-provided segment",
-            "in": "query",
-            "name": "segment",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 50,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Filter by source-provided segment",
-              "title": "Segment"
-            }
-          },
-          {
-            "description": "Filter by calculated churn risk",
-            "in": "query",
-            "name": "churnRisk",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 20,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Filter by calculated churn risk",
-              "title": "Churnrisk"
-            }
-          },
-          {
-            "description": "Filter by country",
-            "in": "query",
-            "name": "country",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 100,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Filter by country",
-              "title": "Country"
-            }
-          },
-          {
-            "description": "Sort field name",
-            "in": "query",
-            "name": "sort",
-            "required": false,
-            "schema": {
-              "default": "predictedClv",
-              "description": "Sort field name",
-              "enum": [
-                "id",
-                "name",
-                "historicalRevenue",
-                "totalOrders",
-                "averageOrderValue",
-                "lastPurchaseDate",
-                "churnRisk",
-                "predictedClv"
-              ],
-              "title": "Sort",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Sort direction",
-            "in": "query",
-            "name": "dir",
-            "required": false,
-            "schema": {
-              "default": "desc",
-              "description": "Sort direction",
-              "enum": [
-                "asc",
-                "desc"
-              ],
-              "title": "Dir",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaginatedResponse_CustomerSummary_"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "List Customers",
-        "tags": [
-          "Customers"
-        ]
-      }
-    },
-    "/api/v1/customers/{customer_id}": {
-      "get": {
-        "description": "Retrieves full customer details, historical RFM metrics, and batch 90-day predictions.\nReturns structured 404 error if customer does not exist in database.",
-        "operationId": "customers_get_customer_detail_api_v1_customers_customer_id",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "customer_id",
-            "required": true,
-            "schema": {
-              "title": "Customer Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CustomerDetail"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StandardErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Customer Detail",
-        "tags": [
-          "Customers"
-        ]
-      }
-    },
-    "/api/v1/dashboard/summary": {
-      "get": {
-        "operationId": "summary_get_dashboard_summary_api_v1_dashboard_summary",
-        "parameters": [
-          {
-            "description": "Supported forecast horizon",
-            "in": "query",
-            "name": "horizon",
-            "required": false,
-            "schema": {
-              "const": "90d",
-              "default": "90d",
-              "description": "Supported forecast horizon",
-              "title": "Horizon",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Optional source-provided segment filter",
-            "in": "query",
-            "name": "segment",
-            "required": false,
-            "schema": {
-              "default": "all",
-              "description": "Optional source-provided segment filter",
-              "title": "Segment",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DashboardSummaryResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Dashboard Summary",
-        "tags": [
-          "Summary"
-        ]
-      }
-    },
-    "/api/v1/health": {
-      "get": {
-        "description": "Health check endpoint reporting basic service status.\nNo secrets or credentials exposed.",
-        "operationId": "health_health_check_api_v1_health",
-        "parameters": [
-          {
-            "description": "Include detailed component health",
-            "in": "query",
-            "name": "detailed",
-            "required": false,
-            "schema": {
-              "default": false,
-              "description": "Include detailed component health",
-              "title": "Detailed",
-              "type": "boolean"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Health Check",
-        "tags": [
-          "Health"
-        ]
-      }
-    },
-    "/api/v1/model-evaluation": {
-      "get": {
-        "operationId": "model_evaluation_get_model_evaluation_api_v1_model-evaluation",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ModelEvaluationResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Get Model Evaluation",
-        "tags": [
-          "Model Evaluation"
-        ]
-      }
-    },
-    "/api/v1/model/evaluation": {
-      "get": {
-        "operationId": "model_evaluation_get_model_evaluation_api_v1_model_evaluation",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ModelEvaluationResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Get Model Evaluation",
-        "tags": [
-          "Model Evaluation"
-        ]
-      }
-    },
-    "/api/v1/summary": {
-      "get": {
-        "operationId": "summary_get_dashboard_summary_api_v1_summary",
-        "parameters": [
-          {
-            "description": "Supported forecast horizon",
-            "in": "query",
-            "name": "horizon",
-            "required": false,
-            "schema": {
-              "const": "90d",
-              "default": "90d",
-              "description": "Supported forecast horizon",
-              "title": "Horizon",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Optional source-provided segment filter",
-            "in": "query",
-            "name": "segment",
-            "required": false,
-            "schema": {
-              "default": "all",
-              "description": "Optional source-provided segment filter",
-              "title": "Segment",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DashboardSummaryResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Dashboard Summary",
-        "tags": [
-          "Summary"
-        ]
-      }
-    },
-    "/api/v1/system": {
-      "get": {
-        "operationId": "system_system_info_api_v1_system",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SystemResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "System Info",
-        "tags": [
-          "System"
-        ]
-      }
-    },
-    "/customers": {
-      "get": {
-        "description": "Paginated, searchable, and filterable customer analytics directory.\nCombines identified customer master with latest metrics and 90-day predictions.",
-        "operationId": "customers_list_customers_customers",
-        "parameters": [
-          {
-            "description": "1-based page index",
-            "in": "query",
-            "name": "page",
-            "required": false,
-            "schema": {
-              "default": 1,
-              "description": "1-based page index",
-              "maximum": 100000,
-              "minimum": 1,
-              "title": "Page",
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Records per page, max 100",
-            "in": "query",
-            "name": "pageSize",
-            "required": false,
-            "schema": {
-              "default": 10,
-              "description": "Records per page, max 100",
-              "maximum": 100,
-              "minimum": 1,
-              "title": "Pagesize",
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Search name, email, company, or customer_id",
-            "in": "query",
-            "name": "q",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 100,
-                  "minLength": 1,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Search name, email, company, or customer_id",
-              "title": "Q"
-            }
-          },
-          {
-            "description": "Filter by source-provided segment",
-            "in": "query",
-            "name": "segment",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 50,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Filter by source-provided segment",
-              "title": "Segment"
-            }
-          },
-          {
-            "description": "Filter by calculated churn risk",
-            "in": "query",
-            "name": "churnRisk",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 20,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Filter by calculated churn risk",
-              "title": "Churnrisk"
-            }
-          },
-          {
-            "description": "Filter by country",
-            "in": "query",
-            "name": "country",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 100,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Filter by country",
-              "title": "Country"
-            }
-          },
-          {
-            "description": "Sort field name",
-            "in": "query",
-            "name": "sort",
-            "required": false,
-            "schema": {
-              "default": "predictedClv",
-              "description": "Sort field name",
-              "enum": [
-                "id",
-                "name",
-                "historicalRevenue",
-                "totalOrders",
-                "averageOrderValue",
-                "lastPurchaseDate",
-                "churnRisk",
-                "predictedClv"
-              ],
-              "title": "Sort",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Sort direction",
-            "in": "query",
-            "name": "dir",
-            "required": false,
-            "schema": {
-              "default": "desc",
-              "description": "Sort direction",
-              "enum": [
-                "asc",
-                "desc"
-              ],
-              "title": "Dir",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaginatedResponse_CustomerSummary_"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "List Customers",
-        "tags": [
-          "Customers"
-        ]
-      }
-    },
-    "/customers/{customer_id}": {
-      "get": {
-        "description": "Retrieves full customer details, historical RFM metrics, and batch 90-day predictions.\nReturns structured 404 error if customer does not exist in database.",
-        "operationId": "customers_get_customer_detail_customers_customer_id",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "customer_id",
-            "required": true,
-            "schema": {
-              "title": "Customer Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CustomerDetail"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StandardErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Customer Detail",
-        "tags": [
-          "Customers"
-        ]
-      }
-    },
-    "/dashboard/summary": {
-      "get": {
-        "operationId": "summary_get_dashboard_summary_dashboard_summary",
-        "parameters": [
-          {
-            "description": "Supported forecast horizon",
-            "in": "query",
-            "name": "horizon",
-            "required": false,
-            "schema": {
-              "const": "90d",
-              "default": "90d",
-              "description": "Supported forecast horizon",
-              "title": "Horizon",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Optional source-provided segment filter",
-            "in": "query",
-            "name": "segment",
-            "required": false,
-            "schema": {
-              "default": "all",
-              "description": "Optional source-provided segment filter",
-              "title": "Segment",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DashboardSummaryResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Dashboard Summary",
-        "tags": [
-          "Summary"
-        ]
-      }
-    },
-    "/health": {
-      "get": {
-        "description": "Health check endpoint reporting basic service status.\nNo secrets or credentials exposed.",
-        "operationId": "health_health_check_health",
-        "parameters": [
-          {
-            "description": "Include detailed component health",
-            "in": "query",
-            "name": "detailed",
-            "required": false,
-            "schema": {
-              "default": false,
-              "description": "Include detailed component health",
-              "title": "Detailed",
-              "type": "boolean"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Health Check",
-        "tags": [
-          "Health"
-        ]
-      }
-    },
-    "/model-evaluation": {
-      "get": {
-        "operationId": "model_evaluation_get_model_evaluation_model-evaluation",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ModelEvaluationResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Get Model Evaluation",
-        "tags": [
-          "Model Evaluation"
-        ]
-      }
-    },
-    "/model/evaluation": {
-      "get": {
-        "operationId": "model_evaluation_get_model_evaluation_model_evaluation",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ModelEvaluationResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Get Model Evaluation",
-        "tags": [
-          "Model Evaluation"
-        ]
-      }
-    },
-    "/summary": {
-      "get": {
-        "operationId": "summary_get_dashboard_summary_summary",
-        "parameters": [
-          {
-            "description": "Supported forecast horizon",
-            "in": "query",
-            "name": "horizon",
-            "required": false,
-            "schema": {
-              "const": "90d",
-              "default": "90d",
-              "description": "Supported forecast horizon",
-              "title": "Horizon",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Optional source-provided segment filter",
-            "in": "query",
-            "name": "segment",
-            "required": false,
-            "schema": {
-              "default": "all",
-              "description": "Optional source-provided segment filter",
-              "title": "Segment",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DashboardSummaryResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Dashboard Summary",
-        "tags": [
-          "Summary"
-        ]
-      }
-    },
-    "/system": {
-      "get": {
-        "operationId": "system_system_info_system",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SystemResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "System Info",
-        "tags": [
-          "System"
-        ]
+        "title": "ValidationError"
       }
     }
   }

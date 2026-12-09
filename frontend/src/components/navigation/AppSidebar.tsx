@@ -13,7 +13,6 @@ import {
   X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { DATA_MODE } from '@/config/constants'
 import { SimpleTooltip } from '@/components/ui/Tooltip'
 import { ValoraLogo } from '@/components/brand/ValoraLogo'
 import { LineSidebar, type LineSidebarItem } from './LineSidebar'
@@ -86,6 +85,7 @@ export function AppSidebar({
               type="button"
               onClick={onToggleCollapse}
               aria-label="Collapse sidebar"
+              aria-hidden={isCompact || undefined}
               tabIndex={isCompact ? -1 : undefined}
               className={cn(
                 'rounded-md p-1.5 mr-3 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-[opacity,transform,background-color,color] duration-[300ms] ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer shrink-0',
@@ -211,7 +211,7 @@ export function AppSidebar({
           )}
           aria-hidden={isCompact || undefined}
         >
-          <span>{DATA_MODE === 'api' ? 'Live Workspace' : 'Demo Mode'}</span>
+          <span>Live Workspace</span>
           <span className="text-border-strong">/</span>
           <span>90d Horizon</span>
         </div>

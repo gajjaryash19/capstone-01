@@ -67,13 +67,18 @@ function parseErrorMessage(
   return { message: rawBody.length > 240 ? `${rawBody.slice(0, 240)}…` : rawBody }
 }
 
-export async function apiClient<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+export interface ApiRequestOptions extends RequestInit {
+  timeoutMs?: number
+}
+
+export async function apiClient<T>(endpoint: string, options: ApiRequestOptions = {}): Promise<T> {
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, ...fetchOptions } = options
   const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`
 
   const timeoutController = new AbortController()
-  const timeoutId = globalThis.setTimeout(() => timeoutController.abort(), DEFAULT_TIMEOUT_MS)
+  const timeoutId = globalThis.setTimeout(() => timeoutController.abort(), timeoutMs)
 
-  const callerSignal = options.signal
+  const callerSignal = fetchOptions.signal
   const onCallerAbort = () => timeoutController.abort()
   if (callerSignal) {
     if (callerSignal.aborted) {
@@ -85,11 +90,11 @@ export async function apiClient<T>(endpoint: string, options: RequestInit = {}):
 
   try {
     const response = await fetch(url, {
-      ...options,
+      ...fetchOptions,
       signal: timeoutController.signal,
       headers: {
         'Content-Type': 'application/json',
-        ...options.headers,
+        ...fetchOptions.headers,
       },
     })
 
