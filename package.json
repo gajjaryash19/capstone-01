@@ -5,13 +5,16 @@
     "frontend"
   ],
   "scripts": {
-    "dev": "npm --prefix frontend run dev",
+    "dev": "node scripts/dev_all.mjs dev",
     "build": "npm --prefix frontend run build",
     "lint": "npm --prefix frontend run lint",
     "format": "npm --prefix frontend run format",
     "format:check": "npm --prefix frontend run format:check",
-    "preview": "npm --prefix frontend run preview",
+    "preview": "node scripts/dev_all.mjs preview",
     "check:size": "npm --prefix frontend run check:size",
     "lhci": "npm --prefix frontend run lhci"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
   }
 }
