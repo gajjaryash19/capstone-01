@@ -1,5 +1,5 @@
 /**
- * Valora Authentication Context & Types
+ * Vyora Authentication Context & Types
  *
  * Provides application-wide authentication state, user metadata, and provider operations.
  */

@@ -114,7 +114,7 @@ export function SignupPage() {
     <div className="space-y-6">
       <div className="space-y-1.5">
         <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-foreground">
-          Create Valora Account
+          Create Vyora Account
         </h1>
         <p className="text-xs sm:text-[13px] text-foreground-muted">
           Set up workspace access to inspect customer value and 90-day forecasts.
@@ -214,7 +214,7 @@ export function SignupPage() {
             htmlFor="signup-terms"
             className="text-xs text-foreground-muted leading-relaxed cursor-pointer select-none"
           >
-            I agree to the Valora Terms of Service and Privacy Policy.
+            I agree to the Vyora Terms of Service and Privacy Policy.
           </label>
         </div>
 

@@ -69,7 +69,7 @@ export function Router() {
   return (
     <BrowserRouter>
       <ExperienceShell>
-        <Suspense fallback={<LoadingState message="Loading Valora..." fullPage />}>
+        <Suspense fallback={<LoadingState message="Loading Vyora..." fullPage />}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
 
@@ -113,7 +113,7 @@ export function Router() {
             />
             <Route path="/auth/callback" element={<AuthCallbackRoute />} />
 
-            {/* Protected Valora Analytics Workspace */}
+            {/* Protected Vyora Analytics Workspace */}
             <Route element={<ProtectedRoute />}>
               <Route path="/app" element={<AppLayout />}>
                 <Route index element={<OverviewPage />} />

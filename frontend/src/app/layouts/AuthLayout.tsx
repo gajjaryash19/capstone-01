@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { ThemeToggle } from '@/components/navigation/ThemeToggle'
-import { ValoraLogo } from '@/components/brand/ValoraLogo'
+import { VyoraLogo } from '@/components/brand/VyoraLogo'
 import { prefetchRoute } from '@/lib/router/prefetch'
 
 interface AuthLayoutProps {
@@ -40,9 +40,9 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             to="/"
             onPointerEnter={() => prefetchRoute('landing')}
             className="inline-flex items-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm py-0.5 hover:opacity-80 transition-opacity"
-            aria-label="Valora Home"
+            aria-label="Vyora Home"
           >
-            <ValoraLogo variant="primary" size="sm" />
+            <VyoraLogo variant="primary" size="sm" />
           </Link>
 
           <div className="flex items-center gap-3">
@@ -100,9 +100,9 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             to="/"
             onPointerEnter={() => prefetchRoute('landing')}
             className="inline-flex items-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm py-0.5"
-            aria-label="Valora Home"
+            aria-label="Vyora Home"
           >
-            <ValoraLogo variant="primary" size="sm" />
+            <VyoraLogo variant="primary" size="sm" />
           </Link>
           <div className="flex items-center gap-3">
             <Link
@@ -134,7 +134,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         </div>
 
         <div className="pt-5 border-t border-border/60 flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle select-none">
-          <span>Valora — Customer Intelligence</span>
+          <span>Vyora — Customer Intelligence</span>
           <Link
             to="/"
             onPointerEnter={() => prefetchRoute('landing')}

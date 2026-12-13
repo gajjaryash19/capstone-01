@@ -7,7 +7,7 @@ export interface ThemeContextValue {
   setTheme: (theme: Theme) => void
 }
 
-export const STORAGE_KEY = 'valora-theme'
+export const STORAGE_KEY = 'vyora-theme'
 export const DEFAULT_THEME: Theme = 'dark'
 
 export function getSystemTheme(): ResolvedTheme {
@@ -18,7 +18,10 @@ export function getSystemTheme(): ResolvedTheme {
 export function getStoredTheme(): Theme {
   if (typeof window === 'undefined') return DEFAULT_THEME
   try {
-    const stored = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('valence-theme')
+    const stored =
+      localStorage.getItem(STORAGE_KEY) ||
+      localStorage.getItem('valora-theme') ||
+      localStorage.getItem('valence-theme')
     if (stored === 'dark' || stored === 'light' || stored === 'system') {
       return stored
     }

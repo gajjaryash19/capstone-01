@@ -209,7 +209,7 @@ export function LandingClvValueSection() {
                 className="w-full h-auto overflow-visible select-none"
               >
                 <defs>
-                  <linearGradient id="valoraClvEnvelope" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="vyoraClvEnvelope" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.22" />
                     <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.02" />
                   </linearGradient>
@@ -285,7 +285,7 @@ export function LandingClvValueSection() {
                   <path
                     ref={confidenceAreaRef}
                     d="M 332 122 C 405 94, 480 62, 560 36 L 560 112 C 480 120, 405 128, 332 132 Z"
-                    fill="url(#valoraClvEnvelope)"
+                    fill="url(#vyoraClvEnvelope)"
                   />
                   <path
                     ref={historyPathRef}

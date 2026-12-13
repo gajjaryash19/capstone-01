@@ -371,7 +371,7 @@ export function LandingProductShowcase() {
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 space-y-14 sm:space-y-16">
         <div ref={headerRef} className="max-w-3xl space-y-5">
           <div className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-foreground-subtle">
-            05 — HOW VALORA DELIVERS THIS
+            05 — HOW VYORA DELIVERS THIS
           </div>
 
           <h2 className="text-[clamp(2rem,3.6vw,3.45rem)] font-medium tracking-[-0.038em] leading-[1.05] text-foreground">
@@ -380,7 +380,7 @@ export function LandingProductShowcase() {
 
           <p className="text-base sm:text-[1.05rem] leading-[1.68] text-foreground-muted max-w-2xl">
             Every analytical principle in the narrative translates directly into a dedicated module
-            inside the live Valora workspace.
+            inside the live Vyora workspace.
           </p>
         </div>
 
@@ -388,7 +388,7 @@ export function LandingProductShowcase() {
           {/* Interactive Capability Index */}
           <div
             role="tablist"
-            aria-label="Valora platform capabilities"
+            aria-label="Vyora platform capabilities"
             className="lg:col-span-5 divide-y divide-border/70 border-y border-border/70"
           >
             {CAPABILITY_TABS.map((tab) => {

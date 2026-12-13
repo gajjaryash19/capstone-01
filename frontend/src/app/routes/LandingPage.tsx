@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from 'react'
 import { Navigate } from 'react-router-dom'
 import { LandingView } from '@/features/landing'
 import { SmoothScrollProvider } from '@/lib/motion/SmoothScrollProvider'
-import { ValoraLoader } from '@/components/brand/ValoraLoader'
+import { VyoraLoader } from '@/components/brand/VyoraLoader'
 import { shouldRenderInitialLoader } from '@/components/brand/loaderState'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { prefetchEntryRoutes } from '@/lib/router/prefetch'
@@ -51,7 +51,7 @@ export function LandingPage() {
 
   return (
     <SmoothScrollProvider enabled={true}>
-      <ValoraLoader onReveal={handleReveal} />
+      <VyoraLoader onReveal={handleReveal} />
       <LandingView isRevealed={isRevealed} />
     </SmoothScrollProvider>
   )

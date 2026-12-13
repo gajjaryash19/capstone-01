@@ -1,5 +1,5 @@
 /**
- * Valora Authentication Provider
+ * Vyora Authentication Provider
  *
  * Manages Supabase Auth session restoration, server-side user validation,
  * OTP/PKCE/OAuth callback error detection, subscription cleanup,
@@ -206,7 +206,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         if (!isMounted || authGenerationRef.current !== mountGeneration) return
 
         if (sessionError) {
-          console.error('[Valora Auth] Session restoration error:', sessionError.message)
+          console.error('[Vyora Auth] Session restoration error:', sessionError.message)
         }
 
         if (urlInfo.errorMessage) {
@@ -241,7 +241,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setIsLoading(false)
       } catch (err: unknown) {
         if (!isMounted) return
-        console.error('[Valora Auth] Unexpected session error:', err)
+        console.error('[Vyora Auth] Unexpected session error:', err)
         setIsLoading(false)
       }
     }

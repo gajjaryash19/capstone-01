@@ -7,7 +7,7 @@ import { gsap } from '@/lib/motion/gsap'
 import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { prefetchRoute } from '@/lib/router/prefetch'
-import { ValoraLogo } from '@/components/brand/ValoraLogo'
+import { VyoraLogo } from '@/components/brand/VyoraLogo'
 import { useAuth } from '@/context/AuthContext'
 import { cn } from '@/lib/utils'
 
@@ -107,7 +107,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
         )}
       >
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
-          {/* Primary Valora Brand Identity */}
+          {/* Primary Vyora Brand Identity */}
           <Link
             to="/"
             onClick={() => {
@@ -115,9 +115,9 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
               setMenuOpen(false)
             }}
             className="inline-flex items-center outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm py-0.5 transition-opacity hover:opacity-80 shrink-0"
-            aria-label="Valora Home"
+            aria-label="Vyora Home"
           >
-            <ValoraLogo variant="primary" size="sm" />
+            <VyoraLogo variant="primary" size="sm" />
           </Link>
 
           {/* Unboxed Architectural Navigation Links */}
@@ -156,7 +156,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
               onPointerEnter={() => prefetchRoute(user ? 'overview' : 'login')}
               className="group inline-flex h-8 items-center gap-1.5 rounded-full bg-foreground px-2.5 sm:px-4 text-[11px] sm:text-xs font-medium text-background hover:bg-accent hover:text-accent-foreground transition-colors whitespace-nowrap"
             >
-              <span>{user ? 'Open App' : 'Explore Valora'}</span>
+              <span>{user ? 'Open App' : 'Explore Vyora'}</span>
               <span
                 className="h-1.5 w-1.5 rounded-full bg-accent group-hover:bg-accent-foreground transition-colors hidden sm:inline-block"
                 aria-hidden="true"

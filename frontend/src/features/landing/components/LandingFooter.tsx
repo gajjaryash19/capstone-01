@@ -6,7 +6,7 @@ import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimati
 import { isTouchOrMobileDevice, prefersReducedMotion } from '@/lib/motion/device'
 import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
 import { prefetchRoute } from '@/lib/router/prefetch'
-import { ValoraLogo } from '@/components/brand/ValoraLogo'
+import { VyoraLogo } from '@/components/brand/VyoraLogo'
 
 const GITHUB_REPO_URL = 'https://github.com/gajjaryash19/capstone-01'
 
@@ -24,7 +24,7 @@ const PLATFORM_LINKS: PlatformLinkItem[] = [
 ]
 
 const EXPLORE_LINKS = [
-  { label: 'About Valora', href: '#hero-stage' },
+  { label: 'About Vyora', href: '#hero-stage' },
   { label: 'Features', href: '#platform' },
 ] as const
 
@@ -199,9 +199,9 @@ export function LandingFooter() {
                 to="/"
                 onClick={(e) => handleAnchor(e, '#hero-stage')}
                 className="inline-flex items-center transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm py-0.5"
-                aria-label="Valora Home"
+                aria-label="Vyora Home"
               >
-                <ValoraLogo variant="primary" size="lg" />
+                <VyoraLogo variant="primary" size="lg" />
               </Link>
 
               <p className="max-w-md text-lg sm:text-xl font-normal tracking-[-0.02em] leading-[1.45] text-foreground">
@@ -319,7 +319,7 @@ export function LandingFooter() {
           <div className="relative flex justify-center">
             {/* Base restrained structural wordmark */}
             <span className="block w-full text-center font-sans font-semibold uppercase leading-[0.82] tracking-[-0.055em] text-[clamp(3.35rem,16.8vw,16.5rem)] text-foreground/[0.09] dark:text-foreground/[0.07]">
-              VALORA
+              VYORA
             </span>
 
             {/* Cursor-illuminated luminous typography layer */}
@@ -332,7 +332,7 @@ export function LandingFooter() {
                   'radial-gradient(38% 120% at var(--glow-x) 82%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.42) 48%, rgba(0,0,0,0.12) 100%)',
               }}
             >
-              VALORA
+              VYORA
             </span>
           </div>
         </div>
@@ -342,7 +342,7 @@ export function LandingFooter() {
           ref={bottomBarRef}
           className="pt-6 border-t border-border/85 dark:border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-foreground-muted dark:text-foreground-subtle"
         >
-          <span>&copy; {currentYear} Valora</span>
+          <span>&copy; {currentYear} Vyora</span>
           <span className="text-foreground-muted">Customer Lifetime Value Intelligence</span>
         </div>
       </div>

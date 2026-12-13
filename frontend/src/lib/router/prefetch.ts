@@ -1,5 +1,5 @@
 /**
- * Valora Intelligent Route Prefetching Engine
+ * Vyora Intelligent Route Prefetching Engine
  *
  * Silently prefetches route chunks during idle time or hover interactions.
  */

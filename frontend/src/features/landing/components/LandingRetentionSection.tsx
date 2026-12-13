@@ -152,8 +152,8 @@ export function LandingRetentionSection() {
               <p className="text-xs sm:text-[13px] leading-relaxed text-foreground-muted">
                 When pipeline-computed <span className="font-mono text-foreground">churnRisk</span>{' '}
                 and <span className="font-mono text-foreground">pActive</span> fields are supplied
-                on customer records, Valora displays explicit risk labels. Otherwise, Valora
-                surfaces measured recency days and order frequency without invented probabilities.
+                on customer records, Vyora displays explicit risk labels. Otherwise, Vyora surfaces
+                measured recency days and order frequency without invented probabilities.
               </p>
             </div>
           </div>
