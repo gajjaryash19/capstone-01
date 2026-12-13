@@ -7,14 +7,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta
       name="description"
-      content="Valora — Advanced Customer Lifetime Value intelligence and customer analytics platform."
+      content="Vyora — Advanced Customer Lifetime Value intelligence and customer analytics platform."
     />
-    <title>Valora — Customer Intelligence</title>
+    <title>Vyora — Customer Intelligence</title>
     <!-- Prevent theme flash before first paint -->
     <script>
       ;(function () {
         try {
-          var stored = localStorage.getItem('valora-theme') || localStorage.getItem('valence-theme')
+          var stored =
+            localStorage.getItem('vyora-theme') ||
+            localStorage.getItem('valora-theme') ||
+            localStorage.getItem('valence-theme')
           var theme = stored || 'dark'
           var resolved = theme
           if (theme === 'system') {

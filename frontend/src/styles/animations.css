@@ -128,7 +128,7 @@
   }
 }
 
-/* Comprehensive Accessibility Overrides for prefers-reduced-motion */
+/* Comprehensive Accessibility Overrides for prefers-reduced-motion & user toggle */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),
   ::view-transition-new(root) {
@@ -152,4 +152,28 @@
     opacity: 1 !important;
     transform: none !important;
   }
+}
+
+html[data-reduced-motion='true']::view-transition-old(root),
+html[data-reduced-motion='true']::view-transition-new(root) {
+  animation-duration: 0.01ms !important;
+}
+
+html[data-reduced-motion='true'] *,
+html[data-reduced-motion='true'] *::before,
+html[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-reduced-motion='true'] .animate-fade-in,
+html[data-reduced-motion='true'] .animate-scale-in,
+html[data-reduced-motion='true'] .animate-drawer-in,
+html[data-reduced-motion='true'] .animate-pulse-subtle,
+html[data-reduced-motion='true'] .animate-spin-smooth {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
 }

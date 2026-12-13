@@ -18,7 +18,7 @@ export default defineConfig({
           groups: [
             {
               name: 'vendor-react',
-              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler|use-sync-external-store)[\\/]/,
             },
             {
               name: 'vendor-router',
@@ -30,7 +30,7 @@ export default defineConfig({
             },
             {
               name: 'vendor-utils',
-              test: /[\\/]node_modules[\\/](clsx|tailwind-merge)[\\/]/,
+              test: /[\\/]node_modules[\\/](clsx|tailwind-merge|zustand)[\\/]/,
             },
             {
               name: 'vendor-recharts',
@@ -39,6 +39,10 @@ export default defineConfig({
             {
               name: 'vendor-gsap-lenis',
               test: /[\\/]node_modules[\\/](gsap|lenis)[\\/]/,
+            },
+            {
+              name: 'vendor-three',
+              test: /[\\/]node_modules[\\/](three|@react-three[\\/][^\\/]+|its-fine|suspend-react|react-reconciler|react-use-measure|camera-controls|maath|meshline|troika-[^\\/]+|stats-gl|detect-gpu|webgl-sdf-generator|bidi-js|three-stdlib|three-mesh-bvh|@use-gesture|potpack|@monogrid[\\/]gainmap-js|fflate|meshoptimizer|draco3d)[\\/]/,
             },
             {
               name: 'vendor-supabase',

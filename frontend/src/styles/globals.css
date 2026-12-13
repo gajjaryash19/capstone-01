@@ -80,6 +80,24 @@ html.theme-transitioning [class*='text-'] {
   }
 }
 
+html[data-reduced-motion='true'].theme-transitioning body,
+html[data-reduced-motion='true'].theme-transitioning aside,
+html[data-reduced-motion='true'].theme-transitioning header,
+html[data-reduced-motion='true'].theme-transitioning footer,
+html[data-reduced-motion='true'].theme-transitioning section,
+html[data-reduced-motion='true'].theme-transitioning main,
+html[data-reduced-motion='true'].theme-transitioning nav,
+html[data-reduced-motion='true'].theme-transitioning table,
+html[data-reduced-motion='true'].theme-transitioning th,
+html[data-reduced-motion='true'].theme-transitioning td,
+html[data-reduced-motion='true'].theme-transitioning [role='dialog'],
+html[data-reduced-motion='true'].theme-transitioning [role='region'],
+html[data-reduced-motion='true'].theme-transitioning [class*='bg-'],
+html[data-reduced-motion='true'].theme-transitioning [class*='border-'],
+html[data-reduced-motion='true'].theme-transitioning [class*='text-'] {
+  transition-duration: 0.01ms !important;
+}
+
 /* Ensure accessible screen-reader-only nodes never bleed outside layout bounds */
 .sr-only {
   top: 0 !important;
@@ -101,6 +119,10 @@ html.theme-transitioning [class*='text-'] {
 :focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
+}
+
+h1[tabindex='-1']:focus {
+  outline: none;
 }
 
 /* Chart Cleanliness: Eliminate unwanted browser focus borders on SVGs, chart layers and elements */
@@ -136,42 +158,9 @@ body,
   height: 0 !important;
 }
 
-/* VALORA — redesigned workspace foundation (parity across Dark & Light themes) */
-html:not([data-theme='light']) aside,
-[data-theme='dark'] aside {
-  background: #090a0c !important;
-  border-color: #202329 !important;
-}
-
-[data-theme='light'] aside {
-  background: #fafbfc !important;
-  border-color: #dfe3ec !important;
-}
-
-html:not([data-theme='light']) header:not([data-landing-header]),
-[data-theme='dark'] header:not([data-landing-header]) {
-  background: rgba(9, 10, 12, 0.88) !important;
-  backdrop-filter: blur(18px);
-  border-color: #202329 !important;
-}
-
-[data-theme='light'] header:not([data-landing-header]) {
-  background: rgba(255, 255, 255, 0.88) !important;
-  backdrop-filter: blur(18px);
-  border-color: #dfe3ec !important;
-}
-
-main#workspace-main {
-  background: var(--background) !important;
-}
-
+/* VALORA — workspace foundation (clean semantic token styling without !important overrides) */
 main#workspace-main > div {
-  max-width: 1440px !important;
-}
-
-.bg-card,
-[class*='rounded'][class*='border'][class*='bg-card'] {
-  border-color: var(--border) !important;
+  max-width: 1440px;
 }
 
 html:not([data-theme='light']) .bg-card,
@@ -192,8 +181,8 @@ html:not([data-theme='light']) [class*='rounded'][class*='border'][class*='bg-ca
 }
 
 h1 {
-  letter-spacing: -0.045em !important;
-  font-weight: 550 !important;
+  letter-spacing: -0.045em;
+  font-weight: 550;
 }
 
 h2,
