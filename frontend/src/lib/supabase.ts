@@ -1,5 +1,5 @@
 /**
- * Valora Supabase Client Architecture
+ * Vyora Supabase Client Architecture
  *
  * Centralized, type-safe Supabase client initialization.
  * Validates environment variables via clientEnv and rejects private secret keys.

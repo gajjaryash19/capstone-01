@@ -1,5 +1,5 @@
 /**
- * Valora GSAP Registration & Configuration Module
+ * Vyora GSAP Registration & Configuration Module
  *
  * Centralizes GSAP plugin registration, global defaults, and tick rate optimization.
  * Avoids redundant plugin registrations and ensures consistent easing and motion defaults.

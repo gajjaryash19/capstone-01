@@ -1,4 +1,4 @@
-# Valora — Customer Lifetime Value Intelligence Platform
+# Vyora — Customer Lifetime Value Intelligence Platform
 
 > **Repository:** `capstone-01` | **Focus:** Historical customer intelligence, retention diagnostics, out-of-time model evaluation, dynamic CSV modeling, and 90-day signed net-revenue forecasts backed by PostgreSQL + FastAPI.
 
@@ -6,9 +6,9 @@
 
 ## 1. Overview & Narrative Architecture
 
-Valora unifies a narrative editorial homepage (`/`) with a dark-first analytical workspace (`/app`) built around transparent, real-data Customer Lifetime Value analysis:
+Vyora unifies a narrative editorial homepage (`/`) with a dark-first analytical workspace (`/app`) built around transparent, real-data Customer Lifetime Value analysis:
 
-- **Homepage (`/`):** Preloader curtain veil, interactive 3D customer value sculpture hero, and five progressive storytelling acts explaining *why customer value matters*, *what lifetime value reveals*, *how businesses understand customer behavior*, *how analytics supports decisions*, and *how Valora delivers these capabilities*.
+- **Homepage (`/`):** Preloader curtain veil, interactive 3D customer value sculpture hero, and five progressive storytelling acts explaining *why customer value matters*, *what lifetime value reveals*, *how businesses understand customer behavior*, *how analytics supports decisions*, and *how Vyora delivers these capabilities*.
 - **Analytics Workspace (`/app`):** Collapsible navigation shell hosting Overview Analytics (`/app`), Customer Intelligence (`/app/customers`), Customer Profile Detail (`/app/customers/:id`), Model Evaluation (`/app/evaluation`), 90-Day Revenue Predictions (`/app/predictions`), Source Segments (`/app/segments`), Insights (`/app/insights`), CSV Upload & Training (`/app/upload`), and Settings (`/app/settings`).
 - **Authentication (`/login`, `/signup`, `/forgot-password`, `/reset-password`):** Supabase Auth with email/password and Google OAuth, enforcing protected route gates on `/app/*`.
 

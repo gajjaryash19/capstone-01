@@ -1,5 +1,5 @@
 /**
- * Valora Client Motion & Device Detection Utilities
+ * Vyora Client Motion & Device Detection Utilities
  *
  * Lightweight detection helpers that execute without dragging
  * GSAP, ScrollTrigger, or Lenis animation runtimes into bundles.

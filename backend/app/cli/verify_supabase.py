@@ -18,7 +18,7 @@ logger = get_logger(__name__)
 
 def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = False):
     print("\n" + "=" * 65)
-    print("      VALORA SUPABASE & DATABASE CONNECTIVITY DIAGNOSTIC")
+    print("      VYORA SUPABASE & DATABASE CONNECTIVITY DIAGNOSTIC")
     print("=" * 65 + "\n")
 
     db_url = settings.sqlalchemy_database_url
@@ -171,7 +171,7 @@ def update_env_file(database_url: str, supabase_url: str = None, supabase_anon_k
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Valora Supabase & PostgreSQL Diagnostics & Setup CLI")
+    parser = argparse.ArgumentParser(description="Vyora Supabase & PostgreSQL Diagnostics & Setup CLI")
     parser.add_argument("--migrate", action="store_true", help="Automatically run Alembic migrations if tables are missing")
     parser.add_argument("--seed", action="store_true", help="Automatically ingest pipeline fixture data if database is empty")
     parser.add_argument("--set-db-url", type=str, help="Set DATABASE_URL in .env file directly")

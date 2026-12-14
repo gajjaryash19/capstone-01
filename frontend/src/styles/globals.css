@@ -158,7 +158,7 @@ body,
   height: 0 !important;
 }
 
-/* VALORA — workspace foundation (clean semantic token styling without !important overrides) */
+/* VYORA — workspace foundation (clean semantic token styling without !important overrides) */
 main#workspace-main > div {
   max-width: 1440px;
 }

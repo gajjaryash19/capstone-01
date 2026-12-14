@@ -12,8 +12,7 @@ import {
   type ReducedMotionPreference,
 } from '@/experience/a11y/reducedMotionUtils'
 
-export type ActiveScene = 'landing' | 'auth' | 'ambient' | 'galaxy' | '404'
-export type TransitionPhase = 'idle' | 'exiting' | 'swapping' | 'entering'
+export type ActiveScene = 'landing' | 'auth' | 'ambient' | '404'
 
 export interface ExperienceState {
   hardwareTier: QualityTier
@@ -27,21 +26,13 @@ export interface ExperienceState {
   systemReducedMotion: boolean
   reducedMotion: boolean
   activeScene: ActiveScene
-  transitionPhase: TransitionPhase
-  scrollProgress: number
-  pointerX: number
-  pointerY: number
 
-  initializeQuality: () => void
   downgradeQualityTier: () => void
   setWebglContextLost: (lost: boolean) => void
   setCanvasReady: (ready: boolean) => void
   setReducedMotionPreference: (preference: ReducedMotionPreference) => void
   setSystemReducedMotion: (systemPrefers: boolean) => void
   setActiveScene: (scene: ActiveScene) => void
-  setTransitionPhase: (phase: TransitionPhase) => void
-  setScrollProgress: (progress: number) => void
-  setPointer: (x: number, y: number) => void
 }
 
 const initialPreference = readStoredReducedMotionPreference()
@@ -61,21 +52,6 @@ export const useExperienceStore = create<ExperienceState>((set, get) => ({
   systemReducedMotion: initialSystemReduced,
   reducedMotion: initialReducedMotion,
   activeScene: 'landing',
-  transitionPhase: 'idle',
-  scrollProgress: 0,
-  pointerX: 0,
-  pointerY: 0,
-
-  initializeQuality: () => {
-    const detection = detectQualityTier(get().reducedMotion)
-    set({
-      hardwareTier: detection.hardwareTier,
-      qualityTier: get().webglContextLost ? 'C' : detection.effectiveTier,
-      webglSupported: detection.webglSupported,
-      rendererName: detection.rendererName,
-      rendererReason: detection.reason,
-    })
-  },
 
   downgradeQualityTier: () => {
     const current = get().qualityTier
@@ -125,7 +101,4 @@ export const useExperienceStore = create<ExperienceState>((set, get) => ({
   },
 
   setActiveScene: (activeScene) => set({ activeScene }),
-  setTransitionPhase: (transitionPhase) => set({ transitionPhase }),
-  setScrollProgress: (scrollProgress) => set({ scrollProgress }),
-  setPointer: (pointerX, pointerY) => set({ pointerX, pointerY }),
 }))

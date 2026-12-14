@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useExperienceStore } from '@/experience/store/useExperienceStore'
-import { cn } from '@/lib/utils'
 import { WebGLErrorBoundary } from './WebGLErrorBoundary'
 
 const ExperienceWebGLStage = lazy(() =>
@@ -56,10 +55,7 @@ export function ExperienceCanvas() {
       data-experience-scene={activeScene}
       data-webgl-ready={isCanvasReady ? 'true' : 'false'}
       data-webgl-context-lost={webglContextLost ? 'true' : 'false'}
-      className={cn(
-        'fixed inset-0 z-0 overflow-hidden transition-opacity duration-300',
-        activeScene === 'galaxy' && canUseWebGL ? 'pointer-events-auto' : 'pointer-events-none',
-      )}
+      className="fixed inset-0 z-0 overflow-hidden transition-opacity duration-300 pointer-events-none"
     >
       {shouldMountWebGL ? (
         <WebGLErrorBoundary onErrorFallback={() => setWebglContextLost(true)}>

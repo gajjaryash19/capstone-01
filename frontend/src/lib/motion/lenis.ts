@@ -1,5 +1,5 @@
 /**
- * Valora Lenis & GSAP ScrollTrigger Synchronization Engine
+ * Vyora Lenis & GSAP ScrollTrigger Synchronization Engine
  *
  * Ensures a single shared RAF loop drives both Lenis smooth scrolling
  * and GSAP ScrollTrigger position updates, preventing scroll jitter,
