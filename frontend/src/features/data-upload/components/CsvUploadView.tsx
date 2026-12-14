@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   uploadsService,
@@ -8,6 +9,7 @@ import {
 } from '@/services/uploads'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Badge } from '@/components/ui/Badge'
+import { FirstTimeGuideCard } from '@/components/feedback/FirstTimeGuideCard'
 import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import { CsvDropzone } from './CsvDropzone'
 import { ColumnMappingForm } from './ColumnMappingForm'
@@ -32,6 +34,7 @@ const emptyMapping: CsvColumnMapping = {
 
 export function CsvUploadView() {
   const queryClient = useQueryClient()
+  const [searchParams, setSearchParams] = useSearchParams()
 
   const [csvText, setCsvText] = useState<string | null>(null)
   const [preview, setPreview] = useState<CsvPreviewResponse | null>(null)
@@ -68,23 +71,12 @@ export function CsvUploadView() {
     }
   }, [activeJob?.status, queryClient])
 
-  const handleFile = async (file: File) => {
+  const loadCsvPreview = useCallback(async (filename: string, text: string) => {
     setErrorMsg(null)
     setActiveJobId(null)
-
-    if (!file.name.toLowerCase().match(/\.(csv|tsv|txt)$/)) {
-      setErrorMsg('Please select a CSV or TSV file.')
-      return
-    }
-    if (file.size > MAX_CSV_BYTES) {
-      setErrorMsg('File exceeds the 20 MB upload limit.')
-      return
-    }
-
     setIsPreviewLoading(true)
     try {
-      const text = await file.text()
-      const res = await uploadsService.previewCsv(file.name, text)
+      const res = await uploadsService.previewCsv(filename, text)
       setCsvText(text)
       setPreview(res)
       setMapping({
@@ -107,6 +99,49 @@ export function CsvUploadView() {
     } finally {
       setIsPreviewLoading(false)
     }
+  }, [])
+
+  const handleUseSampleData = useCallback(async () => {
+    const { buildSampleOrdersCsv, SAMPLE_CSV_FILENAME } = await import('../sample/sampleOrdersCsv')
+    await loadCsvPreview(SAMPLE_CSV_FILENAME, buildSampleOrdersCsv())
+  }, [loadCsvPreview])
+
+  const isSampleQuery = searchParams.get('sample') === '1'
+  const sampleTriggeredRef = useRef(false)
+
+  useEffect(() => {
+    if (!isSampleQuery || sampleTriggeredRef.current) return
+    sampleTriggeredRef.current = true
+    void import('../sample/sampleOrdersCsv').then(
+      ({ buildSampleOrdersCsv, SAMPLE_CSV_FILENAME }) => {
+        setSearchParams(
+          (prev) => {
+            const next = new URLSearchParams(prev)
+            next.delete('sample')
+            return next
+          },
+          { replace: true },
+        )
+        void loadCsvPreview(SAMPLE_CSV_FILENAME, buildSampleOrdersCsv())
+      },
+    )
+  }, [isSampleQuery, setSearchParams, loadCsvPreview])
+
+  const handleFile = async (file: File) => {
+    setErrorMsg(null)
+    setActiveJobId(null)
+
+    if (!file.name.toLowerCase().match(/\.(csv|tsv|txt)$/)) {
+      setErrorMsg('Please select a CSV or TSV file.')
+      return
+    }
+    if (file.size > MAX_CSV_BYTES) {
+      setErrorMsg('File exceeds the 20 MB upload limit.')
+      return
+    }
+
+    const text = await file.text()
+    await loadCsvPreview(file.name, text)
   }
 
   const canAnalyze =
@@ -148,12 +183,15 @@ export function CsvUploadView() {
         actions={<KnownLimitationsLink />}
       />
 
+      {!preview && jobsQuery.data?.length === 0 && <FirstTimeGuideCard showActions={false} />}
+
       <CsvDropzone
-        disabled={false}
+        disabled={isSubmitting}
         isLoading={isPreviewLoading}
         loadedFilename={preview?.filename ?? null}
         errorMsg={errorMsg}
         onSelectFile={(file) => void handleFile(file)}
+        onUseSampleData={() => void handleUseSampleData()}
       />
 
       {preview && (

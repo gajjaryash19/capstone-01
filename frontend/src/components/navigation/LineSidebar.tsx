@@ -8,7 +8,7 @@ import './LineSidebar.css'
 
 const pathToKey: Record<
   string,
-  'overview' | 'customers' | 'evaluation' | 'segments' | 'predictions' | 'insights' | 'settings'
+  'overview' | 'customers' | 'evaluation' | 'segments' | 'predictions' | 'insights' | 'profile'
 > = {
   '/app': 'overview',
   '/app/customers': 'customers',
@@ -16,7 +16,7 @@ const pathToKey: Record<
   '/app/segments': 'segments',
   '/app/predictions': 'predictions',
   '/app/insights': 'insights',
-  '/app/settings': 'settings',
+  '/app/profile': 'profile',
 }
 
 export interface LineSidebarItem {

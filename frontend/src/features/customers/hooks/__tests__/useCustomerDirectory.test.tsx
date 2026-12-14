@@ -101,6 +101,70 @@ describe('useCustomerDirectory', () => {
     })
   })
 
+  it('neutralizes formula-injection strings in exported CSV while keeping signed numbers', async () => {
+    server.use(
+      http.get(`${API_BASE_URL}/api/v1/customers`, () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: '=CUST-1',
+              name: '@EvilName',
+              email: 'safe@example.test',
+              company: '+CMD|calc',
+              country: 'UK',
+              segment: 'At Risk',
+              status: 'active',
+              predictedClv: 50,
+              historicalRevenue: -12.75,
+              totalOrders: 1,
+              averageOrderValue: -12.75,
+              lastPurchaseDate: '2025-11-01',
+              joinedDate: '2025-01-01',
+              churnRisk: 'high',
+              churnProbability: 0.8,
+            },
+          ],
+          total: 1,
+          page: 1,
+          pageSize: 10,
+          totalPages: 1,
+        }),
+      ),
+    )
+
+    const { result } = renderHook(() => useCustomerDirectory(), {
+      wrapper: createWrapper(),
+    })
+
+    await waitFor(() => {
+      expect(result.current.customers).toHaveLength(1)
+    })
+
+    let capturedHref = ''
+    const origCreateElement = document.createElement.bind(document)
+    const createSpy = vi.spyOn(document, 'createElement').mockImplementation((tagName: string) => {
+      const el = origCreateElement(tagName)
+      if (tagName.toLowerCase() === 'a') {
+        const anchor = el as HTMLAnchorElement
+        anchor.click = () => {
+          capturedHref = anchor.getAttribute('href') ?? ''
+        }
+      }
+      return el
+    })
+
+    act(() => {
+      result.current.exportToCsv()
+    })
+
+    createSpy.mockRestore()
+    const csvText = decodeURIComponent(capturedHref.replace('data:text/csv;charset=utf-8,', ''))
+    expect(csvText).toContain('"\'=CUST-1"')
+    expect(csvText).toContain('"\'@EvilName"')
+    expect(csvText).toContain('"\'+CMD|calc"')
+    expect(csvText).toContain('"-12.75"')
+  })
+
   it('surfaces backend error state instead of falling back to mock data', async () => {
     server.use(
       http.get(`${API_BASE_URL}/api/v1/customers`, () =>

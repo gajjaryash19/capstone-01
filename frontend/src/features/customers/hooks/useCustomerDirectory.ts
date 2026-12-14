@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { escapeCsvCell } from '@/lib/csv'
 import { analyticsService, type CustomerSummaryResponse } from '@/services/analytics'
 import type {
   CustomerListItem,
@@ -230,8 +231,6 @@ export function useCustomerDirectory() {
       'Churn Probability (0-1)',
       'Status',
     ]
-    const csvCell = (value: string | number | null) =>
-      `"${String(value ?? '').replaceAll('"', '""')}"`
     const rows = apiItems.map((customer) => [
       customer.id,
       customer.name,
@@ -251,8 +250,8 @@ export function useCustomerDirectory() {
       '# Vyora Customer Directory Export',
       `# Generated: ${new Date().toISOString()}`,
       `# Exported: ${apiItems.length} records on current API page`,
-      headers.map(csvCell).join(','),
-      ...rows.map((row) => row.map(csvCell).join(',')),
+      headers.map(escapeCsvCell).join(','),
+      ...rows.map((row) => row.map(escapeCsvCell).join(',')),
     ].join('\n')
 
     const link = document.createElement('a')

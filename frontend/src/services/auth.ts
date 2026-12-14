@@ -182,6 +182,22 @@ export const authService = {
     return { data, error }
   },
 
+  async updateUserProfile(fullName: string): Promise<AuthActionResult<UserResponse['data']>> {
+    if (!isSupabaseConfigured) {
+      return { data: null, error: NOT_CONFIGURED_ERROR }
+    }
+    const supabase = await getSupabase()
+    if (!supabase) return { data: null, error: NOT_CONFIGURED_ERROR }
+    const trimmedName = fullName.trim()
+    const { data, error } = await supabase.auth.updateUser({
+      data: {
+        full_name: trimmedName,
+        name: trimmedName,
+      },
+    })
+    return { data, error }
+  },
+
   /**
    * Subscribe to live authentication state transitions.
    */

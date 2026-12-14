@@ -7,7 +7,7 @@ import {
   Layers,
   Sparkles,
   Upload,
-  Settings,
+  User as UserIcon,
   PanelLeftClose,
   PanelLeftOpen,
   X,
@@ -36,7 +36,7 @@ const primaryNavItems: LineSidebarItem[] = [
 
 const secondaryNavItems: LineSidebarItem[] = [
   { label: 'Upload CSV', to: '/app/upload', icon: Upload },
-  { label: 'Settings', to: '/app/settings', icon: Settings },
+  { label: 'Profile', to: '/app/profile', icon: UserIcon },
 ]
 
 export function AppSidebar({
@@ -102,7 +102,7 @@ export function AppSidebar({
             type="button"
             onClick={onCloseMobile}
             aria-label="Close navigation"
-            className="rounded-md p-1.5 mr-3 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
+            className="rounded-md p-2 min-h-[36px] min-w-[36px] flex items-center justify-center mr-2 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>

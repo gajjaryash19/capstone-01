@@ -25,6 +25,7 @@ export interface AuthContextValue {
   signOut: () => Promise<{ error: Error | null }>
   resetPasswordForEmail: (email: string) => Promise<{ error: Error | null }>
   updatePassword: (newPassword: string) => Promise<{ error: Error | null }>
+  updateProfileName: (fullName: string) => Promise<{ error: Error | null }>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

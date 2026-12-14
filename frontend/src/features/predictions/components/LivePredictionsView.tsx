@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw, ArrowUp, ArrowDown, ArrowUpDown, ArrowUpRight, Search, X } from 'lucide-react'
@@ -15,6 +15,7 @@ import {
 } from 'recharts'
 import { analyticsService, type CustomerSummaryResponse } from '@/services/analytics'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
+import { GlossaryTerm } from '@/components/ui/GlossaryTerm'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
@@ -173,28 +174,38 @@ export function LivePredictionsView() {
       <div className="space-y-6">
         <PageHeader
           title="Predictions"
-          description="Live 90-day customer revenue forecasts generated from the latest published model run."
+          description="90-day signed net-revenue forecasts generated from the active workspace snapshot."
           actions={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void refetchAll()}
-              loading={summaryQuery.isFetching || customersQuery.isFetching}
-            >
-              {!(summaryQuery.isFetching || customersQuery.isFetching) && (
-                <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              Refresh
-            </Button>
+            <div className="flex items-center gap-3">
+              <KnownLimitationsLink />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void refetchAll()}
+                loading={summaryQuery.isFetching || customersQuery.isFetching}
+              >
+                {!(summaryQuery.isFetching || customersQuery.isFetching) && (
+                  <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                Refresh
+              </Button>
+            </div>
           }
         />
         <EmptyState
           title="No model predictions imported"
-          description="No 90-day customer forecasts exist in the connected backend yet. Run the model scoring pipeline to populate live predictions."
+          description="No 90-day customer forecasts exist in the connected backend yet. Upload an orders CSV or try the built-in sample dataset."
           action={
-            <Button variant="outline" size="sm" onClick={() => void refetchAll()}>
-              Retry check
-            </Button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button asChild size="sm">
+                <Link to="/app/upload?sample=1" onPointerEnter={() => prefetchRoute('upload')}>
+                  Try Sample CSV
+                </Link>
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => void refetchAll()}>
+                Retry check
+              </Button>
+            </div>
           }
         />
       </div>
@@ -295,7 +306,7 @@ export function LivePredictionsView() {
       >
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
-            Expected Spend (Next 90 Days)
+            <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
           </div>
           <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
             <AnimatedMetricValue
@@ -325,7 +336,7 @@ export function LivePredictionsView() {
 
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
-            Cutoff Discipline
+            <GlossaryTerm termKey="cutoff_date" label="Cutoff Discipline" />
           </div>
           <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
             {formatDate(summary?.cutoffDate)}
@@ -440,7 +451,7 @@ export function LivePredictionsView() {
                   setPage(1)
                 }}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[28px] min-w-[28px] flex items-center justify-center rounded-xs text-foreground-muted hover:text-foreground cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, Suspense } from 'react'
+import { useState, useEffect, useRef, useCallback, Suspense } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { AppSidebar } from '@/components/navigation/AppSidebar'
@@ -12,8 +12,27 @@ export function AppLayout() {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
+  const [prevPathname, setPrevPathname] = useState(location.pathname)
   const mainRef = useRef<HTMLElement>(null)
+  const drawerRef = useRef<HTMLDivElement>(null)
+  const mobileTriggerRef = useRef<HTMLButtonElement>(null)
   const shouldReduceMotion = useReducedMotion()
+
+  if (location.pathname !== prevPathname) {
+    setPrevPathname(location.pathname)
+    if (mobileOpen) {
+      setMobileOpen(false)
+    }
+  }
+
+  const closeMobileDrawer = useCallback((restoreFocus = false) => {
+    setMobileOpen(false)
+    if (restoreFocus) {
+      requestAnimationFrame(() => {
+        mobileTriggerRef.current?.focus()
+      })
+    }
+  }, [])
 
   useEffect(() => {
     prefetchWorkspaceRoutes()
@@ -22,7 +41,7 @@ export function AppLayout() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && mobileOpen) {
-        setMobileOpen(false)
+        closeMobileDrawer(true)
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
         e.preventDefault()
         setCollapsed((prev) => !prev)
@@ -30,6 +49,14 @@ export function AppLayout() {
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [mobileOpen, closeMobileDrawer])
+
+  useEffect(() => {
+    if (mobileOpen) {
+      requestAnimationFrame(() => {
+        drawerRef.current?.querySelector<HTMLElement>('[aria-label="Close navigation"]')?.focus()
+      })
+    }
   }, [mobileOpen])
 
   useEffect(() => {
@@ -72,6 +99,8 @@ export function AppLayout() {
       <AnimatePresence>
         {mobileOpen && (
           <div
+            id="mobile-nav-drawer"
+            ref={drawerRef}
             role="dialog"
             aria-modal="true"
             aria-label="Navigation Menu"
@@ -86,7 +115,7 @@ export function AppLayout() {
                 ease: EASINGS.drawer,
               }}
               className="fixed inset-0 bg-black/70 backdrop-blur-[2px]"
-              onClick={() => setMobileOpen(false)}
+              onClick={() => closeMobileDrawer(true)}
               aria-hidden="true"
             />
             <motion.div
@@ -99,7 +128,11 @@ export function AppLayout() {
               }}
               className="relative z-50 flex w-64 max-w-[82vw] flex-col will-change-transform"
             >
-              <AppSidebar isMobile collapsed={false} onCloseMobile={() => setMobileOpen(false)} />
+              <AppSidebar
+                isMobile
+                collapsed={false}
+                onCloseMobile={() => closeMobileDrawer(false)}
+              />
             </motion.div>
           </div>
         )}
@@ -109,6 +142,8 @@ export function AppLayout() {
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
         <AppHeader
           collapsed={collapsed}
+          mobileOpen={mobileOpen}
+          mobileTriggerRef={mobileTriggerRef}
           onToggleCollapse={() => setCollapsed((prev) => !prev)}
           onToggleMobile={() => setMobileOpen((prev) => !prev)}
         />

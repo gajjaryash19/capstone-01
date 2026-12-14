@@ -16,7 +16,8 @@ const ROUTE_TITLES: Readonly<Record<string, string>> = {
   '/app/predictions': 'Predictions',
   '/app/insights': 'Insights',
   '/app/upload': 'Upload CSV',
-  '/app/settings': 'Settings',
+  '/app/profile': 'Profile & Settings',
+  '/app/settings': 'Profile & Settings',
 }
 
 function getRouteLabel(pathname: string): string {

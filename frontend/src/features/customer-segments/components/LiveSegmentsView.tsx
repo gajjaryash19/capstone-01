@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
+import { GlossaryTerm } from '@/components/ui/GlossaryTerm'
 import { LiveModuleEmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { LoadingState } from '@/components/feedback/LoadingState'
@@ -93,9 +94,15 @@ export function LiveSegmentsView() {
                 <TableHead className="text-right">Customers</TableHead>
                 <TableHead className="text-right">Share</TableHead>
                 <TableHead className="text-right">Avg. Historical Net ({currency})</TableHead>
-                <TableHead className="text-right">Avg. Expected 90d ({currency})</TableHead>
-                <TableHead className="text-right">Chance Still Buying (Rule-Based)</TableHead>
-                <TableHead>Risk Score (Rule-Based)</TableHead>
+                <TableHead className="text-right">
+                  <GlossaryTerm termKey="expected_90d" label={`Avg. Expected 90d (${currency})`} />
+                </TableHead>
+                <TableHead className="text-right">
+                  <GlossaryTerm termKey="p_active" label="Chance Still Buying" />
+                </TableHead>
+                <TableHead>
+                  <GlossaryTerm termKey="rule_risk" label="Risk Score" />
+                </TableHead>
                 <TableHead className="text-right">Directory</TableHead>
               </TableRow>
             </TableHeader>

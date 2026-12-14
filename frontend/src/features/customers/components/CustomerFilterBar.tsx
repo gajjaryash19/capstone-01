@@ -91,7 +91,7 @@ function CustomerFilterBarComponent({
                 onSearchChange('')
               }}
               aria-label="Clear search input"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-xs p-0.5 text-muted-foreground hover:text-foreground cursor-pointer transition-transform duration-100 active:scale-90"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-xs min-h-[28px] min-w-[28px] flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-transform duration-100 active:scale-90"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -127,14 +127,14 @@ function CustomerFilterBarComponent({
           <span>Filters:</span>
         </span>
 
-        <div className="relative flex items-center">
+        <div className="relative flex items-center w-full sm:w-44">
           <Input
             id="segment-filter"
-            aria-label="Filter by source-provided segment"
+            aria-label="Filter by segment"
             value={localSegment}
             onChange={(event) => setLocalSegment(event.target.value)}
-            placeholder="Source segment"
-            className="h-8 w-40 pr-7 text-xs"
+            placeholder="Segment"
+            className="h-9 w-full pr-8 text-xs"
           />
           {localSegment && (
             <button
@@ -144,20 +144,20 @@ function CustomerFilterBarComponent({
                 onSegmentChange('all')
               }}
               aria-label="Clear segment filter"
-              className="absolute right-1.5 rounded-xs p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+              className="absolute right-1 min-h-[28px] min-w-[28px] flex items-center justify-center rounded-xs text-muted-foreground hover:text-foreground cursor-pointer"
             >
               <X className="h-3 w-3" />
             </button>
           )}
         </div>
 
-        <div className="flex items-center">
+        <div className="flex items-center w-full sm:w-auto">
           <select
             id="churn-risk-filter"
-            aria-label="Filter by Churn Risk Level"
+            aria-label="Filter by rule-based risk level"
             value={churnRiskFilter}
             onChange={(e) => onChurnRiskChange(e.target.value as ChurnRiskFilter)}
-            className="h-8 rounded-md border border-border bg-surface-elevated/60 px-2.5 py-1 text-xs text-foreground shadow-2xs hover:border-border-strong focus:outline-hidden focus:ring-1 focus:ring-ring cursor-pointer"
+            className="h-9 w-full sm:w-auto rounded-md border border-border bg-surface-elevated/60 px-2.5 py-1 text-xs text-foreground shadow-2xs hover:border-border-strong focus:outline-hidden focus:ring-1 focus:ring-ring cursor-pointer"
           >
             {riskOptions.map((opt) => (
               <option

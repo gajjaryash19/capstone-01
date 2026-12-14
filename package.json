@@ -1,9 +1,6 @@
 {
   "name": "capstone-01",
   "private": true,
-  "workspaces": [
-    "frontend"
-  ],
   "scripts": {
     "dev": "node scripts/dev_all.mjs dev",
     "build": "npm --prefix frontend run build",

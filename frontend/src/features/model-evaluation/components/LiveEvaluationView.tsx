@@ -4,6 +4,7 @@ import { RefreshCw } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { analyticsService } from '@/services/analytics'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
+import { GlossaryTerm } from '@/components/ui/GlossaryTerm'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
@@ -203,7 +204,7 @@ export function LiveEvaluationView() {
 
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
-            Cutoff Boundary
+            <GlossaryTerm termKey="cutoff_date" label="Cutoff Boundary" />
           </div>
           <div className="text-sm sm:text-base font-mono font-medium text-foreground tabular-nums">
             {formatDate(evaluation.cutoffDate)}
@@ -215,7 +216,7 @@ export function LiveEvaluationView() {
 
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
-            Benchmark MAE ({currency})
+            <GlossaryTerm termKey="mae" label={`Benchmark MAE (${currency})`} />
           </div>
           <div className="text-sm sm:text-base font-mono font-medium text-foreground tabular-nums">
             {testBestMae ? (
@@ -329,7 +330,9 @@ export function LiveEvaluationView() {
               <TableHead>Metric Identifier</TableHead>
               <TableHead className="text-right">Value ({currency})</TableHead>
               <TableHead className="text-right">Holdout Samples</TableHead>
-              <TableHead>Role</TableHead>
+              <TableHead>
+                <GlossaryTerm termKey="baseline" label="Role" />
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

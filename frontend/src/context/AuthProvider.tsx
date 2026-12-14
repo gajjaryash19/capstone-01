@@ -306,6 +306,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return { error }
   }, [])
 
+  const updateProfileName = useCallback(async (fullName: string) => {
+    setAuthError(null)
+    const { data, error } = await authService.updateUserProfile(fullName)
+    if (!error && data?.user) {
+      setUser(data.user)
+    }
+    return { error }
+  }, [])
+
   const contextValue = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -321,6 +330,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       signOut,
       resetPasswordForEmail,
       updatePassword,
+      updateProfileName,
     }),
     [
       user,
@@ -336,6 +346,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       signOut,
       resetPasswordForEmail,
       updatePassword,
+      updateProfileName,
     ],
   )
 

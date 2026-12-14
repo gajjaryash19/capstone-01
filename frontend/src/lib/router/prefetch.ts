@@ -19,7 +19,7 @@ export const routeLoaders = {
   predictions: () => import('@/app/routes/PredictionsPage'),
   insights: () => import('@/app/routes/InsightsPage'),
   upload: () => import('@/app/routes/UploadPage'),
-  settings: () => import('@/app/routes/SettingsPage'),
+  profile: () => import('@/app/routes/ProfilePage'),
 } as const
 
 type RouteKey = keyof typeof routeLoaders
@@ -69,7 +69,7 @@ export function prefetchWorkspaceRoutes(): void {
     prefetchRoute('segments')
     prefetchRoute('predictions')
     prefetchRoute('insights')
-    prefetchRoute('settings')
+    prefetchRoute('profile')
   })
 }
 
