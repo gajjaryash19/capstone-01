@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { escapeCsvCell } from '@/lib/csv'
+import { downloadCsvReport } from '@/lib/csv'
 import { analyticsService, type CustomerSummaryResponse } from '@/services/analytics'
 import type {
   CustomerListItem,
@@ -246,20 +246,13 @@ export function useCustomerDirectory() {
       customer.churnProbability,
       customer.status,
     ])
-    const csvContent = [
-      '# Vyora Customer Directory Export',
-      `# Generated: ${new Date().toISOString()}`,
-      `# Exported: ${apiItems.length} records on current API page`,
-      headers.map(escapeCsvCell).join(','),
-      ...rows.map((row) => row.map(escapeCsvCell).join(',')),
-    ].join('\n')
-
-    const link = document.createElement('a')
-    link.setAttribute('href', `data:text/csv;charset=utf-8,${encodeURIComponent(csvContent)}`)
-    link.setAttribute('download', `customer-export-${new Date().toISOString().slice(0, 10)}.csv`)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+    downloadCsvReport({
+      title: 'Vyora Customer Directory Export',
+      filenamePrefix: 'customer-export',
+      summaryComment: `Exported: ${apiItems.length} records on current API page`,
+      headers,
+      rows,
+    })
 
     setExportSuccess(true)
     setTimeout(() => setExportSuccess(false), 2500)

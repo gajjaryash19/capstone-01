@@ -1,8 +1,18 @@
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { useQuery } from '@tanstack/react-query'
-import { RefreshCw, ArrowUp, ArrowDown, ArrowUpDown, ArrowUpRight, Search, X } from 'lucide-react'
+import {
+  RefreshCw,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpDown,
+  ArrowUpRight,
+  Search,
+  X,
+  Download,
+  Check,
+} from 'lucide-react'
 import {
   ResponsiveContainer,
   BarChart,
@@ -36,6 +46,7 @@ import {
 import { CustomerPagination } from '@/features/customers/components/CustomerPagination'
 import { useChartTheme } from '@/hooks/useChartTheme'
 import { useDebounce } from '@/hooks/useDebounce'
+import { downloadCsvReport } from '@/lib/csv'
 import { formatCompactAxisTick, formatCurrency, formatDate, formatNumber } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { getChartAnimationProps, getItemVariants, getStaggerContainer } from '@/styles/motion'
@@ -91,7 +102,17 @@ export function LivePredictionsView() {
   const [sortField, setSortField] = useState<PredictionSortKey>('predictedClv')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
   const [searchInput, setSearchInput] = useState('')
+  const [exportSuccess, setExportSuccess] = useState(false)
+  const exportTimerRef = useRef<number | null>(null)
   const debouncedQuery = useDebounce(searchInput, 200)
+
+  useEffect(() => {
+    return () => {
+      if (exportTimerRef.current !== null) {
+        window.clearTimeout(exportTimerRef.current)
+      }
+    }
+  }, [])
 
   const summaryQuery = useQuery({
     queryKey: ['analytics', 'summary'],
@@ -135,6 +156,44 @@ export function LivePredictionsView() {
     setPage(1)
   }
 
+  const handleExportPredictions = useCallback(() => {
+    if (items.length === 0) return
+    downloadCsvReport({
+      title: 'Vyora 90-Day Customer Forecast Export',
+      filenamePrefix: 'predictions-export',
+      summaryComment: `Exported: ${items.length} customer forecasts on current API page`,
+      headers: [
+        'Customer ID',
+        'Customer Name',
+        'Country',
+        'Segment (Rule-Based)',
+        `Expected 90d Spend (${currency})`,
+        `Historical Net (${currency})`,
+        'Orders',
+        'Last Order Date',
+        'Rule-Based Churn Risk',
+        'Rule-Based Churn Score (0-1)',
+      ],
+      rows: items.map((row) => [
+        row.id,
+        row.name,
+        row.country,
+        row.segment,
+        row.predictedClv,
+        row.historicalRevenue,
+        row.totalOrders,
+        row.lastPurchaseDate,
+        row.churnRisk,
+        row.churnProbability,
+      ]),
+    })
+    setExportSuccess(true)
+    if (exportTimerRef.current !== null) {
+      window.clearTimeout(exportTimerRef.current)
+    }
+    exportTimerRef.current = window.setTimeout(() => setExportSuccess(false), 2500)
+  }, [items, currency])
+
   const chartData = useMemo<PageChartPoint[]>(
     () =>
       items
@@ -176,8 +235,26 @@ export function LivePredictionsView() {
           title="Predictions"
           description="90-day signed net-revenue forecasts generated from the active workspace snapshot."
           actions={
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <KnownLimitationsLink />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleExportPredictions}
+                disabled={items.length === 0}
+              >
+                {exportSuccess ? (
+                  <>
+                    <Check className="mr-1.5 h-3.5 w-3.5 text-success" aria-hidden="true" />
+                    Exported
+                  </>
+                ) : (
+                  <>
+                    <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                    Export CSV
+                  </>
+                )}
+              </Button>
               <Button
                 variant="outline"
                 size="sm"
@@ -269,8 +346,26 @@ export function LivePredictionsView() {
             )
           }
           actions={
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <KnownLimitationsLink />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleExportPredictions}
+                disabled={items.length === 0}
+              >
+                {exportSuccess ? (
+                  <>
+                    <Check className="mr-1.5 h-3.5 w-3.5 text-success" aria-hidden="true" />
+                    Exported
+                  </>
+                ) : (
+                  <>
+                    <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                    Export CSV
+                  </>
+                )}
+              </Button>
               <Button
                 variant="outline"
                 size="sm"

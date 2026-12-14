@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
-      "source": "/((?!assets/|fonts/|favicon\\.svg).*)",
+      "source": "/((?!assets/|fonts/|favicon\\.svg|env-config\\.js).*)",
       "destination": "/index.html"
     }
   ],
@@ -34,6 +34,15 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/env-config.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
         }
       ]
     },
