@@ -4,6 +4,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
+from backend.app.core.auth import AuthenticatedUser, get_current_user
 from backend.app.db.session import get_db
 from backend.app.schemas.customer import CustomerDetail, CustomerSummary
 from backend.app.schemas.errors import StandardErrorResponse
@@ -41,6 +42,7 @@ def list_customers(
     ] = Query("predictedClv", description="Sort field name"),
     dir: Literal["asc", "desc"] = Query("desc", description="Sort direction"),
     db: Session = Depends(get_db),
+    current_user: AuthenticatedUser = Depends(get_current_user),
 ):
     """Paginated, searchable, and filterable customer analytics directory."""
     return list_customers_paginated(
@@ -53,6 +55,7 @@ def list_customers(
         country=country,
         sort=sort,
         direction=dir,
+        user_id=current_user.user_id,
     )
 
 
@@ -61,6 +64,10 @@ def list_customers(
     response_model=CustomerDetail,
     responses={404: {"model": StandardErrorResponse}},
 )
-def get_customer_detail(customer_id: str, db: Session = Depends(get_db)):
+def get_customer_detail(
+    customer_id: str,
+    db: Session = Depends(get_db),
+    current_user: AuthenticatedUser = Depends(get_current_user),
+):
     """Retrieve full customer details, historical RFM metrics, and batch 90-day predictions."""
-    return get_customer_detail_record(db, customer_id)
+    return get_customer_detail_record(db, customer_id, user_id=current_user.user_id)

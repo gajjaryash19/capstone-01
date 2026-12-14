@@ -5,13 +5,13 @@ import io
 import json
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from sqlalchemy import delete
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.app.db.models import (
@@ -268,7 +268,8 @@ def _clean_transactions(
         work["invoice"] = inv
     else:
         work["invoice"] = (
-            work["customer_id"].fillna("missing")
+            "SYN-"
+            + work["customer_id"].fillna("missing")
             + "_"
             + work["invoice_date"].dt.strftime("%Y-%m-%d").fillna("na")
         )
@@ -374,6 +375,8 @@ def process_csv_upload_job(
             )
         )
 
+        owner_id = job.owner_id
+        dataset_id = job.job_id
         cutoff_date = model_meta["cutoff_date"]
         model_run_id = f"csv_{job_id[:8]}_{cutoff_date.isoformat()}"
         eval_summary = {
@@ -382,12 +385,15 @@ def process_csv_upload_job(
             "notes": notes,
         }
 
-        # Atomically replace workspace analytics tables with the uploaded dataset
-        db.execute(delete(EvaluationMetric))
-        db.execute(delete(Prediction))
-        db.execute(delete(CustomerMetric))
-        db.execute(delete(ModelRun))
-        db.execute(delete(Customer))
+        latest_created_at = db.scalar(
+            select(func.max(ModelRun.created_at)).where(ModelRun.owner_id == owner_id)
+        )
+        run_created_at = datetime.now(timezone.utc)
+        if latest_created_at is not None:
+            if latest_created_at.tzinfo is None:
+                latest_created_at = latest_created_at.replace(tzinfo=timezone.utc)
+            if run_created_at <= latest_created_at:
+                run_created_at = latest_created_at + timedelta(microseconds=1)
 
         customers_batch: List[Customer] = []
         metrics_batch: List[CustomerMetric] = []
@@ -418,6 +424,8 @@ def process_csv_upload_job(
 
             customers_batch.append(
                 Customer(
+                    owner_id=owner_id,
+                    dataset_id=dataset_id,
                     customer_id=cid,
                     country=country,
                     name=cname,
@@ -427,6 +435,8 @@ def process_csv_upload_job(
             )
             metrics_batch.append(
                 CustomerMetric(
+                    owner_id=owner_id,
+                    dataset_id=dataset_id,
                     customer_id=cid,
                     snapshot_date=cutoff_date,
                     frequency=frequency,
@@ -444,6 +454,8 @@ def process_csv_upload_job(
             pred_val = float(pred_series.get(cid, 0.0))
             predictions_batch.append(
                 Prediction(
+                    owner_id=owner_id,
+                    dataset_id=dataset_id,
                     customer_id=cid,
                     model_run_id=model_run_id,
                     predicted_90d_revenue=_round_decimal(pred_val, CENT),
@@ -451,6 +463,8 @@ def process_csv_upload_job(
             )
 
         model_run = ModelRun(
+            owner_id=owner_id,
+            dataset_id=dataset_id,
             model_run_id=model_run_id,
             model_name=model_meta["model_name"],
             version="user-csv-v1",
@@ -463,10 +477,12 @@ def process_csv_upload_job(
             training_cohort_size=model_meta["training_cohort_size"],
             status="completed",
             evaluation_summary=json.dumps(eval_summary),
+            created_at=run_created_at,
         )
 
         eval_batch = [
             EvaluationMetric(
+                owner_id=owner_id,
                 model_run_id=model_run_id,
                 split_name=rec["split_name"],
                 metric_name=rec["metric_name"],
@@ -509,6 +525,7 @@ def process_csv_upload_job(
 def create_upload_job(
     db: Session,
     *,
+    owner_id: str,
     filename: str,
     currency: str,
     horizon_days: int,
@@ -516,6 +533,7 @@ def create_upload_job(
     """Persist a queued UploadJob row and return it."""
     job = UploadJob(
         job_id=uuid.uuid4().hex,
+        owner_id=owner_id,
         filename=filename[:255],
         status="queued",
         stage="queued",

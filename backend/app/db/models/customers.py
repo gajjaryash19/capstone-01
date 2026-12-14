@@ -1,18 +1,33 @@
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, Date, DateTime, func
+from sqlalchemy import Column, Date, DateTime, Index, PrimaryKeyConstraint, String, func
 from sqlalchemy.orm import relationship
 
+from backend.app.db.models._constants import DEFAULT_DATASET_ID, SYSTEM_OWNER_ID
 from backend.app.db.session import Base
 
 
 class Customer(Base):
     """
-    Core customer entity representing one valid identified customer.
+    Core customer entity representing one valid identified customer scoped to an owner + dataset.
     No invented IDs for unassigned rows (as per data policy).
     """
+
     __tablename__ = "customers"
 
-    customer_id = Column(String(64), primary_key=True, index=True)
+    owner_id = Column(
+        String(64),
+        nullable=False,
+        default=SYSTEM_OWNER_ID,
+        server_default=SYSTEM_OWNER_ID,
+        index=True,
+    )
+    dataset_id = Column(
+        String(64),
+        nullable=False,
+        default=DEFAULT_DATASET_ID,
+        server_default=DEFAULT_DATASET_ID,
+        index=True,
+    )
+    customer_id = Column(String(64), nullable=False, index=True)
     country = Column(String(100), nullable=True, index=True)
     name = Column(String(255), nullable=True)
     email = Column(String(255), nullable=True)
@@ -28,5 +43,18 @@ class Customer(Base):
     )
 
     # Relationships
-    metrics = relationship("CustomerMetric", back_populates="customer", cascade="all, delete-orphan")
-    predictions = relationship("Prediction", back_populates="customer", cascade="all, delete-orphan")
+    metrics = relationship(
+        "CustomerMetric",
+        back_populates="customer",
+        cascade="all, delete-orphan",
+    )
+    predictions = relationship(
+        "Prediction",
+        back_populates="customer",
+        cascade="all, delete-orphan",
+    )
+
+    __table_args__ = (
+        PrimaryKeyConstraint("owner_id", "dataset_id", "customer_id", name="pk_customers"),
+        Index("ix_customers_owner_dataset", "owner_id", "dataset_id"),
+    )

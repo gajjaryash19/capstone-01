@@ -7,7 +7,7 @@ from typing import Optional
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from backend.app.db.models import CustomerMetric
+from backend.app.db.models import CustomerMetric, DEFAULT_DATASET_ID, SYSTEM_OWNER_ID
 
 PROB_PRECISION = Decimal("0.0001")
 
@@ -83,6 +83,8 @@ def classify_rfm_customer(
 def score_snapshot_metrics(
     db: Session,
     *,
+    owner_id: str = SYSTEM_OWNER_ID,
+    dataset_id: str = DEFAULT_DATASET_ID,
     snapshot_date: Optional[date] = None,
     overwrite: bool = False,
     commit: bool = True,
@@ -90,15 +92,24 @@ def score_snapshot_metrics(
     """
     Populate segment, churn_risk, churn_probability, and p_active on CustomerMetric rows.
 
-    By default targets the latest snapshot_date and only fills missing fields
-    unless `overwrite=True`. Returns the number of updated rows.
+    By default targets the latest snapshot_date for (owner_id, dataset_id) and only
+    fills missing fields unless `overwrite=True`. Returns the number of updated rows.
     """
-    target_date = snapshot_date or db.scalar(select(func.max(CustomerMetric.snapshot_date)))
+    target_date = snapshot_date or db.scalar(
+        select(func.max(CustomerMetric.snapshot_date)).where(
+            CustomerMetric.owner_id == owner_id,
+            CustomerMetric.dataset_id == dataset_id,
+        )
+    )
     if target_date is None:
         return 0
 
     rows = db.scalars(
-        select(CustomerMetric).where(CustomerMetric.snapshot_date == target_date)
+        select(CustomerMetric).where(
+            CustomerMetric.owner_id == owner_id,
+            CustomerMetric.dataset_id == dataset_id,
+            CustomerMetric.snapshot_date == target_date,
+        )
     ).all()
 
     updated = 0

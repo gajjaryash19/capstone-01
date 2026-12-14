@@ -9,7 +9,11 @@ logger = logging.getLogger(__name__)
 async def handle_http_exception(request: Request, exc: HTTPException) -> JSONResponse:
     """Format HTTPException with standardized error contract if detail is a dict, or wrap it."""
     if isinstance(exc.detail, dict) and "error" in exc.detail:
-        return JSONResponse(status_code=exc.status_code, content=exc.detail)
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=exc.detail,
+            headers=exc.headers,
+        )
     return JSONResponse(
         status_code=exc.status_code,
         content={
@@ -19,6 +23,7 @@ async def handle_http_exception(request: Request, exc: HTTPException) -> JSONRes
                 "field": None,
             }
         },
+        headers=exc.headers,
     )
 
 

@@ -5,6 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from backend.app.core.auth import AuthenticatedUser, get_current_user
 from backend.app.db.models import UploadJob
 from backend.app.db.session import get_db
 from backend.app.schemas.upload import (
@@ -73,7 +74,10 @@ def _run_job_in_session(
 
 
 @router.post("/preview", response_model=CsvPreviewResponse)
-def preview_uploaded_csv(payload: CsvPreviewRequest):
+def preview_uploaded_csv(
+    payload: CsvPreviewRequest,
+    _current_user: AuthenticatedUser = Depends(get_current_user),
+):
     """Inspect uploaded CSV headers, sample rows, and suggest column mappings."""
     try:
         return preview_csv(payload.filename, payload.csvText)
@@ -99,10 +103,12 @@ def analyze_uploaded_csv(
     payload: CsvAnalyzeRequest,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
+    current_user: AuthenticatedUser = Depends(get_current_user),
 ):
     """Queue asynchronous cleaning, dynamic CLV modeling, and RFM scoring for an uploaded CSV."""
     job = create_upload_job(
         db,
+        owner_id=current_user.user_id,
         filename=payload.filename,
         currency=payload.currency,
         horizon_days=payload.horizonDays,
@@ -121,19 +127,29 @@ def analyze_uploaded_csv(
 
 
 @router.get("", response_model=List[UploadJobResponse])
-def list_upload_jobs(db: Session = Depends(get_db)):
+def list_upload_jobs(
+    db: Session = Depends(get_db),
+    current_user: AuthenticatedUser = Depends(get_current_user),
+):
     """List recent CSV upload and training jobs."""
     jobs = db.scalars(
-        select(UploadJob).order_by(UploadJob.created_at.desc()).limit(10)
+        select(UploadJob)
+        .where(UploadJob.owner_id == current_user.user_id)
+        .order_by(UploadJob.created_at.desc())
+        .limit(10)
     ).all()
     return [_to_job_response(job) for job in jobs]
 
 
 @router.get("/{job_id}", response_model=UploadJobResponse)
-def get_upload_job(job_id: str, db: Session = Depends(get_db)):
+def get_upload_job(
+    job_id: str,
+    db: Session = Depends(get_db),
+    current_user: AuthenticatedUser = Depends(get_current_user),
+):
     """Retrieve the current status and metrics of a CSV upload job."""
     job = db.get(UploadJob, job_id)
-    if not job:
+    if not job or job.owner_id != current_user.user_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={

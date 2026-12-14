@@ -1,34 +1,45 @@
 from sqlalchemy import (
     Column,
-    Integer,
-    String,
     Date,
     DateTime,
-    Numeric,
-    ForeignKey,
-    UniqueConstraint,
+    ForeignKeyConstraint,
     Index,
+    Integer,
+    Numeric,
+    String,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import relationship
 
+from backend.app.db.models._constants import DEFAULT_DATASET_ID, SYSTEM_OWNER_ID
 from backend.app.db.session import Base
 
 
 class CustomerMetric(Base):
     """
     Customer-level historical metrics and RFM attributes computed as of a specific cutoff/snapshot date.
-    Unique constraint ensures one metric record per (customer_id, snapshot_date).
+    Unique constraint ensures one metric record per (owner_id, dataset_id, customer_id, snapshot_date).
     """
+
     __tablename__ = "customer_metrics"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    customer_id = Column(
+    owner_id = Column(
         String(64),
-        ForeignKey("customers.customer_id", ondelete="CASCADE"),
         nullable=False,
+        default=SYSTEM_OWNER_ID,
+        server_default=SYSTEM_OWNER_ID,
         index=True,
     )
+    dataset_id = Column(
+        String(64),
+        nullable=False,
+        default=DEFAULT_DATASET_ID,
+        server_default=DEFAULT_DATASET_ID,
+        index=True,
+    )
+    customer_id = Column(String(64), nullable=False, index=True)
     snapshot_date = Column(Date, nullable=False, index=True)
 
     # Core RFM Features & Historical Financials (using decimal-safe Numeric)
@@ -51,6 +62,19 @@ class CustomerMetric(Base):
     customer = relationship("Customer", back_populates="metrics")
 
     __table_args__ = (
-        UniqueConstraint("customer_id", "snapshot_date", name="uq_customer_metrics_customer_snapshot"),
+        ForeignKeyConstraint(
+            ["owner_id", "dataset_id", "customer_id"],
+            ["customers.owner_id", "customers.dataset_id", "customers.customer_id"],
+            ondelete="CASCADE",
+            name="fk_customer_metrics_customer",
+        ),
+        UniqueConstraint(
+            "owner_id",
+            "dataset_id",
+            "customer_id",
+            "snapshot_date",
+            name="uq_customer_metrics_owner_dataset_customer_snapshot",
+        ),
         Index("ix_customer_metrics_segment_risk", "segment", "churn_risk"),
+        Index("ix_customer_metrics_owner_dataset_snapshot", "owner_id", "dataset_id", "snapshot_date"),
     )

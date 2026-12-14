@@ -10,17 +10,18 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:4173"
 
     # Configure DATABASE_URL in the environment or root .env file.
-    database_url: str = Field(min_length=1)
+    database_url: str = Field(min_length=1, repr=False)
     db_echo: bool = False
     environment: str = "development"
 
-    # Optional Supabase metadata (reads either SUPABASE_* or VITE_SUPABASE_* from .env)
+    # Supabase metadata & JWT verification settings
     supabase_url: str | None = Field(
         default=None,
         validation_alias=AliasChoices("supabase_url", "vite_supabase_url"),
     )
     supabase_key: str | None = Field(
         default=None,
+        repr=False,
         validation_alias=AliasChoices(
             "supabase_key",
             "vite_supabase_publishable_key",
@@ -29,6 +30,12 @@ class Settings(BaseSettings):
             "supabase_anon_key",
         ),
     )
+    supabase_jwt_secret: str | None = Field(
+        default=None,
+        repr=False,
+        validation_alias=AliasChoices("supabase_jwt_secret"),
+    )
+    supabase_jwt_audience: str = "authenticated"
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -39,6 +46,12 @@ class Settings(BaseSettings):
     @property
     def allowed_origins(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def supabase_issuer(self) -> str | None:
+        if not self.supabase_url:
+            return None
+        return f"{self.supabase_url.rstrip('/')}/auth/v1"
 
     @field_validator("database_url")
     @classmethod

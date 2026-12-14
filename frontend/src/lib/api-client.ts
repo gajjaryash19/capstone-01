@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '@/config/constants'
+import { getSupabase } from '@/lib/supabase'
 
 const DEFAULT_TIMEOUT_MS = 15_000
 
@@ -69,10 +70,37 @@ function parseErrorMessage(
 
 export interface ApiRequestOptions extends RequestInit {
   timeoutMs?: number
+  skipAuth?: boolean
+}
+
+let refreshTokenPromise: Promise<string | null> | null = null
+
+async function getAccessToken(): Promise<string | null> {
+  const supabase = await getSupabase()
+  if (!supabase) return null
+  const { data } = await supabase.auth.getSession()
+  return data.session?.access_token ?? null
+}
+
+async function refreshAccessToken(): Promise<string | null> {
+  if (!refreshTokenPromise) {
+    refreshTokenPromise = getSupabase()
+      .then(async (supabase) => {
+        if (!supabase) return null
+        const { data, error } = await supabase.auth.refreshSession()
+        if (error) return null
+        return data.session?.access_token ?? null
+      })
+      .catch(() => null)
+      .finally(() => {
+        refreshTokenPromise = null
+      })
+  }
+  return refreshTokenPromise
 }
 
 export async function apiClient<T>(endpoint: string, options: ApiRequestOptions = {}): Promise<T> {
-  const { timeoutMs = DEFAULT_TIMEOUT_MS, ...fetchOptions } = options
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, skipAuth = false, ...fetchOptions } = options
   const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`
 
   const timeoutController = new AbortController()
@@ -89,14 +117,37 @@ export async function apiClient<T>(endpoint: string, options: ApiRequestOptions 
   }
 
   try {
-    const response = await fetch(url, {
+    const headers = new Headers(fetchOptions.headers)
+    if (!headers.has('Content-Type') && !(fetchOptions.body instanceof FormData)) {
+      headers.set('Content-Type', 'application/json')
+    }
+
+    const hasExplicitAuth = headers.has('Authorization')
+    if (!skipAuth && !hasExplicitAuth) {
+      const token = await getAccessToken()
+      if (token) {
+        headers.set('Authorization', `Bearer ${token}`)
+      }
+    }
+
+    let response = await fetch(url, {
       ...fetchOptions,
       signal: timeoutController.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        ...fetchOptions.headers,
-      },
+      headers,
     })
+
+    if (response.status === 401 && !skipAuth && !hasExplicitAuth) {
+      const refreshedToken = await refreshAccessToken()
+      if (refreshedToken && `Bearer ${refreshedToken}` !== headers.get('Authorization')) {
+        const retryHeaders = new Headers(headers)
+        retryHeaders.set('Authorization', `Bearer ${refreshedToken}`)
+        response = await fetch(url, {
+          ...fetchOptions,
+          signal: timeoutController.signal,
+          headers: retryHeaders,
+        })
+      }
+    }
 
     if (!response.ok) {
       const errorBody = await response.text()

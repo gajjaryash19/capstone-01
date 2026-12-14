@@ -1,41 +1,45 @@
 from sqlalchemy import (
     Column,
-    Integer,
-    String,
     DateTime,
-    Numeric,
-    ForeignKey,
-    UniqueConstraint,
+    ForeignKeyConstraint,
     Index,
+    Integer,
+    Numeric,
+    String,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import relationship
 
+from backend.app.db.models._constants import DEFAULT_DATASET_ID, SYSTEM_OWNER_ID
 from backend.app.db.session import Base
 
 
 class Prediction(Base):
     """
-    Batch-generated forward 90-day predictions produced by Member 2's offline model pipeline.
+    Forward 90-day revenue predictions scoped to (owner_id, dataset_id, customer_id, model_run_id).
     Must never confuse predicted revenue with observed historical revenue.
-    Unique constraint on (customer_id, model_run_id) guarantees no duplicate predictions
-    for the same customer, cutoff date, and model version.
     """
+
     __tablename__ = "predictions"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    customer_id = Column(
+    owner_id = Column(
         String(64),
-        ForeignKey("customers.customer_id", ondelete="CASCADE"),
         nullable=False,
+        default=SYSTEM_OWNER_ID,
+        server_default=SYSTEM_OWNER_ID,
         index=True,
     )
-    model_run_id = Column(
+    dataset_id = Column(
         String(64),
-        ForeignKey("model_runs.model_run_id", ondelete="CASCADE"),
         nullable=False,
+        default=DEFAULT_DATASET_ID,
+        server_default=DEFAULT_DATASET_ID,
         index=True,
     )
+    customer_id = Column(String(64), nullable=False, index=True)
+    model_run_id = Column(String(64), nullable=False, index=True)
 
     # 90-day forward forecasts (decimal-safe)
     predicted_90d_revenue = Column(Numeric(14, 2), nullable=False)
@@ -47,10 +51,31 @@ class Prediction(Base):
 
     # Relationships
     customer = relationship("Customer", back_populates="predictions")
-    model_run = relationship("ModelRun", back_populates="predictions")
+    model_run = relationship(
+        "ModelRun",
+        back_populates="predictions",
+        overlaps="customer,predictions",
+    )
 
     __table_args__ = (
-        UniqueConstraint("customer_id", "model_run_id", name="uq_predictions_customer_model_run"),
-        Index("ix_predictions_customer_model", "customer_id", "model_run_id"),
+        ForeignKeyConstraint(
+            ["owner_id", "dataset_id", "customer_id"],
+            ["customers.owner_id", "customers.dataset_id", "customers.customer_id"],
+            ondelete="CASCADE",
+            name="fk_predictions_customer",
+        ),
+        ForeignKeyConstraint(
+            ["owner_id", "model_run_id"],
+            ["model_runs.owner_id", "model_runs.model_run_id"],
+            ondelete="CASCADE",
+            name="fk_predictions_model_run",
+        ),
+        UniqueConstraint(
+            "owner_id",
+            "customer_id",
+            "model_run_id",
+            name="uq_predictions_owner_customer_model_run",
+        ),
+        Index("ix_predictions_customer_model", "owner_id", "customer_id", "model_run_id"),
         Index("ix_predictions_revenue", "predicted_90d_revenue"),
     )

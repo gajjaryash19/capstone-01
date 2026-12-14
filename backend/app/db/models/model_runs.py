@@ -1,17 +1,43 @@
-from sqlalchemy import Column, String, Integer, Date, DateTime, Text, func
+from sqlalchemy import (
+    Column,
+    Date,
+    DateTime,
+    Index,
+    Integer,
+    PrimaryKeyConstraint,
+    String,
+    Text,
+    func,
+)
 from sqlalchemy.orm import relationship
 
+from backend.app.db.models._constants import DEFAULT_DATASET_ID, SYSTEM_OWNER_ID
 from backend.app.db.session import Base
 
 
 class ModelRun(Base):
     """
-    Reproducible metadata for each trained or batch-published model run.
-    Stores prediction cutoff, forecast horizon, model version, and data-source version.
+    Reproducible metadata for each trained or batch-published model run,
+    scoped to an owner and dataset.
     """
+
     __tablename__ = "model_runs"
 
-    model_run_id = Column(String(64), primary_key=True, index=True)
+    owner_id = Column(
+        String(64),
+        nullable=False,
+        default=SYSTEM_OWNER_ID,
+        server_default=SYSTEM_OWNER_ID,
+        index=True,
+    )
+    dataset_id = Column(
+        String(64),
+        nullable=False,
+        default=DEFAULT_DATASET_ID,
+        server_default=DEFAULT_DATASET_ID,
+        index=True,
+    )
+    model_run_id = Column(String(64), nullable=False, index=True)
     model_name = Column(String(100), nullable=False)
     version = Column(String(50), nullable=False, index=True)
     cutoff_date = Column(Date, nullable=False, index=True)
@@ -26,5 +52,19 @@ class ModelRun(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     # Relationships
-    predictions = relationship("Prediction", back_populates="model_run", cascade="all, delete-orphan")
-    evaluation_metrics = relationship("EvaluationMetric", back_populates="model_run", cascade="all, delete-orphan")
+    predictions = relationship(
+        "Prediction",
+        back_populates="model_run",
+        cascade="all, delete-orphan",
+        overlaps="customer,predictions",
+    )
+    evaluation_metrics = relationship(
+        "EvaluationMetric",
+        back_populates="model_run",
+        cascade="all, delete-orphan",
+    )
+
+    __table_args__ = (
+        PrimaryKeyConstraint("owner_id", "model_run_id", name="pk_model_runs"),
+        Index("ix_model_runs_owner_dataset_created", "owner_id", "dataset_id", "created_at"),
+    )
