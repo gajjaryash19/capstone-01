@@ -53,8 +53,8 @@ const InsightsPage = lazy(() =>
 const UploadPage = lazy(() =>
   import('./routes/UploadPage').then((m) => ({ default: m.UploadPage })),
 )
-const SettingsPage = lazy(() =>
-  import('./routes/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+const ProfilePage = lazy(() =>
+  import('./routes/ProfilePage').then((m) => ({ default: m.ProfilePage })),
 )
 const NotFoundPage = lazy(() =>
   import('./routes/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
@@ -125,7 +125,8 @@ export function Router() {
                 <Route path="predictions" element={<PredictionsPage />} />
                 <Route path="insights" element={<InsightsPage />} />
                 <Route path="upload" element={<UploadPage />} />
-                <Route path="settings" element={<SettingsPage />} />
+                <Route path="profile" element={<ProfilePage />} />
+                <Route path="settings" element={<Navigate to="/app/profile" replace />} />
               </Route>
             </Route>
 
@@ -138,7 +139,8 @@ export function Router() {
             <Route path="/predictions" element={<Navigate to="/app/predictions" replace />} />
             <Route path="/insights" element={<Navigate to="/app/insights" replace />} />
             <Route path="/upload" element={<Navigate to="/app/upload" replace />} />
-            <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
+            <Route path="/profile" element={<Navigate to="/app/profile" replace />} />
+            <Route path="/settings" element={<Navigate to="/app/profile" replace />} />
 
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

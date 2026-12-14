@@ -28,6 +28,7 @@ function resolveSceneForPath(pathname: string): ActiveScene {
     pathname === '/predictions' ||
     pathname === '/insights' ||
     pathname === '/upload' ||
+    pathname === '/profile' ||
     pathname === '/settings'
   ) {
     return 'ambient'

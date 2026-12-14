@@ -99,6 +99,24 @@ async function refreshAccessToken(): Promise<string | null> {
   return refreshTokenPromise
 }
 
+async function performFetch(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init)
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw error
+    }
+    if (error instanceof TypeError) {
+      throw new ApiError(
+        'Unable to reach the Vyora API service. Please verify the service is online and retry.',
+        503,
+        'NETWORK_ERROR',
+      )
+    }
+    throw error
+  }
+}
+
 export async function apiClient<T>(endpoint: string, options: ApiRequestOptions = {}): Promise<T> {
   const { timeoutMs = DEFAULT_TIMEOUT_MS, skipAuth = false, ...fetchOptions } = options
   const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`
@@ -130,7 +148,7 @@ export async function apiClient<T>(endpoint: string, options: ApiRequestOptions 
       }
     }
 
-    let response = await fetch(url, {
+    let response = await performFetch(url, {
       ...fetchOptions,
       signal: timeoutController.signal,
       headers,
@@ -141,7 +159,7 @@ export async function apiClient<T>(endpoint: string, options: ApiRequestOptions 
       if (refreshedToken && `Bearer ${refreshedToken}` !== headers.get('Authorization')) {
         const retryHeaders = new Headers(headers)
         retryHeaders.set('Authorization', `Bearer ${refreshedToken}`)
-        response = await fetch(url, {
+        response = await performFetch(url, {
           ...fetchOptions,
           signal: timeoutController.signal,
           headers: retryHeaders,

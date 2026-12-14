@@ -5,6 +5,7 @@ import { RefreshCw, ArrowRight } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { analyticsService } from '@/services/analytics'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
+import { GlossaryTerm } from '@/components/ui/GlossaryTerm'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
@@ -12,6 +13,7 @@ import { Card } from '@/components/ui/Card'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { EmptyState } from '@/components/feedback/EmptyState'
+import { FirstTimeGuideCard } from '@/components/feedback/FirstTimeGuideCard'
 import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import { formatCurrency, formatDate, formatNumber, formatPercent } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
@@ -121,18 +123,26 @@ export function LiveOverviewView() {
             </Button>
           }
         />
+        <FirstTimeGuideCard defaultOpen showActions />
         <EmptyState
           title="No live analytics imported"
-          description="No customer snapshot or model predictions are present in the connected database yet."
+          description="No customer snapshot or model predictions are present in the connected database yet. Upload an orders CSV or try the built-in sample dataset."
           action={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void refresh()}
-              loading={isRefreshing}
-            >
-              Retry check
-            </Button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button asChild size="sm">
+                <Link to="/app/upload?sample=1" onPointerEnter={() => prefetchRoute('upload')}>
+                  Try Sample CSV
+                </Link>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void refresh()}
+                loading={isRefreshing}
+              >
+                Retry check
+              </Button>
+            </div>
           }
         />
       </div>
@@ -186,6 +196,10 @@ export function LiveOverviewView() {
         </div>
       )}
 
+      <motion.div variants={itemVariants}>
+        <FirstTimeGuideCard />
+      </motion.div>
+
       {/* Clear Typographic Two-Tier Portfolio Hierarchy */}
       <motion.div
         variants={itemVariants}
@@ -194,7 +208,7 @@ export function LiveOverviewView() {
         <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border">
           <div className="p-5 sm:p-6 space-y-2">
             <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
-              Expected Spend (Next 90 Days)
+              <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
             </div>
             <div className="text-2xl sm:text-3xl font-medium tracking-tight tabular-nums font-mono text-foreground">
               <AnimatedMetricValue
@@ -315,7 +329,9 @@ export function LiveOverviewView() {
                 </dd>
               </div>
               <div>
-                <dt className="text-foreground-subtle">Cutoff Date</dt>
+                <dt className="text-foreground-subtle">
+                  <GlossaryTerm termKey="cutoff_date" label="Cutoff Date" />
+                </dt>
                 <dd className="mt-1 font-mono text-foreground">
                   {formatDate(summary.modelMetadata.cutoffDate)}
                 </dd>

@@ -143,4 +143,14 @@ describe('apiClient authentication and error handling', () => {
       message: 'Uploaded CSV file is empty.',
     } satisfies Partial<ApiError>)
   })
+
+  it('wraps network transport failures into a 503 NETWORK_ERROR ApiError', async () => {
+    server.use(http.get(`${API_BASE_URL}/api/v1/offline`, () => HttpResponse.error()))
+
+    await expect(apiClient('/api/v1/offline')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 503,
+      code: 'NETWORK_ERROR',
+    } satisfies Partial<ApiError>)
+  })
 })

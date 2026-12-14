@@ -122,6 +122,35 @@ describe('CsvUploadView and upload job status components', () => {
     expect(screen.getByText('42')).toBeInTheDocument()
   })
 
+  it('loads built-in sample CSV on demand and renders 3-step guide when upload history is empty', async () => {
+    const user = userEvent.setup()
+    const seenPreviewPayload: { filename?: string; csvText?: string } = {}
+
+    server.use(
+      http.get(`${API_BASE_URL}/api/v1/uploads`, () => HttpResponse.json([])),
+      http.post(`${API_BASE_URL}/api/v1/uploads/preview`, async ({ request }) => {
+        const payload = (await request.json()) as { filename?: string; csvText?: string }
+        seenPreviewPayload.filename = payload.filename
+        seenPreviewPayload.csvText = payload.csvText
+        return HttpResponse.json({
+          ...mockPreviewResponse,
+          filename: payload.filename ?? 'vyora_sample_orders.csv',
+        })
+      }),
+    )
+
+    renderUploadView()
+
+    expect(await screen.findByText('How Vyora works in 3 steps')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Use Sample CSV/i }))
+
+    expect(await screen.findByText('Map Columns')).toBeInTheDocument()
+    expect(seenPreviewPayload.filename).toBe('vyora_sample_orders.csv')
+    expect(seenPreviewPayload.csvText).toContain('CUST-001')
+    expect(seenPreviewPayload.csvText?.split('\n').length).toBeGreaterThan(200)
+  })
+
   it('rejects non-CSV file extensions before calling preview API', async () => {
     const user = userEvent.setup({ applyAccept: false })
     let previewCalled = false

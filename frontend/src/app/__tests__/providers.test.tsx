@@ -29,6 +29,7 @@ vi.mock('@/context/AuthProvider', () => ({
       signOut: vi.fn(async () => ({ error: null })),
       resetPasswordForEmail: vi.fn(async () => ({ error: null })),
       updatePassword: vi.fn(async () => ({ error: null })),
+      updateProfileName: vi.fn(async () => ({ error: null })),
     }
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
   },
@@ -70,6 +71,7 @@ function makeAuthValue(user: User | null): AuthContextValue {
     signOut: vi.fn(async () => ({ error: null })),
     resetPasswordForEmail: vi.fn(async () => ({ error: null })),
     updatePassword: vi.fn(async () => ({ error: null })),
+    updateProfileName: vi.fn(async () => ({ error: null })),
   }
 }
 

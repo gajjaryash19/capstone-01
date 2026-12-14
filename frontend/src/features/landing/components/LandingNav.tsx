@@ -18,7 +18,7 @@ interface NavLinkItem {
 
 const navLinks: NavLinkItem[] = [
   { label: 'Why Value', href: '#problem' },
-  { label: 'CLV', href: '#understand-value' },
+  { label: 'Forecast', href: '#understand-value' },
   { label: 'Behavior', href: '#retention-risk' },
   { label: 'Decisions', href: '#decisions' },
   { label: 'Platform', href: '#platform' },

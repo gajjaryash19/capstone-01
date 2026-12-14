@@ -97,10 +97,10 @@ export function CustomerPagination({
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
           aria-label="Previous page"
-          className="h-8 px-2.5 text-xs gap-1 cursor-pointer disabled:cursor-not-allowed border-border"
+          className="h-9 min-w-[36px] px-2.5 text-xs gap-1 cursor-pointer disabled:cursor-not-allowed border-border"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
-          <span className="hidden xs:inline">Prev</span>
+          <span className="hidden sm:inline">Prev</span>
         </Button>
 
         <div className="flex items-center gap-1">
@@ -128,7 +128,7 @@ export function CustomerPagination({
                 aria-label={`Go to page ${pageNum}`}
                 aria-current={isCurrent ? 'page' : undefined}
                 className={cn(
-                  'h-8 w-8 p-0 text-xs font-mono tabular-nums cursor-pointer',
+                  'h-9 w-9 p-0 text-xs font-mono tabular-nums cursor-pointer',
                   isCurrent
                     ? 'bg-foreground text-background font-semibold hover:bg-foreground/90'
                     : 'text-muted-foreground hover:text-foreground border-border',
@@ -146,9 +146,9 @@ export function CustomerPagination({
           onClick={() => onPageChange(page + 1)}
           disabled={page >= totalPages}
           aria-label="Next page"
-          className="h-8 px-2.5 text-xs gap-1 cursor-pointer disabled:cursor-not-allowed border-border"
+          className="h-9 min-w-[36px] px-2.5 text-xs gap-1 cursor-pointer disabled:cursor-not-allowed border-border"
         >
-          <span className="hidden xs:inline">Next</span>
+          <span className="hidden sm:inline">Next</span>
           <ChevronRight className="h-3.5 w-3.5" />
         </Button>
       </nav>

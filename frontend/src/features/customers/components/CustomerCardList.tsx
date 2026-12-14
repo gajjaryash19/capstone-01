@@ -83,7 +83,7 @@ function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCard
             <div className="mt-3.5 grid grid-cols-2 gap-3 rounded-md bg-surface-elevated/40 p-3 text-xs border border-border/60">
               <div>
                 <span className="font-mono text-[10px] text-foreground-subtle uppercase tracking-wider block">
-                  Predicted 90d
+                  Expected 90d
                 </span>
                 <div className="text-xs font-medium text-accent font-mono tabular-nums mt-0.5">
                   {formatCurrency(customer.predictedClv, customer.currency)}

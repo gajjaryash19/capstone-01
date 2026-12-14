@@ -95,6 +95,9 @@ export function CustomersDirectoryView() {
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <KnownLimitationsLink className="mr-1" />
+              <span role="status" aria-live="polite" className="sr-only">
+                {exportSuccess ? `Exported ${customers.length} customer records to CSV.` : ''}
+              </span>
               <Button
                 variant="outline"
                 size="sm"

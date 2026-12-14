@@ -15,6 +15,7 @@ import {
 } from 'recharts'
 import { analyticsService } from '@/services/analytics'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
+import { GlossaryTerm } from '@/components/ui/GlossaryTerm'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -196,7 +197,7 @@ export function LiveCustomerProfileView() {
       >
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
-            Expected Spend (Next 90 Days)
+            <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
           </div>
           <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
             <AnimatedMetricValue
@@ -377,7 +378,9 @@ export function LiveCustomerProfileView() {
       <Card className="p-5 space-y-4">
         <div className="border-b border-border/70 pb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-medium text-foreground">Behavioral &amp; Account Record</h2>
+            <h2 className="text-sm font-medium text-foreground">
+              <GlossaryTerm termKey="rfm" label="Behavioral & Account Record" />
+            </h2>
             <p className="text-xs text-foreground-muted mt-0.5">
               Ledger attributes and rule-based RFM scores stored for this customer entity.
             </p>

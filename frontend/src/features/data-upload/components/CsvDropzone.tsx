@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Upload, FileSpreadsheet, AlertCircle, Loader2 } from 'lucide-react'
+import { Upload, FileSpreadsheet, AlertCircle, Loader2, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 
@@ -9,6 +9,7 @@ interface CsvDropzoneProps {
   loadedFilename: string | null
   errorMsg: string | null
   onSelectFile: (file: File) => void
+  onUseSampleData?: () => void
 }
 
 export function CsvDropzone({
@@ -17,6 +18,7 @@ export function CsvDropzone({
   loadedFilename,
   errorMsg,
   onSelectFile,
+  onUseSampleData,
 }: CsvDropzoneProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [isDragging, setIsDragging] = useState(false)
@@ -55,26 +57,41 @@ export function CsvDropzone({
           Needs customer ID, transaction date, and amount (or quantity + unit price). Up to 20 MB.
         </p>
         <input
+          id="csv-file-input"
           ref={fileInputRef}
           type="file"
           accept=".csv,.tsv,.txt"
+          aria-label="Upload CSV or TSV file"
           className="hidden"
           onChange={(e) => {
             const selected = e.target.files?.[0]
             if (selected) onSelectFile(selected)
           }}
         />
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="mt-4"
-          disabled={isLoading || disabled}
-          onClick={() => fileInputRef.current?.click()}
-        >
-          <FileSpreadsheet className="mr-2 h-3.5 w-3.5" />
-          {loadedFilename ? 'Choose Different CSV' : 'Select CSV File'}
-        </Button>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isLoading || disabled}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <FileSpreadsheet className="mr-2 h-3.5 w-3.5" />
+            {loadedFilename ? 'Choose Different CSV' : 'Select CSV File'}
+          </Button>
+          {onUseSampleData && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={isLoading || disabled}
+              onClick={onUseSampleData}
+            >
+              <Sparkles className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+              Use Sample CSV
+            </Button>
+          )}
+        </div>
       </div>
 
       {errorMsg && (

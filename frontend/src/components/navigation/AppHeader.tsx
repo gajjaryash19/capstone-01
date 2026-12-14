@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, type RefObject } from 'react'
 import { Menu, PanelLeft, Wifi, WifiOff, LogOut, User as UserIcon } from 'lucide-react'
 import { useLocation, Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
@@ -21,6 +21,8 @@ interface AppHeaderProps {
   onToggleMobile: () => void
   onToggleCollapse?: () => void
   collapsed?: boolean
+  mobileOpen?: boolean
+  mobileTriggerRef?: RefObject<HTMLButtonElement | null>
 }
 
 const pageTitles: Record<string, string> = {
@@ -32,7 +34,8 @@ const pageTitles: Record<string, string> = {
   '/app/predictions': 'Predictions',
   '/app/insights': 'Insights',
   '/app/upload': 'Upload CSV',
-  '/app/settings': 'Settings',
+  '/app/profile': 'Profile & Settings',
+  '/app/settings': 'Profile & Settings',
   '/overview': 'Overview',
   '/customers': 'Customers',
   '/evaluation': 'Model Evaluation',
@@ -40,10 +43,17 @@ const pageTitles: Record<string, string> = {
   '/predictions': 'Predictions',
   '/insights': 'Insights',
   '/upload': 'Upload CSV',
-  '/settings': 'Settings',
+  '/profile': 'Profile & Settings',
+  '/settings': 'Profile & Settings',
 }
 
-export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false }: AppHeaderProps) {
+export function AppHeader({
+  onToggleMobile,
+  onToggleCollapse,
+  collapsed = false,
+  mobileOpen = false,
+  mobileTriggerRef,
+}: AppHeaderProps) {
   const location = useLocation()
   const navigate = useNavigate()
   const { user, signOut } = useAuth()
@@ -92,9 +102,12 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
     <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/95 px-3 sm:px-6 select-none transition-colors duration-150">
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         <button
+          ref={mobileTriggerRef}
           type="button"
           onClick={onToggleMobile}
           aria-label="Open navigation menu"
+          aria-expanded={mobileOpen}
+          aria-controls="mobile-nav-drawer"
           className="rounded-md p-2 min-h-[40px] min-w-[40px] flex items-center justify-center text-muted-foreground hover:bg-muted/60 hover:text-foreground lg:hidden cursor-pointer transition-colors"
         >
           <Menu className="h-4 w-4" />
@@ -186,7 +199,15 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
 
         {/* Quiet API Status Indicator */}
         <div
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-[11px] font-mono text-foreground-muted"
+          role="status"
+          aria-label={
+            isSuccess
+              ? `API status: ready (${health?.status ?? 'ok'})`
+              : isError
+                ? 'API status: disconnected'
+                : 'API status: connecting'
+          }
+          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 min-h-[32px] text-[11px] font-mono text-foreground-muted"
           title={
             isSuccess
               ? `Backend Status: ${health?.status}`
@@ -219,9 +240,9 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label={`Account menu${rawDisplayName ? ` for ${rawDisplayName}` : ''}`}
-              className="flex items-center gap-2 rounded-full border border-border bg-surface p-0.5 md:pr-2.5 text-xs text-foreground hover:border-border-strong transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-accent"
+              className="flex items-center gap-2 rounded-full border border-border bg-surface p-1 min-h-[36px] min-w-[36px] md:pr-2.5 text-xs text-foreground hover:border-border-strong transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-accent"
             >
-              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-foreground text-background font-mono text-[10px] font-semibold">
+              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-foreground text-background font-mono text-[10px] font-semibold">
                 {userInitials}
               </div>
               <span className="font-mono text-[11px] max-w-[110px] truncate hidden md:inline">
@@ -242,11 +263,11 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
               </DropdownMenuLabel>
               <DropdownMenuSeparator className="bg-border" />
               <DropdownMenuItem
-                onClick={() => navigate('/app/settings')}
+                onClick={() => navigate('/app/profile')}
                 className="cursor-pointer text-xs flex items-center gap-2"
               >
                 <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                <span>Settings</span>
+                <span>Profile &amp; Settings</span>
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={handleSignOut}
