@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { escapeCsvCell, sanitizeCsvText } from '../csv'
+import { buildCsvReportContent, escapeCsvCell, sanitizeCsvText } from '../csv'
 
 describe('CSV export formula injection sanitization', () => {
   it('prefixes strings starting with spreadsheet formula triggers', () => {
@@ -19,5 +19,18 @@ describe('CSV export formula injection sanitization', () => {
     expect(escapeCsvCell(-12.75)).toBe('"-12.75"')
     expect(escapeCsvCell(null)).toBe('""')
     expect(escapeCsvCell(Number.NaN)).toBe('""')
+  })
+
+  it('builds formula-safe CSV reports with metadata headers', () => {
+    const content = buildCsvReportContent({
+      title: 'Vyora Test Export',
+      summaryComment: 'Exported: 1 row',
+      headers: ['Customer ID', 'Score'],
+      rows: [['=CUST-9', 42.5]],
+    })
+    expect(content).toContain('# Vyora Test Export')
+    expect(content).toContain('# Exported: 1 row')
+    expect(content).toContain('"Customer ID","Score"')
+    expect(content).toContain('"\'=CUST-9","42.5"')
   })
 })
