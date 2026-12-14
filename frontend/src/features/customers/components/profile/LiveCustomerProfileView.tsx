@@ -21,6 +21,7 @@ import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { ErrorState } from '@/components/feedback/ErrorState'
+import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import { useChartTheme } from '@/hooks/useChartTheme'
 import {
   formatCompactAxisTick,
@@ -70,8 +71,13 @@ export function LiveCustomerProfileView() {
     enabled: Boolean(customerId),
   })
 
+  const summaryQuery = useQuery({
+    queryKey: ['analytics', 'summary'],
+    queryFn: () => analyticsService.getSummary(),
+  })
+
   const customer = query.data
-  const currency = 'GBP'
+  const currency = summaryQuery.data?.currency ?? 'GBP'
 
   const chartSeries = useMemo<MetricBarDatum[]>(() => {
     if (!customer) return []
@@ -131,16 +137,20 @@ export function LiveCustomerProfileView() {
     ['Status', customer.status ?? '—'],
     ['First order', formatDate(customer.joinedDate)],
     ['Last order', formatDate(customer.lastPurchaseDate)],
-    ['RFM snapshot date', formatDate(customer.rfm?.snapshotDate)],
-    ['Churn risk tier', customer.churnRisk ?? 'Not scored'],
     [
-      'Churn probability',
+      'Days since last order (recency)',
+      customer.rfm ? `${formatNumber(customer.rfm.recencyDays)} days` : '—',
+    ],
+    ['Snapshot cutoff date', formatDate(customer.rfm?.snapshotDate)],
+    ['Risk tier (rule-based)', customer.churnRisk ?? 'Not scored'],
+    [
+      'Stop-buying risk % (rule-based)',
       customer.churnProbability === null
         ? 'Not scored'
         : formatPercent(customer.churnProbability * 100),
     ],
     [
-      'P(active)',
+      'Chance still buying (rule-based)',
       customer.rfm?.pActive === null || customer.rfm?.pActive === undefined
         ? 'Not scored'
         : formatPercent(customer.rfm.pActive * 100),
@@ -168,10 +178,13 @@ export function LiveCustomerProfileView() {
             </Badge>
           }
           actions={
-            <Button variant="outline" size="sm" onClick={() => navigate('/app/customers')}>
-              <ArrowLeft className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-              All Customers
-            </Button>
+            <div className="flex items-center gap-3">
+              <KnownLimitationsLink />
+              <Button variant="outline" size="sm" onClick={() => navigate('/app/customers')}>
+                <ArrowLeft className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+                All Customers
+              </Button>
+            </div>
           }
         />
       </motion.div>
@@ -183,7 +196,7 @@ export function LiveCustomerProfileView() {
       >
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
-            Predicted 90-Day Revenue
+            Expected Spend (Next 90 Days)
           </div>
           <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
             <AnimatedMetricValue
@@ -191,7 +204,7 @@ export function LiveCustomerProfileView() {
               formatter={(v) => formatCurrency(v, currency)}
             />
           </div>
-          <div className="text-xs text-foreground-muted">Model forward horizon expectation</div>
+          <div className="text-xs text-foreground-muted">90-day signed net-revenue forecast</div>
         </div>
 
         <div className="p-4 sm:p-5 space-y-1.5">
@@ -362,11 +375,14 @@ export function LiveCustomerProfileView() {
 
       {/* Structured Ledger Attributes */}
       <Card className="p-5 space-y-4">
-        <div className="border-b border-border/70 pb-3">
-          <h2 className="text-sm font-medium text-foreground">Behavioral &amp; Account Record</h2>
-          <p className="text-xs text-foreground-muted mt-0.5">
-            Complete non-fabricated fields stored for this customer entity.
-          </p>
+        <div className="border-b border-border/70 pb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-medium text-foreground">Behavioral &amp; Account Record</h2>
+            <p className="text-xs text-foreground-muted mt-0.5">
+              Ledger attributes and rule-based RFM scores stored for this customer entity.
+            </p>
+          </div>
+          <Badge variant="neutral">Rule-based risk score</Badge>
         </div>
 
         <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 text-xs">

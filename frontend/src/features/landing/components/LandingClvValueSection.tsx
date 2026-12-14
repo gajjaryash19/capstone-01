@@ -172,7 +172,7 @@ export function LandingClvValueSection() {
               <div
                 className="inline-flex items-center rounded-full border border-border bg-background p-1 gap-1"
                 role="group"
-                aria-label="Compare transaction lens versus lifetime value lens"
+                aria-label="Compare single orders lens versus 90-day forecast lens"
               >
                 <button
                   type="button"
@@ -196,7 +196,7 @@ export function LandingClvValueSection() {
                       : 'text-foreground-muted hover:text-foreground',
                   )}
                 >
-                  Lifetime Value
+                  90-Day Forecast
                 </button>
               </div>
             </div>
@@ -205,7 +205,7 @@ export function LandingClvValueSection() {
               <svg
                 viewBox="0 0 600 300"
                 role="img"
-                aria-label="Comparison showing isolated historical receipts versus continuous Customer Lifetime Value trajectory past cutoff"
+                aria-label="Comparison showing isolated historical receipts versus continuous 90-day net-revenue trajectory past cutoff"
                 className="w-full h-auto overflow-visible select-none"
               >
                 <defs>
@@ -340,27 +340,27 @@ export function LandingClvValueSection() {
             <div className="pt-4 border-t border-border/50 text-xs text-foreground">
               {lensMode === 'transaction'
                 ? 'Viewing isolated invoices treats purchase history as closed receipts and reveals nothing beyond the last order.'
-                : 'Viewing through Customer Lifetime Value connects cadence and net order size across Cutoff T0 to quantify expected 90-day yield.'}
+                : 'Viewing through a 90-day forecast connects order cadence and signed net spend across Cutoff T0 to estimate upcoming revenue.'}
             </div>
           </div>
 
           {/* Right Narrative Answering Question 2 */}
           <div ref={copyRef} className="lg:col-span-5 order-1 lg:order-2 space-y-6 sm:space-y-8">
             <div className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-foreground-subtle">
-              02 — WHAT LIFETIME VALUE REVEALS
+              02 — WHAT 90-DAY FORECASTING REVEALS
             </div>
 
             <h2
               ref={headingRef}
               className="text-[clamp(2.1rem,3.8vw,3.5rem)] font-medium tracking-[-0.04em] leading-[1.03] text-foreground"
             >
-              See the value beyond the transaction.
+              See expected spend beyond the last order.
             </h2>
 
             <p className="text-base sm:text-[1.05rem] leading-[1.68] text-foreground-muted">
-              Instead of stopping at yesterday&apos;s gross invoice, Customer Lifetime Value
-              measures the enduring economic potential of each buyer relationship net of returns
-              across a clearly defined 90-day forecast horizon.
+              Instead of stopping at yesterday&apos;s gross invoice, Vyora models 90-day signed
+              net-revenue expectations per buyer relationship net of returns, compared directly
+              against simple historical baselines.
             </p>
 
             <div

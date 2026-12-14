@@ -34,9 +34,9 @@ function CustomerKpiCardsComponent({
     },
     {
       id: 'kpi-avg-clv',
-      title: 'Avg. Predicted 90d Revenue',
+      title: 'Avg. Expected 90d Spend',
       value: formatCurrency(kpis.averageClv, currency),
-      context: 'Mean model forecast across scored accounts',
+      context: 'Mean 90-day signed net-revenue forecast',
       accent: true,
     },
   ]
@@ -62,9 +62,9 @@ function CustomerKpiCardsComponent({
   if (kpis.atRiskCustomers !== null) {
     items.push({
       id: 'kpi-at-risk',
-      title: 'At-Risk Accounts',
+      title: 'At-Risk Accounts (Rule-Based)',
       value: formatNumber(kpis.atRiskCustomers),
-      context: 'Pipeline risk score present',
+      context: 'Rule-based RFM risk tier active',
       warn: kpis.atRiskCustomers > 0,
     })
   }

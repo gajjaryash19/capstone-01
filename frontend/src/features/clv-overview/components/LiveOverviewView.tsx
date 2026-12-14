@@ -12,6 +12,7 @@ import { Card } from '@/components/ui/Card'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { EmptyState } from '@/components/feedback/EmptyState'
+import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import { formatCurrency, formatDate, formatNumber, formatPercent } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { getItemVariants, getStaggerContainer } from '@/styles/motion'
@@ -102,7 +103,7 @@ export function LiveOverviewView() {
       <div className="space-y-6">
         <PageHeader
           title="Overview"
-          description="Live customer lifetime value portfolio totals and 90-day forward model expectations."
+          description="Expected 90-day customer spend (signed net revenue) and baseline model comparisons."
           badge={
             <Badge variant="neutral" dot>
               Live API · {currency}
@@ -153,14 +154,15 @@ export function LiveOverviewView() {
       <motion.div variants={itemVariants}>
         <PageHeader
           title="Overview"
-          description="Portfolio customer lifetime value metrics, top 90-day forecasted accounts, and verified model evaluation."
+          description="Expected 90-day net-revenue forecasts, top customer expectations, and holdout baseline benchmarks."
           badge={
             <Badge variant="neutral" dot>
               Live API · {currency}
             </Badge>
           }
           actions={
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
+              <KnownLimitationsLink />
               <Button
                 variant="outline"
                 size="sm"
@@ -192,7 +194,7 @@ export function LiveOverviewView() {
         <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border">
           <div className="p-5 sm:p-6 space-y-2">
             <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
-              Predicted 90-Day Revenue
+              Expected Spend (Next 90 Days)
             </div>
             <div className="text-2xl sm:text-3xl font-medium tracking-tight tabular-nums font-mono text-foreground">
               <AnimatedMetricValue
@@ -201,7 +203,8 @@ export function LiveOverviewView() {
               />
             </div>
             <p className="text-xs text-foreground-muted">
-              Sum of forward 90-day forecasts after cutoff {formatDate(summary?.cutoffDate)}
+              Sum of 90-day signed net-revenue forecasts after cutoff{' '}
+              {formatDate(summary?.cutoffDate)}
             </p>
           </div>
 
@@ -241,7 +244,7 @@ export function LiveOverviewView() {
         {/* Quiet Secondary Analytical Ratios Rail */}
         <div className="border-t border-border bg-surface-elevated/35 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border">
           <div className="px-5 py-3.5 flex items-center justify-between gap-4">
-            <span className="text-xs text-foreground-muted">Average Predicted 90-Day Revenue</span>
+            <span className="text-xs text-foreground-muted">Avg. Expected Spend (90d)</span>
             <span className="font-mono text-sm font-medium tabular-nums text-foreground">
               <AnimatedMetricValue
                 value={summary?.averageClv}
@@ -349,15 +352,12 @@ export function LiveOverviewView() {
           <div className="space-y-2">
             <h2 className="text-sm font-medium text-foreground">Methodology &amp; Bounds</h2>
             <p className="text-xs text-foreground-muted leading-relaxed">
-              Predictions measure conditional expected gross-less-returns revenue over a fixed
-              90-day post-cutoff horizon in {currency}. Negative historical net values reflect real
-              credit adjustments.
+              Forecasts estimate signed net spend (orders minus returns) in {currency} over the next
+              90 days after cutoff — not total customer lifetime value or profit.
             </p>
           </div>
-          <div className="pt-3 border-t border-border/70 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-mono text-[11px] text-foreground-subtle">
-              Snapshot cutoff: {formatDate(summary?.cutoffDate)}
-            </span>
+          <div className="pt-3 border-t border-border/70 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <KnownLimitationsLink />
             <Link
               to="/app/customers"
               onPointerEnter={() => prefetchRoute('customers')}

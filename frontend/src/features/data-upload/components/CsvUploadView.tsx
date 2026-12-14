@@ -8,6 +8,7 @@ import {
 } from '@/services/uploads'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Badge } from '@/components/ui/Badge'
+import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import { CsvDropzone } from './CsvDropzone'
 import { ColumnMappingForm } from './ColumnMappingForm'
 import { UploadJobStatusCard } from './UploadJobStatusCard'
@@ -138,12 +139,13 @@ export function CsvUploadView() {
     <div className="space-y-6 max-w-5xl">
       <PageHeader
         title="Upload CSV"
-        description="Import any transaction CSV, map your columns, train the 90-day CLV model, and populate PostgreSQL analytics."
+        description="Import a transaction CSV, map columns, train the 90-day net-revenue forecast model, and review cleaning counts."
         badge={
           <Badge variant="accent" dot>
             Live Pipeline
           </Badge>
         }
+        actions={<KnownLimitationsLink />}
       />
 
       <CsvDropzone

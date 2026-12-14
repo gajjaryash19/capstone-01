@@ -46,6 +46,18 @@ export interface CsvAnalyzeRequest {
   horizonDays?: number
 }
 
+export interface UploadSummaryNotes {
+  raw_rows?: number
+  clean_rows?: number
+  dropped_missing_customer?: number
+  dropped_invalid_date?: number
+  dropped_invalid_amount?: number
+  duplicate_rows_removed?: number
+  date_min?: string
+  date_max?: string
+  [key: string]: unknown
+}
+
 export interface UploadJobResponse {
   jobId: string
   filename: string
@@ -59,7 +71,7 @@ export interface UploadJobResponse {
   modelRunId: string | null
   cutoffDate: string | null
   evaluationMode: string | null
-  summaryNotes: Record<string, unknown> | null
+  summaryNotes: UploadSummaryNotes | null
   errorMessage: string | null
   createdAt: string
   completedAt: string | null

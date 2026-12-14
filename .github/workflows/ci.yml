@@ -74,6 +74,9 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
+      - name: Run unit and component tests
+        run: npm test
+
       - name: Build frontend
         run: npm run build
 

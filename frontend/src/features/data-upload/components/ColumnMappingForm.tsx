@@ -205,7 +205,8 @@ export function ColumnMappingForm({
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border/70">
         <p className="text-[11px] text-foreground-muted">
-          Running analysis replaces the current workspace dataset in PostgreSQL with this CSV.
+          Running analysis creates a new isolated snapshot and makes it your active workspace view
+          (earlier uploads stay preserved).
         </p>
         <Button
           type="button"

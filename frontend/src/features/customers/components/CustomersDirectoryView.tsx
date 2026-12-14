@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { ErrorState } from '@/components/feedback/ErrorState'
+import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import { formatNumber } from '@/lib/formatters'
 import { getStaggerContainer, getItemVariants } from '@/styles/motion'
 import { useCustomerDirectory } from '@/features/customers/hooks/useCustomerDirectory'
@@ -85,14 +86,15 @@ export function CustomersDirectoryView() {
       <motion.div variants={itemVariants}>
         <PageHeader
           title="Customers"
-          description="Search, filter, and inspect individual customer ledgers and 90-day revenue predictions."
+          description="Search, filter, and inspect individual customer ledgers and expected 90-day spend forecasts."
           badge={
             <Badge variant="neutral" dot className="shrink-0 font-mono text-[10px]">
               {formatNumber(globalKpis.totalCustomers)} Accounts
             </Badge>
           }
           actions={
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <KnownLimitationsLink className="mr-1" />
               <Button
                 variant="outline"
                 size="sm"
