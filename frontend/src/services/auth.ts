@@ -1,5 +1,5 @@
 /**
- * Valora Supabase Authentication Service
+ * Vyora Supabase Authentication Service
  *
  * Dedicated service module encapsulating all direct Supabase Auth calls.
  * Provides typed, clean contract between UI forms/context and the Supabase SDK.

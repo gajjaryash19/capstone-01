@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 
 const ROUTE_TITLES: Readonly<Record<string, string>> = {
-  '/': 'Valora Home',
+  '/': 'Vyora Home',
   '/login': 'Sign In',
   '/signup': 'Sign Up',
   '/forgot-password': 'Forgot Password',
@@ -17,7 +17,6 @@ const ROUTE_TITLES: Readonly<Record<string, string>> = {
   '/app/insights': 'Insights',
   '/app/upload': 'Upload CSV',
   '/app/settings': 'Settings',
-  '/app/galaxy': 'Customer Galaxy',
 }
 
 function getRouteLabel(pathname: string): string {

@@ -1,5 +1,5 @@
 /**
- * Valora Lenis Smooth Scroll React Integration Provider
+ * Vyora Lenis Smooth Scroll React Integration Provider
  *
  * Mounts Lenis cleanly in an effect so React 19 StrictMode lifecycles
  * avoid side effects during render, and leaves native scrolling intact

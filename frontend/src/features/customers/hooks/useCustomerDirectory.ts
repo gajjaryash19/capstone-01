@@ -248,7 +248,7 @@ export function useCustomerDirectory() {
       customer.status,
     ])
     const csvContent = [
-      '# Valora Customer Directory Export',
+      '# Vyora Customer Directory Export',
       `# Generated: ${new Date().toISOString()}`,
       `# Exported: ${apiItems.length} records on current API page`,
       headers.map(csvCell).join(','),

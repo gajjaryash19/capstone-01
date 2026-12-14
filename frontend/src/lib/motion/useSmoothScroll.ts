@@ -1,5 +1,5 @@
 /**
- * Valora Lenis Smooth Scroll React Context
+ * Vyora Lenis Smooth Scroll React Context
  */
 
 import { createContext, useContext } from 'react'

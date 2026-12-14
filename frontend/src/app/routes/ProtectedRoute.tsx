@@ -1,5 +1,5 @@
 /**
- * Valora Protected Route & Auth Callback Components
+ * Vyora Protected Route & Auth Callback Components
  *
  * Ensures unauthenticated requests to the `/app` workspace are cleanly redirected to `/login`
  * with location state preserved for post-login return.

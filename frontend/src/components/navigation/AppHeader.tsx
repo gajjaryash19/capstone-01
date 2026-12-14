@@ -72,8 +72,8 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
   useEffect(() => {
     const tabTitle =
       location.pathname === '/app' || location.pathname === '/app/'
-        ? 'Valora — Overview'
-        : `${currentTitle} — Valora`
+        ? 'Vyora — Overview'
+        : `${currentTitle} — Vyora`
     document.title = tabTitle
   }, [location.pathname, currentTitle])
 
@@ -120,7 +120,7 @@ export function AppHeader({ onToggleMobile, onToggleCollapse, collapsed = false 
             to="/app"
             className="text-foreground-muted hover:text-foreground transition-colors hidden sm:inline font-medium"
           >
-            Valora
+            Vyora
           </Link>
           <span
             className="text-foreground-subtle/60 hidden sm:inline select-none"

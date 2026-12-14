@@ -16,7 +16,7 @@ export interface LandingViewProps {
 
 export function LandingView({ isRevealed = true }: LandingViewProps) {
   useEffect(() => {
-    document.title = 'Valora — Customer Lifetime Value Intelligence'
+    document.title = 'Vyora — Customer Lifetime Value Intelligence'
     window.scrollTo({ top: 0, behavior: 'instant' })
 
     const timer = setTimeout(() => {

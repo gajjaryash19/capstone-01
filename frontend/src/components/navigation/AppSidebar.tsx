@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SimpleTooltip } from '@/components/ui/Tooltip'
-import { ValoraLogo } from '@/components/brand/ValoraLogo'
+import { VyoraLogo } from '@/components/brand/VyoraLogo'
 import { LineSidebar, type LineSidebarItem } from './LineSidebar'
 import { prefetchRoute } from '@/lib/router/prefetch'
 
@@ -56,15 +56,15 @@ export function AppSidebar({
     >
       {/* Unified Brand Identity Header — emblem stays anchored at x=32px while wordmark glides */}
       <div className="flex h-14 items-center justify-between border-b border-border overflow-hidden shrink-0">
-        <SimpleTooltip content="Valora Home" side="right" disabled={!isCompact}>
+        <SimpleTooltip content="Vyora Home" side="right" disabled={!isCompact}>
           <NavLink
             to="/"
             onClick={onCloseMobile}
             onPointerEnter={() => prefetchRoute('landing')}
             className="inline-flex h-14 items-center pl-[22px] pr-2 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring rounded-sm hover:opacity-80 transition-opacity shrink-0"
-            aria-label="Valora Home"
+            aria-label="Vyora Home"
           >
-            <ValoraLogo variant="symbol" size="sm" />
+            <VyoraLogo variant="symbol" size="sm" />
             <span
               className={cn(
                 'font-sans text-sm font-medium uppercase leading-none tracking-[0.28em] text-foreground overflow-hidden whitespace-nowrap transition-[max-width,opacity,transform,margin] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
@@ -74,7 +74,7 @@ export function AppSidebar({
               )}
               aria-hidden={isCompact || undefined}
             >
-              Valora
+              Vyora
             </span>
           </NavLink>
         </SimpleTooltip>

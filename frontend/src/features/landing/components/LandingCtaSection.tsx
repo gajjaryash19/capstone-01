@@ -63,7 +63,7 @@ export function LandingCtaSection() {
   return (
     <section
       ref={sectionRef}
-      aria-label="Enter the Valora platform"
+      aria-label="Enter the Vyora platform"
       className="relative overflow-hidden bg-background pt-28 pb-24 sm:pt-36 sm:pb-32 lg:pt-44 lg:pb-36 border-t border-border/60"
     >
       {/* Subtle architectural transition mist from preceding Platform section */}
@@ -111,7 +111,7 @@ export function LandingCtaSection() {
                 onFocus={prefetchTarget}
                 className="group relative inline-flex h-12 sm:h-13 items-center gap-3.5 rounded-full bg-foreground px-7 sm:px-8 text-sm font-medium text-background transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-accent hover:text-accent-foreground hover:shadow-[0_14px_34px_-12px_var(--accent)] active:scale-[0.98]"
               >
-                <span>Explore Valora</span>
+                <span>Explore Vyora</span>
                 <ArrowRight
                   className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1"
                   aria-hidden="true"

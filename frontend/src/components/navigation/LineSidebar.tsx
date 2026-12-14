@@ -217,10 +217,10 @@ export function LineSidebar({
   return (
     <nav
       className={cn(
-        'valora-line-sidebar',
-        isCompact && 'valora-line-sidebar--compact',
-        showMarker && 'valora-line-sidebar--markers',
-        scaleTick && 'valora-line-sidebar--scale-tick',
+        'vyora-line-sidebar',
+        isCompact && 'vyora-line-sidebar--compact',
+        showMarker && 'vyora-line-sidebar--markers',
+        scaleTick && 'vyora-line-sidebar--scale-tick',
         className,
       )}
       style={
@@ -238,7 +238,7 @@ export function LineSidebar({
     >
       <ul
         ref={listRef}
-        className="valora-line-sidebar__list"
+        className="vyora-line-sidebar__list"
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
       >
@@ -253,10 +253,10 @@ export function LineSidebar({
               ref={(el) => {
                 itemRefs.current[index] = el
               }}
-              className="valora-line-sidebar__item"
+              className="vyora-line-sidebar__item"
               data-active={isActive ? 'true' : 'false'}
             >
-              {showMarker && <span className="valora-line-sidebar__marker" aria-hidden="true" />}
+              {showMarker && <span className="vyora-line-sidebar__marker" aria-hidden="true" />}
               <SimpleTooltip content={item.label} side="right" disabled={!isCompact}>
                 <NavLink
                   to={item.to}
@@ -267,23 +267,23 @@ export function LineSidebar({
                   }}
                   aria-current={isActive ? 'page' : undefined}
                   aria-label={isCompact ? item.label : undefined}
-                  className="valora-line-sidebar__link"
+                  className="vyora-line-sidebar__link"
                 >
                   {Icon && (
-                    <span className="valora-line-sidebar__icon">
+                    <span className="vyora-line-sidebar__icon">
                       <Icon className="h-4 w-4" />
                     </span>
                   )}
                   {showIndex && (
-                    <span className="valora-line-sidebar__index" aria-hidden="true">
+                    <span className="vyora-line-sidebar__index" aria-hidden="true">
                       {displayIndex}
                     </span>
                   )}
-                  <span className="valora-line-sidebar__text" aria-hidden={isCompact || undefined}>
+                  <span className="vyora-line-sidebar__text" aria-hidden={isCompact || undefined}>
                     {item.label}
                   </span>
                   {isActive && (
-                    <span className="valora-line-sidebar__active-dot" aria-hidden="true" />
+                    <span className="vyora-line-sidebar__active-dot" aria-hidden="true" />
                   )}
                 </NavLink>
               </SimpleTooltip>

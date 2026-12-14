@@ -81,7 +81,7 @@
 
 :root,
 [data-theme='dark'] {
-  /* VALORA REDESIGNED DARK UI FOUNDATION */
+  /* VYORA REDESIGNED DARK UI FOUNDATION */
   --background: #08090b;
   --surface: #0d0f12;
   --surface-hover: #171a1f;
@@ -144,7 +144,7 @@
 }
 
 [data-theme='light'] {
-  /* VALORA REDESIGNED LIGHT UI (COOL-SLATE COUNTERPART) */
+  /* VYORA REDESIGNED LIGHT UI (COOL-SLATE COUNTERPART) */
   --background: #f6f7f9;
   --surface: #ffffff;
   --surface-hover: #eef0f5;

@@ -55,7 +55,7 @@ export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProp
             >
               {isSelected && (
                 <motion.span
-                  layoutId="valora-theme-pill"
+                  layoutId="vyora-theme-pill"
                   transition={{
                     duration: shouldReduceMotion ? 0.01 : 0.22,
                     ease: EASINGS.drawer,

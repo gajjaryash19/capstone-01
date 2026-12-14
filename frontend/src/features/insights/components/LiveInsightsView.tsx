@@ -100,7 +100,7 @@ export function LiveInsightsView() {
       ) : (
         <LiveModuleEmptyState
           title="No automated recommendations connected"
-          description="Actionable policy prescriptions require an active recommendation endpoint. In live mode, Valora never generates fabricated customer alerts."
+          description="Actionable policy prescriptions require an active recommendation endpoint. In live mode, Vyora never generates fabricated customer alerts."
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Button asChild variant="outline" size="sm">

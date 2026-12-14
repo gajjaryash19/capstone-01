@@ -212,7 +212,7 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
                 onFocus={prefetchAppEntry}
                 className="group inline-flex h-11 items-center gap-2.5 rounded-full bg-foreground px-6 text-sm font-medium text-background transition-all duration-200 hover:bg-accent hover:text-accent-foreground active:scale-[0.98]"
               >
-                <span>Explore Valora</span>
+                <span>Explore Vyora</span>
                 <ArrowRight
                   className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
                   aria-hidden="true"

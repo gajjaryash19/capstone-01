@@ -1,6 +1,6 @@
-# Supabase Auth Configuration Guide for Valora
+# Supabase Auth Configuration Guide for Vyora
 
-This guide documents the setup, configuration, and verification of managed authentication in the Valora Customer Lifetime Value Intelligence Platform.
+This guide documents the setup, configuration, and verification of managed authentication in the Vyora Customer Lifetime Value Intelligence Platform.
 
 ---
 
@@ -63,8 +63,8 @@ In **Authentication** → **Providers** → **Email**:
 ## 5. Email Templates & Recovery Links
 
 In **Authentication** → **Email Templates**:
-- **Confirm signup**: Subject: *Confirm your Valora account*. Directs user back to `{{ .SiteURL }}/login`.
-- **Reset password**: Subject: *Reset your Valora password*. Directs user to `{{ .SiteURL }}/reset-password`.
+- **Confirm signup**: Subject: *Confirm your Vyora account*. Directs user back to `{{ .SiteURL }}/login`.
+- **Reset password**: Subject: *Reset your Vyora password*. Directs user to `{{ .SiteURL }}/reset-password`.
 
 ---
 
