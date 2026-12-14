@@ -1,6 +1,6 @@
 import { prefersReducedMotion } from '@/lib/motion/device'
 
-export const LOADER_SESSION_KEY = 'valora_has_loaded_session'
+export const LOADER_SESSION_KEY = 'vyora_has_loaded_session'
 
 if (typeof window !== 'undefined') {
   try {

@@ -4,6 +4,7 @@ import { LoadingState } from '@/components/feedback/LoadingState'
 import { ProtectedRoute, PublicAuthRoute, AuthCallbackRoute } from './routes/ProtectedRoute'
 import { AuthLayout } from './layouts/AuthLayout'
 import { routeLoaders } from '@/lib/router/prefetch'
+import { ExperienceShell } from '@/experience/ExperienceShell'
 
 if (
   typeof window !== 'undefined' &&
@@ -67,80 +68,82 @@ function CustomerRedirect() {
 export function Router() {
   return (
     <BrowserRouter>
-      <Suspense fallback={<LoadingState message="Loading Valora..." fullPage />}>
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
+      <ExperienceShell>
+        <Suspense fallback={<LoadingState message="Loading Valora..." fullPage />}>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
 
-          <Route
-            path="/login"
-            element={
-              <PublicAuthRoute>
+            <Route
+              path="/login"
+              element={
+                <PublicAuthRoute>
+                  <AuthLayout>
+                    <LoginPage />
+                  </AuthLayout>
+                </PublicAuthRoute>
+              }
+            />
+            <Route
+              path="/signup"
+              element={
+                <PublicAuthRoute>
+                  <AuthLayout>
+                    <SignupPage />
+                  </AuthLayout>
+                </PublicAuthRoute>
+              }
+            />
+            <Route
+              path="/forgot-password"
+              element={
+                <PublicAuthRoute>
+                  <AuthLayout>
+                    <ForgotPasswordPage />
+                  </AuthLayout>
+                </PublicAuthRoute>
+              }
+            />
+            <Route
+              path="/reset-password"
+              element={
                 <AuthLayout>
-                  <LoginPage />
+                  <ResetPasswordPage />
                 </AuthLayout>
-              </PublicAuthRoute>
-            }
-          />
-          <Route
-            path="/signup"
-            element={
-              <PublicAuthRoute>
-                <AuthLayout>
-                  <SignupPage />
-                </AuthLayout>
-              </PublicAuthRoute>
-            }
-          />
-          <Route
-            path="/forgot-password"
-            element={
-              <PublicAuthRoute>
-                <AuthLayout>
-                  <ForgotPasswordPage />
-                </AuthLayout>
-              </PublicAuthRoute>
-            }
-          />
-          <Route
-            path="/reset-password"
-            element={
-              <AuthLayout>
-                <ResetPasswordPage />
-              </AuthLayout>
-            }
-          />
-          <Route path="/auth/callback" element={<AuthCallbackRoute />} />
+              }
+            />
+            <Route path="/auth/callback" element={<AuthCallbackRoute />} />
 
-          {/* Protected Valora Analytics Workspace */}
-          <Route element={<ProtectedRoute />}>
-            <Route path="/app" element={<AppLayout />}>
-              <Route index element={<OverviewPage />} />
-              <Route path="overview" element={<Navigate to="/app" replace />} />
-              <Route path="customers" element={<CustomersPage />} />
-              <Route path="customers/:customerId" element={<CustomerProfilePage />} />
-              <Route path="evaluation" element={<EvaluationPage />} />
-              <Route path="segments" element={<SegmentsPage />} />
-              <Route path="predictions" element={<PredictionsPage />} />
-              <Route path="insights" element={<InsightsPage />} />
-              <Route path="upload" element={<UploadPage />} />
-              <Route path="settings" element={<SettingsPage />} />
+            {/* Protected Valora Analytics Workspace */}
+            <Route element={<ProtectedRoute />}>
+              <Route path="/app" element={<AppLayout />}>
+                <Route index element={<OverviewPage />} />
+                <Route path="overview" element={<Navigate to="/app" replace />} />
+                <Route path="customers" element={<CustomersPage />} />
+                <Route path="customers/:customerId" element={<CustomerProfilePage />} />
+                <Route path="evaluation" element={<EvaluationPage />} />
+                <Route path="segments" element={<SegmentsPage />} />
+                <Route path="predictions" element={<PredictionsPage />} />
+                <Route path="insights" element={<InsightsPage />} />
+                <Route path="upload" element={<UploadPage />} />
+                <Route path="settings" element={<SettingsPage />} />
+              </Route>
             </Route>
-          </Route>
 
-          {/* Direct shortcut redirects */}
-          <Route path="/overview" element={<Navigate to="/app" replace />} />
-          <Route path="/customers" element={<Navigate to="/app/customers" replace />} />
-          <Route path="/customers/:customerId" element={<CustomerRedirect />} />
-          <Route path="/evaluation" element={<Navigate to="/app/evaluation" replace />} />
-          <Route path="/segments" element={<Navigate to="/app/segments" replace />} />
-          <Route path="/predictions" element={<Navigate to="/app/predictions" replace />} />
-          <Route path="/insights" element={<Navigate to="/app/insights" replace />} />
-          <Route path="/upload" element={<Navigate to="/app/upload" replace />} />
-          <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
+            {/* Direct shortcut redirects */}
+            <Route path="/overview" element={<Navigate to="/app" replace />} />
+            <Route path="/customers" element={<Navigate to="/app/customers" replace />} />
+            <Route path="/customers/:customerId" element={<CustomerRedirect />} />
+            <Route path="/evaluation" element={<Navigate to="/app/evaluation" replace />} />
+            <Route path="/segments" element={<Navigate to="/app/segments" replace />} />
+            <Route path="/predictions" element={<Navigate to="/app/predictions" replace />} />
+            <Route path="/insights" element={<Navigate to="/app/insights" replace />} />
+            <Route path="/upload" element={<Navigate to="/app/upload" replace />} />
+            <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
 
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </Suspense>
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
+      </ExperienceShell>
     </BrowserRouter>
   )
 }

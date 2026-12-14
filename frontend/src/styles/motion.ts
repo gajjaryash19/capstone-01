@@ -7,9 +7,9 @@
 
 import type { Variants, Transition } from 'motion/react'
 
-/** Standard cubic-bezier easing curves */
+/** Standard cubic-bezier & GSAP easing vocabulary across Cinema and Instrument modes */
 export const EASINGS = {
-  /** Fluid, natural decelerating curve for entrances and micro-interactions */
+  /** Instrument mode: fast, natural decelerating curve for entrances and micro-interactions */
   out: [0.16, 1, 0.3, 1] as const,
   /** Symmetrical curve for state switches and size morphing */
   inOut: [0.65, 0, 0.35, 1] as const,
@@ -17,6 +17,9 @@ export const EASINGS = {
   drawer: [0.22, 1, 0.36, 1] as const,
   /** Precise, crisp curve for exits and dismissals */
   sharp: [0.4, 0, 0.2, 1] as const,
+  /** Cinema mode: expressive aperture / story reveal curves */
+  cinemaOut: [0.19, 1, 0.22, 1] as const,
+  cinemaInOut: [0.76, 0, 0.24, 1] as const,
   /** GSAP-equivalent easing strings */
   gsap: {
     out: 'power2.out',
@@ -24,26 +27,35 @@ export const EASINGS = {
     reveal: 'power4.out',
     inOut: 'power2.inOut',
     sharp: 'power3.in',
+    cinemaOut: 'expo.out',
+    cinemaInOut: 'power4.inOut',
+    aperture: 'power4.inOut',
     scrub: 'none',
   },
 } as const
 
-/** Durations in seconds for Framer Motion & GSAP */
+/** Durations in seconds for Motion & GSAP */
 export const DURATION = {
   /** 120ms - Instant button presses, icon state flips */
   micro: 0.12,
   /** 180ms - Fast micro-interactions, tooltips, check toggles */
   fast: 0.18,
-  /** 240ms - Standard UI transitions, tabs, dropdowns, card borders */
-  normal: 0.24,
-  /** 320ms - Modal openings, drawer slide-overs */
+  /** 220ms - Instrument mode route swaps and standard UI transitions */
+  normal: 0.22,
+  /** 320ms - Modal openings, drawer slide-overs, theme reveals */
   moderate: 0.32,
   /** 440ms - Fluid weighted drawer open and collapse motion */
   drawer: 0.44,
   /** 600ms - Section reveals, major entrances */
   reveal: 0.6,
+  /** 720ms - Preloader aperture expansion */
+  aperture: 0.72,
   /** 750ms - Cinematic / hero scroll reveals */
   revealSlow: 0.75,
+  /** 900ms - Cinema mode full transitions */
+  cinema: 0.9,
+  /** 1200ms - Extended scroll-linked / scene transitions */
+  cinemaSlow: 1.2,
   /** 600ms - Data visualization and chart series morphs */
   chart: 0.6,
 } as const
@@ -52,10 +64,12 @@ export const DURATION = {
 export const DURATION_MS = {
   micro: 120,
   fast: 180,
-  normal: 240,
+  normal: 220,
   moderate: 320,
   reveal: 600,
+  aperture: 720,
   revealSlow: 750,
+  cinema: 900,
   chart: 600,
 } as const
 
