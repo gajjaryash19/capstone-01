@@ -12,12 +12,15 @@ from sqlalchemy.orm import sessionmaker
 from backend.app.core.config import Settings, settings
 from backend.app.db.base import Base
 from backend.app.db.models import (
+    DEFAULT_DATASET_ID,
+    SYSTEM_OWNER_ID,
     Customer,
     CustomerMetric,
     EvaluationMetric,
     ModelRun,
     Prediction,
 )
+from backend.app.core.auth import AuthenticatedUser, get_current_user
 from backend.app.db.session import get_db
 from backend.app.main import app
 from backend.app.services.importer import PipelineImporter
@@ -48,11 +51,16 @@ def backend_db():
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(
+        user_id="test-contract-user",
+        role="authenticated",
+    )
     try:
         with TestClient(app) as test_client:
             yield test_client, test_sessions
     finally:
         app.dependency_overrides.pop(get_db, None)
+        app.dependency_overrides.pop(get_current_user, None)
         engine.dispose()
         with admin_engine.begin() as conn:
             conn.execute(text(f'DROP SCHEMA IF EXISTS "{schema_name}" CASCADE'))
@@ -360,10 +368,10 @@ def test_import_preserves_signed_values_and_dry_run_does_not_commit(backend_db, 
     assert report.status == "success"
     assert report.total_historical_revenue == -12.75
     assert report.total_predicted_revenue == Decimal("-4.26")
-    assert db.get(Customer, "source-1").status is None
+    assert db.get(Customer, (SYSTEM_OWNER_ID, DEFAULT_DATASET_ID, "source-1")).status is None
     assert db.scalar(select(CustomerMetric.historical_revenue)) == Decimal("-12.75")
     assert db.scalar(select(Prediction.predicted_90d_revenue)) == Decimal("-4.26")
-    run = db.get(ModelRun, "signed-run")
+    run = db.get(ModelRun, (SYSTEM_OWNER_ID, "signed-run"))
     assert run.policy_version == "policy-v1"
     assert run.policy_status == "proposed"
     assert run.currency == "GBP"
@@ -537,7 +545,7 @@ def test_import_does_not_clear_existing_customer_attributes_when_source_is_null(
 
     PipelineImporter(db).import_from_files(metrics_path, predictions_path)
 
-    customer = db.get(Customer, "known-customer")
+    customer = db.get(Customer, (SYSTEM_OWNER_ID, DEFAULT_DATASET_ID, "known-customer"))
     assert customer.name == "Known Name"
     assert customer.email == "known@example.test"
     assert customer.company == "Known Company"

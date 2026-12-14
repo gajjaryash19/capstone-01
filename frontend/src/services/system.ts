@@ -11,6 +11,6 @@ export interface SystemResponse {
 }
 
 export const systemService = {
-  getHealth: () => apiClient<HealthResponse>('/health'),
-  getSystemInfo: () => apiClient<SystemResponse>('/api/v1/system'),
+  getHealth: () => apiClient<HealthResponse>('/health', { skipAuth: true }),
+  getSystemInfo: () => apiClient<SystemResponse>('/api/v1/system', { skipAuth: true }),
 }

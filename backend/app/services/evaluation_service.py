@@ -4,8 +4,8 @@ from collections import defaultdict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.app.db.models import EvaluationMetric
-from backend.app.db.queries import get_latest_model_run
+from backend.app.db.models import EvaluationMetric, SYSTEM_OWNER_ID
+from backend.app.db.queries import get_latest_model_run, resolve_workspace_scope
 from backend.app.schemas.model_evaluation import (
     MetricComparison,
     ModelEvaluationResponse,
@@ -13,9 +13,14 @@ from backend.app.schemas.model_evaluation import (
 )
 
 
-def get_latest_model_evaluation(db: Session) -> ModelEvaluationResponse:
-    """Return split metrics and MAE/RMSE baseline comparisons for the latest ModelRun."""
-    latest_run = get_latest_model_run(db)
+def get_latest_model_evaluation(
+    db: Session,
+    *,
+    user_id: str = SYSTEM_OWNER_ID,
+) -> ModelEvaluationResponse:
+    """Return split metrics and MAE/RMSE baseline comparisons for the user's active ModelRun."""
+    owner_id, dataset_id = resolve_workspace_scope(db, user_id)
+    latest_run = get_latest_model_run(db, owner_id=owner_id, dataset_id=dataset_id)
     if latest_run is None:
         return ModelEvaluationResponse(
             modelRunId="none",
@@ -27,7 +32,10 @@ def get_latest_model_evaluation(db: Session) -> ModelEvaluationResponse:
 
     metrics = db.scalars(
         select(EvaluationMetric)
-        .where(EvaluationMetric.model_run_id == latest_run.model_run_id)
+        .where(
+            EvaluationMetric.owner_id == owner_id,
+            EvaluationMetric.model_run_id == latest_run.model_run_id,
+        )
         .order_by(
             EvaluationMetric.split_name,
             EvaluationMetric.metric_name,

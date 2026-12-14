@@ -47,7 +47,7 @@ class CsvAnalyzeRequest(BaseModel):
     filename: str = Field(..., min_length=1, max_length=255)
     csvText: str = Field(..., min_length=1, max_length=26_000_000)
     mapping: CsvColumnMapping
-    currency: str = Field("GBP", min_length=3, max_length=3)
+    currency: str = Field("GBP", min_length=3, max_length=3, pattern="^[A-Za-z]{3}$")
     horizonDays: int = Field(90, ge=30, le=365)
 
 

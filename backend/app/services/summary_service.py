@@ -6,8 +6,8 @@ from typing import Optional
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from backend.app.db.models import CustomerMetric, EvaluationMetric, ModelRun, Prediction
-from backend.app.db.queries import get_latest_model_run
+from backend.app.db.models import CustomerMetric, EvaluationMetric, ModelRun, Prediction, SYSTEM_OWNER_ID
+from backend.app.db.queries import get_latest_model_run, resolve_workspace_scope
 from backend.app.schemas.summary import (
     DashboardSummaryResponse,
     KpiItem,
@@ -166,13 +166,32 @@ def _build_kpis(
     return kpis
 
 
-def build_dashboard_summary(db: Session, *, segment: str = "all") -> DashboardSummaryResponse:
-    """Compute portfolio CLV summary metrics, segments, and insights from latest snapshot."""
-    latest_run = get_latest_model_run(db, horizon_days=90)
-    latest_metric_date = db.scalar(select(func.max(CustomerMetric.snapshot_date)))
+def build_dashboard_summary(
+    db: Session,
+    *,
+    user_id: str = SYSTEM_OWNER_ID,
+    segment: str = "all",
+) -> DashboardSummaryResponse:
+    """Compute portfolio CLV summary metrics, segments, and insights from the user's active workspace."""
+    owner_id, dataset_id = resolve_workspace_scope(db, user_id)
+    latest_run = get_latest_model_run(
+        db,
+        owner_id=owner_id,
+        dataset_id=dataset_id,
+        horizon_days=90,
+    )
+    latest_metric_date = db.scalar(
+        select(func.max(CustomerMetric.snapshot_date)).where(
+            CustomerMetric.owner_id == owner_id,
+            CustomerMetric.dataset_id == dataset_id,
+        )
+    )
     cutoff_date = latest_run.cutoff_date if latest_run else latest_metric_date
 
-    metric_query = select(CustomerMetric)
+    metric_query = select(CustomerMetric).where(
+        CustomerMetric.owner_id == owner_id,
+        CustomerMetric.dataset_id == dataset_id,
+    )
     if cutoff_date is not None:
         metric_query = metric_query.where(CustomerMetric.snapshot_date == cutoff_date)
     else:
@@ -189,7 +208,9 @@ def build_dashboard_summary(db: Session, *, segment: str = "all") -> DashboardSu
     predictions: list[Prediction] = []
     if latest_run:
         prediction_query = select(Prediction).where(
-            Prediction.model_run_id == latest_run.model_run_id
+            Prediction.owner_id == owner_id,
+            Prediction.dataset_id == dataset_id,
+            Prediction.model_run_id == latest_run.model_run_id,
         )
         if segment_filter.lower() != "all":
             prediction_query = prediction_query.where(Prediction.customer_id.in_(customer_ids))
@@ -243,7 +264,8 @@ def build_dashboard_summary(db: Session, *, segment: str = "all") -> DashboardSu
         evaluation_count = (
             db.scalar(
                 select(func.count(EvaluationMetric.id)).where(
-                    EvaluationMetric.model_run_id == latest_run.model_run_id
+                    EvaluationMetric.owner_id == owner_id,
+                    EvaluationMetric.model_run_id == latest_run.model_run_id,
                 )
             )
             or 0

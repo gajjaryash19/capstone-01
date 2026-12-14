@@ -15,6 +15,7 @@ from backend.app.db.models import (
     Prediction,
     EvaluationMetric,
 )
+from backend.app.db.models._constants import DEFAULT_DATASET_ID, SYSTEM_OWNER_ID
 
 logger = logging.getLogger(__name__)
 CURRENCY_CENT = Decimal("0.01")
@@ -153,8 +154,15 @@ class PipelineImporter:
     Enforces record-level validation, idempotency, duplicate prevention, and transaction safety.
     """
 
-    def __init__(self, db: Session):
+    def __init__(
+        self,
+        db: Session,
+        owner_id: str = SYSTEM_OWNER_ID,
+        dataset_id: str = DEFAULT_DATASET_ID,
+    ):
         self.db = db
+        self.owner_id = owner_id
+        self.dataset_id = dataset_id
 
     def import_from_files(
         self,
@@ -218,9 +226,14 @@ class PipelineImporter:
             # Step A: Ingest / Upsert Customers and CustomerMetrics
             for rec in validated_metrics:
                 # Customer master upsert
-                cust = self.db.get(Customer, rec.customer_id)
+                cust = self.db.get(
+                    Customer,
+                    (self.owner_id, self.dataset_id, rec.customer_id),
+                )
                 if not cust:
                     cust = Customer(
+                        owner_id=self.owner_id,
+                        dataset_id=self.dataset_id,
                         customer_id=rec.customer_id,
                         name=rec.name,
                         email=rec.email,
@@ -252,6 +265,8 @@ class PipelineImporter:
                 # Customer Metric (tied to snapshot date)
                 existing_metric = self.db.scalar(
                     select(CustomerMetric).where(
+                        CustomerMetric.owner_id == self.owner_id,
+                        CustomerMetric.dataset_id == self.dataset_id,
                         CustomerMetric.customer_id == rec.customer_id,
                         CustomerMetric.snapshot_date == rec.snapshot_date,
                     )
@@ -285,6 +300,8 @@ class PipelineImporter:
                         )
                 else:
                     new_metric = CustomerMetric(
+                        owner_id=self.owner_id,
+                        dataset_id=self.dataset_id,
                         customer_id=rec.customer_id,
                         snapshot_date=rec.snapshot_date,
                         **metric_values,
@@ -298,7 +315,10 @@ class PipelineImporter:
             self.db.flush()
 
             # Step B: Ingest Model Run (Preserves historical runs)
-            existing_run = self.db.get(ModelRun, model_run_meta.model_run_id)
+            existing_run = self.db.get(
+                ModelRun,
+                (self.owner_id, model_run_meta.model_run_id),
+            )
             training_cohort_size = (
                 model_run_meta.training_cohort_size
                 if model_run_meta.training_cohort_size is not None
@@ -345,6 +365,8 @@ class PipelineImporter:
                     else None
                 )
                 run_entity = ModelRun(
+                    owner_id=self.owner_id,
+                    dataset_id=self.dataset_id,
                     model_run_id=model_run_meta.model_run_id,
                     model_name=model_run_meta.model_name,
                     version=model_run_meta.version,
@@ -371,7 +393,10 @@ class PipelineImporter:
                     "confidence_high": pred.confidence_high,
                 }
                 # Enforce referential integrity: skip unmatched customer IDs safely
-                cust = self.db.get(Customer, pred.customer_id)
+                cust = self.db.get(
+                    Customer,
+                    (self.owner_id, self.dataset_id, pred.customer_id),
+                )
                 if not cust:
                     logger.warning(
                         "Skipping prediction for an unmatched customer (not present in customers table)."
@@ -381,6 +406,8 @@ class PipelineImporter:
 
                 existing_pred = self.db.scalar(
                     select(Prediction).where(
+                        Prediction.owner_id == self.owner_id,
+                        Prediction.dataset_id == self.dataset_id,
                         Prediction.customer_id == pred.customer_id,
                         Prediction.model_run_id == model_run_meta.model_run_id,
                     )
@@ -399,6 +426,8 @@ class PipelineImporter:
                     )
                 else:
                     new_pred = Prediction(
+                        owner_id=self.owner_id,
+                        dataset_id=self.dataset_id,
                         customer_id=pred.customer_id,
                         model_run_id=model_run_meta.model_run_id,
                         **prediction_values,
@@ -412,6 +441,7 @@ class PipelineImporter:
             for em in validated_eval_metrics:
                 existing_em = self.db.scalar(
                     select(EvaluationMetric).where(
+                        EvaluationMetric.owner_id == self.owner_id,
                         EvaluationMetric.model_run_id == model_run_meta.model_run_id,
                         EvaluationMetric.split_name == em.split_name,
                         EvaluationMetric.metric_name == em.metric_name,
@@ -438,6 +468,7 @@ class PipelineImporter:
                     )
                 else:
                     new_em = EvaluationMetric(
+                        owner_id=self.owner_id,
                         model_run_id=model_run_meta.model_run_id,
                         split_name=em.split_name,
                         metric_name=em.metric_name,
