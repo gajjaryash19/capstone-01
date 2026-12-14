@@ -343,7 +343,7 @@ export function LandingFooter() {
           className="pt-6 border-t border-border/85 dark:border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-foreground-muted dark:text-foreground-subtle"
         >
           <span>&copy; {currentYear} Vyora</span>
-          <span className="text-foreground-muted">Customer Lifetime Value Intelligence</span>
+          <span className="text-foreground-muted">90-Day Customer Spend Intelligence</span>
         </div>
       </div>
 

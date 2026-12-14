@@ -4,14 +4,16 @@ import type { UploadJobResponse } from '@/services/uploads'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
+import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import { formatDate, formatNumber } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import { UploadQualityBreakdown } from './UploadQualityBreakdown'
 
 const STAGE_LABELS: Record<string, string> = {
   queued: 'Queued for processing...',
   cleaning: 'Cleaning rows & validating dates/amounts...',
   modeling: 'Building RFM features & training 90-day model...',
-  scoring: 'Classifying customer segments & churn risk...',
+  scoring: 'Assigning rule-based customer segments & risk tiers...',
   persisting: 'Saving results to PostgreSQL...',
   completed: 'Analysis complete',
   failed: 'Analysis failed',
@@ -87,6 +89,8 @@ export function UploadJobStatusCard({ job }: { job: UploadJobResponse }) {
             </div>
           </dl>
 
+          <UploadQualityBreakdown job={job} />
+
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild size="sm">
               <Link to="/app" onPointerEnter={() => prefetchRoute('overview')}>
@@ -103,6 +107,7 @@ export function UploadJobStatusCard({ job }: { job: UploadJobResponse }) {
                 View Insights
               </Link>
             </Button>
+            <KnownLimitationsLink className="ml-1" />
           </div>
         </div>
       )}

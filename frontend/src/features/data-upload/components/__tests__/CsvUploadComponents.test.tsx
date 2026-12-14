@@ -1,0 +1,164 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { MemoryRouter } from 'react-router-dom'
+import { describe, expect, it, vi } from 'vitest'
+import { API_BASE_URL } from '@/config/constants'
+import { mockCompletedJob, mockPreviewResponse } from '@/test/msw/handlers'
+import { server } from '@/test/msw/server'
+import { CsvUploadView } from '../CsvUploadView'
+import { UploadJobStatusCard } from '../UploadJobStatusCard'
+
+vi.mock('@/lib/supabase', () => ({
+  getSupabase: async () => ({
+    auth: {
+      getSession: async () => ({ data: { session: { access_token: 'test-token' } } }),
+      refreshSession: async () => ({ data: { session: null }, error: null }),
+    },
+  }),
+}))
+
+function renderUploadView() {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+    },
+  })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <CsvUploadView />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+describe('CsvUploadView and upload job status components', () => {
+  it('loads upload history, previews mapped CSV columns, and displays completed analysis and cleaning breakdown', async () => {
+    const user = userEvent.setup()
+    let postedCurrency: string | undefined
+
+    server.use(
+      http.post(`${API_BASE_URL}/api/v1/uploads/analyze`, async ({ request }) => {
+        const body = (await request.json()) as { currency?: string }
+        postedCurrency = body.currency
+        return HttpResponse.json(
+          {
+            ...mockCompletedJob,
+            jobId: 'job-new-1',
+            status: 'queued',
+            stage: 'queued',
+            rawRows: 90,
+            cleanRows: 84,
+            customersProcessed: 42,
+            summaryNotes: {
+              raw_rows: 90,
+              clean_rows: 84,
+              dropped_missing_customer: 3,
+              dropped_invalid_date: 2,
+              dropped_invalid_amount: 1,
+              duplicate_rows_removed: 0,
+              date_min: '2025-02-01',
+              date_max: '2025-10-30',
+            },
+          },
+          { status: 202 },
+        )
+      }),
+      http.get(`${API_BASE_URL}/api/v1/uploads/:jobId`, ({ params }) =>
+        HttpResponse.json({
+          ...mockCompletedJob,
+          jobId: String(params.jobId),
+          rawRows: 90,
+          cleanRows: 84,
+          customersProcessed: 42,
+          summaryNotes: {
+            raw_rows: 90,
+            clean_rows: 84,
+            dropped_missing_customer: 3,
+            dropped_invalid_date: 2,
+            dropped_invalid_amount: 1,
+            duplicate_rows_removed: 0,
+            date_min: '2025-02-01',
+            date_max: '2025-10-30',
+          },
+        }),
+      ),
+    )
+
+    renderUploadView()
+
+    expect(await screen.findByText('Recent Upload History')).toBeInTheDocument()
+    expect(screen.getByText('orders.csv')).toBeInTheDocument()
+
+    // Expand historical job row to verify missing/dropped row counts are visible
+    await user.click(screen.getByRole('button', { name: /Details/i }))
+    expect(await screen.findByText(/112 kept \(93\.3%\) · 8 dropped of 120/)).toBeInTheDocument()
+    expect(screen.getByText('Missing Customer ID')).toBeInTheDocument()
+
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement
+    const csvContent = 'customer_id,order_date,amount\nC-101,2025-10-01,149.50\n'
+    const csvFile = new File([csvContent], 'orders.csv', { type: 'text/csv' })
+    Object.defineProperty(csvFile, 'text', { value: async () => csvContent })
+
+    await user.upload(fileInput, csvFile)
+
+    expect(await screen.findByText('Map Columns')).toBeInTheDocument()
+    expect(screen.getByText(/Detected 120 rows and 4 columns/)).toBeInTheDocument()
+
+    const currencySelect = screen.getByLabelText('Currency')
+    await user.selectOptions(currencySelect, 'USD')
+
+    await user.click(screen.getByRole('button', { name: /Analyze & Train Model/i }))
+
+    await waitFor(() => {
+      expect(postedCurrency).toBe('USD')
+    })
+
+    expect(await screen.findByText('Analysis complete')).toBeInTheDocument()
+    expect(screen.getByText('84 / 90')).toBeInTheDocument()
+    expect(screen.getByText(/84 kept \(93\.3%\) · 6 dropped of 90/)).toBeInTheDocument()
+    expect(screen.getByText('42')).toBeInTheDocument()
+  })
+
+  it('rejects non-CSV file extensions before calling preview API', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    let previewCalled = false
+    server.use(
+      http.post(`${API_BASE_URL}/api/v1/uploads/preview`, () => {
+        previewCalled = true
+        return HttpResponse.json(mockPreviewResponse)
+      }),
+    )
+
+    renderUploadView()
+
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement
+    const invalidFile = new File(['%PDF-1.4'], 'report.pdf', { type: 'application/pdf' })
+    await user.upload(fileInput, invalidFile)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Please select a CSV or TSV file.')
+    expect(previewCalled).toBe(false)
+  })
+
+  it('renders error details cleanly for failed upload jobs', () => {
+    render(
+      <MemoryRouter>
+        <UploadJobStatusCard
+          job={{
+            ...mockCompletedJob,
+            status: 'failed',
+            stage: 'failed',
+            errorMessage: 'No valid rows remained after cleaning missing customer IDs.',
+          }}
+        />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('Analysis failed')).toBeInTheDocument()
+    expect(
+      screen.getByText('No valid rows remained after cleaning missing customer IDs.'),
+    ).toBeInTheDocument()
+  })
+})

@@ -100,7 +100,7 @@ export function LoginPage() {
           Sign in to Vyora
         </h1>
         <p className="text-xs sm:text-[13px] text-foreground-muted">
-          Access customer lifetime value analytics, predictions, and evaluation metrics.
+          Access 90-day net-revenue forecasts, customer cohorts, and baseline evaluation benchmarks.
         </p>
       </div>
 

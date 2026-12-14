@@ -43,17 +43,17 @@ const CAPABILITY_TABS: CapabilityTab[] = [
   {
     id: 'clv',
     index: '02',
-    label: 'CLV Analytics',
+    label: '90d Forecast Analytics',
     routeHref: '/app',
     routePrefetchKey: 'overview',
-    routeActionLabel: 'Open CLV Overview',
+    routeActionLabel: 'Open Forecast Overview',
     summary:
-      'Portfolio lifetime value analytics reconciling gross transactions with return credits to preserve signed net revenue in native GBP.',
+      'Portfolio 90-day signed net-revenue forecasts reconciling gross transactions with return credits without claiming full lifetime profit.',
     fields: [
-      { key: 'totalRevenue', meaning: 'Signed net historical revenue (GBP)' },
+      { key: 'totalRevenue', meaning: 'Signed net historical revenue (ledger currency)' },
       { key: 'totalCustomers', meaning: 'Distinct evaluated customer accounts' },
       { key: 'totalPredictedRevenue90d', meaning: 'Portfolio 90-day conditional sum' },
-      { key: 'dataCurrency', meaning: 'GBP transactional ledger unit' },
+      { key: 'dataCurrency', meaning: 'Uploaded dataset currency unit' },
     ],
   },
   {
@@ -107,10 +107,9 @@ function LiveSchemaPreview({ activeId }: { activeId: CapabilityId }) {
       'Net Monetary',
       '90d Forecast',
     ]
-    const placeholderRows = [
-      ['cust_...', 'YYYY-MM-DD', 'Live API (days)', 'count', 'Signed GBP', 'Model output'],
-      ['cust_...', 'YYYY-MM-DD', 'Live API (days)', 'count', 'Signed GBP', 'Model output'],
-      ['cust_...', 'YYYY-MM-DD', 'Live API (days)', 'count', 'Signed GBP', 'Model output'],
+    const schemaPreviewRows = [
+      ['cust_...', 'YYYY-MM-DD', 'integer', 'integer', 'signed amount', '90d model output'],
+      ['cust_...', 'YYYY-MM-DD', 'integer', 'integer', 'signed amount', '90d model output'],
     ]
 
     return (
@@ -118,14 +117,14 @@ function LiveSchemaPreview({ activeId }: { activeId: CapabilityId }) {
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-border/70">
           <div className="flex items-center gap-2.5">
             <Badge variant="accent" dot>
-              /api/customers
+              /api/v1/customers
             </Badge>
             <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
-              Paginated Live Contract
+              Example Schema Only (No Sample Data)
             </span>
           </div>
           <span className="font-mono text-[10px] text-foreground-subtle">
-            PostgreSQL Ledger Query
+            Live data loads after sign-in
           </span>
         </div>
 
@@ -144,7 +143,7 @@ function LiveSchemaPreview({ activeId }: { activeId: CapabilityId }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-border/50 text-xs">
-              {placeholderRows.map((row, idx) => (
+              {schemaPreviewRows.map((row, idx) => (
                 <tr key={idx} className="hover:bg-surface/40 transition-colors">
                   {row.map((cell, cIdx) => (
                     <td
@@ -164,9 +163,9 @@ function LiveSchemaPreview({ activeId }: { activeId: CapabilityId }) {
         </div>
 
         <p className="text-[11px] leading-relaxed text-foreground-subtle">
-          Metrics populate directly from the backend ledger once signed in. Optional risk labels
-          default cleanly to <span className="font-mono text-foreground-muted">—</span> without
-          placeholder fabrication.
+          Example field types shown above are format placeholders only. Real customer ledgers load
+          from PostgreSQL after sign-in and CSV analysis; unscored fields show{' '}
+          <span className="font-mono text-foreground-muted">—</span>.
         </p>
       </div>
     )

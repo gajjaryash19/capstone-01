@@ -1,5 +1,8 @@
+import { Fragment, useState } from 'react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import type { UploadJobResponse } from '@/services/uploads'
 import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import {
   Table,
@@ -10,52 +13,116 @@ import {
   TableRow,
 } from '@/components/ui/Table'
 import { formatDate, formatNumber } from '@/lib/formatters'
+import { summarizeUploadQuality } from '../utils/uploadQuality'
+import { UploadQualityBreakdown } from './UploadQualityBreakdown'
 
 export function UploadHistoryTable({ jobs }: { jobs: UploadJobResponse[] }) {
+  const [expandedJobId, setExpandedJobId] = useState<string | null>(null)
+
   return (
     <Card className="overflow-hidden">
-      <div className="border-b border-border p-4">
-        <h2 className="text-sm font-medium text-foreground">Recent Upload History</h2>
+      <div className="border-b border-border p-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-medium text-foreground">Recent Upload History</h2>
+          <p className="text-xs text-foreground-muted mt-0.5">
+            Completed datasets remain saved in your account history; open details to inspect missing
+            or dropped rows.
+          </p>
+        </div>
       </div>
       <Table aria-label="Recent CSV uploads">
         <TableHeader className="bg-surface-elevated/40">
           <TableRow>
             <TableHead>File</TableHead>
             <TableHead>Status</TableHead>
+            <TableHead className="text-right">Clean / Raw</TableHead>
             <TableHead className="text-right">Customers</TableHead>
             <TableHead>Mode</TableHead>
             <TableHead>Uploaded</TableHead>
+            <TableHead className="text-right">Cleaning</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {jobs.map((job) => (
-            <TableRow key={job.jobId}>
-              <TableCell className="font-medium text-foreground">{job.filename}</TableCell>
-              <TableCell>
-                <Badge
-                  variant={
-                    job.status === 'completed'
-                      ? 'success'
-                      : job.status === 'failed'
-                        ? 'destructive'
-                        : 'neutral'
-                  }
-                  className="capitalize"
-                >
-                  {job.status}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-right font-mono tabular-nums">
-                {formatNumber(job.customersProcessed)}
-              </TableCell>
-              <TableCell className="font-mono text-xs text-foreground-muted">
-                {job.evaluationMode ?? job.stage}
-              </TableCell>
-              <TableCell className="text-xs text-foreground-muted">
-                {formatDate(job.createdAt)}
-              </TableCell>
-            </TableRow>
-          ))}
+          {jobs.map((job) => {
+            const quality = summarizeUploadQuality(job)
+            const isExpanded = expandedJobId === job.jobId
+            return (
+              <Fragment key={job.jobId}>
+                <TableRow>
+                  <TableCell className="font-medium text-foreground">{job.filename}</TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        job.status === 'completed'
+                          ? 'success'
+                          : job.status === 'failed'
+                            ? 'destructive'
+                            : 'neutral'
+                      }
+                      className="capitalize"
+                    >
+                      {job.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-xs tabular-nums text-foreground-muted">
+                    {quality.cleanRows !== null && quality.rawRows !== null
+                      ? `${formatNumber(quality.cleanRows)} / ${formatNumber(quality.rawRows)}`
+                      : '—'}
+                    {quality.totalDropped !== null && quality.totalDropped > 0 && (
+                      <span className="ml-1.5 text-[11px] text-warning">
+                        (-{formatNumber(quality.totalDropped)})
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">
+                    {formatNumber(job.customersProcessed)}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs text-foreground-muted">
+                    {job.evaluationMode ?? job.stage}
+                  </TableCell>
+                  <TableCell className="text-xs text-foreground-muted">
+                    {formatDate(job.createdAt)}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-expanded={isExpanded}
+                      onClick={() => setExpandedJobId(isExpanded ? null : job.jobId)}
+                      className="h-7 px-2 text-xs text-foreground-muted hover:text-foreground"
+                    >
+                      {isExpanded ? (
+                        <ChevronDown className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <ChevronRight className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      Details
+                    </Button>
+                  </TableCell>
+                </TableRow>
+                {isExpanded && (
+                  <TableRow className="bg-surface/40 hover:bg-surface/40">
+                    <TableCell colSpan={7} className="p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-foreground-muted">
+                        <span>
+                          Currency: <strong className="text-foreground">{job.currency}</strong> ·
+                          Horizon: <strong className="text-foreground">{job.horizonDays}d</strong>
+                        </span>
+                        {job.modelRunId && <span>Run ID: {job.modelRunId}</span>}
+                      </div>
+                      {job.errorMessage && (
+                        <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+                          {job.errorMessage}
+                        </div>
+                      )}
+                      <UploadQualityBreakdown job={job} />
+                    </TableCell>
+                  </TableRow>
+                )}
+              </Fragment>
+            )
+          })}
         </TableBody>
       </Table>
     </Card>

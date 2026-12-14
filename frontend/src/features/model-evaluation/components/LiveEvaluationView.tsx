@@ -30,20 +30,26 @@ const LiveEvaluationComparisonChart = lazy(() =>
 
 const METRIC_GLOSSARY = [
   {
-    term: 'MAE (Mean Absolute Error)',
+    term: 'MAE (Average Miss in Money)',
     detail:
-      'Average absolute difference between predicted 90-day revenue and realized holdout spend per customer. Expressed directly in ledger currency (GBP); lower is better.',
+      'Mean absolute difference between expected 90-day net revenue and realized holdout spend per customer. Expressed directly in the dataset ledger currency; lower is better.',
   },
   {
-    term: 'RMSE (Root Mean Squared Error)',
+    term: 'RMSE (Miss Size Weighting Large Errors)',
     detail:
-      'Square root of average squared prediction errors. Weights rare, large revenue misses more heavily than small variances; lower is better.',
+      'Square root of average squared prediction errors. Penalizes rare large revenue misses more heavily than small variances; lower is better.',
   },
   {
-    term: 'Baseline Comparison',
+    term: 'Baseline Comparison (Simple Guesses)',
     detail:
-      'Out-of-time validation against Mean, Median, and Parametric Linear RFM heuristics confirms whether the selected regressor adds measurable accuracy over simple rules.',
+      'Out-of-time validation against naive baselines (last 90 days of spend and historical daily rate) shows whether the model adds accuracy over simple rules.',
   },
+] as const
+
+const DEFAULT_SCOPE_LIMITATIONS = [
+  '90-day signed net-revenue forecast only — not total customer lifetime value or profit.',
+  'Customer risk tiers, P(active), and RFM segments use rule-based scoring rather than a trained churn classifier.',
+  'Forecasts extend historical order patterns and carry higher error on outliers or short-history (< 135 day) uploads.',
 ] as const
 
 export function LiveEvaluationView() {
@@ -109,13 +115,33 @@ export function LiveEvaluationView() {
         />
         <EmptyState
           title="No evaluation metrics imported"
-          description="No holdout validation or test evaluation run has been recorded in the connected database."
+          description="No holdout validation or test evaluation run has been recorded in the connected database. Short-history uploads fall back to a rate-based forecast without out-of-time accuracy claims."
           action={
             <Button variant="outline" size="sm" onClick={() => void refresh()}>
               Retry check
             </Button>
           }
         />
+
+        <Card id="limitations" className="scroll-mt-20 p-5 space-y-3">
+          <div className="space-y-1">
+            <h2 className="text-sm font-medium text-foreground">Known Limitations &amp; Scope</h2>
+            <p className="text-xs text-foreground-muted">
+              Boundaries that apply to all Vyora forecasts and customer scores.
+            </p>
+          </div>
+          <ul className="space-y-2 border-t border-border/70 pt-3">
+            {DEFAULT_SCOPE_LIMITATIONS.map((limitation, i) => (
+              <li
+                key={i}
+                className="flex items-start gap-2.5 text-xs text-foreground-muted leading-relaxed"
+              >
+                <span className="font-mono text-[10px] text-accent pt-0.5 shrink-0">0{i + 1}</span>
+                <span>{limitation}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
       </div>
     )
   }
@@ -256,33 +282,29 @@ export function LiveEvaluationView() {
           </div>
         </Card>
 
-        <Card className="lg:col-span-5 p-5 space-y-4">
+        <Card id="limitations" className="lg:col-span-5 scroll-mt-20 p-5 space-y-4">
           <div className="space-y-1">
-            <h2 className="text-sm font-medium text-foreground">Recorded Scope Limitations</h2>
+            <h2 className="text-sm font-medium text-foreground">
+              Known Limitations &amp; Scope Boundaries
+            </h2>
             <p className="text-xs text-foreground-muted">
-              Explicit boundaries reported directly with this model run artifact.
+              Explicit boundaries reported alongside this model run artifact.
             </p>
           </div>
-          {evaluation.limitations.length > 0 ? (
-            <ul className="space-y-2.5 border-t border-border/70 pt-3.5">
-              {evaluation.limitations.map((limitation, i) => (
-                <li
-                  key={i}
-                  className="flex items-start gap-2.5 text-xs text-foreground-muted leading-relaxed"
-                >
-                  <span className="font-mono text-[10px] text-accent pt-0.5 shrink-0">
-                    0{i + 1}
-                  </span>
-                  <span>{limitation}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-xs text-foreground-muted border-t border-border/70 pt-3.5">
-              Signed net revenue forecasts measure 90-day forward spend rather than lifetime gross
-              margin.
-            </p>
-          )}
+          <ul className="space-y-2.5 border-t border-border/70 pt-3.5">
+            {(evaluation.limitations.length > 0
+              ? evaluation.limitations
+              : [...DEFAULT_SCOPE_LIMITATIONS]
+            ).map((limitation, i) => (
+              <li
+                key={i}
+                className="flex items-start gap-2.5 text-xs text-foreground-muted leading-relaxed"
+              >
+                <span className="font-mono text-[10px] text-accent pt-0.5 shrink-0">0{i + 1}</span>
+                <span>{limitation}</span>
+              </li>
+            ))}
+          </ul>
         </Card>
       </div>
 

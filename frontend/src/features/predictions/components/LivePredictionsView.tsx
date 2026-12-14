@@ -23,6 +23,7 @@ import { Input } from '@/components/ui/Input'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { EmptyState } from '@/components/feedback/EmptyState'
+import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import {
   Table,
   TableHeader,
@@ -244,7 +245,7 @@ export function LivePredictionsView() {
       <motion.div variants={itemVariants}>
         <PageHeader
           title="Predictions"
-          description="Inspect model-backed 90-day expected revenue across individual customer accounts."
+          description="90-day signed net-revenue forecasts per customer account (tested on held-out later orders)."
           badge={
             summary?.modelMetadata ? (
               <Badge variant="neutral" dot className="font-mono text-[10px]">
@@ -257,17 +258,20 @@ export function LivePredictionsView() {
             )
           }
           actions={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void refetchAll()}
-              loading={summaryQuery.isFetching || customersQuery.isFetching}
-            >
-              {!(summaryQuery.isFetching || customersQuery.isFetching) && (
-                <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              Refresh
-            </Button>
+            <div className="flex items-center gap-3">
+              <KnownLimitationsLink />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void refetchAll()}
+                loading={summaryQuery.isFetching || customersQuery.isFetching}
+              >
+                {!(summaryQuery.isFetching || customersQuery.isFetching) && (
+                  <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                Refresh
+              </Button>
+            </div>
           }
         />
       </motion.div>
@@ -291,7 +295,7 @@ export function LivePredictionsView() {
       >
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
-            Portfolio 90-Day Forecast
+            Expected Spend (Next 90 Days)
           </div>
           <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
             <AnimatedMetricValue
@@ -456,7 +460,7 @@ export function LivePredictionsView() {
                   Customer
                 </span>
               </TableHead>
-              {renderSortBtn('predictedClv', 'Predicted 90d Revenue', true)}
+              {renderSortBtn('predictedClv', 'Expected 90d Spend', true)}
               {renderSortBtn('historicalRevenue', 'Historical Net', true)}
               {renderSortBtn('totalOrders', 'Orders', true)}
               {renderSortBtn('lastPurchaseDate', 'Last Order', false)}

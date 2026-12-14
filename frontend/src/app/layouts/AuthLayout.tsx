@@ -60,14 +60,14 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         <div className="my-auto py-12 max-w-lg space-y-10">
           <div className="space-y-4">
             <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-foreground-subtle">
-              Customer Lifetime Value Workspace
+              90-Day Spend Forecasting Workspace
             </div>
             <h2 className="text-3xl xl:text-[2.5rem] font-medium tracking-[-0.035em] text-foreground leading-[1.08]">
-              Know the value of every customer.
+              Know what repeat customers are expected to spend next.
             </h2>
             <p className="text-sm xl:text-[15px] text-foreground-muted leading-relaxed">
-              Understand customer lifetime value, uncover retention risks, and turn customer data
-              into better decisions.
+              Review 90-day signed net-revenue forecasts compared against simple baselines, inspect
+              rule-based retention tiers, and audit CSV cleaning results.
             </p>
           </div>
 

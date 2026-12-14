@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card'
 import { LiveModuleEmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { LoadingState } from '@/components/feedback/LoadingState'
+import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import {
   Table,
   TableHeader,
@@ -56,24 +57,30 @@ export function LiveSegmentsView() {
     <div className="space-y-6">
       <PageHeader
         title="Segments"
-        description="Observed customer cohort breakdowns derived strictly from source-provided segment labels."
+        description="Customer cohorts grouped by source segment or rule-based RFM scoring (recency, repeat frequency, net spend)."
         badge={
-          <Badge variant="neutral" dot>
-            {segments.length} Segments
-          </Badge>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant="neutral" dot>
+              {segments.length} Segments
+            </Badge>
+            <Badge variant="neutral">Rule-based score</Badge>
+          </div>
         }
         actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void summaryQuery.refetch()}
-            loading={summaryQuery.isFetching}
-          >
-            {!summaryQuery.isFetching && (
-              <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            Refresh
-          </Button>
+          <div className="flex items-center gap-3">
+            <KnownLimitationsLink />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void summaryQuery.refetch()}
+              loading={summaryQuery.isFetching}
+            >
+              {!summaryQuery.isFetching && (
+                <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              Refresh
+            </Button>
+          </div>
         }
       />
 
@@ -86,9 +93,9 @@ export function LiveSegmentsView() {
                 <TableHead className="text-right">Customers</TableHead>
                 <TableHead className="text-right">Share</TableHead>
                 <TableHead className="text-right">Avg. Historical Net ({currency})</TableHead>
-                <TableHead className="text-right">Avg. 90d Forecast ({currency})</TableHead>
-                <TableHead className="text-right">Avg. P(Active)</TableHead>
-                <TableHead>Churn Risk</TableHead>
+                <TableHead className="text-right">Avg. Expected 90d ({currency})</TableHead>
+                <TableHead className="text-right">Chance Still Buying (Rule-Based)</TableHead>
+                <TableHead>Risk Score (Rule-Based)</TableHead>
                 <TableHead className="text-right">Directory</TableHead>
               </TableRow>
             </TableHeader>

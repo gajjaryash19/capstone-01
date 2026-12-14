@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card'
 import { LiveModuleEmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { LoadingState } from '@/components/feedback/LoadingState'
+import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import { prefetchRoute } from '@/lib/router/prefetch'
 
 export function LiveInsightsView() {
@@ -38,24 +39,30 @@ export function LiveInsightsView() {
     <div className="space-y-6">
       <PageHeader
         title="Insights"
-        description="Automated recommendations when supported by an explicit analytical policy engine."
+        description="Rule-based customer action signals prioritizing retention risk and high-expectation cohorts."
         badge={
-          <Badge variant="neutral" dot>
-            {insights.length} Active Items
-          </Badge>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant="neutral" dot>
+              {insights.length} Active Items
+            </Badge>
+            <Badge variant="neutral">Rule-based prioritization</Badge>
+          </div>
         }
         actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void summaryQuery.refetch()}
-            loading={summaryQuery.isFetching}
-          >
-            {!summaryQuery.isFetching && (
-              <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            Refresh
-          </Button>
+          <div className="flex items-center gap-3">
+            <KnownLimitationsLink />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void summaryQuery.refetch()}
+              loading={summaryQuery.isFetching}
+            >
+              {!summaryQuery.isFetching && (
+                <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              Refresh
+            </Button>
+          </div>
         }
       />
 

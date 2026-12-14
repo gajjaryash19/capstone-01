@@ -222,12 +222,12 @@ function CustomerTableComponent({
                   Segment
                 </span>
               </TableHead>
-              {renderSortableHeader('predictedClv', 'Predicted 90d', true)}
+              {renderSortableHeader('predictedClv', 'Expected 90d', true)}
               {renderSortableHeader('historicalRevenue', 'Hist. Net', true)}
               {renderSortableHeader('totalOrders', 'Orders', true)}
               {renderSortableHeader('averageOrderValue', 'AOV', true)}
               {renderSortableHeader('lastPurchaseDate', 'Last Order')}
-              {renderSortableHeader('churnRisk', 'Risk')}
+              {renderSortableHeader('churnRisk', 'Risk (Rule)')}
               <TableHead scope="col" className="text-right px-3.5">
                 <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-foreground-subtle font-medium">
                   Profile
