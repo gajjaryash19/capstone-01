@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import { useSmoothNavigate } from '@/experience/SceneTransitionContext'
 import { GoogleOAuthButton } from '@/features/auth/components/GoogleOAuthButton'
 import {
   AuthErrorAlert,
@@ -13,6 +14,19 @@ import {
 } from '@/features/auth/components/AuthStatusBanners'
 import { PasswordInput } from '@/features/auth/components/PasswordInput'
 import { AuthSuccessCard } from '@/features/auth/components/AuthSuccessCard'
+
+function getPasswordStrength(value: string): { score: number; label: string; barClass: string } {
+  if (!value) return { score: 0, label: 'Minimum 8 characters', barClass: 'bg-border' }
+  let score = 0
+  if (value.length >= 8) score += 1
+  if (/[a-z]/.test(value) && /[A-Z]/.test(value)) score += 1
+  if (/\d/.test(value)) score += 1
+  if (/[^A-Za-z0-9]/.test(value)) score += 1
+  if (score <= 1) return { score: 1, label: 'Weak', barClass: 'bg-destructive' }
+  if (score === 2) return { score: 2, label: 'Fair', barClass: 'bg-warning' }
+  if (score === 3) return { score: 3, label: 'Good', barClass: 'bg-accent' }
+  return { score: 4, label: 'Strong', barClass: 'bg-success' }
+}
 
 export function SignupPage() {
   const [fullName, setFullName] = useState('')
@@ -28,6 +42,13 @@ export function SignupPage() {
 
   const { signUp, signInWithGoogle, isConfigured, clearAuthError } = useAuth()
   const navigate = useNavigate()
+  const sceneTransition = useSmoothNavigate()
+  const passwordStrength = getPasswordStrength(password)
+
+  useEffect(() => {
+    prefetchRoute('appLayout')
+    prefetchRoute('overview')
+  }, [])
 
   const handleGoogleSignUp = async () => {
     setErrorMsg(null)
@@ -82,7 +103,11 @@ export function SignupPage() {
       if (error) {
         setErrorMsg(error.message)
       } else if (session) {
-        navigate('/app', { replace: true })
+        if (sceneTransition) {
+          sceneTransition.smoothNavigate('/app', { replace: true })
+        } else {
+          navigate('/app', { replace: true, viewTransition: true })
+        }
       } else if (user && Array.isArray(user.identities) && user.identities.length === 0) {
         setErrorMsg(
           'An account with this email already exists. Please sign in or reset your password.',
@@ -111,12 +136,12 @@ export function SignupPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1.5">
-        <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-foreground">
-          Create Vyora Account
+    <div className="space-y-5">
+      <div className="space-y-2">
+        <h1 className="font-display text-3xl sm:text-[2.15rem] font-semibold tracking-[-0.036em] leading-tight text-foreground">
+          Create your account<span className="text-accent">.</span>
         </h1>
-        <p className="text-xs sm:text-[13px] text-foreground-muted">
+        <p className="text-sm leading-relaxed text-foreground-muted">
           Set up workspace access to inspect customer value and 90-day forecasts.
         </p>
       </div>
@@ -132,7 +157,7 @@ export function SignupPage() {
 
       <AuthOrDivider />
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-3.5">
         <div className="space-y-1.5">
           <label htmlFor="signup-name" className="block text-xs font-medium text-foreground-muted">
             Full name
@@ -142,10 +167,10 @@ export function SignupPage() {
             type="text"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            placeholder="Jane Doe"
+            placeholder="Full name"
             autoComplete="name"
             required
-            className="h-10 bg-background border-border"
+            className="h-12 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
           />
         </div>
 
@@ -158,10 +183,10 @@ export function SignupPage() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="jane@company.com"
+            placeholder="name@company.com"
             autoComplete="email"
             required
-            className="h-10 bg-background border-border"
+            className="h-12 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
           />
         </div>
 
@@ -181,6 +206,24 @@ export function SignupPage() {
             placeholder="Minimum 8 characters"
             autoComplete="new-password"
           />
+          {password.length > 0 && (
+            <div className="pt-1 space-y-1" aria-live="polite">
+              <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
+                {[1, 2, 3, 4].map((segment) => (
+                  <span
+                    key={segment}
+                    className={`h-1 rounded-full transition-colors duration-200 ${
+                      segment <= passwordStrength.score ? passwordStrength.barClass : 'bg-border'
+                    }`}
+                  />
+                ))}
+              </div>
+              <div className="flex justify-between font-mono text-xs text-foreground-subtle">
+                <span>Password strength</span>
+                <span>{passwordStrength.label}</span>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="space-y-1.5">
@@ -198,7 +241,7 @@ export function SignupPage() {
             placeholder="Repeat your password"
             autoComplete="new-password"
             required
-            className="h-10 bg-background border-border"
+            className="h-12 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
           />
         </div>
 
@@ -222,17 +265,23 @@ export function SignupPage() {
           type="submit"
           loading={isSubmitting}
           disabled={isGoogleLoading}
-          className="w-full h-10 text-xs font-medium cursor-pointer mt-1"
+          className="group w-full h-12 rounded-full bg-foreground text-background hover:bg-accent hover:text-accent-foreground pl-6 pr-2 justify-between text-sm font-medium cursor-pointer mt-2 transition-colors"
         >
           <span>Create Account</span>
-          <ArrowRight className="ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
+          <span
+            aria-hidden="true"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:bg-background group-hover:text-foreground"
+          >
+            <ArrowRight className="h-4 w-4" />
+          </span>
         </Button>
       </form>
 
-      <div className="pt-3 border-t border-border/70 text-center text-xs text-foreground-muted">
+      <div className="pt-4 border-t border-border/70 text-center text-xs text-foreground-muted">
         <span>Already have an account? </span>
         <Link
           to="/login"
+          viewTransition
           onPointerEnter={() => prefetchRoute('login')}
           className="text-foreground font-medium hover:text-accent transition-colors underline-offset-4 hover:underline"
         >

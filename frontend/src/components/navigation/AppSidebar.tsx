@@ -61,13 +61,13 @@ export function AppSidebar({
             to="/"
             onClick={onCloseMobile}
             onPointerEnter={() => prefetchRoute('landing')}
-            className="inline-flex h-14 items-center pl-[22px] pr-2 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring rounded-sm hover:opacity-80 transition-opacity shrink-0"
+            className="inline-flex h-14 items-center pl-[23px] pr-2 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring rounded-sm hover:opacity-80 transition-opacity shrink-0"
             aria-label="Vyora Home"
           >
             <VyoraLogo variant="symbol" size="sm" />
             <span
               className={cn(
-                'font-sans text-sm font-medium uppercase leading-none tracking-[0.28em] text-foreground overflow-hidden whitespace-nowrap transition-[max-width,opacity,transform,margin] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+                'font-display text-[13px] font-semibold uppercase leading-none tracking-[0.24em] text-foreground overflow-hidden whitespace-nowrap transition-[max-width,opacity,transform,margin] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
                 isCompact
                   ? 'max-w-0 opacity-0 -translate-x-2 ml-0'
                   : 'max-w-[120px] opacity-100 translate-x-0 ml-2.5',
@@ -119,7 +119,7 @@ export function AppSidebar({
         <div>
           <div
             className={cn(
-              'px-1 text-[10px] font-mono uppercase tracking-[0.18em] text-foreground-subtle overflow-hidden whitespace-nowrap transition-[max-height,opacity,margin] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+              'px-1 text-xs font-medium text-foreground-subtle overflow-hidden whitespace-nowrap transition-[max-height,opacity,margin] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
               isCompact ? 'max-h-0 opacity-0 mb-0' : 'max-h-6 opacity-100 mb-2',
             )}
             aria-hidden={isCompact || undefined}
@@ -153,7 +153,7 @@ export function AppSidebar({
         <div>
           <div
             className={cn(
-              'px-1 text-[10px] font-mono uppercase tracking-[0.18em] text-foreground-subtle overflow-hidden whitespace-nowrap transition-[max-height,opacity,margin] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+              'px-1 text-xs font-medium text-foreground-subtle overflow-hidden whitespace-nowrap transition-[max-height,opacity,margin] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
               isCompact ? 'max-h-0 opacity-0 mb-0' : 'max-h-6 opacity-100 mb-2',
             )}
             aria-hidden={isCompact || undefined}
@@ -204,7 +204,7 @@ export function AppSidebar({
 
         <div
           className={cn(
-            'w-full flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle whitespace-nowrap transition-[opacity,transform] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+            'w-full flex items-center justify-between font-mono text-xs text-foreground-subtle whitespace-nowrap transition-[opacity,transform] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
             isCompact
               ? 'opacity-0 -translate-x-3 pointer-events-none'
               : 'opacity-100 translate-x-0',

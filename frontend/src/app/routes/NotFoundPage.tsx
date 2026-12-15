@@ -1,12 +1,34 @@
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { DotGrid } from '@/components/ui/DotGrid'
+import { VyoraLogo } from '@/components/brand/VyoraLogo'
+import { useTheme } from '@/hooks/useTheme'
 import { prefetchRoute } from '@/lib/router/prefetch'
 
 export function NotFoundPage() {
+  const { resolvedTheme } = useTheme()
+  const isDark = resolvedTheme === 'dark'
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background text-foreground p-6">
-      <div className="text-center max-w-sm">
+    <div className="relative overflow-hidden min-h-screen flex items-center justify-center bg-background text-foreground p-6">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+        <DotGrid
+          baseColor={isDark ? '#343942' : '#c5ccd9'}
+          activeColor={isDark ? '#a4b7ff' : '#4460d6'}
+          dotSize={4}
+          gap={22}
+          proximity={140}
+          glow={0.45}
+          fade={0.45}
+          opacity={isDark ? 0.5 : 0.45}
+        />
+      </div>
+
+      <div className="relative z-10 text-center max-w-sm">
+        <div className="mb-6 flex justify-center">
+          <VyoraLogo variant="primary" size="md" />
+        </div>
         <span className="font-mono text-4xl font-bold tracking-tight text-foreground">404</span>
         <h1 className="mt-3 text-lg font-semibold text-foreground">Page Not Found</h1>
         <p className="mt-1 text-xs text-muted-foreground">

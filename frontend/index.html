@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#090A0C" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <meta
       name="description"
       content="Vyora — 90-day signed net-revenue forecasting and repeat-customer analytics platform."
@@ -30,7 +33,7 @@
           root.style.colorScheme = resolved
           var metaTheme = document.querySelector('meta[name="theme-color"]')
           if (metaTheme) {
-            metaTheme.setAttribute('content', resolved === 'light' ? '#f6f7f9' : '#08090b')
+            metaTheme.setAttribute('content', resolved === 'light' ? '#f6f7f9' : '#090a0f')
           }
         } catch (e) {
           // Fallback to dark if localStorage is blocked
@@ -42,14 +45,14 @@
     <!-- Preload first-paint font assets -->
     <link
       rel="preload"
-      href="/fonts/inter-variable-latin.woff2"
+      href="/fonts/bricolage-grotesque-latin.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
     <link
       rel="preload"
-      href="/fonts/parisienne-latin.woff2"
+      href="/fonts/inconsolata-latin.woff2"
       as="font"
       type="font/woff2"
       crossorigin

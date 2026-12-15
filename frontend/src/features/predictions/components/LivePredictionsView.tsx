@@ -300,7 +300,7 @@ export function LivePredictionsView() {
           type="button"
           onClick={() => handleSort(field)}
           className={cn(
-            'inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] cursor-pointer hover:text-foreground transition-colors',
+            'inline-flex items-center gap-1 text-xs font-medium cursor-pointer hover:text-foreground transition-colors',
             active ? 'text-foreground font-semibold' : 'text-foreground-subtle',
           )}
         >
@@ -336,11 +336,11 @@ export function LivePredictionsView() {
           description="90-day signed net-revenue forecasts per customer account (tested on held-out later orders)."
           badge={
             summary?.modelMetadata ? (
-              <Badge variant="neutral" dot className="font-mono text-[10px]">
+              <Badge variant="neutral" dot className="font-mono text-xs">
                 {summary.modelMetadata.name} · {summary.modelMetadata.horizonDays}d
               </Badge>
             ) : (
-              <Badge variant="neutral" dot className="font-mono text-[10px]">
+              <Badge variant="neutral" dot className="font-mono text-xs">
                 Live API · {currency}
               </Badge>
             )
@@ -397,13 +397,13 @@ export function LivePredictionsView() {
       {/* Portfolio Prediction Totals Strip */}
       <motion.div
         variants={itemVariants}
-        className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg border border-border bg-card overflow-hidden"
+        className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden"
       >
         <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
+          <div className="text-xs font-medium text-accent">
             <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
           </div>
-          <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
+          <div className="font-display text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
             <AnimatedMetricValue
               value={summary?.predictedClvTotal}
               formatter={(v) => formatCurrency(v, currency)}
@@ -415,10 +415,8 @@ export function LivePredictionsView() {
         </div>
 
         <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
-            Mean Account Forecast
-          </div>
-          <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
+          <div className="text-xs font-medium text-foreground-subtle">Mean Account Forecast</div>
+          <div className="font-display text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
             <AnimatedMetricValue
               value={summary?.averageClv}
               formatter={(v) => formatCurrency(v, currency)}
@@ -430,10 +428,10 @@ export function LivePredictionsView() {
         </div>
 
         <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
+          <div className="text-xs font-medium text-foreground-subtle">
             <GlossaryTerm termKey="cutoff_date" label="Cutoff Discipline" />
           </div>
-          <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
+          <div className="font-display text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
             {formatDate(summary?.cutoffDate)}
           </div>
           <div className="text-xs text-foreground-muted">
@@ -454,7 +452,7 @@ export function LivePredictionsView() {
                 for the displayed accounts.
               </CardDescription>
             </div>
-            <Badge variant="neutral" className="font-mono text-[10px] shrink-0">
+            <Badge variant="neutral" className="font-mono text-xs shrink-0">
               Page {page} · {currency}
             </Badge>
           </CardHeader>
@@ -562,18 +560,14 @@ export function LivePredictionsView() {
           <TableHeader className="bg-surface-elevated/40">
             <TableRow className="hover:bg-transparent">
               <TableHead>
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-foreground-subtle">
-                  Customer
-                </span>
+                <span className="text-xs font-medium text-foreground-subtle">Customer</span>
               </TableHead>
               {renderSortBtn('predictedClv', 'Expected 90d Spend', true)}
               {renderSortBtn('historicalRevenue', 'Historical Net', true)}
               {renderSortBtn('totalOrders', 'Orders', true)}
               {renderSortBtn('lastPurchaseDate', 'Last Order', false)}
               <TableHead className="text-right">
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-foreground-subtle">
-                  Details
-                </span>
+                <span className="text-xs font-medium text-foreground-subtle">Details</span>
               </TableHead>
             </TableRow>
           </TableHeader>

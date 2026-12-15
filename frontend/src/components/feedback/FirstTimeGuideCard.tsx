@@ -89,10 +89,10 @@ export function FirstTimeGuideCard({ defaultOpen, showActions = true }: FirstTim
     <Card className="p-5 space-y-4 bg-surface/60">
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
-          <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
-            First-Time Guide · 3 Steps
-          </div>
-          <h2 className="text-sm font-medium text-foreground">How Vyora works in 3 steps</h2>
+          <div className="text-xs font-medium text-accent">First-Time Guide · 3 Steps</div>
+          <h2 className="font-display text-sm sm:text-base font-semibold tracking-tight text-foreground">
+            How Vyora works in 3 steps
+          </h2>
         </div>
         <button
           type="button"
@@ -108,11 +108,11 @@ export function FirstTimeGuideCard({ defaultOpen, showActions = true }: FirstTim
         {GUIDE_STEPS.map((item) => (
           <li
             key={item.step}
-            className="rounded-md border border-border/70 bg-background/60 p-3.5 space-y-1.5"
+            className="rounded-lg border border-border/75 bg-background/70 p-4 space-y-1.5"
           >
-            <div className="font-mono text-[10px] font-semibold text-accent">{item.step}</div>
-            <div className="text-xs font-medium text-foreground">{item.title}</div>
-            <p className="text-[11px] leading-relaxed text-foreground-muted">{item.detail}</p>
+            <div className="font-mono text-xs font-medium text-accent">{item.step}</div>
+            <div className="text-xs sm:text-sm font-medium text-foreground">{item.title}</div>
+            <p className="text-xs leading-relaxed text-foreground-muted">{item.detail}</p>
           </li>
         ))}
       </ol>

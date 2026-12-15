@@ -1,52 +1,55 @@
-import { useRef, useLayoutEffect } from 'react'
+import { useRef, useLayoutEffect, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Plus } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { gsap } from '@/lib/motion/gsap'
 import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
-import { prefersReducedMotion } from '@/lib/motion/device'
+import { isTouchOrMobileDevice, prefersReducedMotion } from '@/lib/motion/device'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { useAuth } from '@/context/AuthContext'
-import { HeroSculptureCanvas } from './HeroSculptureCanvas'
+import { useTheme } from '@/hooks/useTheme'
+import { DotGrid } from '@/components/ui/DotGrid'
+import { RotatingText } from '@/components/ui/RotatingText'
 
 export interface LandingHeroProps {
   isRevealed?: boolean
 }
 
+const HERO_ROTATING_TEXTS = [
+  'every customer.',
+  'repeat buyers.',
+  'future orders.',
+  'every cohort.',
+] as const
+
 export function LandingHero({ isRevealed = true }: LandingHeroProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
+  const containerRef = useRef<HTMLElement>(null)
   const contentLayerRef = useRef<HTMLDivElement>(null)
   const headlineRef = useRef<HTMLHeadingElement>(null)
-  const cursiveWordRef = useRef<HTMLSpanElement>(null)
   const supportRef = useRef<HTMLParagraphElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
+  const primaryCtaRef = useRef<HTMLAnchorElement>(null)
   const visualLayerRef = useRef<HTMLDivElement>(null)
-  const baselineRef = useRef<HTMLDivElement>(null)
 
   const hasAnimatedRef = useRef(false)
   const startedRevealedRef = useRef(isRevealed)
 
   const { scrollTo } = useSmoothScroll()
   const { user } = useAuth()
+  const { resolvedTheme } = useTheme()
+  const isDark = resolvedTheme === 'dark'
+  const reducedMotion = prefersReducedMotion()
 
   useLayoutEffect(() => {
     if (!containerRef.current) return
 
     const headlineEl = headlineRef.current
-    const cursiveEl = cursiveWordRef.current
     const supportEl = supportRef.current
     const actionButtons = actionsRef.current ? Array.from(actionsRef.current.children) : []
     const visualEl = visualLayerRef.current
     const contentEl = contentLayerRef.current
-    const baselineEl = baselineRef.current
-    const allTargets = [
-      headlineEl,
-      cursiveEl,
-      supportEl,
-      ...actionButtons,
-      visualEl,
-      contentEl,
-      baselineEl,
-    ].filter(Boolean)
+    const allTargets = [headlineEl, supportEl, ...actionButtons, visualEl, contentEl].filter(
+      Boolean,
+    )
 
     if (prefersReducedMotion()) {
       gsap.set(allTargets, { opacity: 1, y: 0, scale: 1, clearProps: 'all' })
@@ -58,18 +61,10 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
       gsap.set(allTargets, { opacity: 1, y: 0, scale: 1, clearProps: 'all' })
       hasAnimatedRef.current = true
     } else if (!isRevealed) {
-      if (headlineEl) {
-        gsap.set(headlineEl, {
-          opacity: 0,
-          y: 28,
-          clipPath: 'inset(0% 0% 100% 0%)',
-        })
-      }
-      if (cursiveEl) gsap.set(cursiveEl, { opacity: 0.6, y: 6 })
+      if (headlineEl) gsap.set(headlineEl, { opacity: 0, y: 24 })
       if (supportEl) gsap.set(supportEl, { opacity: 0, y: 14 })
       if (actionButtons.length) gsap.set(actionButtons, { opacity: 0, y: 10 })
-      if (visualEl) gsap.set(visualEl, { opacity: 0, scale: 0.96 })
-      if (baselineEl) gsap.set(baselineEl, { opacity: 0, y: 8 })
+      if (visualEl) gsap.set(visualEl, { opacity: 0 })
       return
     }
 
@@ -79,12 +74,12 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
         const tl = gsap.timeline({
           defaults: { ease: 'power3.out' },
           onComplete: () => {
-            gsap.set(allTargets, { clearProps: 'transform,opacity,clipPath' })
+            gsap.set(allTargets, { clearProps: 'transform,opacity' })
           },
         })
 
         if (visualEl) {
-          tl.to(visualEl, { opacity: 1, scale: 1, duration: 0.9, ease: 'power2.out' }, 0)
+          tl.to(visualEl, { opacity: 1, duration: 0.72, ease: 'power2.out' }, 0)
         }
         if (headlineEl) {
           tl.to(
@@ -92,47 +87,28 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
             {
               opacity: 1,
               y: 0,
-              clipPath: 'inset(0% 0% 0% 0%)',
-              duration: 0.72,
+              duration: 0.74,
               ease: 'power4.out',
             },
             0.04,
           )
         }
-        if (cursiveEl) {
-          tl.to(cursiveEl, { opacity: 1, y: 0, duration: 0.52, ease: 'power3.out' }, 0.14)
-        }
         if (supportEl) {
-          tl.to(supportEl, { opacity: 1, y: 0, duration: 0.56 }, 0.16)
+          tl.to(supportEl, { opacity: 1, y: 0, duration: 0.56 }, 0.14)
         }
         if (actionButtons.length) {
-          tl.to(actionButtons, { opacity: 1, y: 0, duration: 0.46, stagger: 0.08 }, 0.24)
-        }
-        if (baselineEl) {
-          tl.to(baselineEl, { opacity: 1, y: 0, duration: 0.42 }, 0.36)
+          tl.to(actionButtons, { opacity: 1, y: 0, duration: 0.48, stagger: 0.08 }, 0.22)
         }
       }
 
-      // Desktop-only subtle scroll-driven parallax separating sculpture field from typography
+      // Gentle sticky recess as the contrasting rounded panel rises over hero on desktop
       const mm = gsap.matchMedia()
       mm.add('(min-width: 768px)', () => {
-        if (visualEl) {
-          gsap.to(visualEl, {
-            yPercent: 9,
-            scale: 1.03,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: containerRef.current,
-              start: 'top top',
-              end: 'bottom top',
-              scrub: true,
-            },
-          })
-        }
         if (contentEl) {
           gsap.to(contentEl, {
-            y: -26,
-            opacity: 0.85,
+            y: -36,
+            scale: 0.97,
+            opacity: 0.45,
             ease: 'none',
             scrollTrigger: {
               trigger: containerRef.current,
@@ -148,6 +124,34 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
     return () => ctx.revert()
   }, [isRevealed])
 
+  // Tactile magnetic cursor pull on primary CTA (desktop non-reduced-motion only)
+  useEffect(() => {
+    const cta = primaryCtaRef.current
+    if (!cta || prefersReducedMotion() || isTouchOrMobileDevice()) return
+
+    const xTo = gsap.quickTo(cta, 'x', { duration: 0.35, ease: 'power3.out' })
+    const yTo = gsap.quickTo(cta, 'y', { duration: 0.35, ease: 'power3.out' })
+
+    const onMove = (e: MouseEvent) => {
+      const rect = cta.getBoundingClientRect()
+      const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.18
+      const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.22
+      xTo(dx)
+      yTo(dy)
+    }
+    const onLeave = () => {
+      xTo(0)
+      yTo(0)
+    }
+
+    cta.addEventListener('mousemove', onMove)
+    cta.addEventListener('mouseleave', onLeave)
+    return () => {
+      cta.removeEventListener('mousemove', onMove)
+      cta.removeEventListener('mouseleave', onLeave)
+    }
+  }, [])
+
   const appTarget = user ? '/app' : '/login'
 
   const prefetchAppEntry = () => {
@@ -155,6 +159,7 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
       prefetchRoute('appLayout')
       prefetchRoute('overview')
     } else {
+      prefetchRoute('authLayout')
       prefetchRoute('login')
     }
   }
@@ -164,90 +169,109 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
       id="hero-stage"
       ref={containerRef}
       aria-label="Customer lifetime value overview"
-      className="relative min-h-[100svh] flex flex-col justify-between pt-24 sm:pt-28 pb-6 sm:pb-8 bg-background overflow-hidden"
+      className="relative md:sticky md:top-0 z-0 min-h-[100svh] flex flex-col justify-center bg-background overflow-hidden pt-20 pb-14"
     >
-      {/* Full-Viewport Borderless Sculptural Value Canvas */}
+      {/* Full-Viewport Interactive DotGrid Backdrop */}
       <div
         ref={visualLayerRef}
-        className="pointer-events-none absolute inset-0 z-0 will-change-transform"
+        className="pointer-events-none absolute inset-0 z-0"
         aria-hidden="true"
       >
-        <HeroSculptureCanvas />
+        <DotGrid
+          baseColor={isDark ? '#2b3140' : '#cbd3e1'}
+          activeColor={isDark ? '#a4b7ff' : '#4460d6'}
+          dotSize={4}
+          gap={22}
+          proximity={160}
+          strength={1}
+          bounce={0.6}
+          tension={0.4}
+          returnDuration={0.8}
+          shockRadius={340}
+          shockStrength={6}
+          swell={0.9}
+          stretch={0.5}
+          glow={0.6}
+          fade={0.28}
+          opacity={isDark ? 0.72 : 0.68}
+          intro={!reducedMotion}
+          paused={!isRevealed}
+        />
 
-        {/* Asymmetric editorial contrast veil protecting left-side typography cleanly */}
-        <div className="absolute inset-0 bg-gradient-to-b from-background/88 via-background/55 to-background/80 lg:bg-gradient-to-r lg:from-background/95 lg:via-background/68 lg:to-transparent lg:w-[62%]" />
-        <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-background to-transparent" />
+        {/* Quiet central reading contrast wash preserving DotGrid visibility around edges */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse 56% 44% at 50% 48%, color-mix(in srgb, var(--background) 88%, transparent) 0%, color-mix(in srgb, var(--background) 45%, transparent) 50%, transparent 100%)',
+          }}
+        />
       </div>
 
-      {/* Main Editorial Negative-Space Grid */}
-      <div ref={contentLayerRef} className="relative z-10 flex-1 flex items-center">
-        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-12 py-8 sm:py-12">
-          <div className="max-w-2xl xl:max-w-3xl space-y-6 sm:space-y-8">
+      {/* Centered Editorial Focal Composition */}
+      <div ref={contentLayerRef} className="relative z-10 w-full">
+        <div className="mx-auto w-full max-w-5xl px-5 sm:px-8 lg:px-12">
+          <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
             <h1
               ref={headlineRef}
-              className="text-[clamp(2.75rem,6vw,5.4rem)] font-medium tracking-[-0.044em] leading-[1.03] text-foreground will-change-transform"
+              className="font-display text-[clamp(2.85rem,7.4vw,6.35rem)] font-semibold tracking-[-0.045em] leading-[1.01] text-foreground will-change-transform"
             >
-              Know the value of{' '}
-              <span
-                ref={cursiveWordRef}
-                className="font-[family-name:var(--font-cursive)] font-normal tracking-[0.01em] text-[1.18em] leading-[0.86] px-[0.04em] inline-block text-accent will-change-transform"
-              >
-                every
-              </span>{' '}
-              customer.
+              <span className="block text-balance">Know the value of</span>
+              <span className="mt-1 flex min-h-[1.22em] items-center justify-center">
+                <RotatingText
+                  texts={HERO_ROTATING_TEXTS}
+                  effect="slide"
+                  direction="up"
+                  splitBy="words"
+                  staggerFrom="first"
+                  staggerDuration={0.045}
+                  splitLevelClassName="overflow-hidden py-1 -my-1"
+                  mainClassName="justify-center font-display font-semibold tracking-[-0.04em] text-accent"
+                  rotationInterval={2800}
+                  pauseOnHover
+                  auto={!reducedMotion}
+                />
+              </span>
             </h1>
 
             <p
               ref={supportRef}
-              className="max-w-lg text-base sm:text-lg lg:text-[1.125rem] leading-[1.6] text-foreground-muted will-change-transform"
+              className="mt-6 sm:mt-7 max-w-xl text-base sm:text-lg lg:text-[1.15rem] leading-[1.65] text-foreground-muted text-pretty will-change-transform"
             >
-              Understand customer lifetime value, uncover retention risks, and turn customer data
-              into better decisions.
+              Understand 90-day customer spend expectations, uncover retention risks, and turn order
+              history into confident priorities.
             </p>
 
-            <div ref={actionsRef} className="flex flex-wrap items-center gap-3 pt-1">
+            <div
+              ref={actionsRef}
+              className="mt-9 sm:mt-11 flex flex-wrap items-center justify-center gap-3.5"
+            >
               <Link
+                ref={primaryCtaRef}
                 to={appTarget}
+                viewTransition
                 onPointerEnter={prefetchAppEntry}
                 onFocus={prefetchAppEntry}
-                className="group inline-flex h-11 items-center gap-2.5 rounded-full bg-foreground px-6 text-sm font-medium text-background transition-all duration-200 hover:bg-accent hover:text-accent-foreground active:scale-[0.98]"
+                className="group inline-flex h-12 sm:h-13 items-center gap-3 rounded-full bg-foreground pl-6 pr-2.5 text-sm font-medium text-background shadow-sm transition-colors duration-200 hover:bg-accent hover:text-accent-foreground active:scale-[0.98] outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 <span>Explore Vyora</span>
-                <ArrowRight
-                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                <span
                   aria-hidden="true"
-                />
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:bg-background group-hover:text-foreground"
+                >
+                  <ArrowRight className="h-4 w-4" />
+                </span>
               </Link>
 
               <button
                 type="button"
-                onClick={() => scrollTo('#platform', { offset: -64 })}
-                className="inline-flex h-11 items-center gap-2 rounded-full border border-border-strong bg-background/70 backdrop-blur-sm px-5 text-sm font-medium text-foreground transition-colors duration-200 hover:border-foreground/50 hover:bg-surface cursor-pointer"
+                onClick={() => scrollTo('#problem', { offset: -64 })}
+                className="inline-flex h-12 sm:h-13 items-center gap-2 rounded-full border border-border-strong bg-surface/90 backdrop-blur-md px-6 text-sm font-medium text-foreground transition-colors duration-200 hover:border-foreground/40 hover:bg-surface-hover cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
-                <span>View the platform</span>
+                <span>See how it works</span>
               </button>
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Architectural Crosshair Baseline */}
-      <div
-        ref={baselineRef}
-        className="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-12"
-      >
-        <div className="flex items-center justify-between border-t border-border/50 pt-5 text-foreground-subtle">
-          <Plus className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
-          <Plus className="h-3.5 w-3.5 shrink-0 opacity-60 hidden sm:block" aria-hidden="true" />
-          <button
-            type="button"
-            onClick={() => scrollTo('#problem', { offset: -64 })}
-            className="font-mono text-[10px] uppercase tracking-[0.24em] text-foreground-muted hover:text-foreground transition-colors cursor-pointer py-1 px-2"
-          >
-            Scroll to explore
-          </button>
-          <Plus className="h-3.5 w-3.5 shrink-0 opacity-60 hidden sm:block" aria-hidden="true" />
-          <Plus className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
         </div>
       </div>
     </section>

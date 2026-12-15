@@ -10,5 +10,8 @@
     "preview": "node scripts/dev_all.mjs preview",
     "check:size": "npm --prefix frontend run check:size",
     "lhci": "npm --prefix frontend run lhci"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1"
   }
 }
