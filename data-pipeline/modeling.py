@@ -36,6 +36,12 @@ def baseline_rate(df):
     return df["net_revenue"] / df["tenure_days"].clip(lower=config.HORIZON_DAYS) * config.HORIZON_DAYS
 
 
+def baseline_zero(df):
+    """Naive baseline 3: predict no signed net revenue in the forecast window."""
+    # Preserve the input index so predictions remain aligned with evaluation rows.
+    return pd.Series(0.0, index=df.index, dtype="float64")
+
+
 # ---------------------------------------------------------------- model
 def fit_model(train):
     model = RandomForestRegressor(
@@ -101,7 +107,8 @@ def run(generated_on):
     # 1) validation: fit on train only
     m1 = fit_model(train)
     preds = {config.MODEL_NAME: pd.Series(m1.predict(val[config.FEATURE_COLUMNS]), index=val.index),
-             "baseline_prev90": baseline_prev90(val), "baseline_rate": baseline_rate(val)}
+             "baseline_prev90": baseline_prev90(val), "baseline_rate": baseline_rate(val),
+             "baseline_zero": baseline_zero(val)}
     o, s = evaluate("validation", val, preds)
     overall += o; segments += s
 
@@ -109,7 +116,8 @@ def run(generated_on):
     trainval = pd.concat([train, val], ignore_index=True)
     m2 = fit_model(trainval)
     test_pred = pd.Series(m2.predict(test[config.FEATURE_COLUMNS]), index=test.index)
-    preds = {config.MODEL_NAME: test_pred, "baseline_prev90": baseline_prev90(test), "baseline_rate": baseline_rate(test)}
+    preds = {config.MODEL_NAME: test_pred, "baseline_prev90": baseline_prev90(test),
+             "baseline_rate": baseline_rate(test), "baseline_zero": baseline_zero(test)}
     o, s = evaluate("test", test, preds)
     overall += o; segments += s
 
@@ -146,6 +154,7 @@ def run(generated_on):
         "customer_id": test["customer_id"], "cutoff_date": test["cutoff_date"],
         "actual_net_revenue_90d": test[TARGET], "predicted_net_revenue_90d": test_pred,
         "baseline_prev90": baseline_prev90(test), "baseline_rate": baseline_rate(test),
+        "baseline_zero": baseline_zero(test),
         "model_version": config.MODEL_VERSION,
     })
     tidy(bt).to_csv(out / "backtest_predictions.csv", index=False)
@@ -180,6 +189,7 @@ def run(generated_on):
             }
             for row in overall
         },
+        "evaluation_baselines": ["baseline_prev90", "baseline_rate", "baseline_zero"],
         "limitations": [
             "Revenue proxy for the next 90 days, not lifetime profit (no cost data).",
             "Customers who first buy after the cutoff are not predicted (cold start).",
@@ -219,6 +229,7 @@ def write_evaluation_report(evaluation, metadata):
         "## Measured results",
         "",
         "MAE and RMSE are GBP; bias is prediction minus actual in GBP. Zero-spend share is the fraction of targets equal to zero in that split.",
+        "The zero baseline predicts exactly GBP 0 for every customer; it is included as a simple reference, not as a trained model.",
         "",
         "| Split | Model | Customers | Zero-spend share | MAE (GBP) | RMSE (GBP) | Bias (GBP) |",
         "|---|---|---:|---:|---:|---:|---:|",

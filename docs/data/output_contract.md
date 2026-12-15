@@ -37,7 +37,7 @@ The source pipeline writes CSV analysis artifacts and JSON files for the M3 impo
 - `predicted_90d_revenue`: signed `predicted_net_revenue_90d`.
 - `model_run_id`: stable identifier derived from model version, policy version, and prediction cutoff.
 - `confidence_low`, `confidence_high`, names, email, company, churn risk, churn probability, and predicted order counts are omitted because this pipeline does not calculate them.
-- Evaluation JSON contains validation/test MAE, RMSE, bias, zero-spend share, and sample count for the Random Forest and each baseline.
+- Evaluation JSON contains validation/test MAE, RMSE, bias, zero-spend share, and sample count for the Random Forest and each baseline. The pipeline compares the Random Forest with previous-90-day revenue, historical daily rate, and a zero-revenue prediction.
 - `policy_status` remains `proposed` until project owners approve the policy; importing these files does not itself approve the policy or make the forecasts production results.
 
 ## Import behavior and remaining approvals
