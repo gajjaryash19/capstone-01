@@ -30,7 +30,7 @@ if (!assetsDir) {
 
 // Find entry chunk (index-*.js)
 const files = fs.readdirSync(assetsDir);
-const entryFile = files.find(f => f.startsWith('index-') && f.endsWith('.js'));
+const entryFile = files.find((f) => f.startsWith('index-') && f.endsWith('.js'));
 
 if (!entryFile) {
   console.error(`❌ Error: Could not locate entry bundle (index-*.js) in ${assetsDir}.`);
@@ -41,6 +41,7 @@ if (!entryFile) {
 const filePath = path.join(assetsDir, entryFile);
 const rawBuffer = fs.readFileSync(filePath);
 const gzipBuffer = zlib.gzipSync(rawBuffer, { level: 9 });
+const entrySource = rawBuffer.toString('utf8');
 
 const rawBytes = rawBuffer.length;
 const gzipBytes = gzipBuffer.length;
@@ -49,12 +50,8 @@ const gzipKb = (gzipBytes / 1024).toFixed(2);
 
 // Budget 1: Entry JS (index-*.js) <= 82.32 kB gzip (Phase 1 baseline 74.84 kB + 10%)
 const PHASE_1_GZIP_KB = 74.84;
-const MAX_ALLOWED_GZIP_KB = Number((PHASE_1_GZIP_KB * 1.10).toFixed(2)); // 82.32 kB
+const MAX_ALLOWED_GZIP_KB = Number((PHASE_1_GZIP_KB * 1.1).toFixed(2)); // 82.32 kB
 const MAX_ALLOWED_GZIP_BYTES = Math.floor(MAX_ALLOWED_GZIP_KB * 1024); // 84,295 bytes
-
-// Budget 2: Lazy 3D chunk (vendor-three-*.js) <= 250.00 kB gzip
-const MAX_THREE_GZIP_KB = 250.0;
-const MAX_THREE_GZIP_BYTES = Math.floor(MAX_THREE_GZIP_KB * 1024);
 
 console.log('='.repeat(70));
 console.log('📦 BUNDLE SIZE BUDGET VERIFICATION');
@@ -63,7 +60,9 @@ console.log(`Entry Asset Path:    ${path.relative(process.cwd(), filePath)}`);
 console.log(`Entry Raw Size:      ${rawBytes.toLocaleString()} bytes (${rawKb} kB)`);
 console.log(`Entry Gzip Size:     ${gzipBytes.toLocaleString()} bytes (${gzipKb} kB)`);
 console.log(`Phase 1 Baseline:    ${PHASE_1_GZIP_KB} kB gzip`);
-console.log(`Budget Limit (+10%): ${MAX_ALLOWED_GZIP_KB} kB gzip (${MAX_ALLOWED_GZIP_BYTES.toLocaleString()} bytes)`);
+console.log(
+  `Budget Limit (+10%): ${MAX_ALLOWED_GZIP_KB} kB gzip (${MAX_ALLOWED_GZIP_BYTES.toLocaleString()} bytes)`,
+);
 
 let failed = false;
 
@@ -77,47 +76,76 @@ if (gzipBytes > MAX_ALLOWED_GZIP_BYTES) {
   console.log(`✅ Entry JS Check:   PASSED (${marginKb} kB headroom)`);
 }
 
-// Verify lazy 3D chunk exists, stays within 250 kB gzip, and is NOT statically imported by entry
-const threeFile = files.find(f => f.startsWith('vendor-three-') && f.endsWith('.js'));
-if (!threeFile) {
-  console.error('\n❌ BUDGET CHECK FAILED: Could not locate lazy 3D bundle (vendor-three-*.js).');
-  failed = true;
-} else {
-  const threePath = path.join(assetsDir, threeFile);
-  const threeRaw = fs.readFileSync(threePath);
-  const threeGzip = zlib.gzipSync(threeRaw, { level: 9 });
-  const threeRawKb = (threeRaw.length / 1024).toFixed(2);
-  const threeGzipKb = (threeGzip.length / 1024).toFixed(2);
+function verifyLazyChunk({ prefix, label, maxGzipKb, required = true }) {
+  const chunkFile = files.find((f) => f.startsWith(prefix) && f.endsWith('.js'));
+  if (!chunkFile) {
+    if (required) {
+      console.error(`\n❌ BUDGET CHECK FAILED: Could not locate lazy chunk (${prefix}*.js).`);
+      failed = true;
+    }
+    return;
+  }
+
+  const chunkPath = path.join(assetsDir, chunkFile);
+  const chunkRaw = fs.readFileSync(chunkPath);
+  const chunkGzip = zlib.gzipSync(chunkRaw, { level: 9 });
+  const chunkRawKb = (chunkRaw.length / 1024).toFixed(2);
+  const chunkGzipKb = (chunkGzip.length / 1024).toFixed(2);
+  const maxBytes = Math.floor(maxGzipKb * 1024);
 
   console.log('-'.repeat(70));
-  console.log(`3D Asset Path:       ${path.relative(process.cwd(), threePath)}`);
-  console.log(`3D Raw Size:         ${threeRaw.length.toLocaleString()} bytes (${threeRawKb} kB)`);
-  console.log(`3D Gzip Size:        ${threeGzip.length.toLocaleString()} bytes (${threeGzipKb} kB)`);
-  console.log(`3D Budget Limit:     ${MAX_THREE_GZIP_KB.toFixed(2)} kB gzip (${MAX_THREE_GZIP_BYTES.toLocaleString()} bytes)`);
+  console.log(`${label} Path:${' '.repeat(Math.max(1, 14 - label.length))}${path.relative(process.cwd(), chunkPath)}`);
+  console.log(`${label} Raw Size:${' '.repeat(Math.max(1, 10 - label.length))}${chunkRaw.length.toLocaleString()} bytes (${chunkRawKb} kB)`);
+  console.log(`${label} Gzip Size:${' '.repeat(Math.max(1, 9 - label.length))}${chunkGzip.length.toLocaleString()} bytes (${chunkGzipKb} kB)`);
+  console.log(`${label} Budget:${' '.repeat(Math.max(1, 12 - label.length))}${maxGzipKb.toFixed(2)} kB gzip (${maxBytes.toLocaleString()} bytes)`);
 
-  if (threeGzip.length > MAX_THREE_GZIP_BYTES) {
-    const overKb = (threeGzip.length / 1024 - MAX_THREE_GZIP_KB).toFixed(2);
-    console.error('\n❌ BUDGET CHECK FAILED: Lazy 3D chunk exceeds 250 kB gzip!');
+  if (chunkGzip.length > maxBytes) {
+    const overKb = (chunkGzip.length / 1024 - maxGzipKb).toFixed(2);
+    console.error(`\n❌ BUDGET CHECK FAILED: ${label} exceeds ${maxGzipKb.toFixed(2)} kB gzip!`);
     console.error(`   Exceeded by: +${overKb} kB gzip`);
     failed = true;
   } else {
-    const threeMarginKb = (MAX_THREE_GZIP_KB - threeGzip.length / 1024).toFixed(2);
-    console.log(`✅ 3D Chunk Check:   PASSED (${threeMarginKb} kB headroom)`);
+    const marginKb = (maxGzipKb - chunkGzip.length / 1024).toFixed(2);
+    console.log(`✅ ${label} Check:${' '.repeat(Math.max(1, 13 - label.length))}PASSED (${marginKb} kB headroom)`);
   }
 
-  // Guard against accidental static import of vendor-three from entry bundle (ignoring dynamic __vitePreload arrays)
-  const entrySource = rawBuffer.toString('utf8');
-  const escapedThreeFile = threeFile.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escapedFile = chunkFile.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const staticImportPattern = new RegExp(
-    `(?:^|[;\\n])import(?:\\s*(?:[\\w*{][^;\\n]*?from\\s*)?["'][^"']*${escapedThreeFile}["'])`,
+    `(?:^|[;\\n])import(?:\\s*(?:[\\w*{][^;\\n]*?from\\s*)?["'][^"']*${escapedFile}["'])`,
   );
   if (staticImportPattern.test(entrySource)) {
-    console.error('\n❌ LAZY CHUNK VIOLATION: Entry JS statically imports vendor-three!');
+    console.error(`\n❌ LAZY CHUNK VIOLATION: Entry JS statically imports ${chunkFile}!`);
     failed = true;
   } else {
-    console.log('✅ Lazy Isolation:   PASSED (entry JS does not statically import vendor-three)');
+    console.log(`✅ Lazy Isolation:   PASSED (entry JS does not statically import ${prefix}*)`);
   }
 }
+
+// Budget 2: Lazy WebGL / 3D Graphics Chunk
+const hasThreeChunk = files.some((f) => f.startsWith('vendor-three-') && f.endsWith('.js'));
+if (hasThreeChunk) {
+  verifyLazyChunk({
+    prefix: 'vendor-three-',
+    label: '3D Asset',
+    maxGzipKb: 250.0,
+    required: true,
+  });
+} else {
+  verifyLazyChunk({
+    prefix: 'DotGrid-',
+    label: 'WebGL2 Grid',
+    maxGzipKb: 25.0,
+    required: true,
+  });
+}
+
+// Budget 3: Lazy Analytics Charts Chunk (never statically loaded on Landing / Auth entry)
+verifyLazyChunk({
+  prefix: 'vendor-recharts-',
+  label: 'Charts Chunk',
+  maxGzipKb: 150.0,
+  required: true,
+});
 
 console.log('='.repeat(70));
 process.exit(failed ? 1 : 0);
