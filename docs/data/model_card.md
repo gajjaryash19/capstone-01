@@ -31,8 +31,8 @@ The M2 offline pipeline fits a Random Forest regressor to estimate a customer's 
 ## Model and evaluation
 
 - Model: scikit-learn `RandomForestRegressor`, fixed random seed, 200 trees, minimum leaf size 5.
-- Existing evaluation uses time-ordered train, validation, and one final test cutoff. It is not a multi-window rolling-origin evaluation.
-- Existing committed measurements are documented in `model_evaluation_report.md`. They predate the zero-baseline addition; rerun the pipeline with the local source workbook before reporting a zero-baseline result.
+- The fixed importer evaluation uses time-ordered train, validation, and one final test cutoff. The pipeline also computes supplementary rolling-origin evaluation over three non-overlapping 90-day target windows, fitting only on labels available by each cutoff.
+- Existing committed measurements are documented in `model_evaluation_report.md`. They predate the zero-baseline and rolling-origin additions; rerun the pipeline with the local source workbook before reporting updated results.
 - Do not claim the Random Forest is best on every metric: the existing final test report shows different winners for MAE and RMSE among the model and then-included baselines.
 
 ## Limitations and risks
