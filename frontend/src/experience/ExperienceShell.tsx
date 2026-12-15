@@ -1,6 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
-import { ExperienceCanvas } from './canvas/ExperienceCanvas'
 import { RouteAnnouncer } from './a11y/RouteAnnouncer'
 import { useExperienceStore, type ActiveScene } from './store/useExperienceStore'
 
@@ -50,15 +49,12 @@ export function ExperienceShell({ children }: ExperienceShellProps) {
 
   return (
     <>
-      {/* Layer 0: Persistent WebGL Canvas */}
-      <ExperienceCanvas />
-
-      {/* Layer 1: Routed DOM Content */}
+      {/* Routed DOM Content */}
       <div data-experience-layer="content" className="relative min-h-full">
         {children}
       </div>
 
-      {/* Layer 2: Persistent Accessibility & Route Announcements */}
+      {/* Persistent Accessibility & Route Announcements */}
       <RouteAnnouncer />
     </>
   )
