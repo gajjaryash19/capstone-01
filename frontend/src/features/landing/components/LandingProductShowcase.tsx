@@ -384,67 +384,69 @@ export function LandingProductShowcase() {
               const target = user ? plate.routeHref : '/login'
 
               return (
-                <article key={plate.id} className={cn('group', plate.offsetClass)}>
-                  <Link
-                    to={target}
-                    viewTransition
-                    onPointerEnter={() => {
-                      setCursorVisible(true)
-                      handlePrefetch(plate.prefetchKey)
-                    }}
-                    onPointerLeave={() => setCursorVisible(false)}
-                    onFocus={() => handlePrefetch(plate.prefetchKey)}
-                    className="block outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 rounded-3xl"
+                <article
+                  key={plate.id}
+                  onPointerEnter={() => {
+                    setCursorVisible(true)
+                    handlePrefetch(plate.prefetchKey)
+                  }}
+                  onPointerLeave={() => setCursorVisible(false)}
+                  className={cn(
+                    'group relative rounded-3xl focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-4',
+                    plate.offsetClass,
+                  )}
+                >
+                  <div
+                    className={cn(
+                      'overflow-hidden rounded-2xl sm:rounded-3xl min-h-[300px] sm:min-h-[330px] border transition-colors transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] group-hover:-translate-y-0.5',
+                      isLightPanel
+                        ? 'bg-[#f6f7f9] border-[#dfe3ec] group-hover:border-[#4460d6]/35'
+                        : 'bg-[#090a0f] border-[#222634] group-hover:border-[#a4b7ff]/45',
+                    )}
                   >
-                    <div
-                      className={cn(
-                        'overflow-hidden rounded-2xl sm:rounded-3xl min-h-[300px] sm:min-h-[330px] border transition-colors transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] group-hover:-translate-y-0.5',
-                        isLightPanel
-                          ? 'bg-[#f6f7f9] border-[#dfe3ec] group-hover:border-[#4460d6]/35'
-                          : 'bg-[#090a0f] border-[#222634] group-hover:border-[#a4b7ff]/45',
-                      )}
-                    >
-                      <div className="h-full transition-transform duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-[1.015]">
-                        <PlateVisual id={plate.id} isLight={isLightPanel} />
-                      </div>
+                    <div className="h-full transition-transform duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-[1.015]">
+                      <PlateVisual id={plate.id} isLight={isLightPanel} />
                     </div>
+                  </div>
 
-                    <div className="mt-5 flex items-start justify-between gap-4 px-1">
-                      <div className="space-y-1.5">
-                        <div
-                          className={cn(
-                            'font-mono text-xs',
-                            isLightPanel ? 'text-[#4460d6]' : 'text-[#a4b7ff]',
-                          )}
-                        >
-                          {plate.category}
-                        </div>
-                        <h3 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">
-                          {plate.title}
-                        </h3>
-                        <p
-                          className={cn(
-                            'text-xs sm:text-sm leading-relaxed max-w-md text-pretty',
-                            isLightPanel ? 'text-[#505866]' : 'text-[#9aa1ac]',
-                          )}
-                        >
-                          {plate.summary}
-                        </p>
-                      </div>
-
-                      <span
-                        aria-hidden="true"
+                  <div className="mt-5 flex items-start justify-between gap-4 px-1">
+                    <div className="space-y-1.5">
+                      <div
                         className={cn(
-                          'mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors duration-200',
-                          isLightPanel
-                            ? 'border-[#c5ccd9] text-[#111318] group-hover:bg-[#4460d6] group-hover:text-white group-hover:border-transparent'
-                            : 'border-white/15 text-[#f4f5f6] group-hover:bg-[#a4b7ff] group-hover:text-[#08090b] group-hover:border-transparent',
+                          'font-mono text-xs',
+                          isLightPanel ? 'text-[#4460d6]' : 'text-[#a4b7ff]',
                         )}
                       >
-                        <ArrowUpRight className="h-4 w-4" />
-                      </span>
+                        {plate.category}
+                      </div>
+                      <h3 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">
+                        {plate.title}
+                      </h3>
+                      <p
+                        className={cn(
+                          'text-xs sm:text-sm leading-relaxed max-w-md text-pretty',
+                          isLightPanel ? 'text-[#505866]' : 'text-[#9aa1ac]',
+                        )}
+                      >
+                        {plate.summary}
+                      </p>
                     </div>
-                  </Link>
+
+                    <Link
+                      to={target}
+                      viewTransition
+                      aria-label={`Inspect ${plate.category}`}
+                      onFocus={() => handlePrefetch(plate.prefetchKey)}
+                      className={cn(
+                        'mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors duration-200 outline-hidden after:absolute after:inset-0',
+                        isLightPanel
+                          ? 'border-[#c5ccd9] text-[#111318] group-hover:bg-[#4460d6] group-hover:text-white group-hover:border-transparent'
+                          : 'border-white/15 text-[#f4f5f6] group-hover:bg-[#a4b7ff] group-hover:text-[#08090b] group-hover:border-transparent',
+                      )}
+                    >
+                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </div>
                 </article>
               )
             })}
