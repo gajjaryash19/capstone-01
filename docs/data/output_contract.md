@@ -13,6 +13,9 @@ The source pipeline writes CSV analysis artifacts and JSON files for the M3 impo
 | `backtest_predictions.csv` | Customer-level actual and predicted outcomes for the untouched test cutoff. |
 | `model_evaluation.csv` | Overall validation/test metrics for each model and baseline. |
 | `model_evaluation_segments.csv` | Validation/test errors by recency and frequency bucket. |
+| `rolling_origin_predictions.csv` | Customer predictions and actuals for each supplementary rolling test window, including eligible training-cutoff provenance. |
+| `rolling_origin_evaluation.csv` | Per-window metrics for the model and baselines; kept separate from the current M3 importer split contract. |
+| `rolling_origin_summary.csv` | Mean and standard deviation of MAE, RMSE, and bias across the rolling windows. |
 | `feature_importance.csv` | Random Forest feature importances for the final fitted model. |
 | `model_run.json` | Dataset/model/policy provenance, cutoffs, sample counts, target definition, and limitations. |
 | `model_evaluation_report.md` | Human-readable measured validation/test results and limitations. |
@@ -38,6 +41,7 @@ The source pipeline writes CSV analysis artifacts and JSON files for the M3 impo
 - `model_run_id`: stable identifier derived from model version, policy version, and prediction cutoff.
 - `confidence_low`, `confidence_high`, names, email, company, churn risk, churn probability, and predicted order counts are omitted because this pipeline does not calculate them.
 - Evaluation JSON contains validation/test MAE, RMSE, bias, zero-spend share, and sample count for the Random Forest and each baseline. The pipeline compares the Random Forest with previous-90-day revenue, historical daily rate, and a zero-revenue prediction.
+- Rolling-origin CSVs are analysis artifacts and are not sent through the current M3 evaluation importer, which accepts only `train`, `validation`, and `test` split names.
 - `policy_status` remains `proposed` until project owners approve the policy; importing these files does not itself approve the policy or make the forecasts production results.
 
 ## Import behavior and remaining approvals

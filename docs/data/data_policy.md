@@ -44,3 +44,7 @@ Cleaning-rule counts and revenue impacts overlap: a row can be counted under mul
 | Dashboard prediction | Day after the last observed transaction | No observed target |
 
 The schedule is encoded in `config.py` and remains provisional until the team confirms it.
+
+## Supplementary rolling-origin evaluation
+
+The pipeline additionally evaluates three non-overlapping 90-day test windows at cutoffs 2011-03-01, 2011-06-01, and 2011-09-09. At each cutoff, only earlier labelled snapshots whose complete 90-day targets are observed by that cutoff may be used for training. These supplementary results are exported separately and are not part of the current M3 importer split contract. M1/M2/M3 should approve whether these cutoffs are suitable before presenting the results as official.
