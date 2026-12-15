@@ -66,14 +66,27 @@ function project3D(p: Vec3, pitch: number, yaw: number, cx: number, cy: number, 
   }
 }
 
-export function HeroSculptureCanvas() {
+export interface HeroSculptureCanvasProps {
+  align?: 'right' | 'center'
+  forceDark?: boolean
+}
+
+export function HeroSculptureCanvas({
+  align = 'right',
+  forceDark = false,
+}: HeroSculptureCanvasProps = {}) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const { resolvedTheme } = useTheme()
-  const isDarkRef = useRef(resolvedTheme === 'dark')
+  const isDarkRef = useRef(forceDark || resolvedTheme === 'dark')
+  const alignRef = useRef(align)
 
   useEffect(() => {
-    isDarkRef.current = resolvedTheme === 'dark'
-  }, [resolvedTheme])
+    isDarkRef.current = forceDark || resolvedTheme === 'dark'
+  }, [forceDark, resolvedTheme])
+
+  useEffect(() => {
+    alignRef.current = align
+  }, [align])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -109,9 +122,11 @@ export function HeroSculptureCanvas() {
 
       const dark = isDarkRef.current
       const isNarrow = width < 768
-      const cx = isNarrow ? width * 0.54 : width * 0.66
-      const cy = isNarrow ? height * 0.62 : height * 0.54
-      const scale = Math.min(width, height) * (isNarrow ? 0.36 : 0.44)
+      const cx =
+        alignRef.current === 'center' ? width * 0.5 : isNarrow ? width * 0.54 : width * 0.66
+      const cy =
+        alignRef.current === 'center' ? height * 0.36 : isNarrow ? height * 0.62 : height * 0.54
+      const scale = Math.min(width, height) * (isNarrow ? 0.36 : 0.42)
 
       const yaw = smoothX * 0.28 + Math.sin(elapsed * 0.16) * 0.12 - 0.18
       const pitch = smoothY * 0.18 - 0.18 + Math.cos(elapsed * 0.14) * 0.05

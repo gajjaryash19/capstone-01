@@ -110,11 +110,11 @@ export function ResetPasswordPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1.5">
-        <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-foreground">
-          Set New Password
+      <div className="space-y-2">
+        <h1 className="font-display text-3xl sm:text-[2.15rem] font-semibold tracking-[-0.036em] leading-tight text-foreground">
+          Set new password<span className="text-accent">.</span>
         </h1>
-        <p className="text-xs sm:text-[13px] text-foreground-muted">
+        <p className="text-sm leading-relaxed text-foreground-muted">
           Enter your new password below.
         </p>
       </div>
@@ -156,23 +156,29 @@ export function ResetPasswordPage() {
             placeholder="Repeat your password"
             autoComplete="new-password"
             required
-            className="h-10 bg-background border-border"
+            className="h-12 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
           />
         </div>
 
         <Button
           type="submit"
           loading={isSubmitting}
-          className="w-full h-10 text-xs font-medium mt-1"
+          className="group w-full h-12 rounded-full bg-foreground text-background hover:bg-accent hover:text-accent-foreground pl-6 pr-2 justify-between text-sm font-medium cursor-pointer mt-2 transition-colors"
         >
           <span>Save new password</span>
-          <ArrowRight className="ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
+          <span
+            aria-hidden="true"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:bg-background group-hover:text-foreground"
+          >
+            <ArrowRight className="h-4 w-4" />
+          </span>
         </Button>
       </form>
 
-      <div className="pt-3 border-t border-border/70 text-center text-xs text-foreground-muted">
+      <div className="pt-4 border-t border-border/70 text-center text-xs text-foreground-muted">
         <Link
           to="/login"
+          viewTransition
           onPointerEnter={() => prefetchRoute('login')}
           className="text-foreground font-medium hover:text-accent transition-colors underline-offset-4 hover:underline"
         >

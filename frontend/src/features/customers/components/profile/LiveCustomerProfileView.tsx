@@ -193,13 +193,13 @@ export function LiveCustomerProfileView() {
       {/* Unified Segmented KPI Strip */}
       <motion.div
         variants={itemVariants}
-        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg border border-border bg-card overflow-hidden"
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden"
       >
         <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
+          <div className="text-xs font-medium text-accent">
             <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
           </div>
-          <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
+          <div className="font-display text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
             <AnimatedMetricValue
               value={customer.prediction?.predicted90dRevenue ?? null}
               formatter={(v) => formatCurrency(v, currency)}
@@ -209,10 +209,8 @@ export function LiveCustomerProfileView() {
         </div>
 
         <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
-            Historical Net Revenue
-          </div>
-          <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
+          <div className="text-xs font-medium text-foreground-subtle">Historical Net Revenue</div>
+          <div className="font-display text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
             <AnimatedMetricValue
               value={customer.historicalRevenue}
               formatter={(v) => formatCurrency(v, currency)}
@@ -224,10 +222,8 @@ export function LiveCustomerProfileView() {
         </div>
 
         <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
-            Purchase Frequency
-          </div>
-          <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
+          <div className="text-xs font-medium text-foreground-subtle">Purchase Frequency</div>
+          <div className="font-display text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
             <AnimatedMetricValue
               value={customer.rfm?.frequency ?? customer.totalOrders}
               formatter={(v) => formatNumber(v !== null && v !== undefined ? Math.round(v) : null)}
@@ -239,10 +235,8 @@ export function LiveCustomerProfileView() {
         </div>
 
         <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
-            Recency at Cutoff
-          </div>
-          <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
+          <div className="text-xs font-medium text-foreground-subtle">Recency at Cutoff</div>
+          <div className="font-display text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
             {customer.rfm?.recencyDays !== undefined && customer.rfm?.recencyDays !== null
               ? `${formatNumber(customer.rfm.recencyDays)}d`
               : '—'}

@@ -14,10 +14,10 @@ const variantStyles: Record<NonNullable<ButtonProps['variant']>, string> = {
   default:
     'bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs border border-transparent active:brightness-95 font-medium',
   secondary:
-    'bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border/60 active:bg-surface-hover',
+    'bg-secondary text-secondary-foreground hover:bg-surface-hover border border-border/75 active:bg-surface-hover',
   outline:
-    'border border-border bg-card text-foreground hover:bg-muted/60 hover:border-border-strong active:bg-muted/80',
-  ghost: 'text-foreground hover:bg-muted/60 active:bg-muted/80 border border-transparent',
+    'border border-border bg-surface text-foreground hover:bg-surface-hover hover:border-border-strong active:bg-muted/80',
+  ghost: 'text-foreground hover:bg-surface-hover active:bg-muted/80 border border-transparent',
   destructive:
     'bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-xs border border-transparent active:bg-red-600',
   link: 'text-primary underline-offset-4 hover:underline p-0 h-auto active:opacity-80 border-transparent',
@@ -25,7 +25,7 @@ const variantStyles: Record<NonNullable<ButtonProps['variant']>, string> = {
 
 const sizeStyles: Record<NonNullable<ButtonProps['size']>, string> = {
   default: 'h-9 px-4 py-2 text-xs font-medium active:scale-[0.98]',
-  sm: 'h-8 px-3 text-[11px] font-medium rounded-md active:scale-[0.98]',
+  sm: 'h-8 px-3 text-xs font-medium rounded-lg active:scale-[0.98]',
   lg: 'h-10 px-6 text-sm font-medium active:scale-[0.98]',
   icon: 'h-9 w-9 p-0 active:scale-[0.92]',
 }
@@ -52,7 +52,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={isDisabled}
         className={cn(
-          'inline-flex items-center justify-center gap-2 rounded-md font-medium select-none whitespace-nowrap',
+          'inline-flex items-center justify-center gap-2 rounded-lg font-medium select-none whitespace-nowrap',
           'transition-[transform,background-color,border-color,box-shadow,opacity] duration-120 ease-[cubic-bezier(0.25,1,0.5,1)]',
           'active:translate-y-[0.5px]',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',

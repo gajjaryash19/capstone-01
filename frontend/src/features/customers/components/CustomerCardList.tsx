@@ -15,26 +15,26 @@ function getMobileRiskBadge(risk: string | null) {
   switch (risk) {
     case 'low':
       return (
-        <Badge variant="neutral" dot className="font-mono text-[10px]">
-          LOW RISK
+        <Badge variant="neutral" dot className="text-xs">
+          Low Risk
         </Badge>
       )
     case 'moderate':
       return (
-        <Badge variant="warning" dot className="font-mono text-[10px]">
-          MODERATE
+        <Badge variant="warning" dot className="text-xs">
+          Moderate
         </Badge>
       )
     case 'high':
       return (
-        <Badge variant="destructive" dot className="font-mono text-[10px]">
-          HIGH RISK
+        <Badge variant="destructive" dot className="text-xs">
+          High Risk
         </Badge>
       )
     default:
       return (
-        <Badge variant="neutral" dot className="font-mono text-[10px]">
-          {risk.toUpperCase()}
+        <Badge variant="neutral" dot className="text-xs capitalize">
+          {risk}
         </Badge>
       )
   }
@@ -80,27 +80,25 @@ function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCard
               {getMobileRiskBadge(customer.churnRisk)}
             </div>
 
-            <div className="mt-3.5 grid grid-cols-2 gap-3 rounded-md bg-surface-elevated/40 p-3 text-xs border border-border/60">
+            <div className="mt-3.5 grid grid-cols-2 gap-3 rounded-lg bg-surface-elevated/55 p-3 text-xs border border-border/75">
               <div>
-                <span className="font-mono text-[10px] text-foreground-subtle uppercase tracking-wider block">
+                <span className="text-xs font-medium text-foreground-subtle block">
                   Expected 90d
                 </span>
-                <div className="text-xs font-medium text-accent font-mono tabular-nums mt-0.5">
+                <div className="text-xs font-semibold text-accent font-mono tabular-nums mt-0.5">
                   {formatCurrency(customer.predictedClv, customer.currency)}
                 </div>
               </div>
 
               <div>
-                <span className="font-mono text-[10px] text-foreground-subtle uppercase tracking-wider block">
-                  Hist. Net
-                </span>
-                <div className="text-xs font-medium text-foreground font-mono tabular-nums mt-0.5">
+                <span className="text-xs font-medium text-foreground-subtle block">Hist. Net</span>
+                <div className="text-xs font-semibold text-foreground font-mono tabular-nums mt-0.5">
                   {formatCurrency(customer.historicalRevenue, customer.currency)}
                 </div>
               </div>
 
               <div>
-                <span className="font-mono text-[10px] text-foreground-subtle uppercase tracking-wider block">
+                <span className="text-xs font-medium text-foreground-subtle block">
                   Orders / AOV
                 </span>
                 <div className="text-xs text-foreground-muted font-mono tabular-nums mt-0.5">
@@ -110,9 +108,7 @@ function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCard
               </div>
 
               <div>
-                <span className="font-mono text-[10px] text-foreground-subtle uppercase tracking-wider block">
-                  Last Order
-                </span>
+                <span className="text-xs font-medium text-foreground-subtle block">Last Order</span>
                 <div className="text-xs text-foreground-muted font-mono mt-0.5">
                   {formatDate(customer.lastPurchaseDate)}
                 </div>

@@ -73,14 +73,14 @@ export function LiveInsightsView() {
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Badge variant="accent" className="text-[10px] capitalize">
+                    <Badge variant="accent" className="text-xs capitalize">
                       {item.type}
                     </Badge>
-                    <Badge variant="neutral" className="text-[10px]">
+                    <Badge variant="neutral" className="text-xs">
                       {item.cohortTarget}
                     </Badge>
                   </div>
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-foreground-subtle">
+                  <span className="font-mono text-xs capitalize text-foreground-subtle">
                     {item.severity}
                   </span>
                 </div>

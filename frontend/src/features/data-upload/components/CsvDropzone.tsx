@@ -37,7 +37,7 @@ export function CsvDropzone({
           const dropped = e.dataTransfer.files?.[0]
           if (dropped) onSelectFile(dropped)
         }}
-        className={`flex flex-col items-center justify-center rounded-lg border border-dashed px-6 py-10 text-center transition-colors ${
+        className={`flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-10 text-center transition-colors ${
           isDragging
             ? 'border-accent bg-accent/5'
             : 'border-border-strong bg-surface-elevated/30 hover:border-accent/60'
@@ -53,7 +53,7 @@ export function CsvDropzone({
         <p className="text-sm font-medium text-foreground">
           {loadedFilename ? `Loaded: ${loadedFilename}` : 'Drop a transaction CSV file here'}
         </p>
-        <p className="mt-1 text-xs text-foreground-muted max-w-md">
+        <p className="mt-1.5 text-xs text-foreground-muted max-w-lg text-pretty">
           Needs customer ID, transaction date, and amount (or quantity + unit price). Up to 20 MB.
         </p>
         <input

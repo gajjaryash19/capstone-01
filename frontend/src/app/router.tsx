@@ -2,9 +2,12 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { ProtectedRoute, PublicAuthRoute, AuthCallbackRoute } from './routes/ProtectedRoute'
-import { AuthLayout } from './layouts/AuthLayout'
 import { routeLoaders } from '@/lib/router/prefetch'
 import { ExperienceShell } from '@/experience/ExperienceShell'
+
+const AuthLayout = lazy(() =>
+  import('./layouts/AuthLayout').then((m) => ({ default: m.AuthLayout })),
+)
 
 if (
   typeof window !== 'undefined' &&

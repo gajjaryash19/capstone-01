@@ -14,7 +14,7 @@ export function GoogleOAuthButton({ loading, disabled, onClick }: GoogleOAuthBut
       loading={loading}
       disabled={disabled}
       onClick={onClick}
-      className="w-full h-10 gap-2.5 text-xs font-medium bg-background hover:bg-surface-elevated"
+      className="w-full h-12 gap-3 rounded-full text-sm font-medium bg-surface/70 border-border-strong/70 hover:bg-surface-hover hover:border-border-strong transition-all cursor-pointer"
     >
       {!loading && (
         <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">

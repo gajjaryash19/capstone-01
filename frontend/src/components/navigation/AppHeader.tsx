@@ -8,6 +8,7 @@ import { systemService } from '@/services/system'
 import { SimpleTooltip } from '@/components/ui/Tooltip'
 import { ThemeToggle } from '@/components/navigation/ThemeToggle'
 import { useAuth } from '@/context/AuthContext'
+import { useSmoothNavigate } from '@/experience/SceneTransitionContext'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -56,6 +57,7 @@ export function AppHeader({
 }: AppHeaderProps) {
   const location = useLocation()
   const navigate = useNavigate()
+  const sceneTransition = useSmoothNavigate()
   const { user, signOut } = useAuth()
   const isCustomerDetail =
     location.pathname.startsWith('/app/customers/') || location.pathname.startsWith('/customers/')
@@ -76,7 +78,11 @@ export function AppHeader({
 
   const handleSignOut = async () => {
     await signOut()
-    navigate('/login', { replace: true })
+    if (sceneTransition) {
+      sceneTransition.smoothNavigate('/login', { replace: true })
+    } else {
+      navigate('/login', { replace: true, viewTransition: true })
+    }
   }
 
   useEffect(() => {
@@ -99,7 +105,7 @@ export function AppHeader({
   })
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/95 px-3 sm:px-6 select-none transition-colors duration-150">
+    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/85 backdrop-blur-md px-3 sm:px-6 select-none transition-colors duration-150">
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         <button
           ref={mobileTriggerRef}
@@ -207,7 +213,7 @@ export function AppHeader({
                 ? 'API status: disconnected'
                 : 'API status: connecting'
           }
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 min-h-[32px] text-[11px] font-mono text-foreground-muted"
+          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 min-h-[32px] text-xs font-medium text-foreground-muted"
           title={
             isSuccess
               ? `Backend Status: ${health?.status}`
@@ -242,10 +248,10 @@ export function AppHeader({
               aria-label={`Account menu${rawDisplayName ? ` for ${rawDisplayName}` : ''}`}
               className="flex items-center gap-2 rounded-full border border-border bg-surface p-1 min-h-[36px] min-w-[36px] md:pr-2.5 text-xs text-foreground hover:border-border-strong transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-accent"
             >
-              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-foreground text-background font-mono text-[10px] font-semibold">
+              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-foreground text-background font-mono text-xs font-semibold">
                 {userInitials}
               </div>
-              <span className="font-mono text-[11px] max-w-[110px] truncate hidden md:inline">
+              <span className="text-xs font-medium max-w-[120px] truncate hidden md:inline">
                 {rawDisplayName}
               </span>
             </DropdownMenuTrigger>
@@ -253,10 +259,10 @@ export function AppHeader({
               align="end"
               className="w-56 bg-surface border-border p-1.5 space-y-1"
             >
-              <DropdownMenuLabel className="font-mono text-xs text-muted-foreground pb-1">
+              <DropdownMenuLabel className="text-xs text-muted-foreground pb-1">
                 <div className="text-foreground font-medium truncate">{rawDisplayName}</div>
                 {user.email && (
-                  <div className="text-[10px] text-muted-foreground/80 truncate font-mono">
+                  <div className="text-xs text-muted-foreground/80 truncate font-mono">
                     {user.email}
                   </div>
                 )}

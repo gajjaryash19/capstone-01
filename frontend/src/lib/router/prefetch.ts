@@ -6,6 +6,7 @@
 
 export const routeLoaders = {
   landing: () => import('@/app/routes/LandingPage'),
+  authLayout: () => import('@/app/layouts/AuthLayout'),
   login: () => import('@/app/routes/LoginPage'),
   signup: () => import('@/app/routes/SignupPage'),
   forgotPassword: () => import('@/app/routes/ForgotPasswordPage'),
@@ -79,6 +80,7 @@ export function prefetchEntryRoutes(): void {
   const schedule = window.requestIdleCallback || ((cb: () => void) => setTimeout(cb, 400))
 
   schedule(() => {
+    prefetchRoute('authLayout')
     prefetchRoute('login')
     prefetchRoute('signup')
   })

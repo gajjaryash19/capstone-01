@@ -137,7 +137,7 @@ export function LiveEvaluationView() {
                 key={i}
                 className="flex items-start gap-2.5 text-xs text-foreground-muted leading-relaxed"
               >
-                <span className="font-mono text-[10px] text-accent pt-0.5 shrink-0">0{i + 1}</span>
+                <span className="font-mono text-xs text-accent pt-0.5 shrink-0">0{i + 1}</span>
                 <span>{limitation}</span>
               </li>
             ))}
@@ -187,12 +187,10 @@ export function LiveEvaluationView() {
       {/* Top Specification Bento Bar */}
       <motion.div
         variants={itemVariants}
-        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg border border-border bg-card overflow-hidden"
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden"
       >
         <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
-            Active Model
-          </div>
+          <div className="text-xs font-medium text-foreground-subtle">Active Model</div>
           <div className="text-sm sm:text-base font-medium text-foreground break-words">
             {evaluation.modelName ?? 'Unavailable'}{' '}
             {evaluation.version ? `(${evaluation.version})` : ''}
@@ -203,7 +201,7 @@ export function LiveEvaluationView() {
         </div>
 
         <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
+          <div className="text-xs font-medium text-foreground-subtle">
             <GlossaryTerm termKey="cutoff_date" label="Cutoff Boundary" />
           </div>
           <div className="text-sm sm:text-base font-mono font-medium text-foreground tabular-nums">
@@ -215,7 +213,7 @@ export function LiveEvaluationView() {
         </div>
 
         <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
+          <div className="text-xs font-medium text-foreground-subtle">
             <GlossaryTerm termKey="mae" label={`Benchmark MAE (${currency})`} />
           </div>
           <div className="text-sm sm:text-base font-mono font-medium text-foreground tabular-nums">
@@ -238,9 +236,7 @@ export function LiveEvaluationView() {
         </div>
 
         <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
-            Policy &amp; Source
-          </div>
+          <div className="text-xs font-medium text-foreground-subtle">Policy &amp; Source</div>
           <div className="text-sm sm:text-base font-medium text-foreground">
             {evaluation.policyStatus ?? 'Recorded'}
           </div>
@@ -301,7 +297,7 @@ export function LiveEvaluationView() {
                 key={i}
                 className="flex items-start gap-2.5 text-xs text-foreground-muted leading-relaxed"
               >
-                <span className="font-mono text-[10px] text-accent pt-0.5 shrink-0">0{i + 1}</span>
+                <span className="font-mono text-xs text-accent pt-0.5 shrink-0">0{i + 1}</span>
                 <span>{limitation}</span>
               </li>
             ))}
@@ -318,9 +314,7 @@ export function LiveEvaluationView() {
               Exact per-split metric values without synthetic rounding or omitted baselines.
             </p>
           </div>
-          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
-            Currency: {currency}
-          </span>
+          <span className="font-mono text-xs text-foreground-subtle">Currency: {currency}</span>
         </div>
 
         <Table aria-label="Model evaluation split breakdown">
@@ -351,7 +345,7 @@ export function LiveEvaluationView() {
                   {formatNumber(row.sampleCount)}
                 </TableCell>
                 <TableCell>
-                  <Badge variant={row.isBaseline ? 'neutral' : 'accent'} className="text-[10px]">
+                  <Badge variant={row.isBaseline ? 'neutral' : 'accent'} className="text-xs">
                     {row.isBaseline ? 'Baseline' : 'Trained Model'}
                   </Badge>
                 </TableCell>

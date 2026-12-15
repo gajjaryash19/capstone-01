@@ -57,12 +57,13 @@
   --color-chart-axis: var(--chart-axis);
 
   /* Typography Scale & Font Families */
+  --font-display:
+    'Bricolage Grotesque', 'Sans Fallback', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans:
-    'Inter', 'Inter Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono:
-    'JetBrains Mono', 'JetBrains Mono Fallback', 'Geist Mono', ui-monospace, SFMono-Regular,
-    monospace;
-  --font-cursive: 'Parisienne', 'Brush Script MT', 'Segoe Script', cursive;
+    'Bricolage Grotesque', 'Sans Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    sans-serif;
+  --font-mono: 'Inconsolata', 'Mono Fallback', ui-monospace, SFMono-Regular, monospace;
+  --font-cursive: 'Bricolage Grotesque', sans-serif;
 
   /* Redesigned Border Radii */
   --radius-xs: 0.25rem;
@@ -81,52 +82,52 @@
 
 :root,
 [data-theme='dark'] {
-  /* VYORA REDESIGNED DARK UI FOUNDATION */
-  --background: #08090b;
-  --surface: #0d0f12;
-  --surface-hover: #171a1f;
-  --surface-elevated: #14171b;
+  /* VYORA MINIMAL TWO-SURFACE DARK PALETTE */
+  --background: #090a0f;
+  --surface: #0f1218;
+  --surface-hover: #151922;
+  --surface-elevated: #0f1218;
 
-  --card: #0d0f12;
-  --card-hover: #14171b;
+  --card: #0f1218;
+  --card-hover: #151922;
   --card-foreground: #f4f5f6;
 
-  --elevated: #14171b;
-  --popover: #14171b;
+  --elevated: #0f1218;
+  --popover: #0f1218;
   --popover-foreground: #f4f5f6;
 
   --foreground: #f4f5f6;
-  --foreground-muted: #9298a2;
-  --foreground-subtle: #6d737d;
-  --foreground-inverted: #08090b;
+  --foreground-muted: #9aa1b0;
+  --foreground-subtle: #8d94a4;
+  --foreground-inverted: #090a0f;
 
   --primary: #e9edf2;
   --primary-hover: #ffffff;
   --primary-light: #d9e0e8;
-  --primary-surface: #171b21;
-  --primary-foreground: #08090b;
+  --primary-surface: #171b24;
+  --primary-foreground: #090a0f;
 
-  --secondary: #171a1f;
+  --secondary: #171b24;
   --secondary-foreground: #f4f5f6;
 
-  --muted: #171a1f;
-  --muted-foreground: #9298a2;
+  --muted: #171b24;
+  --muted-foreground: #9299a7;
 
   --accent: #a4b7ff;
   --accent-hover: #bdcaff;
-  --accent-muted: #252c42;
-  --accent-foreground: #08090b;
+  --accent-muted: #1c2336;
+  --accent-foreground: #090a0f;
 
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
   --success: #10b981;
   --warning: #f59e0b;
 
-  --border: #23262c;
-  --border-subtle: #191c21;
-  --border-strong: #343942;
+  --border: #222634;
+  --border-subtle: #181c26;
+  --border-strong: #32384b;
   --border-active: #a4b7ff;
-  --input: #23262c;
+  --input: #222634;
   --ring: #a4b7ff;
 
   --chart-1: #e4e4e7;
@@ -134,8 +135,8 @@
   --chart-3: #71717a;
   --chart-4: #d4d4d8;
   --chart-5: #ef4444;
-  --chart-grid: #202329;
-  --chart-axis: #858b96;
+  --chart-grid: #222634;
+  --chart-axis: #858d9d;
 
   --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
   --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.45);
@@ -144,14 +145,14 @@
 }
 
 [data-theme='light'] {
-  /* VYORA REDESIGNED LIGHT UI (COOL-SLATE COUNTERPART) */
+  /* VYORA MINIMAL TWO-SURFACE LIGHT PALETTE */
   --background: #f6f7f9;
   --surface: #ffffff;
-  --surface-hover: #eef0f5;
-  --surface-elevated: #f8f9fb;
+  --surface-hover: #f1f3f7;
+  --surface-elevated: #ffffff;
 
   --card: #ffffff;
-  --card-hover: #f8f9fb;
+  --card-hover: #f6f7f9;
   --card-foreground: #111318;
 
   --elevated: #ffffff;
@@ -159,8 +160,8 @@
   --popover-foreground: #111318;
 
   --foreground: #111318;
-  --foreground-muted: #5c6472;
-  --foreground-subtle: #7f8796;
+  --foreground-muted: #505866;
+  --foreground-subtle: #565e6b;
   --foreground-inverted: #f4f5f6;
 
   --primary: #111318;

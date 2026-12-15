@@ -47,9 +47,7 @@ function PillArrow({ variant }: { variant: Variant }) {
       aria-hidden="true"
       className={cn(
         'inline-flex h-8 w-8 items-center justify-center rounded-full transition-transform duration-150 group-hover:translate-x-0.5',
-        variant === 'primary'
-          ? 'bg-primary text-primary-foreground'
-          : 'bg-surface text-foreground',
+        variant === 'primary' ? 'bg-primary text-primary-foreground' : 'bg-surface text-foreground',
       )}
     >
       <ArrowRight className="h-4 w-4" />
@@ -58,8 +56,13 @@ function PillArrow({ variant }: { variant: Variant }) {
 }
 
 export function PillButton(props: PillButtonProps) {
-  const { variant = 'primary', children, className, showArrow = variant === 'primary', ...rest } =
-    props
+  const {
+    variant = 'primary',
+    children,
+    className,
+    showArrow = variant === 'primary',
+    ...rest
+  } = props
   const classes = cn(baseStyles, variantStyles[variant], className)
 
   if ('to' in props && props.to !== undefined) {

@@ -16,14 +16,16 @@ export function AuthSuccessCard({ title, description }: AuthSuccessCardProps) {
         <CheckCircle className="h-5 w-5" />
       </div>
       <div className="space-y-2">
-        <h1 className="text-xl font-medium text-foreground">{title}</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-[-0.03em] text-foreground">
+          {title}
+        </h1>
         <p className="text-xs text-foreground-muted leading-relaxed max-w-sm mx-auto">
           {description}
         </p>
       </div>
       <div className="pt-2">
-        <Button asChild variant="outline" className="w-full h-10 text-xs font-medium">
-          <Link to="/login" onPointerEnter={() => prefetchRoute('login')}>
+        <Button asChild variant="outline" className="w-full h-11 rounded-xl text-xs font-medium">
+          <Link to="/login" viewTransition onPointerEnter={() => prefetchRoute('login')}>
             Back to Sign In
           </Link>
         </Button>

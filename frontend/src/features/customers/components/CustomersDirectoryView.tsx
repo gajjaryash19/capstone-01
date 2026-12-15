@@ -88,7 +88,7 @@ export function CustomersDirectoryView() {
           title="Customers"
           description="Search, filter, and inspect individual customer ledgers and expected 90-day spend forecasts."
           badge={
-            <Badge variant="neutral" dot className="shrink-0 font-mono text-[10px]">
+            <Badge variant="neutral" dot className="shrink-0 font-mono text-xs">
               {formatNumber(globalKpis.totalCustomers)} Accounts
             </Badge>
           }

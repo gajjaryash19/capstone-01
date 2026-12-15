@@ -153,15 +153,15 @@ export function AppLayout() {
           ref={mainRef}
           className="relative flex-1 overflow-y-auto overflow-x-hidden bg-background p-4 sm:p-6 lg:p-8 scroll-smooth outline-none"
         >
-          <AnimatePresence mode="popLayout" initial={false}>
+          <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={location.pathname}
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
               transition={{
-                duration: shouldReduceMotion ? 0.01 : 0.14,
-                ease: [0.16, 1, 0.3, 1],
+                duration: shouldReduceMotion ? 0.01 : 0.24,
+                ease: [0.22, 1, 0.36, 1],
               }}
               className="mx-auto max-w-[1440px]"
             >

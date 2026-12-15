@@ -1,22 +1,10 @@
-/**
- * Vyora Cinematic Progressive Preloader
- *
- * Three-stage opening sequence (theme-aware for both Dark and Light modes):
- * 1. Full-screen loading canvas with Vyora wordmark, honest readiness
- *    stage telemetry, and editorial numeric counter driven by real load events.
- * 2. Progress line contracts into a central geometric dot and expands radially
- *    through the veil using GPU-friendly radial aperture animation.
- * 3. Fires `onReveal` mid-expansion so the Hero emerges continuously through
- *    the opening portal, with safety timeouts preventing any trapped state.
- */
-
-import { useState, useRef, useEffect, type CSSProperties } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { gsap } from '@/lib/motion/gsap'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { useTheme } from '@/hooks/useTheme'
 import { cn } from '@/lib/utils'
-import { LOADER_SESSION_KEY, shouldRenderInitialLoader } from './loaderState'
-import { VyoraLogo, VyoraSymbol } from './VyoraLogo'
+import { VyoraDotMark } from '@/components/brand/VyoraDotMark'
+import { LOADER_SESSION_KEY, shouldRenderInitialLoader } from '@/components/brand/loaderState'
 
 export interface VyoraLoaderProps {
   onComplete?: () => void
@@ -24,126 +12,122 @@ export interface VyoraLoaderProps {
   force?: boolean
 }
 
+const waitTwoFrames = (): Promise<void> =>
+  new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => resolve())
+    })
+  })
+
+/**
+ * Architectural precision preloader.
+ * Clears the center canvas and anchors the interactive DotGrid V emblem top-left,
+ * pipeline status bottom-left, tabular percentage readout bottom-right, and a
+ * silky GPU-driven progress sweep across the lower viewport edge.
+ */
 export function VyoraLoader({ onComplete, onReveal, force = false }: VyoraLoaderProps) {
   const { resolvedTheme } = useTheme()
   const isLight = resolvedTheme === 'light'
 
-  const [shouldRender, setShouldRender] = useState<boolean>(() => shouldRenderInitialLoader(force))
-  const [displayPercent, setDisplayPercent] = useState<number>(0)
-  const [statusLabel, setStatusLabel] = useState<string>('Initializing interface')
+  const [shouldRender, setShouldRender] = useState<boolean>(() => {
+    if (prefersReducedMotion()) return false
+    return force ? true : shouldRenderInitialLoader()
+  })
+  const [displayPercent, setDisplayPercent] = useState(0)
 
   const containerRef = useRef<HTMLDivElement>(null)
-  const veilRef = useRef<HTMLDivElement>(null)
-  const topBarRef = useRef<HTMLDivElement>(null)
-  const bottomBarRef = useRef<HTMLDivElement>(null)
-  const symbolRef = useRef<SVGSVGElement>(null)
-  const trackWrapRef = useRef<HTMLDivElement>(null)
-  const fillBarRef = useRef<HTMLDivElement>(null)
-  const coreCircleRef = useRef<HTMLDivElement>(null)
-  const expansionRingRef = useRef<HTMLDivElement>(null)
+  const topBrandRef = useRef<HTMLDivElement>(null)
+  const topMetaRef = useRef<HTMLDivElement>(null)
+  const progressBarRef = useRef<HTMLDivElement>(null)
+  const cornerMetaRef = useRef<HTMLDivElement>(null)
+  const cornerCounterRef = useRef<HTMLDivElement>(null)
 
-  const hasRevealedRef = useRef(false)
   const onRevealRef = useRef(onReveal)
   const onCompleteRef = useRef(onComplete)
 
   useEffect(() => {
     onRevealRef.current = onReveal
     onCompleteRef.current = onComplete
-  })
+  }, [onReveal, onComplete])
 
   useEffect(() => {
-    const triggerSafeReveal = () => {
-      if (hasRevealedRef.current) return
-      hasRevealedRef.current = true
-      onRevealRef.current?.()
-    }
-
-    const markCompleteAndUnmount = () => {
-      triggerSafeReveal()
-      try {
-        sessionStorage.setItem(LOADER_SESSION_KEY, 'true')
-      } catch {
-        // Ignore private browsing storage blocks
-      }
-      setShouldRender(false)
-      onCompleteRef.current?.()
-    }
-
     if (!shouldRender) {
-      triggerSafeReveal()
+      if (prefersReducedMotion()) {
+        try {
+          sessionStorage.setItem(LOADER_SESSION_KEY, '1')
+        } catch {
+          // Ignore storage restriction
+        }
+      }
+      onRevealRef.current?.()
       onCompleteRef.current?.()
-      return
-    }
-
-    if (prefersReducedMotion() || !containerRef.current || !veilRef.current) {
-      markCompleteAndUnmount()
       return
     }
 
     let cancelled = false
+    let hasRevealed = false
+    let hasFinished = false
     let ctx: gsap.Context | null = null
-    const progressState = { value: 0 }
+
+    const triggerSafeReveal = () => {
+      if (hasRevealed) return
+      hasRevealed = true
+      onRevealRef.current?.()
+    }
+
+    const markCompleteAndUnmount = () => {
+      if (hasFinished) return
+      hasFinished = true
+      try {
+        sessionStorage.setItem(LOADER_SESSION_KEY, '1')
+      } catch {
+        // Ignore storage restriction
+      }
+      triggerSafeReveal()
+      setShouldRender(false)
+      onCompleteRef.current?.()
+    }
 
     const hardFailsafeTimer = window.setTimeout(() => {
-      if (!cancelled) {
-        markCompleteAndUnmount()
-      }
-    }, 2200)
+      if (cancelled) return
+      markCompleteAndUnmount()
+    }, 5200)
 
-    const waitTwoFrames = () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => resolve())
-        })
-      })
+    const progressState = { value: 0 }
 
     const runSequence = async () => {
       ctx = gsap.context(() => {
-        gsap.set(veilRef.current, { '--aperture-r': '0px' })
-        gsap.set(fillBarRef.current, { scaleX: 0, transformOrigin: 'left center' })
-        gsap.set(coreCircleRef.current, { scale: 0.25, opacity: 0 })
-        gsap.set(expansionRingRef.current, { scale: 0.1, opacity: 0 })
-        gsap.set([topBarRef.current, bottomBarRef.current], { opacity: 0, y: 8 })
+        gsap.set(containerRef.current, { yPercent: 0, opacity: 1 })
+        gsap.set([topBrandRef.current, topMetaRef.current], { opacity: 0, y: -10 })
+        gsap.set([cornerMetaRef.current, cornerCounterRef.current], { opacity: 0, y: 14 })
 
-        if (symbolRef.current) {
-          const leftWing = symbolRef.current.querySelector('[data-logo-part="left-wing"]')
-          const rightWing = symbolRef.current.querySelector('[data-logo-part="right-wing"]')
-          const core = symbolRef.current.querySelector('[data-logo-part="core"]')
-
-          if (leftWing) gsap.set(leftWing, { x: -4, opacity: 0.35 })
-          if (rightWing) gsap.set(rightWing, { x: 4, opacity: 0.35 })
-          if (core) gsap.set(core, { scaleY: 0.35, opacity: 0, transformOrigin: 'center top' })
-
-          if (leftWing && rightWing) {
-            gsap.to([leftWing, rightWing], {
-              x: 0,
-              opacity: 1,
-              duration: 0.48,
-              ease: 'power3.out',
-            })
-          }
-          if (core) {
-            gsap.to(core, {
-              scaleY: 1,
-              opacity: 1,
-              duration: 0.44,
-              delay: 0.12,
-              ease: 'power2.out',
-            })
-          }
+        if (progressBarRef.current) {
+          gsap.set(progressBarRef.current, { scaleX: 0 })
         }
 
-        gsap.to([topBarRef.current, bottomBarRef.current], {
-          opacity: 1,
-          y: 0,
-          duration: 0.28,
-          stagger: 0.05,
-          ease: 'power3.out',
-        })
+        gsap.to(
+          [
+            topBrandRef.current,
+            topMetaRef.current,
+            cornerMetaRef.current,
+            cornerCounterRef.current,
+          ],
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.52,
+            stagger: 0.06,
+            ease: 'power3.out',
+          },
+        )
       }, containerRef)
 
-      const tweenProgressTo = (target: number, durationSec: number) =>
-        new Promise<void>((resolve) => {
+      const tweenProgressTo = (
+        target: number,
+        durationSec: number,
+        easeCurve: string,
+      ): Promise<void> =>
+        new Promise((resolve) => {
           if (cancelled || !ctx) {
             resolve()
             return
@@ -152,13 +136,13 @@ export function VyoraLoader({ onComplete, onReveal, force = false }: VyoraLoader
             gsap.to(progressState, {
               value: target,
               duration: durationSec,
-              ease: 'power2.out',
+              ease: easeCurve,
               onUpdate: () => {
                 if (cancelled) return
-                const rounded = Math.min(100, Math.round(progressState.value))
-                setDisplayPercent(rounded)
-                if (fillBarRef.current) {
-                  gsap.set(fillBarRef.current, { scaleX: progressState.value / 100 })
+                const pct = Math.min(100, progressState.value)
+                setDisplayPercent(Math.round(pct))
+                if (progressBarRef.current) {
+                  progressBarRef.current.style.transform = `scaleX(${(pct / 100).toFixed(4)})`
                 }
               },
               onComplete: () => resolve(),
@@ -166,39 +150,25 @@ export function VyoraLoader({ onComplete, onReveal, force = false }: VyoraLoader
           })
         })
 
-      // Stage 1A: Initial DOM + mount readiness
-      const initialStep = tweenProgressTo(28, 0.18)
-
-      // Stage 1B: Webfont readiness (bounded by 420ms safety cap so cached load never stalls)
       const fontsGate =
         'fonts' in document
-          ? Promise.race([document.fonts.ready, new Promise<void>((r) => setTimeout(r, 420))])
+          ? Promise.race([document.fonts.ready, new Promise<void>((r) => setTimeout(r, 450))])
           : Promise.resolve()
 
-      await Promise.all([initialStep, fontsGate])
+      // Smooth unhurried progression so percentages and progress line glide without jumps
+      await Promise.all([tweenProgressTo(78, 1.12, 'power2.inOut'), fontsGate])
       if (cancelled) return
 
-      setStatusLabel('Loading typography')
-      await tweenProgressTo(68, 0.2)
-      if (cancelled) return
-
-      // Stage 1C: Next two animation frames settle layout & Hero canvas initialization
-      setStatusLabel('Preparing canvas')
       await waitTwoFrames()
       if (cancelled) return
 
-      setStatusLabel('Ready')
-      await tweenProgressTo(100, 0.18)
-      if (cancelled || !containerRef.current || !veilRef.current) return
-
-      // Stage 2: Morph bar into circular aperture -> expand radially to reveal homepage
-      const maxRadius = Math.hypot(window.innerWidth * 0.5, window.innerHeight * 0.5) + 48
-      const apertureState = { radius: 0 }
+      await tweenProgressTo(100, 0.64, 'power3.out')
+      if (cancelled || !containerRef.current) return
 
       ctx.add(() => {
         containerRef.current?.classList.add('pointer-events-none')
 
-        const revealTl = gsap.timeline({
+        const exitTl = gsap.timeline({
           onComplete: () => {
             if (cancelled) return
             window.clearTimeout(hardFailsafeTimer)
@@ -206,94 +176,20 @@ export function VyoraLoader({ onComplete, onReveal, force = false }: VyoraLoader
           },
         })
 
-        revealTl
+        // Calm beat at 100%, graceful text dissolve, then velvet upward curtain lift
+        exitTl
           .to(
-            [topBarRef.current, bottomBarRef.current],
+            [
+              topBrandRef.current,
+              topMetaRef.current,
+              cornerMetaRef.current,
+              cornerCounterRef.current,
+            ],
             {
               opacity: 0,
-              y: -10,
-              duration: 0.2,
-              ease: 'power2.in',
-            },
-            0,
-          )
-          .to(
-            symbolRef.current,
-            {
-              scale: 0.25,
-              opacity: 0,
-              duration: 0.2,
-              ease: 'power3.in',
-            },
-            0,
-          )
-          .to(
-            trackWrapRef.current,
-            {
-              width: 14,
-              borderRadius: 9999,
-              backgroundColor: 'rgba(0,0,0,0)',
-              duration: 0.22,
-              ease: 'power3.inOut',
-            },
-            0,
-          )
-          .to(
-            fillBarRef.current,
-            {
-              scaleX: 0,
-              transformOrigin: 'center center',
-              opacity: 0,
-              duration: 0.18,
-              ease: 'power3.inOut',
-            },
-            0,
-          )
-          .to(
-            coreCircleRef.current,
-            {
-              opacity: 1,
-              scale: 1,
-              duration: 0.18,
-              ease: 'power3.out',
-            },
-            0.1,
-          )
-          .to(
-            coreCircleRef.current,
-            {
-              scale: 0.1,
-              opacity: 0,
-              duration: 0.18,
-              ease: 'power2.in',
-            },
-            0.22,
-          )
-          .to(
-            apertureState,
-            {
-              radius: maxRadius,
-              duration: 0.72,
-              ease: 'power4.inOut',
-              onUpdate: () => {
-                if (veilRef.current) {
-                  veilRef.current.style.setProperty(
-                    '--aperture-r',
-                    `${apertureState.radius.toFixed(1)}px`,
-                  )
-                }
-              },
-            },
-            0.22,
-          )
-          .fromTo(
-            expansionRingRef.current,
-            { scale: 0.08, opacity: 0.72 },
-            {
-              scale: Math.max(14, (maxRadius * 2) / 96),
-              opacity: 0,
-              duration: 0.72,
-              ease: 'power4.inOut',
+              y: -14,
+              duration: 0.4,
+              ease: 'power2.inOut',
             },
             0.22,
           )
@@ -302,7 +198,16 @@ export function VyoraLoader({ onComplete, onReveal, force = false }: VyoraLoader
               if (!cancelled) triggerSafeReveal()
             },
             [],
-            0.32,
+            0.46,
+          )
+          .to(
+            containerRef.current,
+            {
+              yPercent: -102,
+              duration: 0.88,
+              ease: 'power4.inOut',
+            },
+            0.34,
           )
       })
     }
@@ -321,11 +226,6 @@ export function VyoraLoader({ onComplete, onReveal, force = false }: VyoraLoader
   }
 
   const formattedPercent = String(displayPercent).padStart(2, '0')
-  const veilStyle: CSSProperties & Record<'--loader-bg', string> = {
-    '--loader-bg': isLight ? '#f6f7f9' : '#040507',
-    background:
-      'radial-gradient(circle at 50% 50%, transparent var(--aperture-r, 0px), var(--loader-bg) calc(var(--aperture-r, 0px) + 1.5px))',
-  }
 
   return (
     <div
@@ -334,117 +234,79 @@ export function VyoraLoader({ onComplete, onReveal, force = false }: VyoraLoader
       aria-live="polite"
       aria-label={`Loading Vyora ${formattedPercent} percent`}
       className={cn(
-        'fixed inset-0 z-[9999] overflow-hidden select-none',
-        isLight ? 'text-[#111318]' : 'text-[#f4f5f7]',
+        'fixed inset-0 z-[9999] overflow-hidden select-none will-change-transform',
+        isLight ? 'bg-[#f6f7f9] text-[#111318]' : 'bg-[#090a0f] text-[#f4f5f6]',
       )}
     >
-      {/* Aperture-Masked Theme-Aware Loader Backdrop */}
-      <div ref={veilRef} className="absolute inset-0" style={veilStyle} />
-
-      {/* Centered Geometric Expansion Ring Tracing the Aperture Boundary */}
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <div
-          ref={expansionRingRef}
-          className={cn(
-            'h-24 w-24 rounded-full border will-change-transform',
-            isLight ? 'border-[#3d7ce8]/55' : 'border-[#3d7ce8]/65',
-          )}
-          aria-hidden="true"
+      {/* Top-Left Shifted Emblem Anchor */}
+      <div
+        ref={topBrandRef}
+        className="pointer-events-none absolute top-9 left-8 sm:top-13 sm:left-14 lg:top-14 lg:left-16 flex items-center gap-3.5 will-change-transform"
+      >
+        <VyoraDotMark
+          size={64}
+          tone={isLight ? 'light' : 'dark'}
+          dotSize={2.1}
+          gap={5.5}
+          glow={0.7}
+          swell={0.9}
+          intro={true}
+          clickShock={false}
+          dotGridProps={{ dpr: 2 }}
         />
+        <div className="space-y-0.5">
+          <div className="font-display text-sm sm:text-base font-semibold uppercase tracking-[0.26em] text-foreground">
+            Vyora
+          </div>
+          <div className="font-mono text-xs text-foreground-subtle">90D Revenue Engine</div>
+        </div>
       </div>
 
-      {/* Stage 1 Composition Grid */}
-      <div className="relative z-10 h-full mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 py-6 sm:py-8 flex flex-col justify-between">
-        {/* Top Row: Unified Brand Logo & Real Readiness Stage Status */}
+      {/* Top-Right Telemetry Label */}
+      <div
+        ref={topMetaRef}
+        className="pointer-events-none hidden sm:block absolute top-11 right-8 sm:top-14 sm:right-14 lg:top-16 lg:right-16 font-mono text-xs text-foreground-subtle will-change-transform"
+      >
+        Signed Net Cohort Telemetry
+      </div>
+
+      {/* Inset Bottom-Left Status Copy */}
+      <div
+        ref={cornerMetaRef}
+        className="pointer-events-none absolute bottom-10 left-8 sm:bottom-14 sm:left-14 lg:bottom-16 lg:left-16 space-y-1 will-change-transform"
+      >
+        <div className="font-display text-sm font-medium text-foreground">
+          Customer Spend Intelligence
+        </div>
+        <div className="font-mono text-xs text-foreground-muted">
+          {displayPercent >= 100 ? 'Workspace ready' : 'Loading forecast modules'}
+        </div>
+      </div>
+
+      {/* Inset Bottom-Right Tabular Percentage Readout */}
+      <div
+        ref={cornerCounterRef}
+        className="pointer-events-none absolute bottom-9 right-8 sm:bottom-13 sm:right-14 lg:bottom-14 lg:right-16 flex items-baseline gap-1 will-change-transform"
+      >
+        <span className="font-display text-[clamp(3.25rem,7vw,5.75rem)] font-medium tracking-[-0.045em] leading-[0.88] tabular-nums">
+          {formattedPercent}
+        </span>
+        <span className="font-mono text-lg sm:text-2xl font-medium text-accent">%</span>
+      </div>
+
+      {/* Full-Width Bottom Progress Rule */}
+      <div
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute inset-x-0 bottom-0 h-[2px]',
+          isLight ? 'bg-[#dfe3ec]' : 'bg-[#222634]',
+        )}
+      >
         <div
-          ref={topBarRef}
-          className="flex items-center justify-between gap-4 will-change-transform"
-        >
-          <VyoraLogo variant="primary" size="sm" tone={isLight ? 'light' : 'dark'} />
-
-          <div
-            className={cn(
-              'flex items-center gap-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.2em]',
-              isLight ? 'text-[#5c6472]' : 'text-[#9298a2]',
-            )}
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#3d7ce8]" aria-hidden="true" />
-            <span>{statusLabel}</span>
-          </div>
-        </div>
-
-        {/* Center Pivot: Animated Brand Emblem + Progress Line -> Morphing Shape Core */}
-        <div className="flex flex-col items-center justify-center gap-5">
-          <div className="relative flex items-center justify-center h-12">
-            <VyoraSymbol
-              svgRef={symbolRef}
-              size="xl"
-              tone={isLight ? 'light' : 'dark'}
-              className="will-change-transform"
-            />
-          </div>
-
-          <div className="relative flex items-center justify-center h-8">
-            <div
-              ref={trackWrapRef}
-              className={cn(
-                'relative h-[2px] w-40 sm:w-52 overflow-hidden flex items-center justify-center',
-                isLight ? 'bg-[#111318]/15' : 'bg-white/15',
-              )}
-            >
-              <div
-                ref={fillBarRef}
-                className={cn(
-                  'h-full w-full will-change-transform',
-                  isLight ? 'bg-[#111318]' : 'bg-[#f4f5f7]',
-                )}
-              />
-            </div>
-
-            <div
-              ref={coreCircleRef}
-              className={cn(
-                'absolute h-3.5 w-3.5 rounded-full ring-4 ring-[#3d7ce8]/25 will-change-transform',
-                isLight ? 'bg-[#111318]' : 'bg-[#f4f5f7]',
-              )}
-              aria-hidden="true"
-            />
-          </div>
-        </div>
-
-        {/* Bottom Row: Large Editorial Tabular Counter */}
-        <div
-          ref={bottomBarRef}
-          className="flex items-end justify-between gap-4 will-change-transform"
-        >
-          <div className="flex items-baseline gap-1.5">
-            <span
-              className={cn(
-                'font-sans font-medium tabular-nums tracking-[-0.055em] leading-[0.86] text-[clamp(3.25rem,8.5vw,6.5rem)]',
-                isLight ? 'text-[#111318]' : 'text-[#f4f5f7]',
-              )}
-            >
-              {formattedPercent}
-            </span>
-            <span
-              className={cn(
-                'font-mono text-xs sm:text-sm uppercase tracking-[0.16em]',
-                isLight ? 'text-[#5c6472]' : 'text-[#9298a2]',
-              )}
-            >
-              %
-            </span>
-          </div>
-
-          <span
-            className={cn(
-              'hidden sm:inline font-mono text-[10px] uppercase tracking-[0.22em]',
-              isLight ? 'text-[#7f8796]' : 'text-[#6d737d]',
-            )}
-          >
-            Customer Value Intelligence
-          </span>
-        </div>
+          ref={progressBarRef}
+          className="h-full w-full origin-left bg-accent will-change-transform"
+          style={{ transform: 'scaleX(0)' }}
+        />
       </div>
     </div>
   )

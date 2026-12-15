@@ -40,26 +40,26 @@ function getRiskCell(risk: string | null) {
   switch (risk) {
     case 'low':
       return (
-        <Badge variant="neutral" dot className="font-mono text-[10px]">
-          LOW
+        <Badge variant="neutral" dot className="text-xs">
+          Low
         </Badge>
       )
     case 'moderate':
       return (
-        <Badge variant="warning" dot className="font-mono text-[10px]">
-          MODERATE
+        <Badge variant="warning" dot className="text-xs">
+          Moderate
         </Badge>
       )
     case 'high':
       return (
-        <Badge variant="destructive" dot className="font-mono text-[10px]">
-          HIGH
+        <Badge variant="destructive" dot className="text-xs">
+          High
         </Badge>
       )
     default:
       return (
-        <Badge variant="neutral" dot className="font-mono text-[10px]">
-          {risk.toUpperCase()}
+        <Badge variant="neutral" dot className="text-xs capitalize">
+          {risk}
         </Badge>
       )
   }
@@ -70,7 +70,7 @@ function getSegmentCell(segment: string | null) {
     return <span className="font-mono text-xs text-foreground-subtle">—</span>
   }
   return (
-    <span className="inline-flex items-center rounded-md border border-border bg-surface-elevated/60 px-2 py-0.5 font-mono text-[10px] text-foreground">
+    <span className="inline-flex items-center rounded-full border border-border bg-surface-elevated/70 px-2.5 py-0.5 text-xs font-medium text-foreground">
       {segment}
     </span>
   )
@@ -184,7 +184,7 @@ function CustomerTableComponent({
         <button
           type="button"
           onClick={() => onSort(field)}
-          className={`inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] hover:text-foreground transition-colors cursor-pointer group outline-hidden focus-visible:ring-1 focus-visible:ring-ring rounded-xs px-1 py-0.5 -mx-1 select-none ${
+          className={`inline-flex items-center gap-1 text-xs font-medium hover:text-foreground transition-colors cursor-pointer group outline-hidden focus-visible:ring-1 focus-visible:ring-ring rounded-xs px-1 py-0.5 -mx-1 select-none ${
             isSorted ? 'text-foreground font-semibold' : 'text-foreground-subtle'
           }`}
           aria-label={`Sort by ${label} (${ariaSortValue})`}
@@ -207,20 +207,18 @@ function CustomerTableComponent({
   }
 
   return (
-    <div className="relative w-full overflow-hidden rounded-lg border border-border bg-card">
+    <div className="relative w-full overflow-hidden rounded-xl border border-border bg-card shadow-xs">
       <div className="overflow-x-auto">
         <Table aria-label="Customer directory table" className="w-full text-xs">
           <caption className="sr-only">
             Customer directory with predicted 90-day revenue, historical net revenue, order counts,
             and retention risk
           </caption>
-          <TableHeader className="bg-surface-elevated/40">
+          <TableHeader className="bg-surface-elevated/45">
             <TableRow className="hover:bg-transparent">
               {renderSortableHeader('name', 'Customer')}
               <TableHead scope="col" className="px-3 h-10 text-left">
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-foreground-subtle font-medium">
-                  Segment
-                </span>
+                <span className="text-xs font-medium text-foreground-subtle">Segment</span>
               </TableHead>
               {renderSortableHeader('predictedClv', 'Expected 90d', true)}
               {renderSortableHeader('historicalRevenue', 'Hist. Net', true)}
@@ -229,9 +227,7 @@ function CustomerTableComponent({
               {renderSortableHeader('lastPurchaseDate', 'Last Order')}
               {renderSortableHeader('churnRisk', 'Risk (Rule)')}
               <TableHead scope="col" className="text-right px-3.5">
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-foreground-subtle font-medium">
-                  Profile
-                </span>
+                <span className="text-xs font-medium text-foreground-subtle">Profile</span>
               </TableHead>
             </TableRow>
           </TableHeader>

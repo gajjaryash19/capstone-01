@@ -12,7 +12,9 @@
 }
 
 html {
+  font-optical-sizing: auto;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  caret-color: var(--accent);
 }
 
 html[data-theme='dark'] {
@@ -105,8 +107,8 @@ html[data-reduced-motion='true'].theme-transitioning [class*='text-'] {
 }
 
 ::selection {
-  background-color: var(--foreground);
-  color: var(--background);
+  background-color: var(--accent);
+  color: var(--accent-foreground);
 }
 
 /* Tabular Numerals for Analytics Figures */
@@ -181,23 +183,26 @@ html:not([data-theme='light']) [class*='rounded'][class*='border'][class*='bg-ca
 }
 
 h1 {
-  letter-spacing: -0.045em;
-  font-weight: 550;
+  font-family: var(--font-display);
+  letter-spacing: -0.04em;
+  font-weight: 560;
 }
 
 h2,
 h3 {
+  font-family: var(--font-display);
   letter-spacing: -0.025em;
-  font-weight: 550;
+  font-weight: 560;
 }
 
 button,
 a {
   transition:
-    color 0.18s ease,
-    background-color 0.18s ease,
-    border-color 0.18s ease,
-    transform 0.18s ease;
+    color 0.18s var(--ease-out-expo, ease),
+    background-color 0.18s var(--ease-out-expo, ease),
+    border-color 0.18s var(--ease-out-expo, ease),
+    opacity 0.18s var(--ease-out-expo, ease),
+    transform 0.18s var(--ease-out-expo, ease);
 }
 
 button:active {
@@ -244,5 +249,12 @@ html:not([data-theme='light']) .recharts-text,
   }
   .recharts-responsive-container {
     min-width: 0 !important;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.has-custom-cursor,
+  html.has-custom-cursor * {
+    cursor: none !important;
   }
 }

@@ -168,7 +168,7 @@ export function DropdownMenuShortcut({
 }: React.HTMLAttributes<HTMLSpanElement>) {
   return (
     <span
-      className={cn('ml-auto text-[10px] tracking-widest text-muted-foreground', className)}
+      className={cn('ml-auto text-xs tracking-wider text-muted-foreground', className)}
       {...props}
     />
   )

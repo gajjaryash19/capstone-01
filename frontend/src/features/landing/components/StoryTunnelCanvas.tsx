@@ -146,12 +146,15 @@ export function StoryTunnelCanvas({ progressRef }: StoryTunnelCanvasProps) {
       canvas.height = Math.round(height * dpr)
     }
 
-    const renderFrame = (elapsedSec: number) => {
+    let smoothProgress = isReduced ? 0.85 : Math.max(0, Math.min(1, progressRef.current))
+    let lastTickNow = performance.now()
+
+    const renderFrame = (elapsedSec: number, pValue = smoothProgress) => {
       if (!width || !height) return
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
       const palette = TUNNEL_PALETTES[themeRef.current]
-      const p = isReduced ? 0.85 : Math.max(0, Math.min(1, progressRef.current))
+      const p = isReduced ? 0.85 : Math.max(0, Math.min(1, pValue))
       const alignMix = smoothstep(0.16, 0.56, p)
       const clusterMix = smoothstep(0.54, 0.88, p)
 
@@ -285,12 +288,18 @@ export function StoryTunnelCanvas({ progressRef }: StoryTunnelCanvasProps) {
 
     const startTime = performance.now()
     redrawRef.current = () => {
-      renderFrame(isReduced ? 0 : (performance.now() - startTime) * 0.001)
+      smoothProgress = Math.max(0, Math.min(1, progressRef.current))
+      renderFrame(isReduced ? 0 : (performance.now() - startTime) * 0.001, smoothProgress)
     }
 
     const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTickNow) * 0.001))
+      lastTickNow = now
+
       if (isVisible && !isReduced) {
-        renderFrame((now - startTime) * 0.001)
+        const targetP = Math.max(0, Math.min(1, progressRef.current))
+        smoothProgress += (targetP - smoothProgress) * Math.min(1, dt * 8.5)
+        renderFrame((now - startTime) * 0.001, smoothProgress)
       }
       if (!isReduced) {
         rafId = requestAnimationFrame(tick)

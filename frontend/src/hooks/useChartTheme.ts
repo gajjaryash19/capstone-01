@@ -25,12 +25,12 @@ export const chartThemes: Record<ResolvedTheme, ChartThemeColors> = {
     series3: '#71717a', // Deep Neutral / High-Tier
     series4: '#9298a2', // Muted Slate / Mid-Tier
     series5: '#ef4444', // Semantic Red / Churn Risk
-    grid: '#202329',
-    axis: '#858b96',
-    axisSubtle: '#6d737d',
-    cursor: 'rgba(255, 255, 255, 0.04)',
-    tooltipBg: '#14171b',
-    tooltipBorder: '#23262c',
+    grid: '#222634',
+    axis: '#858d9d',
+    axisSubtle: '#6e7688',
+    cursor: 'rgba(164, 183, 255, 0.05)',
+    tooltipBg: '#141822',
+    tooltipBorder: '#2a3040',
     positive: '#10b981',
     neutral: '#9298a2',
     warning: '#f59e0b',

@@ -203,14 +203,14 @@ export function LiveOverviewView() {
       {/* Clear Typographic Two-Tier Portfolio Hierarchy */}
       <motion.div
         variants={itemVariants}
-        className="rounded-lg border border-border bg-card overflow-hidden"
+        className="rounded-xl border border-border bg-card shadow-xs overflow-hidden"
       >
         <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border">
           <div className="p-5 sm:p-6 space-y-2">
-            <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
+            <div className="text-xs font-medium text-accent">
               <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
             </div>
-            <div className="text-2xl sm:text-3xl font-medium tracking-tight tabular-nums font-mono text-foreground">
+            <div className="font-display text-2xl sm:text-[1.95rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
               <AnimatedMetricValue
                 value={summary?.predictedClvTotal}
                 formatter={(v) => formatCurrency(v, currency)}
@@ -223,10 +223,8 @@ export function LiveOverviewView() {
           </div>
 
           <div className="p-5 sm:p-6 space-y-2">
-            <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
-              Historical Net Revenue
-            </div>
-            <div className="text-2xl sm:text-3xl font-medium tracking-tight tabular-nums font-mono text-foreground">
+            <div className="text-xs font-medium text-foreground-subtle">Historical Net Revenue</div>
+            <div className="font-display text-2xl sm:text-[1.95rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
               <AnimatedMetricValue
                 value={summary?.historicalRevenue}
                 formatter={(v) => formatCurrency(v, currency)}
@@ -238,10 +236,8 @@ export function LiveOverviewView() {
           </div>
 
           <div className="p-5 sm:p-6 space-y-2">
-            <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-foreground-subtle">
-              Snapshot Accounts
-            </div>
-            <div className="text-2xl sm:text-3xl font-medium tracking-tight tabular-nums font-mono text-foreground">
+            <div className="text-xs font-medium text-foreground-subtle">Snapshot Accounts</div>
+            <div className="font-display text-2xl sm:text-[1.95rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
               <AnimatedMetricValue
                 value={summary?.totalCustomers}
                 formatter={(v) =>

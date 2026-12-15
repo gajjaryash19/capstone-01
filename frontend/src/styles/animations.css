@@ -3,6 +3,11 @@
  * CSS keyframes and transitions with comprehensive reduced-motion overrides.
  */
 
+:root {
+  --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-editorial: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
 @keyframes scaleIn {
   from {
     opacity: 0;
@@ -28,6 +33,19 @@
   animation: pulseRestrained 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
+@keyframes vyoraRouteSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(400%);
+  }
+}
+
+.animate-route-sweep {
+  animation: vyoraRouteSweep 1.25s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+}
+
 /* =========================================================================
    View Transitions API for Seamless Route Navigation
    ========================================================================= */
@@ -38,8 +56,8 @@
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 200ms;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 ::view-transition-old(root) {
@@ -53,22 +71,18 @@
 @keyframes vyoraNavFadeOut {
   from {
     opacity: 1;
-    transform: translateY(0);
   }
   to {
     opacity: 0;
-    transform: translateY(-4px);
   }
 }
 
 @keyframes vyoraNavFadeIn {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -97,19 +111,4 @@
 html[data-reduced-motion='true']::view-transition-old(root),
 html[data-reduced-motion='true']::view-transition-new(root) {
   animation-duration: 0.01ms !important;
-}
-
-html[data-reduced-motion='true'] *,
-html[data-reduced-motion='true'] *::before,
-html[data-reduced-motion='true'] *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
-}
-
-html[data-reduced-motion='true'] .animate-pulse-subtle {
-  animation: none !important;
-  opacity: 1 !important;
-  transform: none !important;
 }

@@ -79,7 +79,7 @@ function CustomerKpiCardsComponent({
   return (
     <div
       className={cn(
-        'grid grid-cols-1 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg border border-border bg-card overflow-hidden min-w-0',
+        'grid grid-cols-1 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden min-w-0',
         gridColsClass,
       )}
     >
@@ -88,20 +88,16 @@ function CustomerKpiCardsComponent({
           <div className="flex items-center justify-between gap-2">
             <span
               className={cn(
-                'font-mono text-[10px] uppercase tracking-[0.16em]',
+                'text-xs font-medium',
                 item.accent ? 'text-accent' : 'text-foreground-subtle',
               )}
             >
               {item.title}
             </span>
-            {item.warn && (
-              <span className="font-mono text-[10px] uppercase tracking-wider text-warning">
-                Review
-              </span>
-            )}
+            {item.warn && <span className="text-xs font-medium text-warning">Review</span>}
           </div>
 
-          <div className="mt-2.5 text-2xl sm:text-[1.75rem] font-medium tracking-tight tabular-nums font-mono text-foreground">
+          <div className="mt-2.5 font-display text-2xl sm:text-[1.75rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
             {item.value}
           </div>
 

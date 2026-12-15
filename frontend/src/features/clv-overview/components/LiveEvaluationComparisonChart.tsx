@@ -54,7 +54,7 @@ function ComparisonTooltip({ active, payload, currency, splitLabel }: ChartToolt
         <span className="font-medium text-foreground">
           {point.metric} ({splitLabel})
         </span>
-        <span className="font-mono text-[10px] text-foreground-muted">{point.baselineName}</span>
+        <span className="font-mono text-xs text-foreground-muted">{point.baselineName}</span>
       </div>
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-4">
