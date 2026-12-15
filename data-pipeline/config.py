@@ -26,6 +26,14 @@ TRAIN_CUTOFFS = [pd.Timestamp("2010-09-01"), pd.Timestamp("2010-12-01"), pd.Time
 VALIDATION_CUTOFF = pd.Timestamp("2011-06-01")   # target ends 2011-08-30
 TEST_CUTOFF = pd.Timestamp("2011-09-09")         # target ends 2011-12-08 (last full 90 days)
 
+# Supplementary rolling-origin test windows. These are separate from the
+# fixed train/validation/test stages consumed by the current M3 importer.
+ROLLING_TEST_CUTOFFS = [
+    pd.Timestamp("2011-03-01"),
+    pd.Timestamp("2011-06-01"),
+    pd.Timestamp("2011-09-09"),
+]
+
 # ---------- Cleaning policy (PROPOSED) ----------
 # Rows with these stock codes are services/fees/adjustments, not product sales.
 NON_PRODUCT_STOCK_CODES = {
@@ -48,7 +56,9 @@ COLUMN_RENAMES = {
 # ---------- Model ----------
 RANDOM_STATE = 42
 MODEL_NAME = "RandomForestRegressor"
-MODEL_VERSION = "m2-rf-v1"
+# Bump when the published M2 evaluation/handoff artifact contract changes so
+# an importer run cannot collide with already-published v1 evaluation rows.
+MODEL_VERSION = "m2-rf-v2"
 POLICY_VERSION = "m2-cleaning-policy-proposed-v1"
 
 FEATURE_COLUMNS = [

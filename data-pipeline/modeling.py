@@ -83,6 +83,83 @@ def evaluate(stage, df, predictions):
     return overall, segments
 
 
+def rolling_origin_backtest(lines):
+    """Evaluate on successive, non-overlapping future windows.
+
+    A labelled cutoff is eligible for training only when its complete target
+    window ends on or before the evaluation cutoff. This prevents the model
+    from learning outcomes that would not yet have been known at prediction
+    time. Rolling results are exported separately from the fixed importer
+    contract (train/validation/test).
+    """
+    if len(config.ROLLING_TEST_CUTOFFS) < 3:
+        raise ValueError("At least three rolling test cutoffs are required for multi-window evaluation.")
+
+    candidate_cutoffs = sorted(set(config.TRAIN_CUTOFFS + [config.VALIDATION_CUTOFF]))
+    previous_target_end = None
+    prediction_rows, evaluation_rows = [], []
+
+    for cutoff in config.ROLLING_TEST_CUTOFFS:
+        cutoff = pd.Timestamp(cutoff)
+        if previous_target_end is not None and previous_target_end > cutoff:
+            raise ValueError("Rolling test target windows overlap; revise ROLLING_TEST_CUTOFFS.")
+        features.check_target_is_observed(lines, cutoff)
+
+        # [cutoff, cutoff + horizon) is the target interval; only earlier
+        # labels fully observed by this cutoff are available for training.
+        train_cutoffs = [
+            candidate for candidate in candidate_cutoffs
+            if candidate < cutoff and candidate + pd.Timedelta(days=config.HORIZON_DAYS) <= cutoff
+        ]
+        if len(train_cutoffs) < 2:
+            raise ValueError(
+                f"Rolling cutoff {cutoff.date()} has fewer than two fully observed training cutoffs."
+            )
+
+        train = features.build_labelled(lines, train_cutoffs)
+        holdout = features.build_labelled(lines, [cutoff])
+        model = fit_model(train)
+        model_prediction = pd.Series(model.predict(holdout[config.FEATURE_COLUMNS]), index=holdout.index)
+        predictions = {
+            config.MODEL_NAME: model_prediction,
+            "baseline_prev90": baseline_prev90(holdout),
+            "baseline_rate": baseline_rate(holdout),
+            "baseline_zero": baseline_zero(holdout),
+        }
+
+        stage = f"rolling_test_{cutoff.date().isoformat()}"
+        rows, _ = evaluate(stage, holdout, predictions)
+        evaluation_rows.extend(rows)
+
+        row_data = {
+            "cutoff_date": holdout["cutoff_date"],
+            "customer_id": holdout["customer_id"],
+            "actual_net_revenue_90d": holdout[TARGET],
+            "model_version": config.MODEL_VERSION,
+            "training_cutoff_count": len(train_cutoffs),
+            "training_cutoffs": ",".join(c.date().isoformat() for c in train_cutoffs),
+        }
+        row_data.update(predictions)
+        prediction_rows.append(pd.DataFrame(row_data))
+        previous_target_end = cutoff + pd.Timedelta(days=config.HORIZON_DAYS)
+
+    evaluation = pd.DataFrame(evaluation_rows)
+    summary_rows = []
+    for name, group in evaluation.groupby("model", sort=False):
+        summary_rows.append({
+            "model": name,
+            "window_count": int(group["cutoff_date"].nunique()),
+            **{
+                f"{metric}_{stat}": float(group[metric].mean() if stat == "mean" else group[metric].std(ddof=0))
+                for metric in ("mae", "rmse", "bias")
+                for stat in ("mean", "std")
+            },
+        })
+    predictions = pd.concat(prediction_rows, ignore_index=True)
+    summary = pd.DataFrame(summary_rows)
+    return predictions, evaluation, summary
+
+
 def tidy(df):
     """Dates -> YYYY-MM-DD text, numbers -> 2 decimals, sorted by customer (stable, diff-friendly)."""
     df = df.copy()
@@ -101,6 +178,7 @@ def run(generated_on):
     train = features.build_labelled(lines, config.TRAIN_CUTOFFS)
     val = features.build_labelled(lines, [config.VALIDATION_CUTOFF])
     test = features.build_labelled(lines, [config.TEST_CUTOFF])
+    rolling_predictions, rolling_evaluation, rolling_summary = rolling_origin_backtest(lines)
 
     overall, segments = [], []
 
@@ -164,6 +242,10 @@ def run(generated_on):
     ev.to_csv(out / "model_evaluation.csv", index=False)
     pd.DataFrame(segments).round(4).to_csv(out / "model_evaluation_segments.csv", index=False)
 
+    rolling_predictions.round(2).to_csv(out / "rolling_origin_predictions.csv", index=False)
+    rolling_evaluation.round(4).to_csv(out / "rolling_origin_evaluation.csv", index=False)
+    rolling_summary.round(4).to_csv(out / "rolling_origin_summary.csv", index=False)
+
     pd.DataFrame({"feature": config.FEATURE_COLUMNS, "importance": m3.feature_importances_}) \
         .sort_values("importance", ascending=False).round(4).to_csv(out / "feature_importance.csv", index=False)
 
@@ -190,6 +272,7 @@ def run(generated_on):
             for row in overall
         },
         "evaluation_baselines": ["baseline_prev90", "baseline_rate", "baseline_zero"],
+        "rolling_origin_test_cutoffs": [c.date().isoformat() for c in config.ROLLING_TEST_CUTOFFS],
         "limitations": [
             "Revenue proxy for the next 90 days, not lifetime profit (no cost data).",
             "Customers who first buy after the cutoff are not predicted (cold start).",
@@ -199,14 +282,14 @@ def run(generated_on):
     }
     (out / "model_run.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     write_m3_handoff(cm, pr, ev, meta, out)
-    write_evaluation_report(ev, meta)
+    write_evaluation_report(ev, meta, rolling_evaluation, rolling_summary)
 
     print(ev[["stage", "model", "n_customers", "zero_spend_share", "mae", "rmse", "bias"]].to_string(index=False))
     print(f"\nExports written to {out}")
     return ev
 
 
-def write_evaluation_report(evaluation, metadata):
+def write_evaluation_report(evaluation, metadata, rolling_evaluation, rolling_summary):
     """Write a concise, sourced, human-readable report from measured run results."""
     test_rows = evaluation[evaluation["stage"] == "test"]
     best_mae = test_rows.loc[test_rows["mae"].idxmin()]
@@ -239,6 +322,34 @@ def write_evaluation_report(evaluation, metadata):
             f"| {row['stage']} | {row['model']} | {int(row['n_customers'])} | "
             f"{float(row['zero_spend_share']):.4f} | {float(row['mae']):.2f} | "
             f"{float(row['rmse']):.2f} | {float(row['bias']):.2f} |"
+        )
+    rows.extend([
+        "",
+        "## Rolling-origin results",
+        "",
+        "Each test window is evaluated using only training labels whose full 90-day target window ended by that test cutoff. The three target windows do not overlap. Standard deviation summarizes metric variation across those windows; it is not a customer-level prediction interval.",
+        "",
+        "| Cutoff | Model | Customers | MAE (GBP) | RMSE (GBP) | Bias (GBP) |",
+        "|---|---|---:|---:|---:|---:|",
+    ])
+    for row in rolling_evaluation.to_dict(orient="records"):
+        rows.append(
+            f"| {row['cutoff_date']} | {row['model']} | {int(row['n_customers'])} | "
+            f"{float(row['mae']):.2f} | {float(row['rmse']):.2f} | {float(row['bias']):.2f} |"
+        )
+    rows.extend([
+        "",
+        "### Mean and spread across windows",
+        "",
+        "| Model | Windows | Mean MAE ± SD | Mean RMSE ± SD | Mean bias ± SD |",
+        "|---|---:|---:|---:|---:|",
+    ])
+    for row in rolling_summary.to_dict(orient="records"):
+        rows.append(
+            f"| {row['model']} | {int(row['window_count'])} | "
+            f"{float(row['mae_mean']):.2f} ± {float(row['mae_std']):.2f} | "
+            f"{float(row['rmse_mean']):.2f} ± {float(row['rmse_std']):.2f} | "
+            f"{float(row['bias_mean']):.2f} ± {float(row['bias_std']):.2f} |"
         )
     rows.extend([
         "",
