@@ -381,7 +381,9 @@ test.describe('Vyora E2E core deployment and user flows', () => {
     })
 
     await page.goto('/')
-    await expect(page.getByRole('link', { name: 'Forecast' })).toBeVisible()
+    await page.getByRole('button', { name: 'Open navigation menu' }).click()
+    await expect(page.getByRole('link', { name: 'Sandbox', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Close navigation menu' }).click()
 
     await page.goto('/app/profile')
     await expect(page).toHaveURL(/\/login$/)
@@ -410,10 +412,12 @@ test.describe('Vyora E2E core deployment and user flows', () => {
 
     await expect(page).toHaveURL(/\/app$/)
     await expect(page.getByText('£450.00')).toBeVisible()
+    await expect(page.locator('[aria-hidden="true"].fixed.inset-0')).toHaveCount(0)
 
     // Navigate to Upload CSV and run the built-in sample dataset workflow
     await page.getByRole('link', { name: 'Upload CSV' }).first().click()
     await expect(page).toHaveURL(/\/app\/upload$/)
+    await expect(page.getByRole('heading', { name: 'Upload CSV', level: 1 })).toBeVisible()
     await expect(
       page.getByRole('heading', { name: 'How Vyora works in 3 steps' }).last(),
     ).toBeVisible()
@@ -422,6 +426,7 @@ test.describe('Vyora E2E core deployment and user flows', () => {
       .first()
       .click()
     await expect(page.getByRole('heading', { name: 'Map Columns' }).last()).toBeVisible()
+    await expect(page).toHaveURL(/\/app\/upload$/)
     await page.getByRole('button', { name: /Analyze & Train Model/i }).click()
     await expect(page.getByText('Analysis complete', { exact: true }).last()).toBeVisible()
     await expect(page.getByText(/228 kept \(95\.0%\) · 12 dropped of 240/)).toBeVisible()

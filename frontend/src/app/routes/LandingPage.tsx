@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from 'react'
 import { Navigate } from 'react-router-dom'
-import { LandingView } from '@/features/landing'
+import { LandingView } from '@/features/landing/LandingView'
 import { SmoothScrollProvider } from '@/lib/motion/SmoothScrollProvider'
 import { VyoraLoader } from '@/components/brand/VyoraLoader'
 import { shouldRenderInitialLoader } from '@/components/brand/loaderState'
@@ -36,7 +36,7 @@ export function LandingPage() {
 
   if (isAuthCallback) {
     if (isLoading) {
-      return <LoadingState message="Completing authentication..." fullPage branded />
+      return <LoadingState message="Completing authentication…" fullPage branded />
     }
     if (authEvent === 'PASSWORD_RECOVERY') {
       return <Navigate to="/reset-password" replace />
@@ -51,8 +51,10 @@ export function LandingPage() {
 
   return (
     <SmoothScrollProvider enabled={true}>
-      <VyoraLoader onReveal={handleReveal} />
-      <LandingView isRevealed={isRevealed} />
+      <div className="min-h-screen bg-background text-foreground">
+        <VyoraLoader onReveal={handleReveal} />
+        <LandingView isRevealed={isRevealed} />
+      </div>
     </SmoothScrollProvider>
   )
 }

@@ -712,7 +712,7 @@ export function DotGrid({
     }
 
     const onMove = (event: PointerEvent) => {
-      if (!settingsRef.current.mouseInteraction) return
+      if (settingsRef.current.paused || !visible || !settingsRef.current.mouseInteraction) return
       const [x, y] = locate(event)
       const inside = x >= 0 && y >= 0 && x <= view.width && y <= view.height
       const time = event.timeStamp || performance.now()
@@ -746,7 +746,8 @@ export function DotGrid({
     }
 
     const onDown = (event: PointerEvent) => {
-      if (!settingsRef.current.clickShock || reduced) return
+      if (settingsRef.current.paused || !visible || !settingsRef.current.clickShock || reduced)
+        return
       const [x, y] = locate(event)
       if (x < 0 || y < 0 || x > view.width || y > view.height) return
       shocks.push({ x, y, start: performance.now() })

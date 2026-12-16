@@ -70,11 +70,13 @@ function CustomerKpiCardsComponent({
   }
 
   const gridColsClass =
-    items.length >= 4
-      ? 'sm:grid-cols-2 lg:grid-cols-4'
-      : items.length === 3
-        ? 'sm:grid-cols-3'
-        : 'sm:grid-cols-2'
+    items.length >= 5
+      ? 'sm:grid-cols-2 lg:grid-cols-5'
+      : items.length === 4
+        ? 'sm:grid-cols-2 lg:grid-cols-4'
+        : items.length === 3
+          ? 'sm:grid-cols-3'
+          : 'sm:grid-cols-2'
 
   return (
     <div
@@ -83,8 +85,14 @@ function CustomerKpiCardsComponent({
         gridColsClass,
       )}
     >
-      {items.map((item) => (
-        <div key={item.id} className="p-4 sm:p-5 flex flex-col justify-between min-w-0">
+      {items.map((item, idx) => (
+        <div
+          key={item.id}
+          className={cn(
+            'p-4 sm:p-5 flex flex-col justify-between min-w-0',
+            items.length >= 4 && idx >= 2 && 'sm:border-t sm:border-border lg:border-t-0',
+          )}
+        >
           <div className="flex items-center justify-between gap-2">
             <span
               className={cn(
@@ -97,7 +105,7 @@ function CustomerKpiCardsComponent({
             {item.warn && <span className="text-xs font-medium text-warning">Review</span>}
           </div>
 
-          <div className="mt-2.5 font-display text-2xl sm:text-[1.75rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
+          <div className="mt-2.5 font-sans text-2xl sm:text-[1.75rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
             {item.value}
           </div>
 

@@ -100,7 +100,7 @@ export function LiveCustomerProfileView() {
   }
 
   if (query.isPending) {
-    return <LoadingState message="Loading customer record..." />
+    return <LoadingState message="Loading customer record…" />
   }
 
   if (query.error || !customer) {
@@ -173,11 +173,7 @@ export function LiveCustomerProfileView() {
         <PageHeader
           title={customer.name ?? `Customer ${customer.id}`}
           description={`Ledger record ${customer.id}. Monetary totals represent signed net spend in ${currency}.`}
-          badge={
-            <Badge variant="neutral" dot>
-              {customer.country ?? 'Live Account'}
-            </Badge>
-          }
+          badge={<Badge variant="neutral">{customer.country ?? 'Live Account'}</Badge>}
           actions={
             <div className="flex items-center gap-3">
               <KnownLimitationsLink />
@@ -199,7 +195,7 @@ export function LiveCustomerProfileView() {
           <div className="text-xs font-medium text-accent">
             <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
           </div>
-          <div className="font-display text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
             <AnimatedMetricValue
               value={customer.prediction?.predicted90dRevenue ?? null}
               formatter={(v) => formatCurrency(v, currency)}
@@ -210,7 +206,7 @@ export function LiveCustomerProfileView() {
 
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="text-xs font-medium text-foreground-subtle">Historical Net Revenue</div>
-          <div className="font-display text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
             <AnimatedMetricValue
               value={customer.historicalRevenue}
               formatter={(v) => formatCurrency(v, currency)}
@@ -223,7 +219,7 @@ export function LiveCustomerProfileView() {
 
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="text-xs font-medium text-foreground-subtle">Purchase Frequency</div>
-          <div className="font-display text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
             <AnimatedMetricValue
               value={customer.rfm?.frequency ?? customer.totalOrders}
               formatter={(v) => formatNumber(v !== null && v !== undefined ? Math.round(v) : null)}
@@ -236,7 +232,7 @@ export function LiveCustomerProfileView() {
 
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="text-xs font-medium text-foreground-subtle">Recency at Cutoff</div>
-          <div className="font-display text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
             {customer.rfm?.recencyDays !== undefined && customer.rfm?.recencyDays !== null
               ? `${formatNumber(customer.rfm.recencyDays)}d`
               : '—'}

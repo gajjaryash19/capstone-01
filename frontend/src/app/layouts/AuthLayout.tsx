@@ -6,6 +6,7 @@ import { ThemeToggle } from '@/components/navigation/ThemeToggle'
 import { useTheme } from '@/hooks/useTheme'
 import { VyoraLogo } from '@/components/brand/VyoraLogo'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import { EASINGS, DURATION } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 
 const LazyVyoraDotMark = lazy(() =>
@@ -28,20 +29,12 @@ export function AuthLayout({ children }: AuthLayoutProps) {
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background text-foreground antialiased selection:bg-accent selection:text-accent-foreground">
-      {/* Left Sculptural Analyst Gallery Panel (Minimal 2-surface architecture) */}
-      <div
-        className={cn(
-          'hidden lg:flex lg:w-[48%] xl:w-[50%] relative overflow-hidden flex-col justify-between p-10 xl:p-14 border-r select-none transition-colors',
-          isLightMode
-            ? 'border-[#dfe3ec] bg-[#ffffff] text-[#111318]'
-            : 'border-[#222634] bg-[#0f1218] text-[#f4f5f6]',
-        )}
-      >
+      {/* Left Sculptural Analyst Gallery Panel */}
+      <div className="hidden lg:flex lg:w-[48%] xl:w-[50%] relative overflow-hidden flex-col justify-between p-10 xl:p-14 border-r border-border bg-surface text-foreground select-none transition-colors">
         {/* Top Bar */}
         <div className="relative z-10 flex items-center justify-between">
           <Link
             to="/"
-            viewTransition
             onPointerEnter={() => prefetchRoute('landing')}
             className="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full py-1 px-1.5 hover:opacity-80 transition-opacity"
             aria-label="Vyora Home"
@@ -51,17 +44,11 @@ export function AuthLayout({ children }: AuthLayoutProps) {
 
           <Link
             to="/"
-            viewTransition
             onPointerEnter={() => prefetchRoute('landing')}
-            className={cn(
-              'group inline-flex items-center gap-2 rounded-full border backdrop-blur-xl px-4 py-1.5 text-xs font-medium transition-colors',
-              isLightMode
-                ? 'border-[#dfe3ec] bg-[#f6f7f9] text-[#111318] hover:border-[#4460d6]'
-                : 'border-[#222634] bg-[#090a0f] text-[#d4d8e0] hover:text-white hover:border-[#a4b7ff]/50',
-            )}
+            className="group inline-flex items-center gap-2 rounded-full border border-border bg-background px-4 py-1.5 text-xs font-medium text-foreground-muted transition-colors hover-fine:hover:text-foreground hover-fine:hover:border-accent/50 outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ArrowLeft
-              className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"
+              className="h-3.5 w-3.5 transition-transform duration-200 hover-fine:group-hover:-translate-x-0.5"
               aria-hidden="true"
             />
             <span>Homepage</span>
@@ -92,23 +79,13 @@ export function AuthLayout({ children }: AuthLayoutProps) {
               Predict next-quarter customer spend with confidence
               <span className="text-accent">.</span>
             </h2>
-            <p
-              className={cn(
-                'text-sm xl:text-base leading-relaxed max-w-md text-pretty',
-                isLightMode ? 'text-[#505866]' : 'text-[#9aa1ac]',
-              )}
-            >
+            <p className="text-sm xl:text-base leading-relaxed max-w-md text-foreground-muted text-pretty">
               90-day signed net-revenue forecasts, chronological baseline verification, and honest
               pipeline scoring in one workspace.
             </p>
           </div>
 
-          <div
-            className={cn(
-              'flex items-center justify-between border-t pt-5 font-mono text-xs',
-              isLightMode ? 'border-[#d2d7e3] text-[#505866]' : 'border-white/12 text-[#8d94a0]',
-            )}
-          >
+          <div className="flex items-center justify-between border-t border-border pt-5 font-mono text-xs text-foreground-subtle">
             <span>Signed Net Ledger</span>
             <span>Out-of-Time Holdout</span>
           </div>
@@ -122,7 +99,6 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           <div className="flex lg:hidden items-center gap-3">
             <Link
               to="/"
-              viewTransition
               onPointerEnter={() => prefetchRoute('landing')}
               className="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full py-0.5"
               aria-label="Vyora Home"
@@ -133,8 +109,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
 
           <div className="hidden lg:flex items-center">
             {isAuthSwitchable ? (
-              <div
-                role="navigation"
+              <nav
                 aria-label="Authentication mode"
                 className="inline-flex items-center rounded-full border border-border bg-surface p-1 gap-1"
               >
@@ -147,7 +122,6 @@ export function AuthLayout({ children }: AuthLayoutProps) {
                     <Link
                       key={tab.to}
                       to={tab.to}
-                      viewTransition
                       onPointerEnter={() => prefetchRoute(tab.key)}
                       className={cn(
                         'relative rounded-full px-4 py-1.5 text-xs font-medium transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
@@ -170,11 +144,10 @@ export function AuthLayout({ children }: AuthLayoutProps) {
                     </Link>
                   )
                 })}
-              </div>
+              </nav>
             ) : (
               <Link
                 to="/login"
-                viewTransition
                 onPointerEnter={() => prefetchRoute('login')}
                 className="inline-flex items-center gap-2 text-xs font-medium text-foreground-muted hover:text-foreground transition-colors"
               >
@@ -187,7 +160,6 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           <div className="flex items-center gap-2.5">
             <Link
               to="/"
-              viewTransition
               onPointerEnter={() => prefetchRoute('landing')}
               className="lg:hidden text-xs font-medium text-foreground-muted hover:text-foreground transition-colors"
             >
@@ -198,10 +170,9 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         </div>
 
         {/* Centered Bespoke Form Surface (Unboxed Editorial Hierarchy) */}
-        <div className="my-auto py-6 sm:py-8 w-full max-w-[420px] mx-auto space-y-6">
+        <div className="my-auto py-4 sm:py-6 w-full max-w-[420px] mx-auto space-y-5">
           {isAuthSwitchable && (
-            <div
-              role="navigation"
+            <nav
               aria-label="Mobile authentication mode"
               className="grid lg:hidden grid-cols-2 rounded-full border border-border bg-surface p-1 gap-1"
             >
@@ -214,7 +185,6 @@ export function AuthLayout({ children }: AuthLayoutProps) {
                   <Link
                     key={tab.to}
                     to={tab.to}
-                    viewTransition
                     onPointerEnter={() => prefetchRoute(tab.key)}
                     className={cn(
                       'relative rounded-full py-2 text-center text-xs font-medium transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
@@ -237,18 +207,18 @@ export function AuthLayout({ children }: AuthLayoutProps) {
                   </Link>
                 )
               })}
-            </div>
+            </nav>
           )}
 
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={location.pathname}
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -8 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
               transition={{
-                duration: shouldReduceMotion ? 0.01 : 0.28,
-                ease: [0.22, 1, 0.36, 1],
+                duration: shouldReduceMotion ? 0.01 : DURATION.normal,
+                ease: EASINGS.out,
               }}
             >
               {children}
@@ -257,11 +227,10 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         </div>
 
         {/* Footer Strip */}
-        <div className="pt-5 border-t border-border/70 flex items-center justify-between gap-2 font-mono text-xs uppercase tracking-[0.14em] text-foreground-subtle select-none">
+        <div className="pt-5 border-t border-border/70 flex items-center justify-between gap-2 font-mono text-xs text-foreground-subtle select-none">
           <span>Vyora Platform</span>
           <Link
             to="/"
-            viewTransition
             onPointerEnter={() => prefetchRoute('landing')}
             className="hover:text-foreground transition-colors"
           >

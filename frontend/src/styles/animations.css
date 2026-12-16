@@ -1,17 +1,21 @@
 /**
  * Vyora Interaction & Animation Styles
- * CSS keyframes and transitions with comprehensive reduced-motion overrides.
+ * Unified 3-curve easing vocabulary + comprehensive reduced-motion rules
+ * honoring both OS prefers-reduced-motion and the in-app data-reduced-motion toggle.
  */
 
 :root {
-  --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out-editorial: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out-expo: var(--ease-out);
+  --ease-in-out-editorial: var(--ease-in-out);
 }
 
 @keyframes scaleIn {
   from {
     opacity: 0;
-    transform: scale(0.98);
+    transform: scale(0.96);
   }
   to {
     opacity: 1;
@@ -19,18 +23,21 @@
   }
 }
 
-@keyframes pulseRestrained {
-  0%,
-  100% {
-    opacity: 0.6;
+@keyframes vyoraSoftEnter {
+  from {
+    opacity: 0;
   }
-  50% {
-    opacity: 0.25;
+  to {
+    opacity: 1;
   }
 }
 
-.animate-pulse-subtle {
-  animation: pulseRestrained 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+.animate-soft-enter {
+  animation: vyoraSoftEnter 260ms var(--ease-out) both;
+}
+
+.animate-fullscreen-enter {
+  animation: vyoraSoftEnter 320ms var(--ease-out) 90ms backwards;
 }
 
 @keyframes vyoraRouteSweep {
@@ -43,55 +50,11 @@
 }
 
 .animate-route-sweep {
-  animation: vyoraRouteSweep 1.25s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+  animation: vyoraRouteSweep 1.6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
 }
 
-/* =========================================================================
-   View Transitions API for Seamless Route Navigation
-   ========================================================================= */
-
-@view-transition {
-  navigation: auto;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 240ms;
-  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-::view-transition-old(root) {
-  animation-name: vyoraNavFadeOut;
-}
-
-::view-transition-new(root) {
-  animation-name: vyoraNavFadeIn;
-}
-
-@keyframes vyoraNavFadeOut {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes vyoraNavFadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* Comprehensive Accessibility Overrides for prefers-reduced-motion & user toggle */
+/* Comprehensive Accessibility Overrides for prefers-reduced-motion & in-app user toggle */
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 0.01ms !important;
-  }
   *,
   *::before,
   *::after {
@@ -101,7 +64,7 @@
     scroll-behavior: auto !important;
   }
 
-  .animate-pulse-subtle {
+  .animate-route-sweep {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
@@ -111,4 +74,19 @@
 html[data-reduced-motion='true']::view-transition-old(root),
 html[data-reduced-motion='true']::view-transition-new(root) {
   animation-duration: 0.01ms !important;
+}
+
+html[data-reduced-motion='true'] *,
+html[data-reduced-motion='true'] *::before,
+html[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-reduced-motion='true'] .animate-route-sweep {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
 }

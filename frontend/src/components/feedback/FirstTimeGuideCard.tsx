@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, Sparkles, X } from 'lucide-react'
+import { BookOpen, Play, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { prefetchRoute } from '@/lib/router/prefetch'
 
-const ONBOARDING_DISMISSED_KEY = 'vyora_onboarding_dismissed'
+export const ONBOARDING_DISMISSED_KEY = 'vyora_onboarding_dismissed'
 
 const GUIDE_STEPS = [
   {
@@ -90,7 +90,7 @@ export function FirstTimeGuideCard({ defaultOpen, showActions = true }: FirstTim
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="text-xs font-medium text-accent">First-Time Guide · 3 Steps</div>
-          <h2 className="font-display text-sm sm:text-base font-semibold tracking-tight text-foreground">
+          <h2 className="font-sans text-sm sm:text-base font-semibold tracking-tight text-foreground">
             How Vyora works in 3 steps
           </h2>
         </div>
@@ -121,7 +121,7 @@ export function FirstTimeGuideCard({ defaultOpen, showActions = true }: FirstTim
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button asChild size="sm">
             <Link to="/app/upload?sample=1" onPointerEnter={() => prefetchRoute('upload')}>
-              <Sparkles className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+              <Play className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
               Try Sample CSV
             </Link>
           </Button>

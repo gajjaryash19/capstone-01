@@ -1,9 +1,8 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { User } from '@supabase/supabase-js'
 import {
   Activity,
-  AlertTriangle,
   BookOpen,
   Check,
   Copy,
@@ -13,9 +12,7 @@ import {
   Monitor,
   Moon,
   RefreshCw,
-  Server,
-  ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   Sun,
   User as UserIcon,
 } from 'lucide-react'
@@ -25,7 +22,6 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { clientEnv } from '@/config/env'
 import { useAuth } from '@/context/AuthContext'
 import type { Theme } from '@/context/theme-types'
 import { useExperienceStore } from '@/experience/store/useExperienceStore'
@@ -171,7 +167,6 @@ export function ProfilePage() {
     user,
     session,
     isConfigured,
-    authEvent,
     signOut,
     updatePassword,
     resetPasswordForEmail,
@@ -183,6 +178,15 @@ export function ProfilePage() {
 
   const themeButtonRefs = useRef<Array<HTMLButtonElement | null>>([])
   const motionButtonRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
 
   const accountName = getAccountName(user)
   const [nameDraft, setNameDraft] = useState<string | null>(null)
@@ -296,7 +300,13 @@ export function ProfilePage() {
     try {
       await navigator.clipboard.writeText(user.id)
       setCopiedId(true)
-      window.setTimeout(() => setCopiedId(false), 1800)
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedId(false)
+        copyTimerRef.current = null
+      }, 1800)
     } catch {
       // Clipboard API unavailable in restricted context
     }
@@ -324,12 +334,7 @@ export function ProfilePage() {
     <div className="space-y-6 pb-8">
       <PageHeader
         title="Profile & Settings"
-        description="Manage your Vyora account details, password security, workspace preferences, and deployment diagnostics."
-        badge={
-          <Badge variant={clientEnv.isProduction ? 'neutral' : 'secondary'}>
-            {clientEnv.isProduction ? 'Production' : 'Development'}
-          </Badge>
-        }
+        description="Manage your Vyora account details, password security, and workspace preferences."
         actions={
           <Button
             type="button"
@@ -373,25 +378,19 @@ export function ProfilePage() {
           <CardContent className="space-y-5">
             <dl className="grid grid-cols-1 gap-3 rounded-md border border-border/75 bg-surface-elevated/35 p-3.5 sm:grid-cols-3">
               <div className="space-y-1">
-                <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Member since
-                </dt>
+                <dt className="text-xs text-muted-foreground">Member since</dt>
                 <dd className="text-xs font-medium text-foreground tabular-nums">
                   {formatDate(user?.created_at)}
                 </dd>
               </div>
               <div className="space-y-1">
-                <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Last sign-in
-                </dt>
+                <dt className="text-xs text-muted-foreground">Last sign-in</dt>
                 <dd className="text-xs font-medium text-foreground tabular-nums">
                   {formatDate(user?.last_sign_in_at)}
                 </dd>
               </div>
               <div className="space-y-1">
-                <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Session expires
-                </dt>
+                <dt className="text-xs text-muted-foreground">Session expires</dt>
                 <dd className="text-xs font-medium text-foreground tabular-nums">
                   {activeSessionExpiry}
                 </dd>
@@ -409,6 +408,8 @@ export function ProfilePage() {
                   </label>
                   <Input
                     id="profile-display-name"
+                    name="displayName"
+                    autoComplete="name"
                     value={displayNameInput}
                     onChange={(event) => {
                       setNameDraft(event.target.value)
@@ -422,7 +423,7 @@ export function ProfilePage() {
                 </div>
                 <Button
                   type="submit"
-                  variant="default"
+                  variant={isNameDirty ? 'default' : 'secondary'}
                   className="min-h-11 shrink-0"
                   loading={isSavingName}
                   disabled={!isConfigured || !isNameDirty}
@@ -494,6 +495,16 @@ export function ProfilePage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <form onSubmit={handleUpdatePassword} className="space-y-3">
+              <input
+                type="text"
+                name="username"
+                autoComplete="username"
+                value={user?.email ?? ''}
+                readOnly
+                tabIndex={-1}
+                aria-hidden="true"
+                className="sr-only"
+              />
               <div className="space-y-1.5">
                 <label
                   htmlFor="profile-new-password"
@@ -503,6 +514,7 @@ export function ProfilePage() {
                 </label>
                 <Input
                   id="profile-new-password"
+                  name="newPassword"
                   type="password"
                   value={newPassword}
                   onChange={(event) => {
@@ -525,6 +537,7 @@ export function ProfilePage() {
                 </label>
                 <Input
                   id="profile-confirm-password"
+                  name="confirmPassword"
                   type="password"
                   value={confirmPassword}
                   onChange={(event) => {
@@ -643,7 +656,7 @@ export function ProfilePage() {
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              <SlidersHorizontal className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <CardTitle>Motion & Guided Setup</CardTitle>
             </div>
             <CardDescription>
@@ -767,8 +780,8 @@ export function ProfilePage() {
               </div>
               <div className="space-y-1">
                 <dt className="text-muted-foreground">API version</dt>
-                <dd className="font-mono text-foreground">
-                  {systemInfoQuery.data?.version ?? (healthQuery.isPending ? 'Checking...' : '—')}
+                <dd className="font-mono tabular-nums text-foreground">
+                  {systemInfoQuery.data?.version ?? (healthQuery.isPending ? 'Checking…' : '—')}
                 </dd>
               </div>
             </dl>
@@ -791,64 +804,6 @@ export function ProfilePage() {
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Verify connection</span>
             </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Server className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              <CardTitle>Environment Diagnostics</CardTitle>
-            </div>
-            <CardDescription>
-              Active client runtime endpoints, auth readiness, and build safety checks.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3.5">
-            <dl className="space-y-2.5 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <dt className="text-muted-foreground">API Base URL</dt>
-                <dd>
-                  <code className="rounded bg-surface-elevated px-2 py-0.5 font-mono text-[11px] text-foreground break-all">
-                    {clientEnv.apiBaseUrl}
-                  </code>
-                </dd>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <dt className="text-muted-foreground">Supabase Auth</dt>
-                <dd>
-                  <Badge variant={isConfigured ? 'success' : 'warning'}>
-                    {isConfigured ? 'Configured' : 'Unavailable'}
-                  </Badge>
-                </dd>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <dt className="text-muted-foreground">Session Event</dt>
-                <dd className="font-medium text-foreground">{authEvent ?? 'ACTIVE'}</dd>
-              </div>
-            </dl>
-
-            {clientEnv.warnings.length > 0 ? (
-              <div
-                role="alert"
-                className="rounded-md border border-warning/40 bg-warning/10 p-3 space-y-1.5"
-              >
-                <div className="flex items-center gap-1.5 text-xs font-medium text-warning">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Environment warnings</span>
-                </div>
-                <ul className="list-disc pl-4 space-y-1 text-[11px] text-foreground-muted">
-                  {clientEnv.warnings.map((warning) => (
-                    <li key={warning}>{warning}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2 rounded-md border border-border/75 bg-surface-elevated/35 p-3 text-xs text-muted-foreground">
-                <ShieldCheck className="h-4 w-4 text-success shrink-0" aria-hidden="true" />
-                <span>All client environment checks passed with zero security warnings.</span>
-              </div>
-            )}
           </CardContent>
         </Card>
       </div>

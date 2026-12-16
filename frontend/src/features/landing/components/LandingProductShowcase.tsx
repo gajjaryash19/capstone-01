@@ -1,284 +1,58 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { gsap } from '@/lib/motion/gsap'
 import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimation'
-import { isTouchOrMobileDevice, prefersReducedMotion } from '@/lib/motion/device'
+import { prefersReducedMotion } from '@/lib/motion/device'
 import { useAuth } from '@/context/AuthContext'
-import { useTheme } from '@/hooks/useTheme'
 import { prefetchRoute } from '@/lib/router/prefetch'
-import { cn } from '@/lib/utils'
+import { SampleCohortWorkbench } from './SampleCohortWorkbench'
 
-interface ShowcasePlate {
-  id: 'intelligence' | 'clv' | 'evaluation' | 'predictions'
-  title: string
+interface WorkspaceModule {
+  id: string
   category: string
+  title: string
   summary: string
   routeHref: string
-  prefetchKey: 'customers' | 'overview' | 'evaluation' | 'predictions'
-  offsetClass?: string
+  prefetchKey: 'overview' | 'customers' | 'evaluation'
 }
 
-const SHOWCASE_PLATES: ShowcasePlate[] = [
+const WORKSPACE_MODULES: WorkspaceModule[] = [
   {
-    id: 'intelligence',
-    title: 'Customer Intelligence Directory',
-    category: 'Accounts & RFM',
+    id: 'overview',
+    category: '01 · Portfolio Forecast',
+    title: 'Overview Dashboard',
     summary:
-      'Server-paginated ledger displaying signed net spend, recency days, repeat count, and 90-day model output.',
+      'Inspect total expected 90-day spend across the uploaded buyer cohort net of historical returns.',
+    routeHref: '/app',
+    prefetchKey: 'overview',
+  },
+  {
+    id: 'customers',
+    category: '02 · Account Intelligence',
+    title: 'Customer Directory',
+    summary:
+      'Search and filter every buyer ledger with recency elapsed, confirmed order count, and forward projections.',
     routeHref: '/app/customers',
     prefetchKey: 'customers',
   },
   {
-    id: 'clv',
-    title: 'Portfolio 90-Day Forecast',
-    category: 'Spend Analytics',
-    summary:
-      'Aggregates conditional forward revenue across buyer cohorts net of historical returns and cancellations.',
-    routeHref: '/app',
-    prefetchKey: 'overview',
-    offsetClass: 'md:mt-20',
-  },
-  {
     id: 'evaluation',
-    title: 'Holdout Model Benchmarks',
-    category: 'Validation Audit',
+    category: '03 · Holdout Verification',
+    title: 'Model Benchmarks',
     summary:
-      'Head-to-head MAE and RMSE comparison measuring trained RandomForest trees against linear and naive baselines.',
+      'Compare trained RandomForest MAE and RMSE directly against Linear RFM, Mean, and Median baselines.',
     routeHref: '/app/evaluation',
     prefetchKey: 'evaluation',
   },
-  {
-    id: 'predictions',
-    title: 'Forward Customer Profiles',
-    category: 'Individual Explanations',
-    summary:
-      'Traces pre-cutoff transaction features into each buyer forecast without inventing missing risk labels.',
-    routeHref: '/app/predictions',
-    prefetchKey: 'predictions',
-    offsetClass: 'md:mt-20',
-  },
 ]
-
-function PlateVisual({ id, isLight }: { id: ShowcasePlate['id']; isLight: boolean }) {
-  const ink = isLight ? 'text-[#111318]' : 'text-[#f4f5f6]'
-  const muted = isLight ? 'text-[#565e6b]' : 'text-[#9aa1ac]'
-  const accent = isLight ? 'text-[#4460d6]' : 'text-[#a4b7ff]'
-  const divider = isLight ? 'border-[#dfe3ec]' : 'border-white/10'
-  const dividerDivide = isLight ? 'divide-[#e6e9f0]' : 'divide-white/10'
-  const cellInk = isLight ? 'text-[#2b313d]' : 'text-[#d4d8e0]'
-
-  if (id === 'intelligence') {
-    const columns = ['Account', 'Last Order', 'Orders', 'Net Spend', '90d Output']
-    const rows = [
-      ['cust_...', 'YYYY-MM-DD', 'integer', 'signed net', 'Forecast'],
-      ['cust_...', 'YYYY-MM-DD', 'integer', 'signed net', 'Forecast'],
-      ['cust_...', 'YYYY-MM-DD', 'integer', 'signed net', '—'],
-    ]
-    return (
-      <div className={cn('flex h-full flex-col justify-between p-6 sm:p-8', ink)}>
-        <div className={cn('flex items-center justify-between gap-2 pb-4 border-b', divider)}>
-          <span className={cn('font-mono text-xs', accent)}>/api/v1/customers</span>
-          <span className={cn('font-mono text-xs', muted)}>Explicit Null Handling</span>
-        </div>
-
-        <div className={cn('my-6 divide-y', dividerDivide)}>
-          <div className={cn('grid grid-cols-5 gap-2 py-2.5 font-mono text-xs', muted)}>
-            {columns.map((col) => (
-              <span key={col} className="truncate">
-                {col}
-              </span>
-            ))}
-          </div>
-          {rows.map((row, idx) => (
-            <div key={idx} className="grid grid-cols-5 gap-2 py-3 font-mono text-xs">
-              {row.map((cell, cIdx) => (
-                <span key={cIdx} className={cn('truncate', cIdx === 4 ? accent : cellInk)}>
-                  {cell}
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-
-        <div className={cn('text-xs', muted)}>
-          Unscored risk columns render as em-dash without fabricated probabilities.
-        </div>
-      </div>
-    )
-  }
-
-  if (id === 'clv') {
-    const deciles = [14, 18, 24, 31, 40, 52, 65, 79, 91, 100]
-    return (
-      <div className={cn('flex h-full flex-col justify-between p-6 sm:p-8', ink)}>
-        <div className={cn('flex items-center justify-between gap-2 pb-4 border-b', divider)}>
-          <span className={cn('font-mono text-xs', accent)}>/api/summary</span>
-          <span className={cn('font-mono text-xs', muted)}>Signed Net Structure</span>
-        </div>
-
-        <div className="my-6 flex items-end justify-between gap-2 h-32 px-2">
-          {deciles.map((pct, i) => (
-            <div key={i} className="flex flex-1 flex-col items-center gap-2 h-full justify-end">
-              <div
-                style={{ height: `${pct}%` }}
-                className={cn(
-                  'w-full rounded-t-sm transition-colors duration-300',
-                  i >= 7
-                    ? isLight
-                      ? 'bg-[#4460d6]'
-                      : 'bg-[#a4b7ff]'
-                    : isLight
-                      ? 'bg-[#c5ccd9]'
-                      : 'bg-white/20',
-                )}
-              />
-            </div>
-          ))}
-        </div>
-
-        <div className={cn('grid grid-cols-3 gap-4 border-t pt-4 text-xs', divider)}>
-          <div>
-            <div className={cn('font-mono', muted)}>Metric</div>
-            <div className={cn('mt-0.5 font-medium', ink)}>totalRevenue</div>
-          </div>
-          <div>
-            <div className={cn('font-mono', muted)}>Scope</div>
-            <div className={cn('mt-0.5 font-medium', ink)}>totalCustomers</div>
-          </div>
-          <div>
-            <div className={cn('font-mono', muted)}>Horizon</div>
-            <div className={cn('mt-0.5 font-medium', accent)}>90d Predicted</div>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  if (id === 'evaluation') {
-    const benchmarks = [
-      { label: 'RandomForestRegressor', width: '58%', highlight: true },
-      { label: 'Linear RFM Baseline', width: '74%', highlight: false },
-      { label: 'Mean Baseline', width: '88%', highlight: false },
-      { label: 'Median Baseline', width: '96%', highlight: false },
-    ]
-    return (
-      <div className={cn('flex h-full flex-col justify-between p-6 sm:p-8', ink)}>
-        <div className={cn('flex items-center justify-between gap-2 pb-4 border-b', divider)}>
-          <span className={cn('font-mono text-xs', accent)}>/api/model-evaluation</span>
-          <span className={cn('font-mono text-xs', muted)}>MAE &amp; RMSE Holdout</span>
-        </div>
-
-        <div className="my-6 space-y-4">
-          {benchmarks.map((item) => (
-            <div key={item.label} className="space-y-1.5">
-              <div className="flex justify-between text-xs">
-                <span className={item.highlight ? cn(accent, 'font-medium') : cellInk}>
-                  {item.label}
-                </span>
-                <span className={cn('font-mono', muted)}>Holdout Split</span>
-              </div>
-              <div
-                className={cn(
-                  'h-2 w-full overflow-hidden rounded-full',
-                  isLight ? 'bg-[#dfe3ec]' : 'bg-white/10',
-                )}
-              >
-                <div
-                  style={{ width: item.width }}
-                  className={cn(
-                    'h-full rounded-full',
-                    item.highlight
-                      ? isLight
-                        ? 'bg-[#4460d6]'
-                        : 'bg-[#a4b7ff]'
-                      : isLight
-                        ? 'bg-[#9aa2b1]'
-                        : 'bg-white/35',
-                  )}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className={cn('text-xs', muted)}>
-          Evaluated chronologically on future holdout months unseen during training.
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className={cn('flex h-full flex-col justify-between p-6 sm:p-8', ink)}>
-      <div className={cn('flex items-center justify-between gap-2 pb-4 border-b', divider)}>
-        <span className={cn('font-mono text-xs', accent)}>/api/v1/customers/:id</span>
-        <span className={cn('font-mono text-xs', muted)}>Cutoff T0 Boundary</span>
-      </div>
-
-      <svg viewBox="0 0 360 130" className="my-5 w-full h-32 overflow-visible" aria-hidden="true">
-        <line
-          x1="16"
-          y1="110"
-          x2="344"
-          y2="110"
-          className={isLight ? 'stroke-[#dfe3ec]' : 'stroke-white/15'}
-          strokeWidth="1"
-        />
-        <line
-          x1="196"
-          y1="14"
-          x2="196"
-          y2="114"
-          className={isLight ? 'stroke-[#4460d6]/70' : 'stroke-[#a4b7ff]/80'}
-          strokeWidth="1.25"
-          strokeDasharray="4 4"
-        />
-        <path
-          d="M 16 106 C 68 96, 128 76, 196 56"
-          fill="none"
-          className={isLight ? 'stroke-[#111318]' : 'stroke-white'}
-          strokeWidth="2.6"
-          strokeLinecap="round"
-        />
-        <path
-          d="M 196 56 C 248 42, 298 32, 344 26"
-          fill="none"
-          className={isLight ? 'stroke-[#4460d6]' : 'stroke-[#a4b7ff]'}
-          strokeWidth="2.8"
-          strokeLinecap="round"
-          strokeDasharray="6 5"
-        />
-        <circle
-          cx="196"
-          cy="56"
-          r="5"
-          className={
-            isLight ? 'fill-[#4460d6] stroke-[#f6f7f9]' : 'fill-[#a4b7ff] stroke-[#0d0f12]'
-          }
-          strokeWidth="2"
-        />
-      </svg>
-
-      <div className={cn('text-xs', muted)}>
-        Optional simulation scenario modules show explicit empty states when unconfigured.
-      </div>
-    </div>
-  )
-}
 
 export function LandingProductShowcase() {
   const sectionRef = useRef<HTMLElement>(null)
-  const gridRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const cursorRef = useRef<HTMLDivElement>(null)
-  const [cursorVisible, setCursorVisible] = useState(false)
+  const workbenchWrapRef = useRef<HTMLDivElement>(null)
+  const modulesRef = useRef<HTMLDivElement>(null)
   const { user } = useAuth()
-  const { resolvedTheme } = useTheme()
-  const isLightMode = resolvedTheme === 'light'
-
-  // Same-theme calm canvas alternating softly over Panel 2 (#ffffff in Light Mode, #08090b in Dark Mode)
-  const isLightPanel = isLightMode
 
   useGsapAnimation(
     () => {
@@ -286,7 +60,7 @@ export function LandingProductShowcase() {
 
       if (headingRef.current) {
         revealClipHeading(headingRef.current, {
-          duration: 0.72,
+          duration: 0.78,
           scrollTrigger: {
             trigger: headingRef.current,
             start: 'top 86%',
@@ -294,35 +68,84 @@ export function LandingProductShowcase() {
           },
         })
       }
+
+      const mm = gsap.matchMedia()
+      mm.add('(min-width: 768px)', () => {
+        if (workbenchWrapRef.current) {
+          gsap.fromTo(
+            workbenchWrapRef.current,
+            {
+              opacity: 0.7,
+              y: 36,
+              scale: 0.96,
+              rotateX: 5,
+              transformPerspective: 1100,
+              transformOrigin: 'center top',
+            },
+            {
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              rotateX: 0,
+              ease: 'none',
+              clearProps: 'transform',
+              scrollTrigger: {
+                trigger: workbenchWrapRef.current,
+                start: 'top 94%',
+                end: 'top 44%',
+                scrub: 0.55,
+              },
+            },
+          )
+        }
+      })
+
+      mm.add('(max-width: 767px)', () => {
+        if (workbenchWrapRef.current) {
+          gsap.fromTo(
+            workbenchWrapRef.current,
+            { opacity: 0, y: 20 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.6,
+              ease: 'vyoraExpo',
+              clearProps: 'transform,opacity',
+              scrollTrigger: {
+                trigger: workbenchWrapRef.current,
+                start: 'top 86%',
+                once: true,
+              },
+            },
+          )
+        }
+      })
+
+      if (modulesRef.current) {
+        gsap.fromTo(
+          modulesRef.current.children,
+          { opacity: 0, y: 20, clipPath: 'inset(10% 0% 0% 0% round 16px)' },
+          {
+            opacity: 1,
+            y: 0,
+            clipPath: 'inset(0% 0% 0% 0% round 16px)',
+            duration: 0.64,
+            stagger: 0.1,
+            ease: 'vyoraExpo',
+            clearProps: 'transform,opacity,clipPath',
+            scrollTrigger: {
+              trigger: modulesRef.current,
+              start: 'top 86%',
+              once: true,
+            },
+          },
+        )
+      }
     },
     { scope: sectionRef },
   )
 
-  useEffect(() => {
-    const grid = gridRef.current
-    const cursor = cursorRef.current
-    if (!grid || !cursor || prefersReducedMotion() || isTouchOrMobileDevice()) return
-
-    const xTo = gsap.quickTo(cursor, 'x', { duration: 0.22, ease: 'power3.out' })
-    const yTo = gsap.quickTo(cursor, 'y', { duration: 0.22, ease: 'power3.out' })
-
-    const onMove = (e: MouseEvent) => {
-      const rect = grid.getBoundingClientRect()
-      xTo(e.clientX - rect.left - 34)
-      yTo(e.clientY - rect.top - 34)
-    }
-
-    const onLeave = () => setCursorVisible(false)
-
-    grid.addEventListener('mousemove', onMove)
-    grid.addEventListener('mouseleave', onLeave)
-    return () => {
-      grid.removeEventListener('mousemove', onMove)
-      grid.removeEventListener('mouseleave', onLeave)
-    }
-  }, [])
-
-  const handlePrefetch = (key: ShowcasePlate['prefetchKey']) => {
+  const handlePrefetch = (key: WorkspaceModule['prefetchKey']) => {
     if (user) {
       prefetchRoute('appLayout')
       prefetchRoute(key)
@@ -334,123 +157,69 @@ export function LandingProductShowcase() {
 
   return (
     <section
-      id="platform"
+      id="sandbox"
       ref={sectionRef}
-      className={cn(
-        'relative z-30 scroll-mt-24 border-t pt-24 pb-28 sm:pt-28 sm:pb-32 lg:pt-32 lg:pb-36',
-        isLightPanel
-          ? 'border-[#dfe3ec] bg-[#ffffff] text-[#111318]'
-          : 'border-[#222634] bg-[#0f1218] text-[#f4f5f6]',
-      )}
+      aria-label="Live cohort sandbox and workspace modules"
+      className="relative z-30 scroll-mt-24 border-t border-border bg-surface text-foreground pt-24 pb-24 sm:pt-28 sm:pb-28"
     >
-      <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 space-y-16 sm:space-y-24">
+      <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 space-y-12 sm:space-y-16">
         <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-7 space-y-4">
+            <div className="font-mono text-xs uppercase tracking-[0.14em] text-foreground-subtle">
+              03 · Live Verification Workbench
+            </div>
             <h2
               ref={headingRef}
-              className="font-display text-[clamp(2.35rem,4.6vw,4.35rem)] font-semibold tracking-[-0.04em] leading-[1.01] text-balance"
+              className="font-display text-[clamp(2.2rem,4.3vw,3.9rem)] font-semibold tracking-[-0.04em] leading-[1.03] text-balance"
             >
-              Built to verify every number on screen.
+              Verify every cohort split directly on real sample orders.
             </h2>
           </div>
 
-          <p
-            className={cn(
-              'lg:col-span-5 text-base leading-[1.68] lg:text-right text-pretty',
-              isLightPanel ? 'text-[#505866]' : 'text-[#9aa1ac]',
-            )}
-          >
-            Four dedicated modules translate raw retail transaction files into validated predictions
-            with strict field-level transparency.
+          <p className="lg:col-span-5 text-sm sm:text-base leading-[1.68] text-foreground-muted lg:text-right text-pretty">
+            Shift Cutoff T0 or switch cohorts below—every account metric calculates straight in the
+            browser before you upload your own store CSV.
           </p>
         </div>
 
-        {/* Staggered Asymmetric Editorial Gallery + Custom Accent Cursor Pill */}
-        <div ref={gridRef} className="relative">
-          <div
-            ref={cursorRef}
-            aria-hidden="true"
-            className={cn(
-              'pointer-events-none hidden lg:flex absolute top-0 left-0 z-40 h-[68px] w-[68px] items-center justify-center rounded-full text-xs font-medium shadow-lg transition-opacity duration-200 will-change-transform',
-              cursorVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-75',
-              isLightPanel ? 'bg-[#4460d6] text-white' : 'bg-[#a4b7ff] text-[#08090b]',
-            )}
-          >
-            Open
-          </div>
+        <div ref={workbenchWrapRef}>
+          <SampleCohortWorkbench />
+        </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 lg:gap-x-14 gap-y-14 sm:gap-y-18 items-start">
-            {SHOWCASE_PLATES.map((plate) => {
-              const target = user ? plate.routeHref : '/login'
-
-              return (
-                <article
-                  key={plate.id}
-                  onPointerEnter={() => {
-                    setCursorVisible(true)
-                    handlePrefetch(plate.prefetchKey)
-                  }}
-                  onPointerLeave={() => setCursorVisible(false)}
-                  className={cn(
-                    'group relative rounded-3xl focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-4',
-                    plate.offsetClass,
-                  )}
-                >
-                  <div
-                    className={cn(
-                      'overflow-hidden rounded-2xl sm:rounded-3xl min-h-[300px] sm:min-h-[330px] border transition-colors transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] group-hover:-translate-y-0.5',
-                      isLightPanel
-                        ? 'bg-[#f6f7f9] border-[#dfe3ec] group-hover:border-[#4460d6]/35'
-                        : 'bg-[#090a0f] border-[#222634] group-hover:border-[#a4b7ff]/45',
-                    )}
-                  >
-                    <div className="h-full transition-transform duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-[1.015]">
-                      <PlateVisual id={plate.id} isLight={isLightPanel} />
-                    </div>
+        {/* Concise Workspace Modules Strip */}
+        <div ref={modulesRef} className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2">
+          {WORKSPACE_MODULES.map((mod) => {
+            const target = user ? mod.routeHref : '/login'
+            return (
+              <Link
+                key={mod.id}
+                to={target}
+                onPointerEnter={() => handlePrefetch(mod.prefetchKey)}
+                onFocus={() => handlePrefetch(mod.prefetchKey)}
+                className="group flex flex-col justify-between gap-5 rounded-2xl border border-border bg-background p-6 transition-[transform,border-color,background-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:-translate-y-0.5 hover-fine:hover:border-accent/50 hover-fine:hover:bg-surface-elevated active:scale-[0.985] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs text-foreground-subtle">{mod.category}</span>
+                    <ArrowUpRight
+                      className="h-4 w-4 text-foreground-muted transition-[color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      aria-hidden="true"
+                    />
                   </div>
+                  <h3 className="font-display text-xl font-semibold tracking-tight text-foreground">
+                    {mod.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm leading-relaxed text-foreground-muted text-pretty">
+                    {mod.summary}
+                  </p>
+                </div>
 
-                  <div className="mt-5 flex items-start justify-between gap-4 px-1">
-                    <div className="space-y-1.5">
-                      <div
-                        className={cn(
-                          'font-mono text-xs',
-                          isLightPanel ? 'text-[#4460d6]' : 'text-[#a4b7ff]',
-                        )}
-                      >
-                        {plate.category}
-                      </div>
-                      <h3 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">
-                        {plate.title}
-                      </h3>
-                      <p
-                        className={cn(
-                          'text-xs sm:text-sm leading-relaxed max-w-md text-pretty',
-                          isLightPanel ? 'text-[#505866]' : 'text-[#9aa1ac]',
-                        )}
-                      >
-                        {plate.summary}
-                      </p>
-                    </div>
-
-                    <Link
-                      to={target}
-                      viewTransition
-                      aria-label={`Inspect ${plate.category}`}
-                      onFocus={() => handlePrefetch(plate.prefetchKey)}
-                      className={cn(
-                        'mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors duration-200 outline-hidden after:absolute after:inset-0',
-                        isLightPanel
-                          ? 'border-[#c5ccd9] text-[#111318] group-hover:bg-[#4460d6] group-hover:text-white group-hover:border-transparent'
-                          : 'border-white/15 text-[#f4f5f6] group-hover:bg-[#a4b7ff] group-hover:text-[#08090b] group-hover:border-transparent',
-                      )}
-                    >
-                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  </div>
-                </article>
-              )
-            })}
-          </div>
+                <span className="font-mono text-xs font-medium text-accent">
+                  {user ? 'Open module' : 'Sign in to inspect'}
+                </span>
+              </Link>
+            )
+          })}
         </div>
       </div>
     </section>

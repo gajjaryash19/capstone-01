@@ -29,7 +29,7 @@ export function NotFoundPage() {
         <div className="mb-6 flex justify-center">
           <VyoraLogo variant="primary" size="md" />
         </div>
-        <span className="font-mono text-4xl font-bold tracking-tight text-foreground">404</span>
+        <span className="font-mono text-4xl font-semibold tracking-tight text-foreground">404</span>
         <h1 className="mt-3 text-lg font-semibold text-foreground">Page Not Found</h1>
         <p className="mt-1 text-xs text-muted-foreground">
           The page you&apos;re looking for doesn&apos;t exist or has been moved.

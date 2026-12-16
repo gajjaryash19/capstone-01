@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, RefreshCw } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { analyticsService } from '@/services/analytics'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -10,7 +10,6 @@ import { GlossaryTerm } from '@/components/ui/GlossaryTerm'
 import { LiveModuleEmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { LoadingState } from '@/components/feedback/LoadingState'
-import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import {
   Table,
   TableHeader,
@@ -41,7 +40,7 @@ export function LiveSegmentsView() {
   const currency = summary?.currency ?? 'GBP'
 
   if (summaryQuery.isPending && !summary) {
-    return <LoadingState message="Checking source segment classifications..." />
+    return <LoadingState message="Checking source segment classifications…" />
   }
 
   if (summaryQuery.error && !summary) {
@@ -61,26 +60,8 @@ export function LiveSegmentsView() {
         description="Customer cohorts grouped by source segment or rule-based RFM scoring (recency, repeat frequency, net spend)."
         badge={
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="neutral" dot>
-              {segments.length} Segments
-            </Badge>
+            <Badge variant="neutral">{segments.length} Segments</Badge>
             <Badge variant="neutral">Rule-based score</Badge>
-          </div>
-        }
-        actions={
-          <div className="flex items-center gap-3">
-            <KnownLimitationsLink />
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void summaryQuery.refetch()}
-              loading={summaryQuery.isFetching}
-            >
-              {!summaryQuery.isFetching && (
-                <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              Refresh
-            </Button>
           </div>
         }
       />

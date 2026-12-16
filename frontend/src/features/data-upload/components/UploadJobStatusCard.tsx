@@ -10,11 +10,11 @@ import { prefetchRoute } from '@/lib/router/prefetch'
 import { UploadQualityBreakdown } from './UploadQualityBreakdown'
 
 const STAGE_LABELS: Record<string, string> = {
-  queued: 'Queued for processing...',
-  cleaning: 'Cleaning rows & validating dates/amounts...',
-  modeling: 'Building RFM features & training 90-day model...',
-  scoring: 'Assigning rule-based customer segments & risk tiers...',
-  persisting: 'Saving results to PostgreSQL...',
+  queued: 'Queued for processing…',
+  cleaning: 'Cleaning rows & validating dates/amounts…',
+  modeling: 'Building RFM features & training 90-day model…',
+  scoring: 'Assigning rule-based customer segments & risk tiers…',
+  persisting: 'Saving results to PostgreSQL…',
   completed: 'Analysis complete',
   failed: 'Analysis failed',
 }
@@ -25,11 +25,11 @@ export function UploadJobStatusCard({ job }: { job: UploadJobResponse }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           {job.status === 'completed' ? (
-            <CheckCircle2 className="h-5 w-5 text-success" />
+            <CheckCircle2 className="h-5 w-5 text-success" aria-hidden="true" />
           ) : job.status === 'failed' ? (
-            <AlertCircle className="h-5 w-5 text-destructive" />
+            <AlertCircle className="h-5 w-5 text-destructive" aria-hidden="true" />
           ) : (
-            <Loader2 className="h-5 w-5 animate-spin text-accent" />
+            <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden="true" />
           )}
           <div>
             <h2 className="text-sm font-medium text-foreground">
@@ -94,7 +94,7 @@ export function UploadJobStatusCard({ job }: { job: UploadJobResponse }) {
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild size="sm">
               <Link to="/app" onPointerEnter={() => prefetchRoute('overview')}>
-                Open Overview <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                Open Overview <ArrowRight className="ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </Button>
             <Button asChild variant="outline" size="sm">

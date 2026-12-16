@@ -10,7 +10,8 @@ import type { NavigateOptions, To } from 'react-router-dom'
 import { useNavigate } from 'react-router-dom'
 import { gsap } from '@/lib/motion/gsap'
 import { prefersReducedMotion } from '@/lib/motion/device'
-import { VyoraLogo } from '@/components/brand/VyoraLogo'
+import { preloadRouteForPath } from '@/lib/router/prefetch'
+import { VyoraStaticLogo } from '@/components/brand/VyoraStaticLogo'
 import { cn } from '@/lib/utils'
 import { SCENE_STATUS, resolveSceneForPath } from './SceneTransitionContext'
 import type { ActiveScene } from './store/useExperienceStore'
@@ -24,11 +25,22 @@ export interface SceneTransitionCurtainProps {
   pathname: string
 }
 
+const waitTwoFrames = (): Promise<void> =>
+  new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => resolve())
+    })
+  })
+
+const waitMs = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    window.setTimeout(resolve, ms)
+  })
+
 /**
  * Continuous two-phase cross-scene transition curtain.
- * Phase 1 glides the veil upward smoothly to cover the departing scene, executes
- * the route transition while veiled, and Phase 2 glides upward off-screen to
- * reveal the newly rendered destination cleanly.
+ * Preloads the destination chunk behind the veil before gliding upward so redirects
+ * and scene shifts never flash unstyled fallback preloaders.
  */
 export const SceneTransitionCurtain = forwardRef<
   SceneTransitionCurtainHandle,
@@ -37,8 +49,13 @@ export const SceneTransitionCurtain = forwardRef<
   const navigate = useNavigate()
   const prevSceneRef = useRef<ActiveScene>(scene)
   const mountedRef = useRef(false)
-  const navigatingViaCurtainRef = useRef(false)
+  const curtainPhaseRef = useRef<'idle' | 'covering' | 'revealing'>('idle')
+  const revealModeRef = useRef<'wipe' | 'dissolve'>('wipe')
+  const preloadPromiseRef = useRef<Promise<void>>(Promise.resolve())
+
   const curtainRef = useRef<HTMLDivElement>(null)
+  const brandRef = useRef<HTMLDivElement>(null)
+  const metaRef = useRef<HTMLDivElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const coverTimelineRef = useRef<gsap.core.Timeline | null>(null)
   const revealTimelineRef = useRef<gsap.core.Timeline | null>(null)
@@ -46,7 +63,11 @@ export const SceneTransitionCurtain = forwardRef<
   const [curtainPhase, setCurtainPhase] = useState<'idle' | 'covering' | 'revealing'>('idle')
   const [targetScene, setTargetScene] = useState<ActiveScene>(scene)
   const [transitionRun, setTransitionRun] = useState(0)
-  const pendingNavRef = useRef<{ to: To; options?: NavigateOptions } | null>(null)
+  const pendingNavRef = useRef<{ to: To; options?: NavigateOptions; destPath: string } | null>(null)
+
+  useEffect(() => {
+    curtainPhaseRef.current = curtainPhase
+  }, [curtainPhase])
 
   useImperativeHandle(
     ref,
@@ -56,7 +77,6 @@ export const SceneTransitionCurtain = forwardRef<
           typeof to === 'string' ? to.split('?')[0].split('#')[0] || '/' : to.pathname || pathname
         const nextScene = resolveSceneForPath(destPath)
 
-        // Intra-scene transitions stay instant/in-layout rather than wiping full-screen
         if (nextScene === prevSceneRef.current || prefersReducedMotion()) {
           navigate(to, options)
           return
@@ -64,8 +84,9 @@ export const SceneTransitionCurtain = forwardRef<
 
         coverTimelineRef.current?.kill()
         revealTimelineRef.current?.kill()
-        navigatingViaCurtainRef.current = true
-        pendingNavRef.current = { to, options }
+        revealModeRef.current = 'wipe'
+        preloadPromiseRef.current = preloadRouteForPath(destPath)
+        pendingNavRef.current = { to, options, destPath }
         setTargetScene(nextScene)
         setCurtainPhase('covering')
         setTransitionRun((n) => n + 1)
@@ -74,7 +95,7 @@ export const SceneTransitionCurtain = forwardRef<
     [navigate, pathname],
   )
 
-  // Fallback for browser Back/Forward or direct unintercepted route shifts across scenes
+  // Fallback for browser Back/Forward or direct unintercepted route shifts / redirects across scenes
   useEffect(() => {
     if (!mountedRef.current) {
       mountedRef.current = true
@@ -91,14 +112,23 @@ export const SceneTransitionCurtain = forwardRef<
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
     }
 
-    if (navigatingViaCurtainRef.current) {
-      navigatingViaCurtainRef.current = false
+    // If an active cover transition was redirected mid-flight (e.g. /app -> /login guard),
+    // keep the veil smoothly covering and update copy + chunk preload instead of snapping.
+    if (curtainPhaseRef.current === 'covering') {
       setTargetScene(scene)
-      setCurtainPhase('revealing')
-      setTransitionRun((n) => n + 1)
+      preloadPromiseRef.current = Promise.allSettled([
+        preloadPromiseRef.current,
+        preloadRouteForPath(pathname),
+      ]).then(() => undefined)
       return
     }
 
+    if (prefersReducedMotion()) {
+      setCurtainPhase('idle')
+      return
+    }
+
+    revealModeRef.current = 'dissolve'
     setTargetScene(scene)
     setCurtainPhase('revealing')
     setTransitionRun((n) => n + 1)
@@ -107,6 +137,13 @@ export const SceneTransitionCurtain = forwardRef<
   useLayoutEffect(() => {
     const curtain = curtainRef.current
     if (curtainPhase === 'idle' || !curtain) return
+
+    let cancelled = false
+    const contentLayer =
+      typeof document !== 'undefined'
+        ? document.querySelector<HTMLElement>('[data-experience-layer="content"]')
+        : null
+    const interiorNodes = [brandRef.current, metaRef.current].filter(Boolean)
 
     coverTimelineRef.current?.kill()
     revealTimelineRef.current?.kill()
@@ -121,23 +158,28 @@ export const SceneTransitionCurtain = forwardRef<
       }
 
       gsap.set(curtain, { yPercent: 100, opacity: 1 })
+      gsap.set(interiorNodes, { opacity: 0, y: 12 })
       if (barRef.current) {
         gsap.set(barRef.current, { scaleX: 0 })
       }
 
       const tl = gsap.timeline({
         onComplete: () => {
-          const pending = pendingNavRef.current
-          pendingNavRef.current = null
-          if (pending) {
-            navigate(pending.to, pending.options)
-          }
-          // Wait one animation frame before opening veil in case scene stays identical
-          requestAnimationFrame(() => {
-            if (curtainPhase === 'covering' && !pendingNavRef.current) {
-              setCurtainPhase((current) => (current === 'covering' ? 'revealing' : current))
+          void (async () => {
+            const pending = pendingNavRef.current
+            pendingNavRef.current = null
+            if (pending) {
+              navigate(pending.to, pending.options)
             }
-          })
+            if (typeof window !== 'undefined') {
+              window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+            }
+            // Wait for lazy destination chunk + brief calm beat so reveal never hits Suspense fallback
+            await Promise.all([preloadPromiseRef.current, waitMs(110)])
+            await waitTwoFrames()
+            if (cancelled) return
+            setCurtainPhase((current) => (current === 'covering' ? 'revealing' : current))
+          })()
         },
       })
 
@@ -145,18 +187,42 @@ export const SceneTransitionCurtain = forwardRef<
         curtain,
         {
           yPercent: 0,
-          duration: 0.42,
-          ease: 'power3.inOut',
+          duration: 0.56,
+          ease: 'vyoraCurtain',
         },
         0,
       )
+      if (contentLayer) {
+        tl.to(
+          contentLayer,
+          {
+            opacity: 0.3,
+            duration: 0.42,
+            ease: 'vyoraEditorial',
+          },
+          0,
+        )
+      }
+      if (interiorNodes.length > 0) {
+        tl.to(
+          interiorNodes,
+          {
+            opacity: 1,
+            y: 0,
+            stagger: 0.06,
+            duration: 0.4,
+            ease: 'vyoraEditorial',
+          },
+          0.14,
+        )
+      }
       if (barRef.current) {
         tl.to(
           barRef.current,
           {
-            scaleX: 0.65,
-            duration: 0.42,
-            ease: 'power2.inOut',
+            scaleX: 0.72,
+            duration: 0.56,
+            ease: 'vyoraExpo',
           },
           0,
         )
@@ -164,12 +230,14 @@ export const SceneTransitionCurtain = forwardRef<
 
       coverTimelineRef.current = tl
       return () => {
+        cancelled = true
         tl.kill()
       }
     }
 
     if (curtainPhase === 'revealing') {
       if (prefersReducedMotion()) {
+        if (contentLayer) gsap.set(contentLayer, { clearProps: 'opacity' })
         gsap.set(curtain, { yPercent: 0, opacity: 1 })
         const tween = gsap.to(curtain, {
           opacity: 0,
@@ -178,17 +246,73 @@ export const SceneTransitionCurtain = forwardRef<
           onComplete: () => setCurtainPhase('idle'),
         })
         return () => {
+          cancelled = true
           tween.kill()
         }
       }
 
+      // Browser Back/Forward or direct unintercepted redirect: soft dissolve (never an abrupt slab flash)
+      if (revealModeRef.current === 'dissolve') {
+        gsap.set(curtain, { yPercent: 0, opacity: 0.86 })
+        gsap.set(interiorNodes, { opacity: 0.82, y: 0 })
+        if (barRef.current) {
+          gsap.set(barRef.current, { scaleX: 1 })
+        }
+        if (contentLayer) {
+          gsap.set(contentLayer, { opacity: 0.75 })
+        }
+
+        const tl = gsap.timeline({
+          onComplete: () => {
+            if (contentLayer) gsap.set(contentLayer, { clearProps: 'opacity' })
+            setCurtainPhase('idle')
+          },
+        })
+
+        tl.to(
+          curtain,
+          {
+            opacity: 0,
+            yPercent: -4,
+            duration: 0.46,
+            ease: 'vyoraEditorial',
+          },
+          0,
+        )
+        if (contentLayer) {
+          tl.to(
+            contentLayer,
+            {
+              opacity: 1,
+              duration: 0.46,
+              ease: 'vyoraEditorial',
+              clearProps: 'opacity',
+            },
+            0.04,
+          )
+        }
+
+        revealTimelineRef.current = tl
+        return () => {
+          cancelled = true
+          if (contentLayer) gsap.set(contentLayer, { clearProps: 'opacity' })
+          tl.kill()
+        }
+      }
+
+      // Smooth upward velvet reveal after covering + chunk preload completed
       gsap.set(curtain, { yPercent: 0, opacity: 1 })
+      gsap.set(interiorNodes, { opacity: 1, y: 0 })
       if (barRef.current) {
-        gsap.set(barRef.current, { scaleX: 0.65 })
+        gsap.set(barRef.current, { scaleX: 0.72 })
+      }
+      if (contentLayer) {
+        gsap.set(contentLayer, { opacity: 0.65 })
       }
 
       const tl = gsap.timeline({
         onComplete: () => {
+          if (contentLayer) gsap.set(contentLayer, { clearProps: 'opacity' })
           setCurtainPhase('idle')
         },
       })
@@ -199,24 +323,49 @@ export const SceneTransitionCurtain = forwardRef<
           {
             scaleX: 1,
             duration: 0.3,
-            ease: 'power2.out',
+            ease: 'vyoraExpo',
           },
           0,
         )
       }
-
+      if (interiorNodes.length > 0) {
+        tl.to(
+          interiorNodes,
+          {
+            opacity: 0,
+            y: -12,
+            duration: 0.34,
+            ease: 'vyoraEditorial',
+          },
+          0.06,
+        )
+      }
       tl.to(
         curtain,
         {
           yPercent: -102,
-          duration: 0.78,
-          ease: 'power4.inOut',
+          duration: 0.86,
+          ease: 'vyoraCurtain',
         },
-        0.1,
+        0.14,
       )
+      if (contentLayer) {
+        tl.to(
+          contentLayer,
+          {
+            opacity: 1,
+            duration: 0.62,
+            ease: 'vyoraEditorial',
+            clearProps: 'opacity',
+          },
+          0.26,
+        )
+      }
 
       revealTimelineRef.current = tl
       return () => {
+        cancelled = true
+        if (contentLayer) gsap.set(contentLayer, { clearProps: 'opacity' })
         tl.kill()
       }
     }
@@ -235,12 +384,18 @@ export const SceneTransitionCurtain = forwardRef<
       )}
     >
       {/* Top-Left Brand Anchor matching VyoraLoader */}
-      <div className="pointer-events-none absolute top-9 left-8 sm:top-13 sm:left-14 lg:top-14 lg:left-16 flex items-center gap-3">
-        <VyoraLogo variant="primary" size="sm" />
+      <div
+        ref={brandRef}
+        className="pointer-events-none absolute top-9 left-8 sm:top-13 sm:left-14 lg:top-14 lg:left-16 flex items-center gap-3 will-change-transform"
+      >
+        <VyoraStaticLogo variant="primary" size="sm" />
       </div>
 
       {/* Inset Bottom-Left Continuity Label */}
-      <div className="pointer-events-none absolute bottom-10 left-8 sm:bottom-14 sm:left-14 lg:bottom-16 lg:left-16 space-y-1">
+      <div
+        ref={metaRef}
+        className="pointer-events-none absolute bottom-10 left-8 sm:bottom-14 sm:left-14 lg:bottom-16 lg:left-16 space-y-1 will-change-transform"
+      >
         <div className="font-display text-sm font-medium text-foreground">
           Customer Spend Intelligence
         </div>

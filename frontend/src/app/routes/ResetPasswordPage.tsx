@@ -64,14 +64,14 @@ export function ResetPasswordPage() {
   }
 
   if (isLoading) {
-    return <LoadingState message="Verifying recovery link..." className="py-10" />
+    return <LoadingState message="Verifying recovery link…" className="py-10" />
   }
 
   if (isSuccess) {
     return (
       <AuthSuccessCard
         title="Password Updated"
-        description="Your password has been reset successfully. Redirecting you to sign in..."
+        description="Your password has been reset successfully. Redirecting you to sign in…"
       />
     )
   }
@@ -163,22 +163,19 @@ export function ResetPasswordPage() {
         <Button
           type="submit"
           loading={isSubmitting}
-          className="group w-full h-12 rounded-full bg-foreground text-background hover:bg-accent hover:text-accent-foreground pl-6 pr-2 justify-between text-sm font-medium cursor-pointer mt-2 transition-colors"
+          className="group w-full h-12 rounded-full bg-foreground text-background hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground px-6 gap-2.5 justify-center text-sm font-medium cursor-pointer mt-2 transition-colors"
         >
           <span>Save new password</span>
-          <span
+          <ArrowRight
+            className="h-4 w-4 transition-transform duration-200 hover-fine:group-hover:translate-x-0.5"
             aria-hidden="true"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:bg-background group-hover:text-foreground"
-          >
-            <ArrowRight className="h-4 w-4" />
-          </span>
+          />
         </Button>
       </form>
 
       <div className="pt-4 border-t border-border/70 text-center text-xs text-foreground-muted">
         <Link
           to="/login"
-          viewTransition
           onPointerEnter={() => prefetchRoute('login')}
           className="text-foreground font-medium hover:text-accent transition-colors underline-offset-4 hover:underline"
         >

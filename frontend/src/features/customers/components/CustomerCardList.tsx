@@ -1,8 +1,9 @@
 import { memo } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { formatCurrency, formatDate, formatNumber } from '@/lib/formatters'
-import { prefetchRoute } from '@/lib/router/prefetch'
+import { prefetchCustomerProfile } from '@/lib/router/workspacePrefetch'
 import type { CustomerListItem } from '../types'
 
 interface CustomerCardListProps {
@@ -15,7 +16,7 @@ function getMobileRiskBadge(risk: string | null) {
   switch (risk) {
     case 'low':
       return (
-        <Badge variant="neutral" dot className="text-xs">
+        <Badge variant="success" dot className="text-xs">
           Low Risk
         </Badge>
       )
@@ -41,6 +42,8 @@ function getMobileRiskBadge(risk: string | null) {
 }
 
 function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCardListProps) {
+  const queryClient = useQueryClient()
+
   return (
     <div className="space-y-3 sm:hidden">
       {customers.map((customer) => {
@@ -51,8 +54,9 @@ function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCard
           <div
             key={customer.id}
             onClick={() => onSelectCustomer(customer)}
-            onPointerEnter={() => prefetchRoute('customerProfile')}
-            className="rounded-lg border border-border bg-card p-4 transition-colors duration-150 hover:border-border-strong cursor-pointer active:bg-surface-elevated/40 select-none"
+            onPointerEnter={() => prefetchCustomerProfile(queryClient, customer.id)}
+            onFocus={() => prefetchCustomerProfile(queryClient, customer.id)}
+            className="rounded-lg border border-border bg-card p-4 transition-colors duration-150 hover-fine:hover:border-border-strong cursor-pointer active:bg-surface-elevated/50 outline-hidden focus-visible:ring-2 focus-visible:ring-ring select-none"
             tabIndex={0}
             role="button"
             aria-label={`View customer details for ${displayName}`}
@@ -66,11 +70,13 @@ function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCard
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 space-y-0.5">
                 <div className="font-medium text-foreground text-sm truncate">{displayName}</div>
-                <div className="flex items-center gap-1.5 text-[11px] text-foreground-muted">
+                <div className="flex items-center gap-1.5 text-[11px] text-foreground-muted tabular-nums">
                   <span className="font-mono">{customer.id}</span>
                   {secondaryMeta && (
                     <>
-                      <span className="text-border-strong">·</span>
+                      <span className="text-border-strong" aria-hidden="true">
+                        ·
+                      </span>
                       <span className="truncate">{secondaryMeta}</span>
                     </>
                   )}
@@ -109,7 +115,7 @@ function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCard
 
               <div>
                 <span className="text-xs font-medium text-foreground-subtle block">Last Order</span>
-                <div className="text-xs text-foreground-muted font-mono mt-0.5">
+                <div className="text-xs text-foreground-muted font-mono tabular-nums mt-0.5">
                   {formatDate(customer.lastPurchaseDate)}
                 </div>
               </div>

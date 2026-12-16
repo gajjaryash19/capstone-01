@@ -17,7 +17,16 @@ export function CustomCursor() {
   const isLight = resolvedTheme === 'light'
 
   const [enabled, setEnabled] = useState(false)
+  const [surfaceTone, setSurfaceTone] = useState<'paper' | 'obsidian'>(
+    isLight ? 'paper' : 'obsidian',
+  )
   const cursorRef = useRef<HTMLDivElement>(null)
+  const toneRef = useRef<'paper' | 'obsidian'>(isLight ? 'paper' : 'obsidian')
+
+  useEffect(() => {
+    toneRef.current = isLight ? 'paper' : 'obsidian'
+    setSurfaceTone(toneRef.current)
+  }, [isLight])
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
@@ -44,7 +53,7 @@ export function CustomCursor() {
     el.style.opacity = '0'
     el.style.transform = 'translate3d(-100px, -100px, 0) translate(-50%, -50%) scale(1)'
 
-    const reducedMotion = prefersReducedMotion()
+    let reducedMotion = prefersReducedMotion()
     let targetX = -100
     let targetY = -100
     let currentX = -100
@@ -52,6 +61,7 @@ export function CustomCursor() {
     let currentScale = 1
     let targetScale = 1
     let isVisible = false
+    let isHiddenZone = false
     let isPressed = false
     let hoverMode: 'default' | 'interactive' | 'text' = 'default'
     let rafId: number | null = null
@@ -113,19 +123,40 @@ export function CustomCursor() {
     }
 
     const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        document.documentElement.classList.remove('has-custom-cursor')
+        isVisible = false
+        el.style.opacity = '0'
+        return
+      }
       if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return
+      document.documentElement.classList.add('has-custom-cursor')
 
       targetX = e.clientX
       targetY = e.clientY
+
+      const target = e.target instanceof Element ? e.target : null
+      const nextTone: 'paper' | 'obsidian' = target?.closest('[data-contrast="dark"]')
+        ? 'obsidian'
+        : resolvedTheme === 'light'
+          ? 'paper'
+          : 'obsidian'
+      if (nextTone !== toneRef.current) {
+        toneRef.current = nextTone
+        setSurfaceTone(nextTone)
+      }
+
+      const hiddenZone = Boolean(target?.closest('[data-cursor="hidden"]'))
+      if (hiddenZone !== isHiddenZone) {
+        isHiddenZone = hiddenZone
+      }
 
       if (!isVisible) {
         isVisible = true
         currentX = targetX
         currentY = targetY
-        el.style.opacity = hoverMode === 'text' ? '0.45' : '1'
       }
 
-      const target = e.target instanceof Element ? e.target : null
       const nextMode: 'default' | 'interactive' | 'text' = target?.closest(TEXT_INPUT_SELECTOR)
         ? 'text'
         : target?.closest(INTERACTIVE_SELECTOR)
@@ -134,10 +165,10 @@ export function CustomCursor() {
 
       if (nextMode !== hoverMode) {
         hoverMode = nextMode
-        el.style.opacity = hoverMode === 'text' ? '0.45' : '1'
         updateTargetScale()
       }
 
+      el.style.opacity = isHiddenZone ? '0' : hoverMode === 'text' ? '0.45' : '1'
       scheduleTick()
     }
 
@@ -160,6 +191,16 @@ export function CustomCursor() {
       el.style.opacity = '0'
     }
 
+    const syncReducedMotion = () => {
+      reducedMotion = prefersReducedMotion()
+    }
+    const motionAttrObserver =
+      typeof MutationObserver !== 'undefined' ? new MutationObserver(syncReducedMotion) : null
+    motionAttrObserver?.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-reduced-motion'],
+    })
+
     window.addEventListener('pointermove', handlePointerMove, { passive: true })
     window.addEventListener('pointerdown', handlePointerDown, { passive: true })
     window.addEventListener('pointerup', handlePointerUp, { passive: true })
@@ -168,6 +209,7 @@ export function CustomCursor() {
 
     return () => {
       document.documentElement.classList.remove('has-custom-cursor')
+      motionAttrObserver?.disconnect()
       if (rafId !== null) window.cancelAnimationFrame(rafId)
       window.removeEventListener('pointermove', handlePointerMove)
       window.removeEventListener('pointerdown', handlePointerDown)
@@ -175,7 +217,7 @@ export function CustomCursor() {
       document.documentElement.removeEventListener('mouseleave', handlePointerLeave)
       window.removeEventListener('blur', handlePointerLeave)
     }
-  }, [enabled])
+  }, [enabled, resolvedTheme])
 
   if (!enabled) return null
 
@@ -186,7 +228,7 @@ export function CustomCursor() {
       data-custom-cursor="true"
       className="pointer-events-none fixed top-0 left-0 z-[99999] h-3.5 w-3.5 rounded-full transition-[background-color,opacity] duration-150 ease-out will-change-transform"
       style={{
-        backgroundColor: isLight ? '#000000' : '#ffffff',
+        backgroundColor: surfaceTone === 'paper' ? '#121215' : '#f2f2f5',
       }}
     />
   )

@@ -7,35 +7,19 @@
  */
 
 import { useLayoutEffect, useEffect, useRef, type RefObject } from 'react'
-import { gsap, ScrollTrigger } from './gsap'
+import { gsap, SplitText } from './gsap'
 import { prefersReducedMotion } from './device'
 
-// In browser use useLayoutEffect to prevent flash of unstyled content; fallback to useEffect on SSR
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 export interface UseGsapOptions {
-  /**
-   * Scope element ref to restrict selector queries within.
-   */
   scope?: RefObject<HTMLElement | null>
-  /**
-   * Dependencies array to trigger re-creation of animations.
-   */
   dependencies?: unknown[]
-  /**
-   * Whether to bypass animations when user prefers reduced motion.
-   * Default: true
-   */
   respectReducedMotion?: boolean
 }
 
 export type GsapContextCallback = (context: gsap.Context) => void | (() => void)
 
-/**
- * React hook that executes GSAP animations within a managed `gsap.context()`.
- * Automatically reverts all created animations and ScrollTriggers on component unmount
- * or when dependencies change. Fully compatible with React 19 Strict Mode double-invocations.
- */
 export function useGsapAnimation(
   callback: GsapContextCallback,
   options: UseGsapOptions = {},
@@ -64,13 +48,13 @@ export function useGsapAnimation(
 }
 
 /**
- * Reveals editorial display headlines using a vertical clip-path mask paired with subtle lift.
- * Bypasses spatial masking cleanly when prefers-reduced-motion is active.
+ * Masked editorial display headline reveal using GSAP SplitText line masking.
+ * Returns a cleanup hook (call inside gsap.context cleanup or automatically reverted by ctx.revert()).
  */
 export function revealClipHeading(
   elements: gsap.DOMTarget,
   vars: gsap.TweenVars = {},
-): gsap.core.Tween {
+): gsap.core.Tween | SplitText {
   const isReduced = prefersReducedMotion()
 
   if (isReduced) {
@@ -80,6 +64,33 @@ export function revealClipHeading(
       clipPath: 'inset(0% 0% 0% 0%)',
       clearProps: 'all',
     })
+  }
+
+  try {
+    const split = SplitText.create(elements as gsap.DOMTarget, {
+      type: 'lines,words',
+      mask: 'lines',
+    })
+
+    if (split.words && split.words.length > 0) {
+      gsap.from(split.words, {
+        yPercent: 112,
+        opacity: 0,
+        duration: (vars.duration as number) ?? 0.78,
+        ease: (vars.ease as string) ?? 'vyoraExpo',
+        stagger: (vars.stagger as number) ?? 0.032,
+        clearProps: 'transform,opacity',
+        scrollTrigger: vars.scrollTrigger,
+        onComplete: () => {
+          split.revert()
+          if (typeof vars.onComplete === 'function') vars.onComplete()
+        },
+      })
+      return split
+    }
+    split.revert()
+  } catch {
+    // Fallback cleanly to clip-path reveal when DOM spans/test environment disallow SplitText measurement
   }
 
   return gsap.fromTo(
@@ -94,12 +105,10 @@ export function revealClipHeading(
       y: 0,
       clipPath: 'inset(0% 0% 0% 0%)',
       duration: vars.duration ?? 0.72,
-      ease: vars.ease ?? 'power4.out',
+      ease: vars.ease ?? 'vyoraExpo',
       stagger: vars.stagger ?? 0.08,
       clearProps: 'transform,opacity,clipPath',
       ...vars,
     },
   )
 }
-
-export { gsap, ScrollTrigger }

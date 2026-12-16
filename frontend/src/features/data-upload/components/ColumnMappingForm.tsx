@@ -50,12 +50,15 @@ export function ColumnMappingForm({
       <select
         id={id}
         value={value ?? ''}
+        required={required}
         onChange={(e) => onChange(e.target.value || null)}
-        className="w-full h-9 rounded-md border border-border bg-surface-elevated/60 px-2.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+        className="w-full h-9 rounded-md border border-border bg-surface-elevated/60 px-2.5 text-xs text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <option value="">{required ? 'Select column...' : 'None (optional)'}</option>
+        <option value="" className="bg-popover text-popover-foreground">
+          {required ? 'Select column…' : 'None (optional)'}
+        </option>
         {columns.map((col) => (
-          <option key={col} value={col}>
+          <option key={col} value={col} className="bg-popover text-popover-foreground">
             {col}
           </option>
         ))}
@@ -108,10 +111,14 @@ export function ColumnMappingForm({
                 amountMode: e.target.value as CsvColumnMapping['amountMode'],
               }))
             }
-            className="w-full h-9 rounded-md border border-border bg-surface-elevated/60 px-2.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+            className="w-full h-9 rounded-md border border-border bg-surface-elevated/60 px-2.5 text-xs text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <option value="line_total">Single Amount / Total Column</option>
-            <option value="quantity_x_price">Quantity × Unit Price</option>
+            <option value="line_total" className="bg-popover text-popover-foreground">
+              Single Amount / Total Column
+            </option>
+            <option value="quantity_x_price" className="bg-popover text-popover-foreground">
+              Quantity × Unit Price
+            </option>
           </select>
         </label>
 
@@ -148,12 +155,20 @@ export function ColumnMappingForm({
             id="map-currency"
             value={currency}
             onChange={(e) => onChangeCurrency(e.target.value)}
-            className="w-full h-9 rounded-md border border-border bg-surface-elevated/60 px-2.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+            className="w-full h-9 rounded-md border border-border bg-surface-elevated/60 px-2.5 text-xs text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <option value="GBP">GBP (£)</option>
-            <option value="USD">USD ($)</option>
-            <option value="EUR">EUR (€)</option>
-            <option value="INR">INR (₹)</option>
+            <option value="GBP" className="bg-popover text-popover-foreground">
+              GBP (£)
+            </option>
+            <option value="USD" className="bg-popover text-popover-foreground">
+              USD ($)
+            </option>
+            <option value="EUR" className="bg-popover text-popover-foreground">
+              EUR (€)
+            </option>
+            <option value="INR" className="bg-popover text-popover-foreground">
+              INR (₹)
+            </option>
           </select>
         </label>
 
@@ -214,7 +229,7 @@ export function ColumnMappingForm({
           disabled={!canAnalyze || isSubmitting}
           loading={isSubmitting}
         >
-          <Sparkles className="mr-2 h-3.5 w-3.5" />
+          <Sparkles className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
           Analyze &amp; Train Model
         </Button>
       </div>

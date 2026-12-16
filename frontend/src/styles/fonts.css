@@ -1,6 +1,6 @@
-/* Self-hosted Typography Suite (Bricolage Grotesque & Inconsolata) */
+/* Self-hosted Typography Suite (Bricolage Grotesque, Inter Variable & JetBrains Mono Variable) */
 
-/* Bricolage Grotesque Variable — Expressive Grotesque Display & Optical-Sized UI Sans */
+/* Bricolage Grotesque Variable — Expressive Architectural Display Voice */
 @font-face {
   font-family: 'Bricolage Grotesque';
   font-style: normal;
@@ -24,25 +24,25 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* Inconsolata Variable — Humanist Monospace for Tabular Figures, Routes & Telemetry */
+/* Inter Variable — High-Legibility Optical-Sized UI & Analytical Sans */
 @font-face {
-  font-family: 'Inconsolata';
+  font-family: 'Inter';
   font-style: normal;
-  font-weight: 200 900;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('/fonts/inconsolata-latin-ext.woff2') format('woff2-variations');
+  src: url('/fonts/inter-variable-latin.woff2') format('woff2-variations');
   unicode-range:
-    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
-    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
-    U+A720-A7FF;
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* JetBrains Mono Variable — Precision Tabular Numerals, Routes & Telemetry */
 @font-face {
-  font-family: 'Inconsolata';
+  font-family: 'JetBrains Mono';
   font-style: normal;
-  font-weight: 200 900;
+  font-weight: 100 800;
   font-display: swap;
-  src: url('/fonts/inconsolata-latin.woff2') format('woff2-variations');
+  src: url('/fonts/jetbrains-mono-variable-latin.woff2') format('woff2-variations');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
@@ -50,7 +50,7 @@
 
 /* Metric-matched system fallbacks preventing CLS before fonts swap */
 @font-face {
-  font-family: 'Sans Fallback';
+  font-family: 'Display Fallback';
   src: local('Arial');
   ascent-override: 93%;
   descent-override: 23%;
@@ -59,10 +59,19 @@
 }
 
 @font-face {
-  font-family: 'Mono Fallback';
+  font-family: 'Inter Fallback';
+  src: local('Arial');
+  ascent-override: 90.49%;
+  descent-override: 22.49%;
+  line-gap-override: 0%;
+  size-adjust: 107.06%;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono Fallback';
   src: local('Courier New');
   ascent-override: 84.1%;
   descent-override: 23.9%;
   line-gap-override: 0%;
-  size-adjust: 98%;
+  size-adjust: 104.5%;
 }

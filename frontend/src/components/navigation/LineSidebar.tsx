@@ -1,14 +1,27 @@
-import React, { useRef, useEffect, useCallback, useMemo } from 'react'
+import React, { useRef, useEffect, useCallback, useMemo, useContext } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
+import { useReducedMotion } from 'motion/react'
+import { QueryClientContext } from '@tanstack/react-query'
 import { SimpleTooltip } from '@/components/ui/Tooltip'
 import { cn } from '@/lib/utils'
 import { prefersReducedMotion, isTouchOrMobileDevice } from '@/lib/motion/device'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import {
+  prefetchWorkspaceEvaluation,
+  prefetchWorkspaceSummary,
+} from '@/lib/router/workspacePrefetch'
 import './LineSidebar.css'
 
 const pathToKey: Record<
   string,
-  'overview' | 'customers' | 'evaluation' | 'segments' | 'predictions' | 'insights' | 'profile'
+  | 'overview'
+  | 'customers'
+  | 'evaluation'
+  | 'segments'
+  | 'predictions'
+  | 'insights'
+  | 'upload'
+  | 'profile'
 > = {
   '/app': 'overview',
   '/app/customers': 'customers',
@@ -16,6 +29,7 @@ const pathToKey: Record<
   '/app/segments': 'segments',
   '/app/predictions': 'predictions',
   '/app/insights': 'insights',
+  '/app/upload': 'upload',
   '/app/profile': 'profile',
 }
 
@@ -73,8 +87,11 @@ export function LineSidebar({
   startIndex = 1,
 }: LineSidebarProps) {
   const location = useLocation()
+  const queryClient = useContext(QueryClientContext)
   const listRef = useRef<HTMLUListElement | null>(null)
   const itemRefs = useRef<(HTMLLIElement | null)[]>([])
+  const linkRefs = useRef<(HTMLAnchorElement | null)[]>([])
+  const markerRefs = useRef<(HTMLSpanElement | null)[]>([])
   const targetsRef = useRef<number[]>([])
   const currentRef = useRef<number[]>([])
   const rafRef = useRef<number | null>(null)
@@ -101,11 +118,35 @@ export function LineSidebar({
 
   const activeRef = useRef<number>(activeIndex)
 
-  const isReduced = useMemo(() => prefersReducedMotion(), [])
+  const motionReduced = useReducedMotion()
+  const isReduced = Boolean(motionReduced) || prefersReducedMotion()
   const isTouch = useMemo(() => isTouchOrMobileDevice() || isMobile, [isMobile])
 
   // Ref to hold the recursive animation function without hoisting or render-access issues
   const loopFnRef = useRef<((now: number) => void) | null>(null)
+
+  const applyDirectTransforms = useCallback(
+    (index: number, value: number) => {
+      const linkEl = linkRefs.current[index]
+      const markerEl = markerRefs.current[index]
+
+      if (isCompact || isReduced || isTouch) {
+        if (linkEl) linkEl.style.transform = ''
+        if (markerEl) markerEl.style.transform = ''
+        return
+      }
+
+      if (linkEl) {
+        const shiftPx = (value * maxShift).toFixed(2)
+        linkEl.style.transform = value > 0.001 ? `translate3d(${shiftPx}px, 0, 0)` : ''
+      }
+      if (markerEl) {
+        const scale = (0.65 + value * 0.5).toFixed(3)
+        markerEl.style.transform = `translateY(-50%) scaleX(${scale})`
+      }
+    },
+    [isCompact, isReduced, isTouch, maxShift],
+  )
 
   useEffect(() => {
     loopFnRef.current = (now: number) => {
@@ -127,7 +168,7 @@ export function LineSidebar({
         const settled = Math.abs(target - next) < 0.0015
         const value = settled ? target : next
         currentRef.current[i] = value
-        el.style.setProperty('--effect', value.toFixed(4))
+        applyDirectTransforms(i, value)
         if (!settled) moving = true
       }
 
@@ -137,7 +178,7 @@ export function LineSidebar({
         rafRef.current = null
       }
     }
-  }, [isReduced, isTouch])
+  }, [applyDirectTransforms, isReduced, isTouch])
 
   const startLoop = useCallback(() => {
     if (isReduced || isTouch) return
@@ -190,19 +231,18 @@ export function LineSidebar({
 
   // Initialize or update active indicator on route change
   useEffect(() => {
-    if (isReduced || isTouch) {
-      // Instant set for reduced motion or touch devices
+    if (isReduced || isTouch || isCompact) {
       itemRefs.current.forEach((el, i) => {
         if (!el) return
         const val = activeIndex === i ? 1 : 0
         currentRef.current[i] = val
-        el.style.setProperty('--effect', String(val))
+        applyDirectTransforms(i, val)
       })
       return
     }
 
     startLoop()
-  }, [activeIndex, startLoop, isReduced, isTouch])
+  }, [activeIndex, applyDirectTransforms, isCompact, startLoop, isReduced, isTouch])
 
   // Cleanup rAF on unmount
   useEffect(() => {
@@ -256,22 +296,46 @@ export function LineSidebar({
               className="vyora-line-sidebar__item"
               data-active={isActive ? 'true' : 'false'}
             >
-              {showMarker && <span className="vyora-line-sidebar__marker" aria-hidden="true" />}
+              {showMarker && (
+                <span
+                  ref={(el) => {
+                    markerRefs.current[index] = el
+                  }}
+                  className="vyora-line-sidebar__marker"
+                  aria-hidden="true"
+                />
+              )}
               <SimpleTooltip content={item.label} side="right" disabled={!isCompact}>
                 <NavLink
+                  ref={(el) => {
+                    linkRefs.current[index] = el
+                  }}
                   to={item.to}
                   onClick={() => onItemClick?.(index, item)}
                   onPointerEnter={() => {
                     const key = pathToKey[item.to]
-                    if (key) prefetchRoute(key)
+                    if (!key) return
+                    prefetchRoute(key)
+                    if (queryClient) {
+                      if (
+                        key === 'overview' ||
+                        key === 'segments' ||
+                        key === 'insights' ||
+                        key === 'predictions'
+                      ) {
+                        prefetchWorkspaceSummary(queryClient)
+                      } else if (key === 'evaluation') {
+                        prefetchWorkspaceEvaluation(queryClient)
+                      }
+                    }
                   }}
                   aria-current={isActive ? 'page' : undefined}
                   aria-label={isCompact ? item.label : undefined}
                   className="vyora-line-sidebar__link"
                 >
                   {Icon && (
-                    <span className="vyora-line-sidebar__icon">
-                      <Icon className="h-4 w-4" />
+                    <span className="vyora-line-sidebar__icon" aria-hidden="true">
+                      <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
                   )}
                   {showIndex && (

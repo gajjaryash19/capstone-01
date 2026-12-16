@@ -23,7 +23,7 @@ export function GlossaryTerm({ termKey, label, className, side = 'top' }: Glossa
         <button
           type="button"
           aria-label={`Explain ${label}`}
-          className="inline-flex h-5 w-5 items-center justify-center rounded-full text-foreground-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-help shrink-0"
+          className="inline-flex h-6 w-6 items-center justify-center rounded-full text-foreground-subtle hover-fine:hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-help shrink-0"
         >
           <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

@@ -11,7 +11,7 @@ interface ErrorStateProps {
 
 export function ErrorState({
   title = 'Unable to load data',
-  message = 'Something went wrong while loading this data. Please try again.',
+  message = 'Analytics data could not be loaded from the API. Check your connection and try again.',
   onRetry,
   className,
 }: ErrorStateProps) {

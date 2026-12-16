@@ -95,6 +95,7 @@ describe('Accessibility and keyboard navigation checks', () => {
     expect(screen.getByLabelText('Upload CSV or TSV file')).toBeInTheDocument()
     const navBtn = screen.getByRole('button', { name: 'Open navigation menu' })
     expect(navBtn).toHaveAttribute('aria-expanded', 'false')
-    expect(await screen.findByRole('status', { name: /API status: ready/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open workspace lookup' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Account menu for ada/i })).toBeInTheDocument()
   })
 })
