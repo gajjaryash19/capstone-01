@@ -11,6 +11,7 @@ Time-ordered evaluation (no random row splits):
 """
 import argparse
 import json
+import os
 import sys
 from datetime import date
 
@@ -44,8 +45,10 @@ def baseline_zero(df):
 
 # ---------------------------------------------------------------- model
 def fit_model(train):
+    default_jobs = min(4, os.cpu_count() or 2)
+    n_jobs = max(1, int(os.environ.get("ML_N_JOBS", str(default_jobs))))
     model = RandomForestRegressor(
-        n_estimators=200, min_samples_leaf=5, random_state=config.RANDOM_STATE, n_jobs=-1,
+        n_estimators=200, min_samples_leaf=5, random_state=config.RANDOM_STATE, n_jobs=n_jobs,
     )
     model.fit(train[config.FEATURE_COLUMNS], train[TARGET])
     return model

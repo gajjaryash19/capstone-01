@@ -1,6 +1,7 @@
 """Dynamic RFM snapshot builder, baseline heuristics, and RandomForest CLV trainer."""
 from __future__ import annotations
 
+import os
 from typing import Any, Dict, List, Tuple
 
 import numpy as np
@@ -37,36 +38,60 @@ def build_feature_snapshot(
     end = cutoff + pd.Timedelta(days=horizon_days)
 
     hist = lines[lines["invoice_date"] < cutoff]
-    sales = hist[~hist["is_cancellation"]]
-    returns = hist[hist["is_cancellation"]]
+    sales_mask = ~hist["is_cancellation"].to_numpy(dtype=bool)
+    sales = hist.iloc[sales_mask]
 
     if len(sales) == 0:
         return pd.DataFrame()
 
-    grouped = sales.groupby("customer_id")
+    sales_grouped = sales.groupby("customer_id", sort=False)
     feat = pd.DataFrame(
         {
-            "first_purchase_date": grouped["invoice_date"].min(),
-            "last_purchase_date": grouped["invoice_date"].max(),
-            "frequency": grouped["invoice"].nunique(),
-            "sales_revenue": grouped["line_revenue"].sum(),
+            "first_purchase_date": sales_grouped["invoice_date"].min(),
+            "last_purchase_date": sales_grouped["invoice_date"].max(),
+            "frequency": sales.drop_duplicates(["customer_id", "invoice"]).groupby("customer_id", sort=False).size(),
+            "sales_revenue": sales_grouped["line_revenue"].sum(),
         }
     )
-    feat["return_revenue"] = returns.groupby("customer_id")["line_revenue"].sum()
-    feat["return_revenue"] = feat["return_revenue"].fillna(0.0)
+
+    dates = hist["invoice_date"].to_numpy()
+    rev = hist["line_revenue"].to_numpy(dtype=np.float64, copy=False)
+    cut_90 = (cutoff - pd.Timedelta(days=90)).to_datetime64()
+    cut_180 = (cutoff - pd.Timedelta(days=180)).to_datetime64()
+    m90 = dates >= cut_90
+    m180 = dates >= cut_180
+
+    rev_df = pd.DataFrame(
+        {
+            "customer_id": hist["customer_id"].to_numpy(),
+            "return_revenue": np.where(sales_mask, 0.0, rev),
+            "rev_last_90d": np.where(m90, rev, 0.0),
+            "rev_last_180d": np.where(m180, rev, 0.0),
+        }
+    )
+    rev_agg = rev_df.groupby("customer_id", sort=False).sum()
+    rev_aligned = rev_agg.reindex(feat.index, fill_value=0.0)
+
+    feat["return_revenue"] = rev_aligned["return_revenue"]
     feat["net_revenue"] = feat["sales_revenue"] + feat["return_revenue"]
     feat["recency_days"] = (cutoff - feat["last_purchase_date"]).dt.days.clip(lower=0)
     feat["tenure_days"] = (cutoff - feat["first_purchase_date"]).dt.days.clip(lower=0)
     feat["avg_order_value"] = feat["sales_revenue"] / feat["frequency"].clip(lower=1)
+    feat["rev_last_90d"] = rev_aligned["rev_last_90d"]
+    feat["rev_last_180d"] = rev_aligned["rev_last_180d"]
 
-    for days in (90, 180):
-        recent = hist[hist["invoice_date"] >= cutoff - pd.Timedelta(days=days)]
-        feat[f"rev_last_{days}d"] = recent.groupby("customer_id")["line_revenue"].sum()
-        feat[f"orders_last_{days}d"] = (
-            recent[~recent["is_cancellation"]].groupby("customer_id")["invoice"].nunique()
+    sales_dates = sales["invoice_date"].to_numpy()
+    for days, mask in (
+        (90, sales_dates >= cut_90),
+        (180, sales_dates >= cut_180),
+    ):
+        orders = (
+            sales.iloc[mask]
+            .drop_duplicates(["customer_id", "invoice"])
+            .groupby("customer_id", sort=False)
+            .size()
         )
-    for col in ("rev_last_90d", "rev_last_180d", "orders_last_90d", "orders_last_180d"):
-        feat[col] = feat[col].fillna(0.0)
+        feat[f"orders_last_{days}d"] = orders.reindex(feat.index, fill_value=0)
 
     feat = feat.reset_index()
     feat.insert(1, "cutoff_date", cutoff)
@@ -91,11 +116,13 @@ def compute_eval_metrics(actual: pd.Series, predicted: pd.Series) -> Dict[str, f
 
 
 def _fit_random_forest(train_df: pd.DataFrame) -> RandomForestRegressor:
+    default_jobs = min(4, os.cpu_count() or 2)
+    n_jobs = max(1, int(os.environ.get("ML_N_JOBS", str(default_jobs))))
     model = RandomForestRegressor(
         n_estimators=120,
         min_samples_leaf=3,
         random_state=42,
-        n_jobs=-1,
+        n_jobs=n_jobs,
     )
     model.fit(train_df[FEATURE_COLUMNS], train_df[TARGET_COLUMN])
     return model

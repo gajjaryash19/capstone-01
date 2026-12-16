@@ -328,7 +328,30 @@ export function DotGrid({
       paused,
       dpr,
     }
-  })
+  }, [
+    dotSize,
+    gap,
+    baseColor,
+    activeColor,
+    proximity,
+    strength,
+    bounce,
+    tension,
+    returnDuration,
+    shockRadius,
+    shockStrength,
+    swell,
+    stretch,
+    glow,
+    shape,
+    fade,
+    opacity,
+    intro,
+    mouseInteraction,
+    clickShock,
+    paused,
+    dpr,
+  ])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -472,11 +495,13 @@ export function DotGrid({
           amplitude: power * s.shockStrength * grid.cell * 0.24 * motion,
         }
       })
-      const coupling = (Math.max(0, s.tension) * 900) ** 2 / (grid.cell * grid.cell)
-      const viscosity = Math.sqrt(coupling) * 0.06
-      const limit = Math.sqrt(stiffness + 8 * coupling) + damping + 8 * viscosity
-      const steps = Math.min(24, Math.max(1, Math.ceil(dt / Math.min(1 / 120, 1.2 / limit))))
+      const rawCoupling = (Math.max(0, s.tension) * 900) ** 2 / (grid.cell * grid.cell)
+      // Sub-step up to 6x per frame and clamp coupling to stay numerically CFL-stable
+      const steps = rawCoupling > 0 || shocks.length > 0 ? Math.min(6, Math.max(1, Math.ceil(dt * 120))) : 1
       const h = dt / steps
+      const invH2 = h > 1e-4 ? 0.35 / (h * h) : rawCoupling
+      const coupling = Math.min(rawCoupling, invH2)
+      const viscosity = Math.sqrt(coupling) * 0.06
       for (let i = 0; i < grid.count; i++) {
         const index = i * 2
         const rx = rest[index]
@@ -704,12 +729,16 @@ export function DotGrid({
       raf = requestAnimationFrame(frame)
     }
 
-    const locate = (event: PointerEvent): [number, number] => {
+    const syncViewPosition = () => {
       const rect = canvas.getBoundingClientRect()
       view.left = rect.left
       view.top = rect.top
-      return [event.clientX - rect.left, event.clientY - rect.top]
     }
+
+    const locate = (event: PointerEvent): [number, number] => [
+      event.clientX - view.left,
+      event.clientY - view.top,
+    ]
 
     const onMove = (event: PointerEvent) => {
       if (settingsRef.current.paused || !visible || !settingsRef.current.mouseInteraction) return
@@ -755,10 +784,20 @@ export function DotGrid({
       wake()
     }
 
+    let scrollRectTimer = 0
+    const onScroll = () => {
+      if (!visible || scrollRectTimer) return
+      scrollRectTimer = window.requestAnimationFrame(() => {
+        scrollRectTimer = 0
+        syncViewPosition()
+      })
+    }
+
     window.addEventListener('pointermove', onMove, { passive: true })
     window.addEventListener('pointerdown', onDown, { passive: true })
     window.addEventListener('pointerout', onOut)
     window.addEventListener('blur', onLeave)
+    window.addEventListener('scroll', onScroll, { passive: true })
 
     const resizeObserver =
       typeof ResizeObserver !== 'undefined'
@@ -773,7 +812,10 @@ export function DotGrid({
       typeof IntersectionObserver !== 'undefined'
         ? new IntersectionObserver(([entry]) => {
             visible = entry?.isIntersecting ?? true
-            if (visible) wake()
+            if (visible) {
+              syncViewPosition()
+              wake()
+            }
           })
         : null
     visibilityObserver?.observe(canvas)
@@ -836,6 +878,7 @@ export function DotGrid({
 
     return () => {
       cancelAnimationFrame(raf)
+      if (scrollRectTimer) cancelAnimationFrame(scrollRectTimer)
       resizeObserver?.disconnect()
       visibilityObserver?.disconnect()
       attrObserver?.disconnect()
@@ -844,6 +887,7 @@ export function DotGrid({
       window.removeEventListener('pointerdown', onDown)
       window.removeEventListener('pointerout', onOut)
       window.removeEventListener('blur', onLeave)
+      window.removeEventListener('scroll', onScroll)
       document.removeEventListener('visibilitychange', onVisibility)
       gl.deleteBuffer(cornerBuffer)
       gl.deleteBuffer(instanceBuffer)

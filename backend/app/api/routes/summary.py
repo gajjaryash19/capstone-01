@@ -18,8 +18,8 @@ router = APIRouter(tags=["Summary"])
 def get_dashboard_summary(
     horizon: Literal["90d"] = Query("90d", description="Supported forecast horizon"),
     segment: str = Query("all", description="Optional source-provided segment filter"),
-    db: Session = Depends(get_db),
     current_user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """Return latest portfolio KPIs, segment breakdowns, insights, and model metadata."""
     _ = horizon

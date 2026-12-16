@@ -1,12 +1,12 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
-import { motion, AnimatePresence } from 'motion/react'
+import { m, AnimatePresence } from 'motion/react'
 import { gsap } from '@/lib/motion/gsap'
 import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { prefetchRoute } from '@/lib/router/prefetch'
-import { VyoraLogo, VyoraSymbol } from '@/components/brand/VyoraLogo'
+import { VyoraStaticLogo } from '@/components/brand/VyoraStaticLogo'
 import { ThemeSwitcher } from '@/components/navigation/ThemeToggle'
 import { useAuth } from '@/context/AuthContext'
 import { useTheme } from '@/hooks/useTheme'
@@ -59,23 +59,23 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
       return
     }
     if (!isRevealed) {
-      gsap.set(headerRef.current, { opacity: 0, y: -14 })
+      gsap.set(headerRef.current, { y: -8 })
       return
     }
     if (hasAnimatedRef.current) return
     hasAnimatedRef.current = true
 
     gsap.to(headerRef.current, {
-      opacity: 1,
       y: 0,
-      duration: 0.52,
-      ease: 'power3.out',
-      clearProps: 'transform,opacity',
+      duration: 0.45,
+      ease: 'vyoraEditorial',
+      clearProps: 'transform',
     })
   }, [isRevealed])
 
   useEffect(() => {
     let rafId = 0
+    let hiddenState = false
 
     const updateScrollState = () => {
       rafId = 0
@@ -83,28 +83,22 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
       const deltaY = y - lastScrollYRef.current
       lastScrollYRef.current = y
 
-      // Auto-hide smoothly while scrolling down past top threshold; reveal at top or intentional scroll-up
+      let nextHidden = hiddenState
       if (y <= 48) {
-        setIsHidden(false)
+        nextHidden = false
       } else if (deltaY > 6 && y > 72) {
-        setIsHidden(true)
+        nextHidden = true
         if (menuOpenRef.current) {
           setMenuOpen(false)
         }
       } else if (deltaY < -12) {
-        setIsHidden(false)
+        nextHidden = false
       }
 
-      const probeY = window.innerHeight * 0.35
-      let current = '#hero-stage'
-      for (const item of navLinks) {
-        if (item.href === '#hero-stage') continue
-        const el = document.querySelector(item.href)
-        if (el instanceof HTMLElement && el.getBoundingClientRect().top <= probeY) {
-          current = item.href
-        }
+      if (nextHidden !== hiddenState) {
+        hiddenState = nextHidden
+        setIsHidden(nextHidden)
       }
-      setActiveHref(current)
     }
 
     const onScroll = () => {
@@ -116,11 +110,37 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
     lastScrollYRef.current = window.scrollY
     updateScrollState()
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll, { passive: true })
+
+    // Observe active section without querying DOM rects inside every scroll frame
+    const sectionObserver =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              if (window.scrollY < 48) {
+                setActiveHref('#hero-stage')
+                return
+              }
+              for (const entry of entries) {
+                if (entry.isIntersecting && entry.target instanceof HTMLElement && entry.target.id) {
+                  setActiveHref(`#${entry.target.id}`)
+                }
+              }
+            },
+            { rootMargin: '-32% 0px -58% 0px', threshold: 0 },
+          )
+        : null
+
+    if (sectionObserver) {
+      for (const item of navLinks) {
+        const el = document.querySelector(item.href)
+        if (el) sectionObserver.observe(el)
+      }
+    }
+
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId)
       window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
+      sectionObserver?.disconnect()
     }
   }, [])
 
@@ -216,7 +236,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
     <>
       <AnimatePresence>
         {menuOpen && (
-          <motion.div
+          <m.div
             key="landing-nav-backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -227,7 +247,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
               requestAnimationFrame(() => menuTriggerRef.current?.focus())
             }}
             aria-hidden="true"
-            className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]"
+            className="fixed inset-0 z-[49] bg-black/45"
           />
         )}
       </AnimatePresence>
@@ -260,7 +280,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
             )}
             aria-label="Vyora Home"
           >
-            <VyoraLogo variant="primary" size="sm" wordmarkClassName="text-xs sm:text-[13px]" />
+            <VyoraStaticLogo variant="primary" size="sm" wordmarkClassName="text-xs sm:text-[13px]" />
           </Link>
 
           {/* Right: Circular Theme Toggle + Primary CTA Pill + Animated MENU Pill + 3-Card Dropdown */}
@@ -276,6 +296,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
               onPointerEnter={() => (user ? prefetchApp() : prefetchAuth())}
               onFocus={() => (user ? prefetchApp() : prefetchAuth())}
               onClick={() => setMenuOpen(false)}
+              aria-label={user ? 'Open Workspace' : 'Start with Vyora'}
               className={cn(
                 'pointer-events-auto group inline-flex h-9 sm:h-10 items-center gap-2 sm:gap-2.5 rounded-full bg-primary px-3 sm:px-5 text-[11px] font-medium uppercase tracking-[0.06em] text-primary-foreground shadow-xs transition-[background-color,color,transform] duration-200 hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.98] whitespace-nowrap outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                 isHidden && !menuOpen && 'pointer-events-none',
@@ -353,7 +374,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                   className="pointer-events-auto absolute right-0 top-[calc(100%+0.625rem)] z-50 flex w-[min(calc(100vw-2rem),304px)] origin-top-right flex-col gap-2.5"
                 >
                   {/* Card 1: Section Links with Active Accent Indicator */}
-                  <motion.nav
+                  <m.nav
                     aria-label="Story sections"
                     {...cardMotion(0)}
                     className="rounded-2xl border border-border-strong bg-surface-elevated p-2.5 text-foreground shadow-popover"
@@ -392,10 +413,10 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                         )
                       })}
                     </ul>
-                  </motion.nav>
+                  </m.nav>
 
                   {/* Card 2: Account Access / Quick Workspace Controls */}
-                  <motion.div
+                  <m.div
                     {...cardMotion(0.045)}
                     className="rounded-2xl border border-border-strong bg-surface-elevated p-5 text-foreground shadow-popover"
                   >
@@ -439,10 +460,10 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                         </Link>
                       </div>
                     )}
-                  </motion.div>
+                  </m.div>
 
                   {/* Card 3: Contrast Spotlight Action */}
-                  <motion.div {...cardMotion(0.09)} data-contrast="dark">
+                  <m.div {...cardMotion(0.09)} data-contrast="dark">
                     {user ? (
                       <Link
                         to="/app/upload"
@@ -452,7 +473,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                         className="group flex items-center justify-between rounded-2xl border border-[#2c2c35] bg-[#101013] px-5 py-4 text-[#fafafa] shadow-popover transition-colors duration-200 hover:border-[#a4b7ff]/50 hover:bg-[#17171c] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <span className="flex items-center gap-3">
-                          <VyoraSymbol size="sm" tone="dark" />
+                          <VyoraStaticLogo variant="symbol" size="sm" tone="dark" />
                           <span className="text-xs font-medium uppercase tracking-[0.12em]">
                             Upload Orders CSV
                           </span>
@@ -469,7 +490,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                         className="group flex items-center justify-between rounded-2xl border border-[#2c2c35] bg-[#101013] px-5 py-4 text-[#fafafa] shadow-popover transition-colors duration-200 hover:border-[#a4b7ff]/50 hover:bg-[#17171c] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <span className="flex items-center gap-3">
-                          <VyoraSymbol size="sm" tone="dark" />
+                          <VyoraStaticLogo variant="symbol" size="sm" tone="dark" />
                           <span className="text-xs font-medium uppercase tracking-[0.12em]">
                             Live Cohort Sandbox
                           </span>
@@ -480,7 +501,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                         />
                       </a>
                     )}
-                  </motion.div>
+                  </m.div>
                 </div>
               )}
             </AnimatePresence>

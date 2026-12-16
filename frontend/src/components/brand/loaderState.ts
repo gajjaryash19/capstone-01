@@ -21,6 +21,15 @@ if (typeof window !== 'undefined') {
   })
 }
 
+export function markSpaNavigated(): void {
+  if (typeof window === 'undefined') return
+  try {
+    sessionStorage.setItem(LOADER_SESSION_KEY, '1')
+  } catch {
+    // Ignore storage failures
+  }
+}
+
 export function shouldRenderInitialLoader(force = false): boolean {
   if (force) return true
   if (typeof window === 'undefined') return false

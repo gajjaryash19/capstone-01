@@ -1,11 +1,9 @@
-import { useState, useCallback, useEffect } from 'react'
-import { Navigate } from 'react-router-dom'
+import { useState, useCallback } from 'react'
 import { LandingView } from '@/features/landing/LandingView'
 import { SmoothScrollProvider } from '@/lib/motion/SmoothScrollProvider'
 import { VyoraLoader } from '@/components/brand/VyoraLoader'
 import { shouldRenderInitialLoader } from '@/components/brand/loaderState'
-import { LoadingState } from '@/components/feedback/LoadingState'
-import { prefetchEntryRoutes } from '@/lib/router/prefetch'
+import { SceneCurtainHold, SceneRedirect } from '@/experience/SceneRedirect'
 import { useAuth } from '@/context/AuthContext'
 
 export function LandingPage() {
@@ -26,26 +24,22 @@ export function LandingPage() {
   // Start revealed only if loader won't render (session already loaded or reduced motion enabled)
   const [isRevealed, setIsRevealed] = useState<boolean>(() => !shouldRenderInitialLoader())
 
-  useEffect(() => {
-    prefetchEntryRoutes()
-  }, [])
-
   const handleReveal = useCallback(() => {
     setIsRevealed(true)
   }, [])
 
   if (isAuthCallback) {
     if (isLoading) {
-      return <LoadingState message="Completing authentication…" fullPage branded />
+      return <SceneCurtainHold message="Completing authentication…" />
     }
     if (authEvent === 'PASSWORD_RECOVERY') {
-      return <Navigate to="/reset-password" replace />
+      return <SceneRedirect to="/reset-password" replace statusText="Opening password recovery" />
     }
     if (user) {
-      return <Navigate to="/app" replace />
+      return <SceneRedirect to="/app" replace statusText="Entering workspace" />
     }
     if (authError) {
-      return <Navigate to="/login" replace />
+      return <SceneRedirect to="/login" replace statusText="Opening authentication" />
     }
   }
 

@@ -12,6 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 RAW_XLSX = REPO_ROOT / "data" / "raw" / "online_retail_II.xlsx"   # never committed
 PROCESSED_DIR = REPO_ROOT / "data" / "processed"                  # never committed
 CLEAN_LINES_CSV = PROCESSED_DIR / "clean_lines.csv.gz"
+CLEAN_LINES_PARQUET = PROCESSED_DIR / "clean_lines.parquet"
 EXPORT_DIR = REPO_ROOT / "data-pipeline" / "exports"              # small, committed
 DOCS_DATA_DIR = REPO_ROOT / "docs" / "data"
 

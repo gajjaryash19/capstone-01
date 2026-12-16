@@ -12,6 +12,8 @@ Outputs:
 The raw file is never modified.
 """
 import argparse
+import gc
+import importlib.util
 import sys
 
 import pandas as pd
@@ -20,16 +22,19 @@ import config
 
 
 def load_raw(path):
-    """Read every worksheet of the workbook and stack them (keeps the sheet name)."""
-    sheets = pd.read_excel(path, sheet_name=None)          # {sheet_name: DataFrame}
+    """Read every worksheet of the workbook sequentially and stack them (keeps the sheet name)."""
+    engine = "calamine" if importlib.util.find_spec("python_calamine") is not None else None
     frames = []
-    for name, df in sheets.items():
-        df = df.rename(columns=config.COLUMN_RENAMES)
-        df["source_sheet"] = name
-        # Excel row numbers include the header row and make audit findings traceable.
-        df["source_row_number"] = range(2, len(df) + 2)
-        frames.append(df)
+    with pd.ExcelFile(path, engine=engine) as workbook:
+        for name in workbook.sheet_names:
+            df = workbook.parse(name).rename(columns=config.COLUMN_RENAMES)
+            df["source_sheet"] = name
+            # Excel row numbers include the header row and make audit findings traceable.
+            df["source_row_number"] = range(2, len(df) + 2)
+            frames.append(df)
     raw = pd.concat(frames, ignore_index=True)
+    del frames
+    gc.collect()
     required = {"invoice", "stock_code", "quantity", "invoice_date", "unit_price", "customer_id", "country"}
     missing = required - set(raw.columns)
     if missing:
@@ -54,7 +59,7 @@ def _rule_row(rule, mask, df):
 
 def profile_and_clean(raw):
     """Apply the cleaning policy. Returns (clean_lines, report_dataframe)."""
-    df = raw.copy()
+    df = raw
     rules = []
 
     rules.append(_rule_row("TOTAL raw rows", pd.Series(True, index=df.index), df))
@@ -194,6 +199,8 @@ def main(argv=None):
 
     config.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     clean.to_csv(config.CLEAN_LINES_CSV, index=False)
+    if importlib.util.find_spec("pyarrow") is not None or importlib.util.find_spec("fastparquet") is not None:
+        clean.to_parquet(config.CLEAN_LINES_PARQUET, index=False)
     write_report(report)
     write_data_dictionary()
     print(report.to_string(index=False))

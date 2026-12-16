@@ -1,6 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react'
 import { Sun, Moon, Monitor } from 'lucide-react'
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
+import { m, AnimatePresence, useReducedMotion } from 'motion/react'
 import { useTheme, type Theme } from '@/hooks/useTheme'
 import { SimpleTooltip } from '@/components/ui/Tooltip'
 import { EASINGS, DURATION } from '@/styles/motion'
@@ -52,7 +52,7 @@ export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProp
         role="radiogroup"
         aria-label="Theme preference"
         className={cn(
-          'inline-flex items-center rounded-full border border-border bg-surface p-0.5 select-none',
+          'inline-flex items-center rounded-full border border-border bg-background/80 p-0.5 select-none',
           className,
         )}
       >
@@ -80,13 +80,13 @@ export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProp
               )}
             >
               {isSelected && (
-                <motion.span
+                <m.span
                   layoutId="vyora-theme-pill"
                   transition={{
                     duration: shouldReduceMotion ? 0.01 : DURATION.fast,
                     ease: EASINGS.out,
                   }}
-                  className="absolute inset-0 rounded-full bg-surface-elevated border border-border-strong shadow-xs"
+                  className="absolute inset-0 rounded-full bg-primary-light border border-border-strong shadow-xs"
                   aria-hidden="true"
                 />
               )}
@@ -118,7 +118,7 @@ export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProp
       >
         <AnimatePresence mode="wait" initial={false}>
           {isDark ? (
-            <motion.span
+            <m.span
               key="sun"
               aria-hidden="true"
               initial={shouldReduceMotion ? false : { rotate: -40, scale: 0.9, opacity: 0 }}
@@ -134,9 +134,9 @@ export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProp
                 className="h-4 w-4 transition-transform duration-200 hover-fine:group-hover:rotate-12"
                 aria-hidden="true"
               />
-            </motion.span>
+            </m.span>
           ) : (
-            <motion.span
+            <m.span
               key="moon"
               aria-hidden="true"
               initial={shouldReduceMotion ? false : { rotate: 40, scale: 0.9, opacity: 0 }}
@@ -152,7 +152,7 @@ export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProp
                 className="h-4 w-4 transition-transform duration-200 hover-fine:group-hover:-rotate-12"
                 aria-hidden="true"
               />
-            </motion.span>
+            </m.span>
           )}
         </AnimatePresence>
       </button>

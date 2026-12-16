@@ -7,25 +7,30 @@ const INTERACTIVE_SELECTOR =
 const TEXT_INPUT_SELECTOR =
   'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]), textarea, [contenteditable="true"]'
 
+const TONE_COLOR = {
+  paper: '#121215',
+  obsidian: '#f2f2f5',
+} as const
+
 /**
  * Theme-aware custom circular cursor for fine-pointer devices.
  * Renders a white circle in dark mode and a black circle in light mode,
- * animating only composite properties (transform, opacity) outside React state.
+ * updating transform, opacity, and tone color directly via refs (0 React re-renders).
  */
 export function CustomCursor() {
   const { resolvedTheme } = useTheme()
   const isLight = resolvedTheme === 'light'
 
   const [enabled, setEnabled] = useState(false)
-  const [surfaceTone, setSurfaceTone] = useState<'paper' | 'obsidian'>(
-    isLight ? 'paper' : 'obsidian',
-  )
   const cursorRef = useRef<HTMLDivElement>(null)
-  const toneRef = useRef<'paper' | 'obsidian'>(isLight ? 'paper' : 'obsidian')
+  const isLightRef = useRef(isLight)
 
   useEffect(() => {
-    toneRef.current = isLight ? 'paper' : 'obsidian'
-    setSurfaceTone(toneRef.current)
+    isLightRef.current = isLight
+    const el = cursorRef.current
+    if (el) {
+      el.style.backgroundColor = isLight ? TONE_COLOR.paper : TONE_COLOR.obsidian
+    }
   }, [isLight])
 
   useEffect(() => {
@@ -50,6 +55,8 @@ export function CustomCursor() {
 
     document.documentElement.classList.add('has-custom-cursor')
 
+    let currentTone: 'paper' | 'obsidian' = isLightRef.current ? 'paper' : 'obsidian'
+    el.style.backgroundColor = TONE_COLOR[currentTone]
     el.style.opacity = '0'
     el.style.transform = 'translate3d(-100px, -100px, 0) translate(-50%, -50%) scale(1)'
 
@@ -138,12 +145,12 @@ export function CustomCursor() {
       const target = e.target instanceof Element ? e.target : null
       const nextTone: 'paper' | 'obsidian' = target?.closest('[data-contrast="dark"]')
         ? 'obsidian'
-        : resolvedTheme === 'light'
+        : isLightRef.current
           ? 'paper'
           : 'obsidian'
-      if (nextTone !== toneRef.current) {
-        toneRef.current = nextTone
-        setSurfaceTone(nextTone)
+      if (nextTone !== currentTone) {
+        currentTone = nextTone
+        el.style.backgroundColor = TONE_COLOR[nextTone]
       }
 
       const hiddenZone = Boolean(target?.closest('[data-cursor="hidden"]'))
@@ -217,7 +224,7 @@ export function CustomCursor() {
       document.documentElement.removeEventListener('mouseleave', handlePointerLeave)
       window.removeEventListener('blur', handlePointerLeave)
     }
-  }, [enabled, resolvedTheme])
+  }, [enabled])
 
   if (!enabled) return null
 
@@ -228,7 +235,7 @@ export function CustomCursor() {
       data-custom-cursor="true"
       className="pointer-events-none fixed top-0 left-0 z-[99999] h-3.5 w-3.5 rounded-full transition-[background-color,opacity] duration-150 ease-out will-change-transform"
       style={{
-        backgroundColor: surfaceTone === 'paper' ? '#121215' : '#f2f2f5',
+        backgroundColor: isLight ? TONE_COLOR.paper : TONE_COLOR.obsidian,
       }}
     />
   )

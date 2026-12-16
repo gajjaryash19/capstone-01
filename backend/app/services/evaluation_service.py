@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.db.models import EvaluationMetric, SYSTEM_OWNER_ID
-from backend.app.db.queries import get_latest_model_run, resolve_workspace_scope
+from backend.app.db.queries import resolve_workspace_with_run
 from backend.app.schemas.model_evaluation import (
     MetricComparison,
     ModelEvaluationResponse,
@@ -19,8 +19,7 @@ def get_latest_model_evaluation(
     user_id: str = SYSTEM_OWNER_ID,
 ) -> ModelEvaluationResponse:
     """Return split metrics and MAE/RMSE baseline comparisons for the user's active ModelRun."""
-    owner_id, dataset_id = resolve_workspace_scope(db, user_id)
-    latest_run = get_latest_model_run(db, owner_id=owner_id, dataset_id=dataset_id)
+    owner_id, _dataset_id, latest_run = resolve_workspace_with_run(db, user_id)
     if latest_run is None:
         return ModelEvaluationResponse(
             modelRunId="none",
@@ -30,8 +29,14 @@ def get_latest_model_evaluation(
             comparison=[],
         )
 
-    metrics = db.scalars(
-        select(EvaluationMetric)
+    rows = db.execute(
+        select(
+            EvaluationMetric.split_name,
+            EvaluationMetric.metric_name,
+            EvaluationMetric.metric_value,
+            EvaluationMetric.sample_count,
+            EvaluationMetric.is_baseline,
+        )
         .where(
             EvaluationMetric.owner_id == owner_id,
             EvaluationMetric.model_run_id == latest_run.model_run_id,
@@ -46,19 +51,19 @@ def get_latest_model_evaluation(
     splits: dict[str, list[SplitMetric]] = defaultdict(list)
     test_metrics: dict[tuple[str, bool], dict[str, float]] = defaultdict(dict)
 
-    for metric in metrics:
-        value = float(metric.metric_value)
-        splits[metric.split_name].append(
+    for split_name, metric_name, metric_value, sample_count, is_baseline in rows:
+        value = float(metric_value)
+        splits[split_name].append(
             SplitMetric(
-                metricName=metric.metric_name,
+                metricName=metric_name,
                 metricValue=value,
-                sampleCount=metric.sample_count,
-                isBaseline=metric.is_baseline,
+                sampleCount=sample_count,
+                isBaseline=is_baseline,
             )
         )
-        if metric.split_name == "test":
-            normalized_name = metric.metric_name.rsplit(".", 1)[-1].lower()
-            test_metrics[(normalized_name, metric.is_baseline)][metric.metric_name] = value
+        if split_name == "test":
+            normalized_name = metric_name.rsplit(".", 1)[-1].lower()
+            test_metrics[(normalized_name, is_baseline)][metric_name] = value
 
     comparisons: list[MetricComparison] = []
     for (metric_suffix, is_baseline), baseline_records in sorted(test_metrics.items()):

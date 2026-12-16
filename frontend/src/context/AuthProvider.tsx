@@ -24,7 +24,35 @@ const VALID_EMAIL_OTP_TYPES = new Set<EmailOtpType>([
   'email',
 ])
 
+const SUPABASE_STORAGE_KEY = 'valora_auth_token'
 const otpVerificationCache = new Map<string, Promise<{ error: Error | null }>>()
+
+function hasPersistedSupabaseToken(): boolean {
+  if (typeof window === 'undefined') return true
+  try {
+    return Boolean(window.localStorage.getItem(SUPABASE_STORAGE_KEY))
+  } catch {
+    return true
+  }
+}
+
+function shouldDeferInitialAuthBootstrap(isConfigured: boolean): boolean {
+  if (!isConfigured || typeof window === 'undefined') return false
+  const pathname = window.location.pathname
+  if (pathname !== '/' && pathname !== '') return false
+  const url = new URL(window.location.href)
+  const hash = new URLSearchParams(url.hash.replace(/^#/, ''))
+  const hasAuthParams = Boolean(
+    url.searchParams.has('code') ||
+      url.searchParams.has('token_hash') ||
+      url.searchParams.has('error') ||
+      url.searchParams.has('error_description') ||
+      hash.has('access_token') ||
+      hash.has('error') ||
+      hash.has('error_description'),
+  )
+  return !hasAuthParams && !hasPersistedSupabaseToken()
+}
 
 function parseUrlAuthParams() {
   if (typeof window === 'undefined') {
@@ -130,14 +158,59 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const isConfigured = authService.isConfigured()
   const [user, setUser] = useState<User | null>(null)
   const [session, setSession] = useState<Session | null>(null)
-  const [isLoading, setIsLoading] = useState<boolean>(() => isConfigured)
+  const [isLoading, setIsLoading] = useState<boolean>(
+    () => isConfigured && !shouldDeferInitialAuthBootstrap(isConfigured),
+  )
   const [authEvent, setAuthEvent] = useState<string | null>(null)
   const [authError, setAuthError] = useState<string | null>(null)
   const authGenerationRef = useRef(0)
+  const subscribedRef = useRef(false)
+  const unsubscribeRef = useRef<() => void>(() => {})
 
   const clearAuthError = useCallback(() => {
     setAuthError(null)
   }, [])
+
+  const attachAuthListener = useCallback(
+    (isMountedCheck: () => boolean) => {
+      if (!isConfigured || subscribedRef.current) return
+      subscribedRef.current = true
+      void authService
+        .onAuthStateChange((event, currentSession) => {
+          if (!isMountedCheck()) return
+          setAuthEvent(event)
+          if (event === 'SIGNED_OUT') {
+            authGenerationRef.current += 1
+            setSession(null)
+            setUser(null)
+            setIsLoading(false)
+            return
+          }
+          if (
+            event === 'SIGNED_IN' ||
+            event === 'TOKEN_REFRESHED' ||
+            event === 'USER_UPDATED' ||
+            event === 'PASSWORD_RECOVERY'
+          ) {
+            setSession(currentSession)
+            setUser(currentSession?.user ?? null)
+            setAuthError(null)
+            setIsLoading(false)
+          }
+        })
+        .then(({ data }) => {
+          if (isMountedCheck()) {
+            unsubscribeRef.current = data.subscription.unsubscribe
+          } else {
+            data.subscription.unsubscribe()
+          }
+        })
+        .catch(() => {
+          subscribedRef.current = false
+        })
+    },
+    [isConfigured],
+  )
 
   useEffect(() => {
     let isMounted = true
@@ -147,40 +220,29 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return
     }
 
-    const urlInfo = parseUrlAuthParams()
-    let unsubscribeFn = () => {}
+    // Avoid pulling the 218 KB Supabase client chunk on cold public landing loads when no token exists
+    if (shouldDeferInitialAuthBootstrap(isConfigured)) {
+      const handleStorage = (e: StorageEvent) => {
+        if (e.key === SUPABASE_STORAGE_KEY && e.newValue) {
+          attachAuthListener(() => isMounted)
+          void authService.getSession().then(({ data }) => {
+            if (!isMounted) return
+            setSession(data)
+            setUser(data?.user ?? null)
+          })
+        }
+      }
+      window.addEventListener('storage', handleStorage)
+      return () => {
+        isMounted = false
+        window.removeEventListener('storage', handleStorage)
+        unsubscribeRef.current()
+        subscribedRef.current = false
+      }
+    }
 
-    // Subscribe to live auth state transitions
-    authService
-      .onAuthStateChange((event, currentSession) => {
-        if (!isMounted) return
-        setAuthEvent(event)
-        if (event === 'SIGNED_OUT') {
-          authGenerationRef.current += 1
-          setSession(null)
-          setUser(null)
-          setIsLoading(false)
-          return
-        }
-        if (
-          event === 'SIGNED_IN' ||
-          event === 'TOKEN_REFRESHED' ||
-          event === 'USER_UPDATED' ||
-          event === 'PASSWORD_RECOVERY'
-        ) {
-          setSession(currentSession)
-          setUser(currentSession?.user ?? null)
-          setAuthError(null)
-          setIsLoading(false)
-        }
-      })
-      .then(({ data }) => {
-        if (isMounted) {
-          unsubscribeFn = data.subscription.unsubscribe
-        } else {
-          data.subscription.unsubscribe()
-        }
-      })
+    const urlInfo = parseUrlAuthParams()
+    attachAuthListener(() => isMounted)
 
     const restoreAndVerifySession = async () => {
       try {
@@ -250,12 +312,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     return () => {
       isMounted = false
-      unsubscribeFn()
+      unsubscribeRef.current()
+      subscribedRef.current = false
     }
-  }, [isConfigured])
+  }, [isConfigured, attachAuthListener])
 
   const signIn = useCallback(async (email: string, password: string) => {
     setAuthError(null)
+    attachAuthListener(() => true)
     const { data, error } = await authService.signInWithPassword(email, password)
     if (!error && data?.session) {
       authGenerationRef.current += 1
@@ -264,16 +328,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setAuthEvent('SIGNED_IN')
     }
     return { error }
-  }, [])
+  }, [attachAuthListener])
 
   const signInWithGoogle = useCallback(async (redirectTo?: string) => {
     setAuthError(null)
+    attachAuthListener(() => true)
     const { error } = await authService.signInWithGoogle(redirectTo)
     return { error }
-  }, [])
+  }, [attachAuthListener])
 
   const signUp = useCallback(async (email: string, password: string, fullName?: string) => {
     setAuthError(null)
+    attachAuthListener(() => true)
     const { data, error } = await authService.signUp(email, password, fullName)
     if (!error && data?.session) {
       authGenerationRef.current += 1
@@ -282,7 +348,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setAuthEvent('SIGNED_IN')
     }
     return { error, user: data?.user ?? null, session: data?.session ?? null }
-  }, [])
+  }, [attachAuthListener])
 
   const signOut = useCallback(async () => {
     authGenerationRef.current += 1

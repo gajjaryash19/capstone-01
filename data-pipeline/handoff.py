@@ -31,24 +31,25 @@ def write_m3_handoff(
     """Write customers_metrics.json, predictions_90d.json and model_evaluation.json."""
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    metric_rows = []
-    for row in customer_metrics.to_dict(orient="records"):
-        metric_rows.append({
-            "customer_id": _customer_key(row["customer_id"]),
-            "first_purchase_date": _date(row["first_purchase_date"]),
-            "snapshot_date": _date(row["cutoff_date"]),
-            "frequency": int(row["frequency"]),
-            "recency_days": int(row["recency_days"]),
-            "monetary_value": float(row["avg_order_value"]),
-            "historical_revenue": float(row["net_revenue"]),
-            "total_orders": int(row["frequency"]),
-            "last_purchase_date": _date(row["last_purchase_date"]),
+    metric_rows = [
+        {
+            "customer_id": _customer_key(row.customer_id),
+            "first_purchase_date": _date(row.first_purchase_date),
+            "snapshot_date": _date(row.cutoff_date),
+            "frequency": int(row.frequency),
+            "recency_days": int(row.recency_days),
+            "monetary_value": float(row.avg_order_value),
+            "historical_revenue": float(row.net_revenue),
+            "total_orders": int(row.frequency),
+            "last_purchase_date": _date(row.last_purchase_date),
             # Do not invent names, geography, segments, or churn classifications.
             "country": None,
             "status": None,
             "segment": None,
             "churn_risk": None,
-        })
+        }
+        for row in customer_metrics.itertuples(index=False)
+    ]
 
     cutoff = _date(metadata["prediction_cutoff"])
     model_version = str(metadata["model_version"])
@@ -66,23 +67,29 @@ def write_m3_handoff(
         "status": "completed",
         "evaluation_summary": metadata.get("evaluation_summary"),
     }
-    prediction_rows = []
-    for row in predictions.to_dict(orient="records"):
-        prediction_rows.append({
-            "customer_id": _customer_key(row["customer_id"]),
-            "predicted_90d_revenue": float(row["predicted_net_revenue_90d"]),
-        })
+    prediction_rows = [
+        {
+            "customer_id": _customer_key(row.customer_id),
+            "predicted_90d_revenue": float(row.predicted_net_revenue_90d),
+        }
+        for row in predictions.itertuples(index=False)
+    ]
 
     eval_rows = []
-    for row in evaluation.to_dict(orient="records"):
-        split = str(row["stage"])
-        model = str(row["model"])
-        for metric_name, field in (("MAE", "mae"), ("RMSE", "rmse"), ("Bias", "bias"), ("zero_spend_share", "zero_spend_share")):
+    for row in evaluation.itertuples(index=False):
+        split = str(row.stage)
+        model = str(row.model)
+        for metric_name, val in (
+            ("MAE", row.mae),
+            ("RMSE", row.rmse),
+            ("Bias", row.bias),
+            ("zero_spend_share", row.zero_spend_share),
+        ):
             eval_rows.append({
                 "split_name": split,
                 "metric_name": f"{model}.{metric_name}",
-                "metric_value": float(row[field]),
-                "sample_count": int(row["n_customers"]),
+                "metric_value": float(val),
+                "sample_count": int(row.n_customers),
                 "is_baseline": model != str(metadata["model_name"]),
             })
 
@@ -92,4 +99,7 @@ def write_m3_handoff(
         "model_evaluation.json": {"model_run_id": model_run["model_run_id"], "splits": eval_rows},
     }
     for filename, value in files.items():
-        (output_dir / filename).write_text(json.dumps(value, indent=2, allow_nan=False), encoding="utf-8")
+        (output_dir / filename).write_text(
+            json.dumps(value, separators=(",", ":"), allow_nan=False),
+            encoding="utf-8",
+        )

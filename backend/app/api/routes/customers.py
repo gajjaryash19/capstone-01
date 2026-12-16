@@ -41,8 +41,8 @@ def list_customers(
         "predictedClv",
     ] = Query("predictedClv", description="Sort field name"),
     dir: Literal["asc", "desc"] = Query("desc", description="Sort direction"),
-    db: Session = Depends(get_db),
     current_user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """Paginated, searchable, and filterable customer analytics directory."""
     return list_customers_paginated(
@@ -66,8 +66,8 @@ def list_customers(
 )
 def get_customer_detail(
     customer_id: str,
-    db: Session = Depends(get_db),
     current_user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """Retrieve full customer details, historical RFM metrics, and batch 90-day predictions."""
     return get_customer_detail_record(db, customer_id, user_id=current_user.user_id)

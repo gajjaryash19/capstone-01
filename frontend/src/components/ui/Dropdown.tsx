@@ -14,7 +14,7 @@ export const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        'z-50 min-w-[8rem] overflow-hidden overscroll-contain rounded-md border border-border-strong bg-popover p-1 text-popover-foreground shadow-popover',
+        'z-50 min-w-[8rem] overflow-hidden overscroll-contain rounded-xl border border-border-strong bg-popover p-1.5 text-popover-foreground shadow-popover',
         'origin-[var(--radix-dropdown-menu-content-transform-origin)]',
         'data-[state=open]:[animation:scaleIn_150ms_var(--ease-out)]',
         className,
@@ -34,8 +34,9 @@ export const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-xs outline-none',
-      'transition-colors duration-150 ease-out focus:bg-accent focus:text-accent-foreground',
+      'group relative flex cursor-pointer select-none items-center rounded-lg px-2.5 py-2 text-xs text-foreground-muted outline-none',
+      'transition-[background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]',
+      'hover:bg-primary-light/85 hover:text-foreground focus:bg-primary-light/85 focus:text-foreground data-[highlighted]:bg-primary-light/85 data-[highlighted]:text-foreground',
       'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       inset && 'pl-8',
       className,

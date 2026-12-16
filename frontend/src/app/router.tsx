@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
-import { LoadingState } from '@/components/feedback/LoadingState'
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
+import { shouldRenderInitialLoader } from '@/components/brand/loaderState'
 import { ProtectedRoute, PublicAuthRoute, AuthCallbackRoute } from './routes/ProtectedRoute'
 import { routeLoaders } from '@/lib/router/prefetch'
 import { ExperienceShell } from '@/experience/ExperienceShell'
+import { SceneCurtainHold, SceneRedirect } from '@/experience/SceneRedirect'
 
 const AuthLayout = lazy(() =>
   import('./layouts/AuthLayout').then((m) => ({ default: m.AuthLayout })),
@@ -65,14 +66,23 @@ const NotFoundPage = lazy(() =>
 
 function CustomerRedirect() {
   const { customerId } = useParams()
-  return <Navigate to={`/app/customers/${customerId}`} replace />
+  return <SceneRedirect to={`/app/customers/${customerId}`} replace />
+}
+
+function RouterSuspenseFallback() {
+  const { pathname } = useLocation()
+  // Let VyoraLoader own the initial landing curtain on '/' without stacking another veil
+  if ((pathname === '/' || pathname === '') && shouldRenderInitialLoader()) {
+    return null
+  }
+  return <SceneCurtainHold message="Loading Vyora…" />
 }
 
 export function Router() {
   return (
     <BrowserRouter>
       <ExperienceShell>
-        <Suspense fallback={<LoadingState message="Loading Vyora…" fullPage />}>
+        <Suspense fallback={<RouterSuspenseFallback />}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
 
@@ -134,16 +144,16 @@ export function Router() {
             </Route>
 
             {/* Direct shortcut redirects */}
-            <Route path="/overview" element={<Navigate to="/app" replace />} />
-            <Route path="/customers" element={<Navigate to="/app/customers" replace />} />
+            <Route path="/overview" element={<SceneRedirect to="/app" replace />} />
+            <Route path="/customers" element={<SceneRedirect to="/app/customers" replace />} />
             <Route path="/customers/:customerId" element={<CustomerRedirect />} />
-            <Route path="/evaluation" element={<Navigate to="/app/evaluation" replace />} />
-            <Route path="/segments" element={<Navigate to="/app/segments" replace />} />
-            <Route path="/predictions" element={<Navigate to="/app/predictions" replace />} />
-            <Route path="/insights" element={<Navigate to="/app/insights" replace />} />
-            <Route path="/upload" element={<Navigate to="/app/upload" replace />} />
-            <Route path="/profile" element={<Navigate to="/app/profile" replace />} />
-            <Route path="/settings" element={<Navigate to="/app/profile" replace />} />
+            <Route path="/evaluation" element={<SceneRedirect to="/app/evaluation" replace />} />
+            <Route path="/segments" element={<SceneRedirect to="/app/segments" replace />} />
+            <Route path="/predictions" element={<SceneRedirect to="/app/predictions" replace />} />
+            <Route path="/insights" element={<SceneRedirect to="/app/insights" replace />} />
+            <Route path="/upload" element={<SceneRedirect to="/app/upload" replace />} />
+            <Route path="/profile" element={<SceneRedirect to="/app/profile" replace />} />
+            <Route path="/settings" element={<SceneRedirect to="/app/profile" replace />} />
 
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

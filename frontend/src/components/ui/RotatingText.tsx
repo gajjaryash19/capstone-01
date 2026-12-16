@@ -13,7 +13,7 @@ import {
   AnimatePresence,
   MotionConfig,
   animate as animateValue,
-  motion,
+  m,
   useMotionValue,
   useReducedMotion,
   type HTMLMotionProps,
@@ -21,6 +21,7 @@ import {
   type Transition,
 } from 'motion/react'
 import { prefersReducedMotion } from '@/lib/motion/device'
+import { DisplayTextWithPeriods } from '@/components/ui/DisplayPeriod'
 import './RotatingText.css'
 
 export type RotatingTextEffect = 'slide' | 'flip' | 'blur' | 'scale' | 'drop'
@@ -85,6 +86,8 @@ export interface RotatingTextProps extends Omit<
   splitLevelClassName?: string
   /** Extra class names for each moving letter. */
   elementLevelClassName?: string
+  /** Style trailing/inline '.' punctuation with a geometric circular full stop (default: true). */
+  geometricPeriod?: boolean
   /** Inline styles for the outer element. */
   style?: CSSProperties
 }
@@ -213,6 +216,7 @@ export const RotatingText = forwardRef<RotatingTextRef, RotatingTextProps>((prop
     pauseOnHover = false,
     blur = 0,
     splitBy = 'characters',
+    geometricPeriod = true,
     onNext,
     onMouseEnter,
     onMouseLeave,
@@ -400,7 +404,7 @@ export const RotatingText = forwardRef<RotatingTextRef, RotatingTextProps>((prop
 
   const presence = (
     <AnimatePresence mode={animatePresenceMode} initial={animatePresenceInitial}>
-      <motion.span
+      <m.span
         key={activeIndex}
         className={cn(splitBy === 'lines' ? 'text-rotate-lines' : 'text-rotate')}
         layout={!highlight}
@@ -415,7 +419,7 @@ export const RotatingText = forwardRef<RotatingTextRef, RotatingTextProps>((prop
               {wordObj.characters.map((char, charIndex) => {
                 const delay = getStaggerDelay(previousCharsCount + charIndex)
                 return (
-                  <motion.span
+                  <m.span
                     key={charIndex}
                     initial={enterFrom}
                     animate={enterTo}
@@ -428,21 +432,21 @@ export const RotatingText = forwardRef<RotatingTextRef, RotatingTextProps>((prop
                     className={cn('text-rotate-element', elementLevelClassName)}
                     style={charStyle}
                   >
-                    {char}
-                  </motion.span>
+                    {geometricPeriod ? <DisplayTextWithPeriods text={char} /> : char}
+                  </m.span>
                 )
               })}
               {wordObj.needsSpace && <span className="text-rotate-space"> </span>}
             </span>
           )
         })}
-      </motion.span>
+      </m.span>
     </AnimatePresence>
   )
 
   return (
     <MotionConfig reducedMotion={appReducedMotion ? 'always' : 'user'}>
-      <motion.span
+      <m.span
         className={cn(
           'text-rotate',
           highlight && 'text-rotate-highlight',
@@ -464,7 +468,7 @@ export const RotatingText = forwardRef<RotatingTextRef, RotatingTextProps>((prop
         ) : (
           presence
         )}
-      </motion.span>
+      </m.span>
     </MotionConfig>
   )
 })

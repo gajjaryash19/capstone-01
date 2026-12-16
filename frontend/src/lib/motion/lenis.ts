@@ -7,6 +7,7 @@
  */
 
 import Lenis from 'lenis'
+import 'lenis/dist/lenis.css'
 import { gsap, ScrollTrigger } from './gsap'
 
 export interface SmoothScrollOptions {

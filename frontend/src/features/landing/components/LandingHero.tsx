@@ -1,7 +1,7 @@
 import { useRef, useLayoutEffect, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowRight } from 'lucide-react'
-import { gsap, SplitText } from '@/lib/motion/gsap'
+import { gsap } from '@/lib/motion/gsap'
 import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
 import { isTouchOrMobileDevice, prefersReducedMotion } from '@/lib/motion/device'
 import { useAuth } from '@/context/AuthContext'
@@ -70,20 +70,18 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
       return
     }
 
+    // Keep headline text & CTAs paint-ready (opacity: 1) behind the veil for fast LCP;
+    // gently settle transforms as the curtain opens.
     if (startedRevealedRef.current) {
       gsap.set(allTargets, { opacity: 1, y: 0, scale: 1, clearProps: 'all' })
       hasAnimatedRef.current = true
     } else if (!isRevealed) {
-      if (introEl) gsap.set(introEl, { opacity: 0 })
-      if (rotateEl) gsap.set(rotateEl, { opacity: 0, y: 20 })
-      if (supportEl) gsap.set(supportEl, { opacity: 0, y: 14 })
-      if (actionButtons.length) gsap.set(actionButtons, { opacity: 0, y: 12 })
+      if (rotateEl) gsap.set(rotateEl, { y: 12 })
+      if (supportEl) gsap.set(supportEl, { y: 10 })
+      if (actionButtons.length) gsap.set(actionButtons, { y: 10 })
       if (cueEl) gsap.set(cueEl, { opacity: 0, y: 8 })
-      if (visualEl) gsap.set(visualEl, { opacity: 0 })
       return
     }
-
-    let splitInstance: SplitText | null = null
 
     const ctx = gsap.context(() => {
       if (!hasAnimatedRef.current) {
@@ -91,50 +89,29 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
         const tl = gsap.timeline({
           defaults: { ease: 'vyoraExpo' },
           onComplete: () => {
-            splitInstance?.revert()
-            splitInstance = null
             gsap.set(allTargets, { clearProps: 'transform,opacity' })
           },
         })
 
-        if (visualEl) {
-          tl.to(visualEl, { opacity: 1, duration: 0.72, ease: 'power2.out' }, 0)
+        if (introEl && startedRevealedRef.current) {
+          gsap.set(introEl, { opacity: 1 })
         }
 
-        if (introEl) {
-          gsap.set(introEl, { opacity: 1 })
-          try {
-            splitInstance = SplitText.create(introEl, {
-              type: 'words',
-              mask: 'words',
-            })
-            tl.from(
-              splitInstance.words,
-              {
-                yPercent: 112,
-                opacity: 0,
-                duration: 0.78,
-                stagger: 0.045,
-                ease: 'vyoraExpo',
-              },
-              0.04,
-            )
-          } catch {
-            tl.fromTo(introEl, { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.7 }, 0.04)
-          }
+        if (introEl && !startedRevealedRef.current) {
+          tl.fromTo(introEl, { y: 14 }, { y: 0, duration: 0.62 }, 0)
         }
 
         if (rotateEl) {
-          tl.to(rotateEl, { opacity: 1, y: 0, duration: 0.65 }, 0.16)
+          tl.to(rotateEl, { y: 0, duration: 0.56 }, 0.08)
         }
         if (supportEl) {
-          tl.to(supportEl, { opacity: 1, y: 0, duration: 0.56 }, 0.22)
+          tl.to(supportEl, { y: 0, duration: 0.5 }, 0.14)
         }
         if (actionButtons.length) {
-          tl.to(actionButtons, { opacity: 1, y: 0, duration: 0.5, stagger: 0.08 }, 0.3)
+          tl.to(actionButtons, { y: 0, duration: 0.44, stagger: 0.06 }, 0.2)
         }
         if (cueEl) {
-          tl.to(cueEl, { opacity: 1, y: 0, duration: 0.45 }, 0.4)
+          tl.to(cueEl, { opacity: 1, y: 0, duration: 0.4 }, 0.28)
         }
       }
 
@@ -172,37 +149,55 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
     }, containerRef)
 
     return () => {
-      splitInstance?.revert()
       ctx.revert()
     }
   }, [isRevealed])
 
   useEffect(() => {
-    const checkScrollState = () => {
-      setHasScrolledPastTop(window.scrollY > 48)
-      const nextSection = document.getElementById('why-vyora')
-      if (!nextSection) return
-      const rect = nextSection.getBoundingClientRect()
-      setIsHeroCovered(rect.top <= 4)
-    }
-
     let rafId = 0
-    const onScroll = () => {
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(() => {
-          rafId = 0
-          checkScrollState()
-        })
+    let heroCovered = false
+    let pastTop = false
+
+    const syncTopState = () => {
+      rafId = 0
+      const nextPastTop = window.scrollY > 48
+      if (nextPastTop !== pastTop) {
+        pastTop = nextPastTop
+        setHasScrolledPastTop(nextPastTop)
       }
     }
 
-    checkScrollState()
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(syncTopState)
+      }
+    }
+
+    syncTopState()
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll, { passive: true })
+
+    const nextSection = document.getElementById('why-vyora')
+    const observer =
+      nextSection && typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            ([entry]) => {
+              const nextCovered = Boolean(
+                entry && entry.boundingClientRect.top <= 4 && entry.isIntersecting,
+              )
+              if (nextCovered !== heroCovered) {
+                heroCovered = nextCovered
+                setIsHeroCovered(nextCovered)
+              }
+            },
+            { threshold: [0, 0.25, 0.5, 1], rootMargin: '-4px 0px -92% 0px' },
+          )
+        : null
+    if (nextSection && observer) observer.observe(nextSection)
+
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId)
       window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
+      observer?.disconnect()
     }
   }, [])
 
@@ -212,22 +207,32 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
 
     const xTo = gsap.quickTo(cta, 'x', { duration: 0.34, ease: 'power3.out' })
     const yTo = gsap.quickTo(cta, 'y', { duration: 0.34, ease: 'power3.out' })
+    let centerX = 0
+    let centerY = 0
+
+    const cacheRect = () => {
+      const rect = cta.getBoundingClientRect()
+      centerX = rect.left + rect.width / 2
+      centerY = rect.top + rect.height / 2
+    }
 
     const onMove = (e: MouseEvent) => {
-      const rect = cta.getBoundingClientRect()
-      const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.16
-      const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.2
-      xTo(dx)
-      yTo(dy)
+      if (!centerX && !centerY) cacheRect()
+      xTo((e.clientX - centerX) * 0.16)
+      yTo((e.clientY - centerY) * 0.2)
     }
     const onLeave = () => {
+      centerX = 0
+      centerY = 0
       xTo(0)
       yTo(0)
     }
 
-    cta.addEventListener('mousemove', onMove)
+    cta.addEventListener('mouseenter', cacheRect, { passive: true })
+    cta.addEventListener('mousemove', onMove, { passive: true })
     cta.addEventListener('mouseleave', onLeave)
     return () => {
+      cta.removeEventListener('mouseenter', cacheRect)
       cta.removeEventListener('mousemove', onMove)
       cta.removeEventListener('mouseleave', onLeave)
     }
@@ -275,6 +280,7 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
           glow={isDark ? 0.45 : 0.35}
           fade={0.25}
           opacity={isDark ? 0.68 : 0.64}
+          dpr={1.5}
           intro={!reducedMotion}
           paused={!isRevealed || isHeroCovered}
         />

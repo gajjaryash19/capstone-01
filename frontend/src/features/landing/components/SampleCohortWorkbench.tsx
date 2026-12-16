@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { buildSampleOrdersCsv } from '@/features/data-upload/sample/sampleOrdersCsv'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
 import { EASINGS, DURATION } from '@/styles/motion'
@@ -230,7 +230,7 @@ export function SampleCohortWorkbench() {
                   )}
                 >
                   {active && (
-                    <motion.span
+                    <m.span
                       layoutId="sandbox-cutoff-pill"
                       transition={
                         reduceMotion
@@ -272,7 +272,7 @@ export function SampleCohortWorkbench() {
                 )}
               >
                 {active && (
-                  <motion.span
+                  <m.span
                     layoutId="sandbox-filter-pill"
                     transition={
                       reduceMotion
@@ -429,7 +429,7 @@ function FragmentRow({
         {isExpanded && (
           <tr className="bg-background/70">
             <td colSpan={6} className="p-0">
-              <motion.div
+              <m.div
                 initial={reduceMotion ? false : { height: 0, opacity: 0 }}
                 animate={{ height: 'auto', opacity: 1 }}
                 exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
@@ -463,7 +463,7 @@ function FragmentRow({
                     </dd>
                   </div>
                 </dl>
-              </motion.div>
+              </m.div>
             </td>
           </tr>
         )}

@@ -30,17 +30,15 @@ class CustomerMetric(Base):
         nullable=False,
         default=SYSTEM_OWNER_ID,
         server_default=SYSTEM_OWNER_ID,
-        index=True,
     )
     dataset_id = Column(
         String(64),
         nullable=False,
         default=DEFAULT_DATASET_ID,
         server_default=DEFAULT_DATASET_ID,
-        index=True,
     )
-    customer_id = Column(String(64), nullable=False, index=True)
-    snapshot_date = Column(Date, nullable=False, index=True)
+    customer_id = Column(String(64), nullable=False)
+    snapshot_date = Column(Date, nullable=False)
 
     # Core RFM Features & Historical Financials (using decimal-safe Numeric)
     frequency = Column(Integer, nullable=False, default=0)
@@ -51,8 +49,8 @@ class CustomerMetric(Base):
     last_purchase_date = Column(Date, nullable=True)
 
     # Descriptive RFM segment & churn risk status
-    segment = Column(String(50), nullable=True, index=True)
-    churn_risk = Column(String(20), nullable=True, index=True)  # "low", "moderate", "high"
+    segment = Column(String(50), nullable=True)
+    churn_risk = Column(String(20), nullable=True)  # "low", "moderate", "high"
     churn_probability = Column(Numeric(5, 4), nullable=True)  # 0.0000 - 1.0000
     p_active = Column(Numeric(5, 4), nullable=True)  # P(Active) = 1 - churn_probability
 
@@ -75,6 +73,13 @@ class CustomerMetric(Base):
             "snapshot_date",
             name="uq_customer_metrics_owner_dataset_customer_snapshot",
         ),
-        Index("ix_customer_metrics_segment_risk", "segment", "churn_risk"),
+        Index(
+            "ix_customer_metrics_scope_seg_risk",
+            "owner_id",
+            "dataset_id",
+            "snapshot_date",
+            "segment",
+            "churn_risk",
+        ),
         Index("ix_customer_metrics_owner_dataset_snapshot", "owner_id", "dataset_id", "snapshot_date"),
     )

@@ -1,8 +1,10 @@
 import { useEffect, useCallback, useMemo, type ReactNode } from 'react'
-import { MotionConfig } from 'motion/react'
+import { LazyMotion, MotionConfig } from 'motion/react'
 import { useExperienceStore } from '@/experience/store/useExperienceStore'
 import { ReducedMotionContext } from './ReducedMotionContext'
 import type { ReducedMotionPreference } from './reducedMotionUtils'
+
+const loadMotionFeatures = () => import('./motionFeatures').then((mod) => mod.default)
 
 export interface ReducedMotionProviderProps {
   children: ReactNode
@@ -58,7 +60,9 @@ export function ReducedMotionProvider({ children }: ReducedMotionProviderProps) 
 
   return (
     <ReducedMotionContext.Provider value={contextValue}>
-      <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>{children}</MotionConfig>
+      <LazyMotion features={loadMotionFeatures}>
+        <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>{children}</MotionConfig>
+      </LazyMotion>
     </ReducedMotionContext.Provider>
   )
 }
