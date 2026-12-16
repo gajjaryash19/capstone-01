@@ -21,4 +21,10 @@ frontend/.env.*
 .impeccable
 tests
 docs
-data-pipeline
+data
+*.xlsx
+*.xls
+data-pipeline/*
+!data-pipeline/exports/
+data-pipeline/exports/*
+!data-pipeline/exports/*.json
