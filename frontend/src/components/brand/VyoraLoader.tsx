@@ -25,15 +25,7 @@ const waitTwoFrames = (): Promise<void> =>
  * pipeline status bottom-left, tabular percentage readout bottom-right, and a
  * silky GPU-driven progress sweep across the lower viewport edge.
  */
-export function VyoraLoader({
-  onComplete,
-  onReveal,
-  force = false,
-  surface = 'workspace',
-}: VyoraLoaderProps) {
-  const { resolvedTheme } = useTheme()
-  const isLight = surface === 'editorial' || resolvedTheme === 'light'
-
+export function VyoraLoader({ onComplete, onReveal, force = false }: VyoraLoaderProps) {
   const [shouldRender, setShouldRender] = useState<boolean>(() => {
     if (prefersReducedMotion()) return false
     return force ? true : shouldRenderInitialLoader()

@@ -355,7 +355,9 @@ export function AppHeader({
               </DropdownMenuItem>
 
               <DropdownMenuItem
-                onClick={() => navigate('/')}
+                onClick={() =>
+                  sceneTransition ? sceneTransition.smoothNavigate('/') : navigate('/')
+                }
                 onPointerEnter={() => prefetchRoute('landing')}
                 className="cursor-pointer text-xs flex items-center gap-2"
               >

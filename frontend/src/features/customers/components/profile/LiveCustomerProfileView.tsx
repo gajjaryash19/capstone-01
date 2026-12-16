@@ -244,10 +244,7 @@ export function LiveCustomerProfileView() {
       </motion.div>
 
       {/* Real Measured Comparison Chart & Model Prediction Spec */}
-      <motion.div
-        variants={itemVariants}
-        className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0"
-      >
+      <m.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
         <Card className="lg:col-span-7 p-5 space-y-4 min-w-0">
           <div className="space-y-1 border-b border-border/70 pb-3">
             <h2 className="text-sm font-medium text-foreground">Value Profile Comparison</h2>

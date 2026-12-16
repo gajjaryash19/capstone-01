@@ -116,7 +116,37 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
     lastScrollYRef.current = window.scrollY
     updateScrollState()
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll, { passive: true })
+
+    // Observe active section without querying DOM rects inside every scroll frame
+    const sectionObserver =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              if (window.scrollY < 48) {
+                setActiveHref('#hero-stage')
+                return
+              }
+              for (const entry of entries) {
+                if (
+                  entry.isIntersecting &&
+                  entry.target instanceof HTMLElement &&
+                  entry.target.id
+                ) {
+                  setActiveHref(`#${entry.target.id}`)
+                }
+              }
+            },
+            { rootMargin: '-32% 0px -58% 0px', threshold: 0 },
+          )
+        : null
+
+    if (sectionObserver) {
+      for (const item of navLinks) {
+        const el = document.querySelector(item.href)
+        if (el) sectionObserver.observe(el)
+      }
+    }
+
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId)
       window.removeEventListener('scroll', onScroll)
@@ -260,7 +290,11 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
             )}
             aria-label="Vyora Home"
           >
-            <VyoraLogo variant="primary" size="sm" wordmarkClassName="text-xs sm:text-[13px]" />
+            <VyoraStaticLogo
+              variant="primary"
+              size="sm"
+              wordmarkClassName="text-xs sm:text-[13px]"
+            />
           </Link>
 
           {/* Right: Circular Theme Toggle + Primary CTA Pill + Animated MENU Pill + 3-Card Dropdown */}

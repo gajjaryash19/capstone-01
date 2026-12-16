@@ -472,7 +472,13 @@ export function DotGrid({
           amplitude: power * s.shockStrength * grid.cell * 0.24 * motion,
         }
       })
-      const coupling = (Math.max(0, s.tension) * 900) ** 2 / (grid.cell * grid.cell)
+      const rawCoupling = (Math.max(0, s.tension) * 900) ** 2 / (grid.cell * grid.cell)
+      // Sub-step up to 6x per frame and clamp coupling to stay numerically CFL-stable
+      const steps =
+        rawCoupling > 0 || shocks.length > 0 ? Math.min(6, Math.max(1, Math.ceil(dt * 120))) : 1
+      const h = dt / steps
+      const invH2 = h > 1e-4 ? 0.35 / (h * h) : rawCoupling
+      const coupling = Math.min(rawCoupling, invH2)
       const viscosity = Math.sqrt(coupling) * 0.06
       const limit = Math.sqrt(stiffness + 8 * coupling) + damping + 8 * viscosity
       const steps = Math.min(24, Math.max(1, Math.ceil(dt / Math.min(1 / 120, 1.2 / limit))))
