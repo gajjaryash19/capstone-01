@@ -22,11 +22,7 @@ const waitTwoFrames = (): Promise<void> =>
  * Shares the exact 4-corner VyoraCurtainChrome composition used across all route transitions
  * so initial boot and cross-scene redirects behave as one unified studio signature.
  */
-export function VyoraLoader({
-  onComplete,
-  onReveal,
-  force = false,
-}: VyoraLoaderProps) {
+export function VyoraLoader({ onComplete, onReveal, force = false }: VyoraLoaderProps) {
   const [shouldRender, setShouldRender] = useState<boolean>(() => {
     if (prefersReducedMotion()) return false
     return force ? true : shouldRenderInitialLoader()

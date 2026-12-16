@@ -121,7 +121,11 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                 return
               }
               for (const entry of entries) {
-                if (entry.isIntersecting && entry.target instanceof HTMLElement && entry.target.id) {
+                if (
+                  entry.isIntersecting &&
+                  entry.target instanceof HTMLElement &&
+                  entry.target.id
+                ) {
                   setActiveHref(`#${entry.target.id}`)
                 }
               }
@@ -280,7 +284,11 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
             )}
             aria-label="Vyora Home"
           >
-            <VyoraStaticLogo variant="primary" size="sm" wordmarkClassName="text-xs sm:text-[13px]" />
+            <VyoraStaticLogo
+              variant="primary"
+              size="sm"
+              wordmarkClassName="text-xs sm:text-[13px]"
+            />
           </Link>
 
           {/* Right: Circular Theme Toggle + Primary CTA Pill + Animated MENU Pill + 3-Card Dropdown */}

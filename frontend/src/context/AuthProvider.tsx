@@ -44,12 +44,12 @@ function shouldDeferInitialAuthBootstrap(isConfigured: boolean): boolean {
   const hash = new URLSearchParams(url.hash.replace(/^#/, ''))
   const hasAuthParams = Boolean(
     url.searchParams.has('code') ||
-      url.searchParams.has('token_hash') ||
-      url.searchParams.has('error') ||
-      url.searchParams.has('error_description') ||
-      hash.has('access_token') ||
-      hash.has('error') ||
-      hash.has('error_description'),
+    url.searchParams.has('token_hash') ||
+    url.searchParams.has('error') ||
+    url.searchParams.has('error_description') ||
+    hash.has('access_token') ||
+    hash.has('error') ||
+    hash.has('error_description'),
   )
   return !hasAuthParams && !hasPersistedSupabaseToken()
 }
@@ -317,38 +317,47 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, [isConfigured, attachAuthListener])
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    setAuthError(null)
-    attachAuthListener(() => true)
-    const { data, error } = await authService.signInWithPassword(email, password)
-    if (!error && data?.session) {
-      authGenerationRef.current += 1
-      setSession(data.session)
-      setUser(data.user ?? data.session.user)
-      setAuthEvent('SIGNED_IN')
-    }
-    return { error }
-  }, [attachAuthListener])
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      setAuthError(null)
+      attachAuthListener(() => true)
+      const { data, error } = await authService.signInWithPassword(email, password)
+      if (!error && data?.session) {
+        authGenerationRef.current += 1
+        setSession(data.session)
+        setUser(data.user ?? data.session.user)
+        setAuthEvent('SIGNED_IN')
+      }
+      return { error }
+    },
+    [attachAuthListener],
+  )
 
-  const signInWithGoogle = useCallback(async (redirectTo?: string) => {
-    setAuthError(null)
-    attachAuthListener(() => true)
-    const { error } = await authService.signInWithGoogle(redirectTo)
-    return { error }
-  }, [attachAuthListener])
+  const signInWithGoogle = useCallback(
+    async (redirectTo?: string) => {
+      setAuthError(null)
+      attachAuthListener(() => true)
+      const { error } = await authService.signInWithGoogle(redirectTo)
+      return { error }
+    },
+    [attachAuthListener],
+  )
 
-  const signUp = useCallback(async (email: string, password: string, fullName?: string) => {
-    setAuthError(null)
-    attachAuthListener(() => true)
-    const { data, error } = await authService.signUp(email, password, fullName)
-    if (!error && data?.session) {
-      authGenerationRef.current += 1
-      setSession(data.session)
-      setUser(data.user ?? data.session.user)
-      setAuthEvent('SIGNED_IN')
-    }
-    return { error, user: data?.user ?? null, session: data?.session ?? null }
-  }, [attachAuthListener])
+  const signUp = useCallback(
+    async (email: string, password: string, fullName?: string) => {
+      setAuthError(null)
+      attachAuthListener(() => true)
+      const { data, error } = await authService.signUp(email, password, fullName)
+      if (!error && data?.session) {
+        authGenerationRef.current += 1
+        setSession(data.session)
+        setUser(data.user ?? data.session.user)
+        setAuthEvent('SIGNED_IN')
+      }
+      return { error, user: data?.user ?? null, session: data?.session ?? null }
+    },
+    [attachAuthListener],
+  )
 
   const signOut = useCallback(async () => {
     authGenerationRef.current += 1

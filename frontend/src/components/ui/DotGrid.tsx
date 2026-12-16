@@ -497,7 +497,8 @@ export function DotGrid({
       })
       const rawCoupling = (Math.max(0, s.tension) * 900) ** 2 / (grid.cell * grid.cell)
       // Sub-step up to 6x per frame and clamp coupling to stay numerically CFL-stable
-      const steps = rawCoupling > 0 || shocks.length > 0 ? Math.min(6, Math.max(1, Math.ceil(dt * 120))) : 1
+      const steps =
+        rawCoupling > 0 || shocks.length > 0 ? Math.min(6, Math.max(1, Math.ceil(dt * 120))) : 1
       const h = dt / steps
       const invH2 = h > 1e-4 ? 0.35 / (h * h) : rawCoupling
       const coupling = Math.min(rawCoupling, invH2)

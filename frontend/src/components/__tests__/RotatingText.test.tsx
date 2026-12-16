@@ -101,7 +101,9 @@ describe('RotatingText', () => {
       <RotatingText texts={['every customer.', 'repeat buyers.']} splitBy="words" auto={false} />,
     )
 
-    expect(screen.getByText('every customer.', { selector: '.text-rotate-sr-only' })).toBeInTheDocument()
+    expect(
+      screen.getByText('every customer.', { selector: '.text-rotate-sr-only' }),
+    ).toBeInTheDocument()
     const circle = container.querySelector('.text-rotate-element svg[aria-hidden="true"] circle')
     expect(circle).toBeInTheDocument()
   })
