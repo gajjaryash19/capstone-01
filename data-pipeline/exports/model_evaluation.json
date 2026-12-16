@@ -86,6 +86,34 @@
       "is_baseline": true
     },
     {
+      "split_name": "validation",
+      "metric_name": "baseline_zero.MAE",
+      "metric_value": 331.4431,
+      "sample_count": 4908,
+      "is_baseline": true
+    },
+    {
+      "split_name": "validation",
+      "metric_name": "baseline_zero.RMSE",
+      "metric_value": 2044.7974,
+      "sample_count": 4908,
+      "is_baseline": true
+    },
+    {
+      "split_name": "validation",
+      "metric_name": "baseline_zero.Bias",
+      "metric_value": -330.6241,
+      "sample_count": 4908,
+      "is_baseline": true
+    },
+    {
+      "split_name": "validation",
+      "metric_name": "baseline_zero.zero_spend_share",
+      "metric_value": 0.6628,
+      "sample_count": 4908,
+      "is_baseline": true
+    },
+    {
       "split_name": "test",
       "metric_name": "RandomForestRegressor.MAE",
       "metric_value": 382.6526,
@@ -165,6 +193,34 @@
     {
       "split_name": "test",
       "metric_name": "baseline_rate.zero_spend_share",
+      "metric_value": 0.561,
+      "sample_count": 5253,
+      "is_baseline": true
+    },
+    {
+      "split_name": "test",
+      "metric_name": "baseline_zero.MAE",
+      "metric_value": 516.6713,
+      "sample_count": 5253,
+      "is_baseline": true
+    },
+    {
+      "split_name": "test",
+      "metric_name": "baseline_zero.RMSE",
+      "metric_value": 3120.0925,
+      "sample_count": 5253,
+      "is_baseline": true
+    },
+    {
+      "split_name": "test",
+      "metric_name": "baseline_zero.Bias",
+      "metric_value": -515.5932,
+      "sample_count": 5253,
+      "is_baseline": true
+    },
+    {
+      "split_name": "test",
+      "metric_name": "baseline_zero.zero_spend_share",
       "metric_value": 0.561,
       "sample_count": 5253,
       "is_baseline": true
