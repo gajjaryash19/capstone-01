@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, Sparkles, X } from 'lucide-react'
+import { BookOpen, Play, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { prefetchRoute } from '@/lib/router/prefetch'
@@ -121,7 +121,7 @@ export function FirstTimeGuideCard({ defaultOpen, showActions = true }: FirstTim
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button asChild size="sm">
             <Link to="/app/upload?sample=1" onPointerEnter={() => prefetchRoute('upload')}>
-              <Sparkles className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+              <Play className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
               Try Sample CSV
             </Link>
           </Button>

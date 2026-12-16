@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { formatNumber } from '@/lib/formatters'
 import { cn } from '@/lib/utils'
 
 interface CustomerPaginationProps {
@@ -57,9 +58,9 @@ export function CustomerPagination({
       {/* Left: Results count and page size selector */}
       <div className="flex items-center gap-3 text-muted-foreground w-full sm:w-auto justify-between sm:justify-start">
         <span className="tabular-nums font-mono text-[11px]">
-          Showing <strong className="text-foreground font-semibold">{startIndex}</strong> to{' '}
-          <strong className="text-foreground font-semibold">{endIndex}</strong> of{' '}
-          <strong className="text-foreground font-semibold">{totalItems}</strong> customers
+          Showing <strong className="text-foreground font-semibold">{formatNumber(startIndex)}</strong> to{' '}
+          <strong className="text-foreground font-semibold">{formatNumber(endIndex)}</strong> of{' '}
+          <strong className="text-foreground font-semibold">{formatNumber(totalItems)}</strong> customers
         </span>
 
         <div className="flex items-center gap-1.5 pl-2.5 border-l border-border/60">
@@ -71,7 +72,7 @@ export function CustomerPagination({
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
             aria-label="Select number of items per page"
-            className="h-7 rounded-md border border-border bg-surface-elevated/60 px-2 text-[11px] text-foreground hover:border-border-strong focus:outline-hidden focus:ring-1 focus:ring-ring cursor-pointer"
+            className="h-8 rounded-md border border-border bg-surface-elevated/60 px-2 text-[11px] text-foreground hover:border-border-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             <option value={10} className="bg-popover text-popover-foreground">
               10
@@ -99,7 +100,7 @@ export function CustomerPagination({
           aria-label="Previous page"
           className="h-9 min-w-[36px] px-2.5 text-xs gap-1 cursor-pointer disabled:cursor-not-allowed border-border"
         >
-          <ChevronLeft className="h-3.5 w-3.5" />
+          <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span className="hidden sm:inline">Prev</span>
         </Button>
 
@@ -149,7 +150,7 @@ export function CustomerPagination({
           className="h-9 min-w-[36px] px-2.5 text-xs gap-1 cursor-pointer disabled:cursor-not-allowed border-border"
         >
           <span className="hidden sm:inline">Next</span>
-          <ChevronRight className="h-3.5 w-3.5" />
+          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Button>
       </nav>
     </div>

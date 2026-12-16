@@ -1,4 +1,4 @@
-import { useRef, useLayoutEffect, useEffect } from 'react'
+import { useRef, useLayoutEffect, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { gsap } from '@/lib/motion/gsap'
@@ -32,6 +32,7 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
 
   const hasAnimatedRef = useRef(false)
   const startedRevealedRef = useRef(isRevealed)
+  const [isHeroCovered, setIsHeroCovered] = useState(false)
 
   const { scrollTo } = useSmoothScroll()
   const { user } = useAuth()
@@ -124,6 +125,35 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
     return () => ctx.revert()
   }, [isRevealed])
 
+  // Pause WebGL2 DotGrid once #problem covers the sticky hero stage
+  useEffect(() => {
+    const checkCoverage = () => {
+      const problemSection = document.getElementById('problem')
+      if (!problemSection) return
+      const rect = problemSection.getBoundingClientRect()
+      setIsHeroCovered(rect.top <= 4)
+    }
+
+    let rafId = 0
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(() => {
+          rafId = 0
+          checkCoverage()
+        })
+      }
+    }
+
+    checkCoverage()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [])
+
   // Tactile magnetic cursor pull on primary CTA (desktop non-reduced-motion only)
   useEffect(() => {
     const cta = primaryCtaRef.current
@@ -195,7 +225,7 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
           fade={0.28}
           opacity={isDark ? 0.72 : 0.68}
           intro={!reducedMotion}
-          paused={!isRevealed}
+          paused={!isRevealed || isHeroCovered}
         />
 
         {/* Quiet central reading contrast wash preserving DotGrid visibility around edges */}
@@ -216,8 +246,16 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
               ref={headlineRef}
               className="font-display text-[clamp(2.85rem,7.4vw,6.35rem)] font-semibold tracking-[-0.045em] leading-[1.01] text-foreground will-change-transform"
             >
-              <span className="block text-balance">Know the value of</span>
-              <span className="mt-1 flex min-h-[1.22em] items-center justify-center">
+              <span className="sr-only">
+                Know the value of every customer, repeat buyers, future orders, and every cohort.
+              </span>
+              <span className="block text-balance" aria-hidden="true">
+                Know the value of
+              </span>
+              <span
+                className="mt-1 flex min-h-[1.22em] items-center justify-center"
+                aria-hidden="true"
+              >
                 <RotatingText
                   texts={HERO_ROTATING_TEXTS}
                   effect="slide"
@@ -252,12 +290,12 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
                 viewTransition
                 onPointerEnter={prefetchAppEntry}
                 onFocus={prefetchAppEntry}
-                className="group inline-flex h-12 sm:h-13 items-center gap-3 rounded-full bg-foreground pl-6 pr-2.5 text-sm font-medium text-background shadow-sm transition-colors duration-200 hover:bg-accent hover:text-accent-foreground active:scale-[0.98] outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="group inline-flex h-12 sm:h-13 items-center gap-3 rounded-full bg-foreground pl-6 pr-2.5 text-sm font-medium text-background shadow-sm transition-colors duration-200 hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.98] outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 <span>Explore Vyora</span>
                 <span
                   aria-hidden="true"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:bg-background group-hover:text-foreground"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 hover-fine:group-hover:translate-x-0.5 hover-fine:group-hover:bg-background hover-fine:group-hover:text-foreground"
                 >
                   <ArrowRight className="h-4 w-4" />
                 </span>
@@ -266,7 +304,7 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
               <button
                 type="button"
                 onClick={() => scrollTo('#problem', { offset: -64 })}
-                className="inline-flex h-12 sm:h-13 items-center gap-2 rounded-full border border-border-strong bg-surface/90 backdrop-blur-md px-6 text-sm font-medium text-foreground transition-colors duration-200 hover:border-foreground/40 hover:bg-surface-hover cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="inline-flex h-12 sm:h-13 items-center gap-2 rounded-full border border-border-strong bg-surface px-6 text-sm font-medium text-foreground transition-colors duration-200 hover-fine:hover:border-foreground/40 hover-fine:hover:bg-surface-hover active:scale-[0.98] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 <span>See how it works</span>
               </button>

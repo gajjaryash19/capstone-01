@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { Link } from 'react-router-dom'
 import { ArrowUpDown, ArrowUp, ArrowDown, ArrowUpRight, Users } from 'lucide-react'
 import {
   Table,
@@ -10,6 +11,7 @@ import {
 } from '@/components/ui/Table'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
+import { SimpleTooltip } from '@/components/ui/Tooltip'
 import { formatCurrency, formatDate, formatNumber } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import type { CustomerListItem, CustomerSortField, SortDirection } from '../types'
@@ -29,18 +31,15 @@ interface CustomerTableProps {
 function getRiskCell(risk: string | null) {
   if (!risk) {
     return (
-      <span
-        className="font-mono text-xs text-foreground-subtle"
-        title="Risk score not supplied in snapshot"
-      >
-        —
-      </span>
+      <SimpleTooltip content="Risk score not supplied in snapshot">
+        <span className="font-mono text-xs text-foreground-subtle">—</span>
+      </SimpleTooltip>
     )
   }
   switch (risk) {
     case 'low':
       return (
-        <Badge variant="neutral" dot className="text-xs">
+        <Badge variant="success" dot className="text-xs">
           Low
         </Badge>
       )
@@ -87,12 +86,13 @@ const CustomerTableRow = memo(function CustomerTableRow({
 }: CustomerTableRowProps) {
   const displayName = customer.name ?? `Customer ${customer.id}`
   const secondaryMeta = customer.company ?? customer.country
+  const profileHref = `/app/customers/${encodeURIComponent(customer.id)}`
 
   return (
     <TableRow
       onClick={() => onSelectCustomer(customer)}
       onPointerEnter={() => prefetchRoute('customerProfile')}
-      className="cursor-pointer transition-colors duration-100 ease-out hover:bg-surface-elevated/55 group focus-visible:bg-surface-elevated/60 outline-none"
+      className="cursor-pointer transition-colors duration-100 ease-out hover-fine:hover:bg-surface-elevated/60 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:bg-surface-elevated/75"
       tabIndex={0}
       role="button"
       aria-label={`View customer details for ${displayName}`}
@@ -106,11 +106,11 @@ const CustomerTableRow = memo(function CustomerTableRow({
       <TableCell className="px-3.5 py-3">
         <div className="min-w-0 space-y-0.5">
           <div className="font-medium text-foreground truncate text-xs">{displayName}</div>
-          <div className="flex items-center gap-1.5 text-[11px] text-foreground-muted">
+          <div className="flex items-center gap-1.5 text-[11px] text-foreground-muted tabular-nums">
             <span className="font-mono">{customer.id}</span>
             {secondaryMeta && (
               <>
-                <span className="text-border-strong">·</span>
+                <span className="text-border-strong" aria-hidden="true">·</span>
                 <span className="truncate">{secondaryMeta}</span>
               </>
             )}
@@ -138,7 +138,7 @@ const CustomerTableRow = memo(function CustomerTableRow({
         {formatCurrency(customer.averageOrderValue, customer.currency)}
       </TableCell>
 
-      <TableCell className="px-3 py-3 text-foreground-muted whitespace-nowrap text-[11px] font-mono">
+      <TableCell className="px-3 py-3 text-foreground-muted whitespace-nowrap text-[11px] font-mono tabular-nums">
         {formatDate(customer.lastPurchaseDate)}
       </TableCell>
 
@@ -147,10 +147,16 @@ const CustomerTableRow = memo(function CustomerTableRow({
       </TableCell>
 
       <TableCell className="px-3.5 py-3 text-right">
-        <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground-muted group-hover:text-foreground transition-colors">
+        <Link
+          to={profileHref}
+          onClick={(e) => e.stopPropagation()}
+          tabIndex={-1}
+          aria-label={`Open profile for ${displayName}`}
+          className="inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover-fine:group-hover:text-foreground transition-colors"
+        >
           <span>Inspect</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </span>
+        </Link>
       </TableCell>
     </TableRow>
   )
@@ -190,15 +196,15 @@ function CustomerTableComponent({
           aria-label={`Sort by ${label} (${ariaSortValue})`}
         >
           <span>{label}</span>
-          <span className="shrink-0">
+          <span className="shrink-0" aria-hidden="true">
             {isSorted ? (
               sortDirection === 'asc' ? (
-                <ArrowUp className="h-3 w-3 text-accent" />
+                <ArrowUp className="h-3 w-3 text-accent" aria-hidden="true" />
               ) : (
-                <ArrowDown className="h-3 w-3 text-accent" />
+                <ArrowDown className="h-3 w-3 text-accent" aria-hidden="true" />
               )
             ) : (
-              <ArrowUpDown className="h-3 w-3 opacity-35 group-hover:opacity-100" />
+              <ArrowUpDown className="h-3 w-3 opacity-35 group-hover:opacity-100" aria-hidden="true" />
             )}
           </span>
         </button>
@@ -243,7 +249,7 @@ function CustomerTableComponent({
                       role={isLoading ? 'status' : undefined}
                     >
                       {isLoading
-                        ? 'Loading customer data...'
+                        ? 'Loading customer data…'
                         : isError
                           ? 'Customer data is unavailable.'
                           : hasActiveFilters

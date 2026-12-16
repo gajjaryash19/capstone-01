@@ -74,11 +74,13 @@ export function ForgotPasswordPage() {
           </label>
           <Input
             id="reset-email"
+            name="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="name@company.com"
             autoComplete="email"
+            spellCheck={false}
             required
             className="h-12 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
           />
@@ -87,14 +89,14 @@ export function ForgotPasswordPage() {
         <Button
           type="submit"
           loading={isSubmitting}
-          className="group w-full h-12 rounded-full bg-foreground text-background hover:bg-accent hover:text-accent-foreground pl-6 pr-2 justify-between text-sm font-medium cursor-pointer mt-2 transition-colors"
+          className="group w-full h-12 rounded-full bg-foreground text-background hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground pl-6 pr-2 justify-between text-sm font-medium cursor-pointer mt-2 transition-colors"
         >
           <span>Send reset link</span>
           <span
             aria-hidden="true"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:bg-background group-hover:text-foreground"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 hover-fine:group-hover:translate-x-0.5 hover-fine:group-hover:bg-background hover-fine:group-hover:text-foreground"
           >
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </span>
         </Button>
       </form>
@@ -106,7 +108,7 @@ export function ForgotPasswordPage() {
           onPointerEnter={() => prefetchRoute('login')}
           className="inline-flex items-center gap-1.5 text-xs text-foreground-muted hover:text-foreground transition-colors"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Back to Sign In</span>
         </Link>
       </div>

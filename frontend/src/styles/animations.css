@@ -1,17 +1,21 @@
 /**
  * Vyora Interaction & Animation Styles
- * CSS keyframes and transitions with comprehensive reduced-motion overrides.
+ * Unified 3-curve easing vocabulary + comprehensive reduced-motion rules
+ * honoring both OS prefers-reduced-motion and the in-app data-reduced-motion toggle.
  */
 
 :root {
-  --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out-editorial: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out-expo: var(--ease-out);
+  --ease-in-out-editorial: var(--ease-in-out);
 }
 
 @keyframes scaleIn {
   from {
     opacity: 0;
-    transform: scale(0.98);
+    transform: scale(0.96);
   }
   to {
     opacity: 1;
@@ -43,7 +47,7 @@
 }
 
 .animate-route-sweep {
-  animation: vyoraRouteSweep 1.25s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+  animation: vyoraRouteSweep 1.25s var(--ease-out) infinite;
 }
 
 /* =========================================================================
@@ -56,8 +60,8 @@
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 240ms;
-  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  animation-duration: 220ms;
+  animation-timing-function: var(--ease-out);
 }
 
 ::view-transition-old(root) {
@@ -86,12 +90,13 @@
   }
 }
 
-/* Comprehensive Accessibility Overrides for prefers-reduced-motion & user toggle */
+/* Comprehensive Accessibility Overrides for prefers-reduced-motion & in-app user toggle */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation-duration: 0.01ms !important;
   }
+
   *,
   *::before,
   *::after {
@@ -101,7 +106,8 @@
     scroll-behavior: auto !important;
   }
 
-  .animate-pulse-subtle {
+  .animate-pulse-subtle,
+  .animate-route-sweep {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
@@ -111,4 +117,20 @@
 html[data-reduced-motion='true']::view-transition-old(root),
 html[data-reduced-motion='true']::view-transition-new(root) {
   animation-duration: 0.01ms !important;
+}
+
+html[data-reduced-motion='true'] *,
+html[data-reduced-motion='true'] *::before,
+html[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-reduced-motion='true'] .animate-pulse-subtle,
+html[data-reduced-motion='true'] .animate-route-sweep {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
 }

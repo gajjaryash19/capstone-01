@@ -190,7 +190,7 @@ function LiveEvaluationComparisonChartComponent({
                 type="button"
                 onClick={() => setSelectedSplit('test')}
                 className={cn(
-                  'rounded-sm px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-colors cursor-pointer',
+                  'rounded-sm px-2.5 py-1 font-mono text-[11px] transition-colors cursor-pointer',
                   activeSplit === 'test'
                     ? 'bg-foreground text-background font-medium'
                     : 'text-foreground-muted hover:text-foreground',
@@ -202,7 +202,7 @@ function LiveEvaluationComparisonChartComponent({
                 type="button"
                 onClick={() => setSelectedSplit('validation')}
                 className={cn(
-                  'rounded-sm px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-colors cursor-pointer',
+                  'rounded-sm px-2.5 py-1 font-mono text-[11px] transition-colors cursor-pointer',
                   activeSplit === 'validation'
                     ? 'bg-foreground text-background font-medium'
                     : 'text-foreground-muted hover:text-foreground',

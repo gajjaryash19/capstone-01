@@ -44,14 +44,17 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
       value,
       onChange,
       onClear,
-      placeholder = 'Search accounts, cohorts, metrics...',
+      placeholder = 'Search accounts, cohorts, metrics…',
       ...props
     },
     ref,
   ) => {
     return (
       <div className="relative flex items-center w-full">
-        <Search className="absolute left-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none transition-colors" />
+        <Search
+          className="absolute left-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none transition-colors"
+          aria-hidden="true"
+        />
         <Input
           ref={ref}
           type="search"
@@ -67,9 +70,9 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
             type="button"
             onClick={onClear}
             aria-label="Clear search"
-            className="absolute right-1 rounded-sm p-1.5 text-muted-foreground hover:text-foreground transition-all duration-100 active:scale-90 cursor-pointer min-h-[32px] min-w-[32px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="absolute right-1 rounded-sm p-1.5 text-muted-foreground hover:text-foreground transition-[color,transform] duration-100 active:scale-90 cursor-pointer min-h-[32px] min-w-[32px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         )}
       </div>

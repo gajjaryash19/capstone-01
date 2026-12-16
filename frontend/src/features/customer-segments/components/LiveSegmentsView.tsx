@@ -41,7 +41,7 @@ export function LiveSegmentsView() {
   const currency = summary?.currency ?? 'GBP'
 
   if (summaryQuery.isPending && !summary) {
-    return <LoadingState message="Checking source segment classifications..." />
+    return <LoadingState message="Checking source segment classifications…" />
   }
 
   if (summaryQuery.error && !summary) {

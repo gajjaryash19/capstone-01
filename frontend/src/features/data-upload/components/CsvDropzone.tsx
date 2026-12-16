@@ -45,9 +45,9 @@ export function CsvDropzone({
       >
         <div className="rounded-full bg-surface-elevated p-3 border border-border mb-3">
           {isLoading ? (
-            <Loader2 className="h-5 w-5 animate-spin text-accent" />
+            <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden="true" />
           ) : (
-            <Upload className="h-5 w-5 text-accent" />
+            <Upload className="h-5 w-5 text-accent" aria-hidden="true" />
           )}
         </div>
         <p className="text-sm font-medium text-foreground">
@@ -76,7 +76,7 @@ export function CsvDropzone({
             disabled={isLoading || disabled}
             onClick={() => fileInputRef.current?.click()}
           >
-            <FileSpreadsheet className="mr-2 h-3.5 w-3.5" />
+            <FileSpreadsheet className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
             {loadedFilename ? 'Choose Different CSV' : 'Select CSV File'}
           </Button>
           {onUseSampleData && (
@@ -99,7 +99,7 @@ export function CsvDropzone({
           role="alert"
           className="mt-4 flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
         >
-          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>{errorMsg}</span>
         </div>
       )}

@@ -91,6 +91,11 @@ export const SceneTransitionCurtain = forwardRef<
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
     }
 
+    if (prefersReducedMotion()) {
+      setCurtainPhase('idle')
+      return
+    }
+
     if (navigatingViaCurtainRef.current) {
       navigatingViaCurtainRef.current = false
       setTargetScene(scene)
@@ -134,7 +139,7 @@ export const SceneTransitionCurtain = forwardRef<
           }
           // Wait one animation frame before opening veil in case scene stays identical
           requestAnimationFrame(() => {
-            if (curtainPhase === 'covering' && !pendingNavRef.current) {
+            if (!pendingNavRef.current) {
               setCurtainPhase((current) => (current === 'covering' ? 'revealing' : current))
             }
           })

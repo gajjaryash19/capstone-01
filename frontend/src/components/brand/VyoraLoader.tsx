@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { gsap } from '@/lib/motion/gsap'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { useTheme } from '@/hooks/useTheme'
-import { cn } from '@/lib/utils'
 import { VyoraDotMark } from '@/components/brand/VyoraDotMark'
 import { LOADER_SESSION_KEY, shouldRenderInitialLoader } from '@/components/brand/loaderState'
 
@@ -233,10 +232,7 @@ export function VyoraLoader({ onComplete, onReveal, force = false }: VyoraLoader
       role="status"
       aria-live="polite"
       aria-label={`Loading Vyora ${formattedPercent} percent`}
-      className={cn(
-        'fixed inset-0 z-[9999] overflow-hidden select-none will-change-transform',
-        isLight ? 'bg-[#f6f7f9] text-[#111318]' : 'bg-[#090a0f] text-[#f4f5f6]',
-      )}
+      className="fixed inset-0 z-[9999] overflow-hidden bg-background text-foreground select-none will-change-transform"
     >
       {/* Top-Left Shifted Emblem Anchor */}
       <div
@@ -297,10 +293,7 @@ export function VyoraLoader({ onComplete, onReveal, force = false }: VyoraLoader
       {/* Full-Width Bottom Progress Rule */}
       <div
         aria-hidden="true"
-        className={cn(
-          'pointer-events-none absolute inset-x-0 bottom-0 h-[2px]',
-          isLight ? 'bg-[#dfe3ec]' : 'bg-[#222634]',
-        )}
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-border"
       >
         <div
           ref={progressBarRef}

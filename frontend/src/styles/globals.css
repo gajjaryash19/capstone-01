@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
+@custom-variant hover-fine (@media (hover: hover) and (pointer: fine));
 @import './fonts.css';
 @import './theme.css';
 @import './animations.css';
@@ -34,7 +35,7 @@ body,
 body {
   margin: 0;
   font-family: var(--font-sans);
-  letter-spacing: -0.012em;
+  letter-spacing: -0.011em;
   color: var(--foreground);
   background-color: var(--background);
   -webkit-font-smoothing: antialiased;
@@ -58,8 +59,8 @@ html.theme-transitioning [class*='bg-'],
 html.theme-transitioning [class*='border-'],
 html.theme-transitioning [class*='text-'] {
   transition-property: background-color, border-color, color, fill, stroke !important;
-  transition-duration: 280ms !important;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+  transition-duration: 240ms !important;
+  transition-timing-function: var(--ease-out) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -117,139 +118,82 @@ html[data-reduced-motion='true'].theme-transitioning [class*='text-'] {
   font-feature-settings: 'tnum';
 }
 
+/* Suppress native browser search clear button when components render custom clear triggers */
+input[type='search']::-webkit-search-cancel-button,
+input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 /* Global Subtle Focus States */
 :focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
 
-h1[tabindex='-1']:focus {
+h1[tabindex='-1']:focus:not(:focus-visible) {
   outline: none;
 }
 
-/* Chart Cleanliness: Eliminate unwanted browser focus borders on SVGs, chart layers and elements */
-.recharts-surface,
-.recharts-surface:focus,
-.recharts-surface:focus-visible,
-.recharts-surface *,
-.recharts-wrapper,
-.recharts-wrapper:focus,
-.recharts-wrapper:focus-visible,
-.recharts-wrapper * {
-  outline: none !important;
+/* Chart Cleanliness: Hide mouse-click focus box on SVG wrappers without suppressing keyboard focus-visible */
+.recharts-surface:focus:not(:focus-visible),
+.recharts-surface *:focus:not(:focus-visible),
+.recharts-wrapper:focus:not(:focus-visible),
+.recharts-wrapper *:focus:not(:focus-visible),
+.recharts-tooltip-wrapper:focus:not(:focus-visible) {
+  outline: none;
 }
 
-/* Prevent unwanted grey/white border on Recharts bar/slot hover cursors */
 rect.recharts-tooltip-cursor,
 .recharts-tooltip-cursor rect,
 .recharts-bar-cursor {
   stroke: none !important;
 }
 
-/* Complete Scrollbar Removal (Both Firefox, IE/Edge & WebKit browsers) */
-html,
-body,
+/* Quiet, theme-aware slim scrollbars preserving table & overflow discoverability */
 * {
-  scrollbar-width: none !important; /* Firefox */
-  -ms-overflow-style: none !important; /* IE and Edge */
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 *::-webkit-scrollbar {
-  display: none !important; /* Chrome, Safari, Opera */
-  width: 0 !important;
-  height: 0 !important;
+  width: 6px;
+  height: 6px;
 }
 
-/* VYORA — workspace foundation (clean semantic token styling without !important overrides) */
-main#workspace-main > div {
-  max-width: 1440px;
+*::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-html:not([data-theme='light']) .bg-card,
-html:not([data-theme='light']) [class*='rounded'][class*='border'][class*='bg-card'],
-[data-theme='dark'] .bg-card,
-[data-theme='dark'] [class*='rounded'][class*='border'][class*='bg-card'] {
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.015);
+*::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border-radius: 9999px;
 }
 
-[data-theme='light'] .bg-card,
-[data-theme='light'] [class*='rounded'][class*='border'][class*='bg-card'] {
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--foreground-subtle);
+}
+
+/* Subtle surface rim by theme without hijacking semantic borders */
+html:not([data-theme='light']) .bg-card {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.02);
+}
+
+[data-theme='light'] .bg-card {
   box-shadow: 0 1px 2px rgba(17, 19, 24, 0.04);
-}
-
-[class*='rounded-lg'][class*='border'],
-[class*='rounded-xl'][class*='border'] {
-  border-color: var(--border);
 }
 
 h1 {
   font-family: var(--font-display);
   letter-spacing: -0.04em;
-  font-weight: 560;
+  font-weight: 600;
 }
 
 h2,
 h3 {
   font-family: var(--font-display);
   letter-spacing: -0.025em;
-  font-weight: 560;
-}
-
-button,
-a {
-  transition:
-    color 0.18s var(--ease-out-expo, ease),
-    background-color 0.18s var(--ease-out-expo, ease),
-    border-color 0.18s var(--ease-out-expo, ease),
-    opacity 0.18s var(--ease-out-expo, ease),
-    transform 0.18s var(--ease-out-expo, ease);
-}
-
-button:active {
-  transform: scale(0.985);
-}
-
-html:not([data-theme='light']) .recharts-cartesian-grid line,
-[data-theme='dark'] .recharts-cartesian-grid line {
-  stroke: #202329 !important;
-}
-
-[data-theme='light'] .recharts-cartesian-grid line {
-  stroke: #e5e8f0 !important;
-}
-
-html:not([data-theme='light']) .recharts-text,
-[data-theme='dark'] .recharts-text {
-  fill: #858b96 !important;
-  font-size: 11px !important;
-}
-
-[data-theme='light'] .recharts-text {
-  fill: #5c6472 !important;
-  font-size: 11px !important;
-}
-
-.recharts-tooltip-wrapper {
-  outline: none !important;
-}
-
-@media (max-width: 1023px) {
-  main#workspace-main {
-    padding: 20px 16px !important;
-  }
-}
-
-@media (max-width: 640px) {
-  main#workspace-main {
-    padding: 16px 12px !important;
-  }
-  main#workspace-main h1 {
-    font-size: 24px !important;
-    line-height: 1.2 !important;
-  }
-  .recharts-responsive-container {
-    min-width: 0 !important;
-  }
+  font-weight: 600;
 }
 
 @media (hover: hover) and (pointer: fine) {

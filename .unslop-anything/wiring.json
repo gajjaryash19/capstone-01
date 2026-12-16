@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "targets": [
+    "frontend/src/components/feedback/ErrorBoundary.tsx",
+    "frontend/src/components/feedback/ErrorState.tsx",
+    "frontend/src/features/landing/components/HeroSculptureCanvas.tsx",
+    "frontend/src/features/landing/primitives/Eyebrow.tsx",
+    "frontend/src/features/landing/components/LandingRetentionSection.tsx",
+    "frontend/src/app/layouts/AppLayout.tsx",
+    "frontend/src/features/landing/LandingView.tsx"
+  ],
+  "items": [
+    {
+      "kind": "file",
+      "value": "frontend/src/components/feedback/ErrorBoundary.tsx",
+      "file": "frontend/src/components/feedback/ErrorBoundary.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick this.handleReset",
+      "line": 49,
+      "file": "frontend/src/components/feedback/ErrorBoundary.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "frontend/src/components/feedback/ErrorState.tsx",
+      "file": "frontend/src/components/feedback/ErrorState.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onRetry",
+      "line": 33,
+      "file": "frontend/src/components/feedback/ErrorState.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "frontend/src/features/landing/components/HeroSculptureCanvas.tsx",
+      "file": "frontend/src/features/landing/components/HeroSculptureCanvas.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "frontend/src/features/landing/primitives/Eyebrow.tsx",
+      "file": "frontend/src/features/landing/primitives/Eyebrow.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "frontend/src/features/landing/components/LandingRetentionSection.tsx",
+      "file": "frontend/src/features/landing/components/LandingRetentionSection.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onPointerEnter handlePrefetch",
+      "line": 180,
+      "file": "frontend/src/features/landing/components/LandingRetentionSection.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onFocus handlePrefetch",
+      "line": 181,
+      "file": "frontend/src/features/landing/components/LandingRetentionSection.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setOpenFaqId",
+      "line": 310,
+      "file": "frontend/src/features/landing/components/LandingRetentionSection.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "retention-risk",
+      "line": 147,
+      "file": "frontend/src/features/landing/components/LandingRetentionSection.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "frontend/src/app/layouts/AppLayout.tsx",
+      "file": "frontend/src/app/layouts/AppLayout.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "#workspace-main",
+      "line": 87,
+      "file": "frontend/src/app/layouts/AppLayout.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onToggleCollapse setCollapsed",
+      "line": 95,
+      "file": "frontend/src/app/layouts/AppLayout.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick closeMobileDrawer",
+      "line": 118,
+      "file": "frontend/src/app/layouts/AppLayout.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCloseMobile closeMobileDrawer",
+      "line": 134,
+      "file": "frontend/src/app/layouts/AppLayout.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onToggleCollapse setCollapsed",
+      "line": 147,
+      "file": "frontend/src/app/layouts/AppLayout.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onToggleMobile setMobileOpen",
+      "line": 148,
+      "file": "frontend/src/app/layouts/AppLayout.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "mobile-nav-drawer",
+      "line": 102,
+      "file": "frontend/src/app/layouts/AppLayout.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "workspace-main",
+      "line": 151,
+      "file": "frontend/src/app/layouts/AppLayout.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "frontend/src/features/landing/LandingView.tsx",
+      "file": "frontend/src/features/landing/LandingView.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "#landing-main",
+      "line": 39,
+      "file": "frontend/src/features/landing/LandingView.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "landing-main",
+      "line": 47,
+      "file": "frontend/src/features/landing/LandingView.tsx"
+    }
+  ]
+}

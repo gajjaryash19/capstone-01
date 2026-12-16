@@ -209,7 +209,7 @@ export function LivePredictionsView() {
   )
 
   if ((summaryQuery.isPending && !summary) || (customersQuery.isPending && !pageData)) {
-    return <LoadingState message="Loading live 90-day predictions..." />
+    return <LoadingState message="Loading live 90-day predictions…" />
   }
 
   const activeError = customersQuery.error ?? summaryQuery.error
@@ -307,12 +307,12 @@ export function LivePredictionsView() {
           <span>{label}</span>
           {active ? (
             sortDir === 'asc' ? (
-              <ArrowUp className="h-3 w-3 text-accent" />
+              <ArrowUp className="h-3 w-3 text-accent" aria-hidden="true" />
             ) : (
-              <ArrowDown className="h-3 w-3 text-accent" />
+              <ArrowDown className="h-3 w-3 text-accent" aria-hidden="true" />
             )
           ) : (
-            <ArrowUpDown className="h-3 w-3 opacity-35" />
+            <ArrowUpDown className="h-3 w-3 opacity-35" aria-hidden="true" />
           )}
         </button>
       </TableHead>
@@ -527,14 +527,17 @@ export function LivePredictionsView() {
             />
             <Input
               type="search"
+              name="predictions-search"
+              autoComplete="off"
+              spellCheck={false}
               value={searchInput}
               onChange={(e) => {
                 setSearchInput(e.target.value)
                 setPage(1)
               }}
-              placeholder="Search predicted accounts by ID, name, or country..."
+              placeholder="Search predicted accounts by ID, name, or country…"
               aria-label="Search predicted accounts"
-              className="pl-9 pr-8 h-9 text-xs bg-background border-border"
+              className="pl-9 pr-9 h-9 text-xs bg-background border-border"
             />
             {searchInput && (
               <button
@@ -544,9 +547,9 @@ export function LivePredictionsView() {
                   setPage(1)
                 }}
                 aria-label="Clear search"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[28px] min-w-[28px] flex items-center justify-center rounded-xs text-foreground-muted hover:text-foreground cursor-pointer"
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[28px] min-w-[28px] flex items-center justify-center rounded-xs text-foreground-muted hover-fine:hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -581,10 +584,11 @@ export function LivePredictionsView() {
             ) : (
               items.map((row: CustomerSummaryResponse) => {
                 const label = row.name ?? `Customer ${row.id}`
+                const profileHref = `/app/customers/${encodeURIComponent(row.id)}`
                 return (
                   <TableRow
                     key={row.id}
-                    onClick={() => navigate(`/app/customers/${encodeURIComponent(row.id)}`)}
+                    onClick={() => navigate(profileHref)}
                     onPointerEnter={() => prefetchRoute('customerProfile')}
                     tabIndex={0}
                     role="button"
@@ -592,14 +596,14 @@ export function LivePredictionsView() {
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault()
-                        navigate(`/app/customers/${encodeURIComponent(row.id)}`)
+                        navigate(profileHref)
                       }
                     }}
-                    className="cursor-pointer hover:bg-surface-elevated/55 group outline-none focus-visible:bg-surface-elevated/60"
+                    className="cursor-pointer hover-fine:hover:bg-surface-elevated/60 group outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:bg-surface-elevated/75"
                   >
                     <TableCell>
                       <div className="font-medium text-foreground text-xs">{label}</div>
-                      <div className="font-mono text-[11px] text-foreground-muted">
+                      <div className="font-mono text-[11px] text-foreground-muted tabular-nums">
                         {row.id}
                         {row.country ? ` · ${row.country}` : ''}
                       </div>
@@ -613,14 +617,20 @@ export function LivePredictionsView() {
                     <TableCell className="text-right font-mono tabular-nums text-foreground-muted">
                       {formatNumber(row.totalOrders)}
                     </TableCell>
-                    <TableCell className="font-mono text-[11px] text-foreground-muted">
+                    <TableCell className="font-mono text-[11px] text-foreground-muted tabular-nums">
                       {formatDate(row.lastPurchaseDate)}
                     </TableCell>
                     <TableCell className="text-right">
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground-muted group-hover:text-foreground">
+                      <Link
+                        to={profileHref}
+                        onClick={(e) => e.stopPropagation()}
+                        tabIndex={-1}
+                        aria-label={`Open profile for ${label}`}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover-fine:group-hover:text-foreground transition-colors"
+                      >
                         <span>Inspect</span>
                         <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </span>
+                      </Link>
                     </TableCell>
                   </TableRow>
                 )

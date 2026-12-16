@@ -60,7 +60,7 @@ export function CustomersDirectoryView() {
   )
 
   if (isInitialLoading) {
-    return <LoadingState message="Loading customer directory..." />
+    return <LoadingState message="Loading customer directory…" />
   }
 
   if (error && customers.length === 0 && globalKpis.totalCustomers === null) {
@@ -193,7 +193,7 @@ export function CustomersDirectoryView() {
         <div className="sm:hidden">
           {customers.length === 0 && isLoading ? (
             <LoadingState
-              message="Loading customer records..."
+              message="Loading customer records…"
               className="rounded-lg border border-border bg-card h-40"
             />
           ) : customers.length === 0 && error ? (

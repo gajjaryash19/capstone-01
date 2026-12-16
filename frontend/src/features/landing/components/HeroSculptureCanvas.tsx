@@ -131,28 +131,6 @@ export function HeroSculptureCanvas({
       const yaw = smoothX * 0.28 + Math.sin(elapsed * 0.16) * 0.12 - 0.18
       const pitch = smoothY * 0.18 - 0.18 + Math.cos(elapsed * 0.14) * 0.05
 
-      // Ambient atmospheric radiance anchoring focal depth smoothly without edge boxes
-      const rad = scale * 2.15
-      const focusGlow = ctx.createRadialGradient(
-        cx + scale * 0.2,
-        cy - scale * 0.15,
-        rad * 0.04,
-        cx,
-        cy,
-        rad,
-      )
-      if (dark) {
-        focusGlow.addColorStop(0, 'rgba(59, 98, 255, 0.18)')
-        focusGlow.addColorStop(0.45, 'rgba(99, 102, 241, 0.07)')
-        focusGlow.addColorStop(1, 'rgba(8, 9, 11, 0)')
-      } else {
-        focusGlow.addColorStop(0, 'rgba(52, 81, 209, 0.12)')
-        focusGlow.addColorStop(0.48, 'rgba(99, 102, 241, 0.05)')
-        focusGlow.addColorStop(1, 'rgba(246, 247, 249, 0)')
-      }
-      ctx.fillStyle = focusGlow
-      ctx.fillRect(0, 0, width, height)
-
       // Architectural Perspective Orbital Horizon Rings
       for (let ring = 0; ring < 3; ring++) {
         ctx.beginPath()

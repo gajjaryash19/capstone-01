@@ -72,7 +72,7 @@ export function Router() {
   return (
     <BrowserRouter>
       <ExperienceShell>
-        <Suspense fallback={<LoadingState message="Loading Vyora..." fullPage />}>
+        <Suspense fallback={<LoadingState message="Loading Vyora…" fullPage />}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
 

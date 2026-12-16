@@ -64,14 +64,14 @@ export function ResetPasswordPage() {
   }
 
   if (isLoading) {
-    return <LoadingState message="Verifying recovery link..." className="py-10" />
+    return <LoadingState message="Verifying recovery link…" className="py-10" />
   }
 
   if (isSuccess) {
     return (
       <AuthSuccessCard
         title="Password Updated"
-        description="Your password has been reset successfully. Redirecting you to sign in..."
+        description="Your password has been reset successfully. Redirecting you to sign in…"
       />
     )
   }
@@ -170,7 +170,7 @@ export function ResetPasswordPage() {
             aria-hidden="true"
             className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:bg-background group-hover:text-foreground"
           >
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </span>
         </Button>
       </form>

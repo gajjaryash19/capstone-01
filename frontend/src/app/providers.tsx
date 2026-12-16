@@ -4,6 +4,7 @@ import { ThemeProvider } from '@/context/ThemeProvider'
 import { AuthProvider } from '@/context/AuthProvider'
 import { useAuth } from '@/context/AuthContext'
 import { ReducedMotionProvider } from '@/experience/a11y/ReducedMotionProvider'
+import { AppTooltipProvider } from '@/components/ui/Tooltip'
 
 interface ProvidersProps {
   children: ReactNode
@@ -44,8 +45,10 @@ export function Providers({ children }: ProvidersProps) {
       <ThemeProvider>
         <AuthProvider>
           <QueryClientProvider client={queryClient}>
-            <AuthQueryCacheSync queryClient={queryClient} />
-            {children}
+            <AppTooltipProvider delayDuration={300} skipDelayDuration={250}>
+              <AuthQueryCacheSync queryClient={queryClient} />
+              {children}
+            </AppTooltipProvider>
           </QueryClientProvider>
         </AuthProvider>
       </ThemeProvider>

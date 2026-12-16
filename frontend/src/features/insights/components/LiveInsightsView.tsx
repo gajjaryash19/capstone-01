@@ -22,7 +22,7 @@ export function LiveInsightsView() {
   const insights = summary?.actionableInsights ?? []
 
   if (summaryQuery.isPending && !summary) {
-    return <LoadingState message="Checking live recommendations feed..." />
+    return <LoadingState message="Checking live recommendations feed…" />
   }
 
   if (summaryQuery.error && !summary) {

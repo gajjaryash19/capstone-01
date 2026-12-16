@@ -134,11 +134,13 @@ export function LoginPage() {
           </label>
           <Input
             id="login-email"
+            name="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="name@company.com"
             autoComplete="email"
+            spellCheck={false}
             required
             className="h-12 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
           />
@@ -163,6 +165,7 @@ export function LoginPage() {
           </div>
           <PasswordInput
             id="login-password"
+            name="password"
             value={password}
             onChange={setPassword}
             showPassword={showPassword}
@@ -176,20 +179,20 @@ export function LoginPage() {
           type="submit"
           loading={isSubmitting}
           disabled={isGoogleLoading}
-          className="group w-full h-12 rounded-full bg-foreground text-background hover:bg-accent hover:text-accent-foreground pl-6 pr-2 justify-between text-sm font-medium cursor-pointer mt-2 transition-colors"
+          className="group w-full h-12 rounded-full bg-foreground text-background hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground pl-6 pr-2 justify-between text-sm font-medium cursor-pointer mt-2 transition-colors"
         >
           <span>Sign In</span>
           <span
             aria-hidden="true"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:bg-background group-hover:text-foreground"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 hover-fine:group-hover:translate-x-0.5 hover-fine:group-hover:bg-background hover-fine:group-hover:text-foreground"
           >
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </span>
         </Button>
       </form>
 
       <div className="pt-4 border-t border-border/70 text-center text-xs text-foreground-muted">
-        <span>Don&apos;t have an account? </span>
+        <span>Don’t have an account? </span>
         <Link
           to="/signup"
           viewTransition

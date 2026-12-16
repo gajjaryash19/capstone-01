@@ -42,6 +42,22 @@ export function AppLayout() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && mobileOpen) {
         closeMobileDrawer(true)
+      } else if (e.key === 'Tab' && mobileOpen && drawerRef.current) {
+        const focusables = Array.from(
+          drawerRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])',
+          ),
+        )
+        if (!focusables.length) return
+        const first = focusables[0]
+        const last = focusables[focusables.length - 1]
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        }
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
         e.preventDefault()
         setCollapsed((prev) => !prev)
@@ -126,7 +142,7 @@ export function AppLayout() {
                 duration: shouldReduceMotion ? 0.01 : DURATION.drawer,
                 ease: EASINGS.drawer,
               }}
-              className="relative z-50 flex w-64 max-w-[82vw] flex-col will-change-transform"
+              className="relative z-50 flex w-64 max-w-[82vw] flex-col overscroll-contain will-change-transform"
             >
               <AppSidebar
                 isMobile
@@ -139,7 +155,10 @@ export function AppLayout() {
       </AnimatePresence>
 
       {/* Main Content Shell */}
-      <div className="flex flex-1 flex-col overflow-hidden min-w-0">
+      <div
+        className="flex flex-1 flex-col overflow-hidden min-w-0"
+        inert={mobileOpen ? true : undefined}
+      >
         <AppHeader
           collapsed={collapsed}
           mobileOpen={mobileOpen}
@@ -151,22 +170,22 @@ export function AppLayout() {
           id="workspace-main"
           tabIndex={-1}
           ref={mainRef}
-          className="relative flex-1 overflow-y-auto overflow-x-hidden bg-background p-4 sm:p-6 lg:p-8 scroll-smooth outline-none"
+          className="relative flex-1 overflow-y-auto overflow-x-hidden bg-background p-4 sm:p-6 lg:p-8 scroll-smooth focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <AnimatePresence mode="wait" initial={false}>
+          <AnimatePresence mode="popLayout" initial={false}>
             <motion.div
               key={location.pathname}
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0 }}
               transition={{
-                duration: shouldReduceMotion ? 0.01 : 0.24,
-                ease: [0.22, 1, 0.36, 1],
+                duration: shouldReduceMotion ? 0.01 : DURATION.fast,
+                ease: EASINGS.out,
               }}
               className="mx-auto max-w-[1440px]"
             >
               <ErrorBoundary>
-                <Suspense fallback={<LoadingState message="Loading module..." className="h-64" />}>
+                <Suspense fallback={<LoadingState message="Loading module…" className="h-64" />}>
                   <Outlet />
                 </Suspense>
               </ErrorBoundary>

@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from 'react'
 import { Menu, PanelLeft, Wifi, WifiOff, LogOut, User as UserIcon } from 'lucide-react'
 import { useLocation, Link, useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'motion/react'
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { useQuery } from '@tanstack/react-query'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { systemService } from '@/services/system'
@@ -9,6 +9,7 @@ import { SimpleTooltip } from '@/components/ui/Tooltip'
 import { ThemeToggle } from '@/components/navigation/ThemeToggle'
 import { useAuth } from '@/context/AuthContext'
 import { useSmoothNavigate } from '@/experience/SceneTransitionContext'
+import { EASINGS, DURATION } from '@/styles/motion'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -58,6 +59,7 @@ export function AppHeader({
   const location = useLocation()
   const navigate = useNavigate()
   const sceneTransition = useSmoothNavigate()
+  const shouldReduceMotion = useReducedMotion()
   const { user, signOut } = useAuth()
   const isCustomerDetail =
     location.pathname.startsWith('/app/customers/') || location.pathname.startsWith('/customers/')
@@ -105,7 +107,7 @@ export function AppHeader({
   })
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/85 backdrop-blur-md px-3 sm:px-6 select-none transition-colors duration-150">
+    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/95 px-3 sm:px-6 select-none transition-colors duration-150">
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         <button
           ref={mobileTriggerRef}
@@ -116,7 +118,7 @@ export function AppHeader({
           aria-controls="mobile-nav-drawer"
           className="rounded-md p-2 min-h-[40px] min-w-[40px] flex items-center justify-center text-muted-foreground hover:bg-muted/60 hover:text-foreground lg:hidden cursor-pointer transition-colors"
         >
-          <Menu className="h-4 w-4" />
+          <Menu className="h-4 w-4" aria-hidden="true" />
         </button>
 
         {onToggleCollapse && (
@@ -129,7 +131,7 @@ export function AppHeader({
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               className="hidden lg:flex rounded-md p-1.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
             >
-              <PanelLeft className="h-4 w-4" />
+              <PanelLeft className="h-4 w-4" aria-hidden="true" />
             </button>
           </SimpleTooltip>
         )}
@@ -165,10 +167,13 @@ export function AppHeader({
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span
                   key={currentTitle}
-                  initial={{ opacity: 0, y: -2 }}
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: -2 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 2 }}
-                  transition={{ duration: 0.14, ease: 'easeOut' }}
+                  exit={shouldReduceMotion ? undefined : { opacity: 0, y: 2 }}
+                  transition={{
+                    duration: shouldReduceMotion ? 0 : DURATION.micro,
+                    ease: EASINGS.out,
+                  }}
                   className="font-medium text-foreground inline-block truncate"
                 >
                   {currentTitle}
@@ -179,10 +184,13 @@ export function AppHeader({
             <AnimatePresence mode="wait" initial={false}>
               <motion.span
                 key={currentTitle}
-                initial={{ opacity: 0, y: -2 }}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: -2 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 2 }}
-                transition={{ duration: 0.14, ease: 'easeOut' }}
+                exit={shouldReduceMotion ? undefined : { opacity: 0, y: 2 }}
+                transition={{
+                  duration: shouldReduceMotion ? 0 : DURATION.micro,
+                  ease: EASINGS.out,
+                }}
                 className="font-medium text-foreground inline-block truncate"
               >
                 {currentTitle}
@@ -204,43 +212,46 @@ export function AppHeader({
         <ThemeToggle className="h-8 w-8" />
 
         {/* Quiet API Status Indicator */}
-        <div
-          role="status"
-          aria-label={
-            isSuccess
-              ? `API status: ready (${health?.status ?? 'ok'})`
-              : isError
-                ? 'API status: disconnected'
-                : 'API status: connecting'
-          }
-          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 min-h-[32px] text-xs font-medium text-foreground-muted"
-          title={
+        <SimpleTooltip
+          content={
             isSuccess
               ? `Backend Status: ${health?.status}`
               : isError
                 ? 'Backend disconnected'
-                : 'Connecting to backend...'
+                : 'Connecting to backend…'
           }
         >
-          {isSuccess ? (
-            <>
-              <span className="h-1.5 w-1.5 rounded-full bg-accent shrink-0" />
-              <Wifi className="h-3 w-3 text-foreground-muted shrink-0 hidden sm:inline" />
-              <span className="text-foreground hidden sm:inline">API Ready</span>
-            </>
-          ) : isError ? (
-            <>
-              <span className="h-1.5 w-1.5 rounded-full bg-warning shrink-0" />
-              <WifiOff className="h-3 w-3 text-warning shrink-0 hidden sm:inline" />
-              <span className="text-foreground hidden sm:inline">API Offline</span>
-            </>
-          ) : (
-            <>
-              <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground shrink-0" />
-              <span className="hidden sm:inline">Connecting</span>
-            </>
-          )}
-        </div>
+          <div
+            role="status"
+            aria-label={
+              isSuccess
+                ? `API status: ready (${health?.status ?? 'ok'})`
+                : isError
+                  ? 'API status: disconnected'
+                  : 'API status: connecting'
+            }
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 min-h-[32px] text-xs font-medium text-foreground-muted"
+          >
+            {isSuccess ? (
+              <>
+                <span className="h-1.5 w-1.5 rounded-full bg-success shrink-0" aria-hidden="true" />
+                <Wifi className="h-3 w-3 text-foreground-muted shrink-0 hidden sm:inline" aria-hidden="true" />
+                <span className="text-foreground hidden sm:inline">API Ready</span>
+              </>
+            ) : isError ? (
+              <>
+                <span className="h-1.5 w-1.5 rounded-full bg-warning shrink-0" aria-hidden="true" />
+                <WifiOff className="h-3 w-3 text-warning shrink-0 hidden sm:inline" aria-hidden="true" />
+                <span className="text-foreground hidden sm:inline">API Offline</span>
+              </>
+            ) : (
+              <>
+                <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">Connecting</span>
+              </>
+            )}
+          </div>
+        </SimpleTooltip>
 
         {user ? (
           <DropdownMenu>
@@ -272,14 +283,14 @@ export function AppHeader({
                 onClick={() => navigate('/app/profile')}
                 className="cursor-pointer text-xs flex items-center gap-2"
               >
-                <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                <UserIcon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                 <span>Profile &amp; Settings</span>
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={handleSignOut}
                 className="cursor-pointer text-xs text-destructive focus:text-destructive focus:bg-destructive/10 flex items-center gap-2"
               >
-                <LogOut className="h-3.5 w-3.5" />
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Sign Out</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -290,7 +301,7 @@ export function AppHeader({
             onPointerEnter={() => prefetchRoute('login')}
             className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground hover:border-border-strong transition-colors"
           >
-            <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
+            <UserIcon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
             <span>Sign In</span>
           </Link>
         )}

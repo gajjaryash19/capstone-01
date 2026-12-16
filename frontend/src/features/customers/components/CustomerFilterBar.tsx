@@ -74,14 +74,20 @@ function CustomerFilterBarComponent({
       {/* Top Row: Search and Active Results Counter */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 min-w-0">
         <div className="relative flex-1 max-w-md min-w-0">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+          <Search
+            className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none"
+            aria-hidden="true"
+          />
           <Input
             type="search"
+            name="customer-search"
+            autoComplete="off"
+            spellCheck={false}
             value={localQuery}
             onChange={(e) => setLocalQuery(e.target.value)}
-            placeholder="Search customers by name, company, email, or ID..."
+            placeholder="Search by name, company, email, or ID…"
             aria-label="Search customer directory"
-            className="pl-9 pr-8 h-9 text-xs bg-surface-elevated/40 border-border"
+            className="pl-9 pr-9 h-9 text-xs bg-surface-elevated/40 border-border"
           />
           {localQuery && (
             <button
@@ -91,9 +97,9 @@ function CustomerFilterBarComponent({
                 onSearchChange('')
               }}
               aria-label="Clear search input"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-xs min-h-[28px] min-w-[28px] flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-transform duration-100 active:scale-90"
+              className="absolute right-1 top-1/2 -translate-y-1/2 rounded-xs min-h-[28px] min-w-[28px] flex items-center justify-center text-muted-foreground hover-fine:hover:text-foreground cursor-pointer transition-transform duration-100 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -113,7 +119,7 @@ function CustomerFilterBarComponent({
               className="h-8 gap-1.5 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer border-border-strong"
               aria-label="Reset all filters"
             >
-              <RotateCcw className="h-3 w-3" />
+              <RotateCcw className="h-3 w-3" aria-hidden="true" />
               <span>Reset</span>
             </Button>
           )}
@@ -122,18 +128,21 @@ function CustomerFilterBarComponent({
 
       {/* Bottom Row: Filter Selectors */}
       <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-border/60">
-        <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground uppercase tracking-wider mr-1 shrink-0">
-          <Filter className="h-3 w-3" />
+        <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground mr-1 shrink-0">
+          <Filter className="h-3 w-3" aria-hidden="true" />
           <span>Filters:</span>
         </span>
 
         <div className="relative flex items-center w-full sm:w-44">
           <Input
             id="segment-filter"
+            name="segment-filter"
+            autoComplete="off"
+            spellCheck={false}
             aria-label="Filter by segment"
             value={localSegment}
             onChange={(event) => setLocalSegment(event.target.value)}
-            placeholder="Segment"
+            placeholder="Segment…"
             className="h-9 w-full pr-8 text-xs"
           />
           {localSegment && (
@@ -144,9 +153,9 @@ function CustomerFilterBarComponent({
                 onSegmentChange('all')
               }}
               aria-label="Clear segment filter"
-              className="absolute right-1 min-h-[28px] min-w-[28px] flex items-center justify-center rounded-xs text-muted-foreground hover:text-foreground cursor-pointer"
+              className="absolute right-1 min-h-[28px] min-w-[28px] flex items-center justify-center rounded-xs text-muted-foreground hover-fine:hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <X className="h-3 w-3" />
+              <X className="h-3 w-3" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -157,7 +166,7 @@ function CustomerFilterBarComponent({
             aria-label="Filter by rule-based risk level"
             value={churnRiskFilter}
             onChange={(e) => onChurnRiskChange(e.target.value as ChurnRiskFilter)}
-            className="h-9 w-full sm:w-auto rounded-md border border-border bg-surface-elevated/60 px-2.5 py-1 text-xs text-foreground shadow-2xs hover:border-border-strong focus:outline-hidden focus:ring-1 focus:ring-ring cursor-pointer"
+            className="h-9 w-full sm:w-auto rounded-md border border-border bg-surface-elevated/60 px-2.5 py-1 text-xs text-foreground shadow-2xs hover:border-border-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             {riskOptions.map((opt) => (
               <option

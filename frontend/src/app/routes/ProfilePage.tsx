@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { User } from '@supabase/supabase-js'
 import {
@@ -15,7 +15,7 @@ import {
   RefreshCw,
   Server,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   Sun,
   User as UserIcon,
 } from 'lucide-react'
@@ -183,6 +183,15 @@ export function ProfilePage() {
 
   const themeButtonRefs = useRef<Array<HTMLButtonElement | null>>([])
   const motionButtonRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
 
   const accountName = getAccountName(user)
   const [nameDraft, setNameDraft] = useState<string | null>(null)
@@ -296,7 +305,13 @@ export function ProfilePage() {
     try {
       await navigator.clipboard.writeText(user.id)
       setCopiedId(true)
-      window.setTimeout(() => setCopiedId(false), 1800)
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedId(false)
+        copyTimerRef.current = null
+      }, 1800)
     } catch {
       // Clipboard API unavailable in restricted context
     }
@@ -373,7 +388,7 @@ export function ProfilePage() {
           <CardContent className="space-y-5">
             <dl className="grid grid-cols-1 gap-3 rounded-md border border-border/75 bg-surface-elevated/35 p-3.5 sm:grid-cols-3">
               <div className="space-y-1">
-                <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                <dt className="text-xs text-muted-foreground">
                   Member since
                 </dt>
                 <dd className="text-xs font-medium text-foreground tabular-nums">
@@ -381,7 +396,7 @@ export function ProfilePage() {
                 </dd>
               </div>
               <div className="space-y-1">
-                <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                <dt className="text-xs text-muted-foreground">
                   Last sign-in
                 </dt>
                 <dd className="text-xs font-medium text-foreground tabular-nums">
@@ -389,7 +404,7 @@ export function ProfilePage() {
                 </dd>
               </div>
               <div className="space-y-1">
-                <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                <dt className="text-xs text-muted-foreground">
                   Session expires
                 </dt>
                 <dd className="text-xs font-medium text-foreground tabular-nums">
@@ -409,6 +424,8 @@ export function ProfilePage() {
                   </label>
                   <Input
                     id="profile-display-name"
+                    name="displayName"
+                    autoComplete="name"
                     value={displayNameInput}
                     onChange={(event) => {
                       setNameDraft(event.target.value)
@@ -422,7 +439,7 @@ export function ProfilePage() {
                 </div>
                 <Button
                   type="submit"
-                  variant="default"
+                  variant={isNameDirty ? 'default' : 'secondary'}
                   className="min-h-11 shrink-0"
                   loading={isSavingName}
                   disabled={!isConfigured || !isNameDirty}
@@ -494,6 +511,16 @@ export function ProfilePage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <form onSubmit={handleUpdatePassword} className="space-y-3">
+              <input
+                type="text"
+                name="username"
+                autoComplete="username"
+                value={user?.email ?? ''}
+                readOnly
+                tabIndex={-1}
+                aria-hidden="true"
+                className="sr-only"
+              />
               <div className="space-y-1.5">
                 <label
                   htmlFor="profile-new-password"
@@ -503,6 +530,7 @@ export function ProfilePage() {
                 </label>
                 <Input
                   id="profile-new-password"
+                  name="newPassword"
                   type="password"
                   value={newPassword}
                   onChange={(event) => {
@@ -525,6 +553,7 @@ export function ProfilePage() {
                 </label>
                 <Input
                   id="profile-confirm-password"
+                  name="confirmPassword"
                   type="password"
                   value={confirmPassword}
                   onChange={(event) => {
@@ -643,7 +672,7 @@ export function ProfilePage() {
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              <SlidersHorizontal className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <CardTitle>Motion & Guided Setup</CardTitle>
             </div>
             <CardDescription>
@@ -767,8 +796,8 @@ export function ProfilePage() {
               </div>
               <div className="space-y-1">
                 <dt className="text-muted-foreground">API version</dt>
-                <dd className="font-mono text-foreground">
-                  {systemInfoQuery.data?.version ?? (healthQuery.isPending ? 'Checking...' : '—')}
+                <dd className="font-mono tabular-nums text-foreground">
+                  {systemInfoQuery.data?.version ?? (healthQuery.isPending ? 'Checking…' : '—')}
                 </dd>
               </div>
             </dl>

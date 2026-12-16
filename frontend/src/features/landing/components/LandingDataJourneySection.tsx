@@ -3,7 +3,6 @@ import { gsap } from '@/lib/motion/gsap'
 import { useGsapAnimation } from '@/lib/motion/useGsapAnimation'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { useTheme } from '@/hooks/useTheme'
-import { cn } from '@/lib/utils'
 
 const CAPABILITY_PHRASES = [
   'Signed Net Revenue',
@@ -44,10 +43,6 @@ export function LandingDataJourneySection() {
   const kineticTopRef = useRef<HTMLDivElement>(null)
   const kineticBottomRef = useRef<HTMLDivElement>(null)
   const { resolvedTheme } = useTheme()
-  const isLightMode = resolvedTheme === 'light'
-
-  // Same-theme calm tonal layer (#f6f7f9 in Light Mode, #14171b in Dark Mode)
-  const isLightPanel = isLightMode
 
   useGsapAnimation(
     () => {
@@ -56,8 +51,9 @@ export function LandingDataJourneySection() {
       if (slashContainerRef.current) {
         const items = slashContainerRef.current.querySelectorAll<HTMLElement>('[data-slash-label]')
         if (items.length) {
-          const mutedInk = isLightPanel ? '#5c6472' : '#8d94a0'
-          const litInk = isLightPanel ? '#111318' : '#f4f5f6'
+          const styles = getComputedStyle(document.documentElement)
+          const mutedInk = styles.getPropertyValue('--foreground-subtle').trim() || '#8b93a3'
+          const litInk = styles.getPropertyValue('--foreground').trim() || '#f4f5f6'
           gsap.set(items, { opacity: 1, color: mutedInk })
           gsap.to(items, {
             color: litInk,
@@ -109,70 +105,44 @@ export function LandingDataJourneySection() {
         }
       })
     },
-    { scope: sectionRef, dependencies: [isLightPanel] },
+    { scope: sectionRef, dependencies: [resolvedTheme] },
   )
 
   return (
     <section
       id="decisions"
       ref={sectionRef}
-      className={cn(
-        'relative z-40 scroll-mt-24 border-t pt-24 pb-0 sm:pt-28 lg:pt-32 overflow-hidden',
-        isLightPanel
-          ? 'border-[#dfe3ec] bg-[#f6f7f9] text-[#111318]'
-          : 'border-[#222634] bg-[#090a0f] text-[#f4f5f6]',
-      )}
+      className="relative z-40 scroll-mt-24 border-t border-border bg-background text-foreground pt-24 pb-0 sm:pt-28 lg:pt-32 overflow-hidden"
     >
       <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 space-y-20 sm:space-y-28">
-        {/* Scroll-Illuminated Slash Capabilities Matrix */}
+        {/* Scroll-Illuminated Slash Capabilities Matrix (Semantic h2) */}
         <div ref={slashContainerRef}>
-          <div className="font-display text-[clamp(1.8rem,3.65vw,3.4rem)] font-semibold tracking-[-0.036em] leading-[1.24] flex flex-wrap items-baseline gap-x-3 gap-y-2">
+          <h2 className="font-display text-[clamp(1.8rem,3.65vw,3.4rem)] font-semibold tracking-[-0.036em] leading-[1.24] flex flex-wrap items-baseline gap-x-3 gap-y-2">
             {CAPABILITY_PHRASES.map((phrase, idx) => (
               <span key={phrase} className="inline-flex items-baseline gap-3">
                 <span data-slash-label>{phrase}</span>
                 {idx < CAPABILITY_PHRASES.length - 1 && (
-                  <span
-                    aria-hidden="true"
-                    className={isLightPanel ? 'text-[#4460d6]' : 'text-[#a4b7ff]'}
-                  >
+                  <span aria-hidden="true" className="text-accent">
                     /
                   </span>
                 )}
               </span>
             ))}
-          </div>
+          </h2>
         </div>
 
         {/* 4-Step Horizontal Architectural Pipeline Strip */}
-        <div
-          className={cn(
-            'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 border-t pt-10 sm:pt-12',
-            isLightPanel ? 'border-[#dfe3ec]' : 'border-white/10',
-          )}
-        >
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 border-t border-border pt-10 sm:pt-12">
           {WORKFLOW_STEPS.map((step) => (
             <div key={step.label} className="space-y-3">
               <div className="flex items-center gap-3">
-                <span
-                  className={cn(
-                    'font-mono text-xs',
-                    isLightPanel ? 'text-[#4460d6]' : 'text-[#a4b7ff]',
-                  )}
-                >
-                  {step.stage}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={cn('h-px flex-1', isLightPanel ? 'bg-[#dfe3ec]' : 'bg-white/10')}
-                />
+                <span className="font-mono text-xs text-accent">{step.stage}</span>
+                <span aria-hidden="true" className="h-px flex-1 bg-border" />
               </div>
-              <h3 className="font-display text-lg font-semibold tracking-tight">{step.label}</h3>
-              <p
-                className={cn(
-                  'text-xs sm:text-sm leading-relaxed text-pretty',
-                  isLightPanel ? 'text-[#505866]' : 'text-[#9aa1ac]',
-                )}
-              >
+              <h3 className="font-display text-lg font-semibold tracking-tight text-foreground">
+                {step.label}
+              </h3>
+              <p className="text-xs sm:text-sm leading-relaxed text-foreground-muted text-pretty">
                 {step.detail}
               </p>
             </div>
@@ -180,28 +150,18 @@ export function LandingDataJourneySection() {
         </div>
       </div>
 
-      {/* Full-Width Opposite-Sliding Kinetic Display Typography Band (Flat Architectural Rules) */}
-      <div
-        className={cn(
-          'mt-20 sm:mt-24 border-t py-14 sm:py-20 select-none overflow-hidden',
-          isLightPanel
-            ? 'border-[#dfe3ec] bg-[#ffffff] text-[#111318]'
-            : 'border-[#222634] bg-[#0f1218] text-[#f4f5f6]',
-        )}
-      >
+      {/* Full-Width Opposite-Sliding Kinetic Display Typography Band (Safe Wrapping on Narrow Mobile) */}
+      <div className="mt-20 sm:mt-24 border-t border-border bg-surface text-foreground py-14 sm:py-20 select-none overflow-hidden">
         <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 space-y-2 sm:space-y-4">
           <div
             ref={kineticTopRef}
-            className="font-display text-[clamp(2.15rem,5.4vw,5.15rem)] font-semibold tracking-[-0.045em] leading-[1.02] whitespace-nowrap"
+            className="font-display text-[clamp(1.5rem,5.2vw,5.15rem)] font-semibold tracking-[-0.045em] leading-[1.04] sm:whitespace-nowrap text-balance"
           >
             Tested on unseen months.
           </div>
           <div
             ref={kineticBottomRef}
-            className={cn(
-              'font-display text-[clamp(2.15rem,5.4vw,5.15rem)] font-semibold tracking-[-0.045em] leading-[1.02] text-right whitespace-nowrap',
-              isLightPanel ? 'text-[#4460d6]' : 'text-[#a4b7ff]',
-            )}
+            className="font-display text-[clamp(1.5rem,5.2vw,5.15rem)] font-semibold tracking-[-0.045em] leading-[1.04] text-right text-accent sm:whitespace-nowrap text-balance"
           >
             Honest about every limit.
           </div>

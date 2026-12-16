@@ -56,13 +56,12 @@
   --color-chart-grid: var(--chart-grid);
   --color-chart-axis: var(--chart-axis);
 
-  /* Typography Scale & Font Families */
+  /* Typography Scale & Font Families (Display / UI Sans / Telemetry Mono) */
   --font-display:
-    'Bricolage Grotesque', 'Sans Fallback', -apple-system, BlinkMacSystemFont, sans-serif;
+    'Bricolage Grotesque', 'Display Fallback', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans:
-    'Bricolage Grotesque', 'Sans Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
-  --font-mono: 'Inconsolata', 'Mono Fallback', ui-monospace, SFMono-Regular, monospace;
+    'Inter', 'Inter Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'JetBrains Mono Fallback', ui-monospace, SFMono-Regular, monospace;
   --font-cursive: 'Bricolage Grotesque', sans-serif;
 
   /* Redesigned Border Radii */
@@ -82,35 +81,35 @@
 
 :root,
 [data-theme='dark'] {
-  /* VYORA MINIMAL TWO-SURFACE DARK PALETTE */
+  /* VYORA 4-STEP DARK ELEVATION PALETTE */
   --background: #090a0f;
   --surface: #0f1218;
-  --surface-hover: #151922;
-  --surface-elevated: #0f1218;
+  --surface-hover: #151a24;
+  --surface-elevated: #171c27;
 
   --card: #0f1218;
-  --card-hover: #151922;
+  --card-hover: #151a24;
   --card-foreground: #f4f5f6;
 
-  --elevated: #0f1218;
-  --popover: #0f1218;
+  --elevated: #171c27;
+  --popover: #141822;
   --popover-foreground: #f4f5f6;
 
   --foreground: #f4f5f6;
-  --foreground-muted: #9aa1b0;
-  --foreground-subtle: #8d94a4;
+  --foreground-muted: #9ca4b3;
+  --foreground-subtle: #8b93a3;
   --foreground-inverted: #090a0f;
 
   --primary: #e9edf2;
   --primary-hover: #ffffff;
   --primary-light: #d9e0e8;
-  --primary-surface: #171b24;
+  --primary-surface: #171c27;
   --primary-foreground: #090a0f;
 
-  --secondary: #171b24;
+  --secondary: #171c27;
   --secondary-foreground: #f4f5f6;
 
-  --muted: #171b24;
+  --muted: #161b25;
   --muted-foreground: #9299a7;
 
   --accent: #a4b7ff;
@@ -123,11 +122,11 @@
   --success: #10b981;
   --warning: #f59e0b;
 
-  --border: #222634;
-  --border-subtle: #181c26;
-  --border-strong: #32384b;
+  --border: #232837;
+  --border-subtle: #181c27;
+  --border-strong: #353d52;
   --border-active: #a4b7ff;
-  --input: #222634;
+  --input: #232837;
   --ring: #a4b7ff;
 
   --chart-1: #e4e4e7;
@@ -135,45 +134,45 @@
   --chart-3: #71717a;
   --chart-4: #d4d4d8;
   --chart-5: #ef4444;
-  --chart-grid: #222634;
-  --chart-axis: #858d9d;
+  --chart-grid: #232837;
+  --chart-axis: #8b93a3;
 
   --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
   --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.45);
   --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.55);
-  --shadow-popover: 0 12px 28px -4px rgba(0, 0, 0, 0.75);
+  --shadow-popover: 0 14px 32px -6px rgba(0, 0, 0, 0.78);
 }
 
 [data-theme='light'] {
-  /* VYORA MINIMAL TWO-SURFACE LIGHT PALETTE */
-  --background: #f6f7f9;
+  /* VYORA 4-STEP LIGHT ELEVATION PALETTE */
+  --background: #f4f5f8;
   --surface: #ffffff;
-  --surface-hover: #f1f3f7;
-  --surface-elevated: #ffffff;
+  --surface-hover: #eef1f6;
+  --surface-elevated: #eff2f8;
 
   --card: #ffffff;
-  --card-hover: #f6f7f9;
+  --card-hover: #f7f8fb;
   --card-foreground: #111318;
 
-  --elevated: #ffffff;
+  --elevated: #eff2f8;
   --popover: #ffffff;
   --popover-foreground: #111318;
 
   --foreground: #111318;
   --foreground-muted: #505866;
-  --foreground-subtle: #565e6b;
+  --foreground-subtle: #5a6270;
   --foreground-inverted: #f4f5f6;
 
   --primary: #111318;
   --primary-hover: #1f232c;
   --primary-light: #e7eaf1;
-  --primary-surface: #eef0f5;
+  --primary-surface: #eff2f8;
   --primary-foreground: #ffffff;
 
-  --secondary: #eef0f5;
+  --secondary: #eef1f6;
   --secondary-foreground: #111318;
 
-  --muted: #eef0f5;
+  --muted: #eef1f6;
   --muted-foreground: #5c6472;
 
   --accent: #4460d6;
@@ -186,11 +185,11 @@
   --success: #059669;
   --warning: #d97706;
 
-  --border: #dfe3ec;
-  --border-subtle: #eceff5;
-  --border-strong: #c5ccd9;
+  --border: #dde2ec;
+  --border-subtle: #eaeef5;
+  --border-strong: #c3cbd9;
   --border-active: #4460d6;
-  --input: #dfe3ec;
+  --input: #dde2ec;
   --ring: #4460d6;
 
   --chart-1: #111318;
@@ -204,5 +203,5 @@
   --shadow-xs: 0 1px 2px 0 rgba(17, 19, 24, 0.04);
   --shadow-sm: 0 1px 3px 0 rgba(17, 19, 24, 0.06);
   --shadow-md: 0 4px 12px -2px rgba(17, 19, 24, 0.08);
-  --shadow-popover: 0 12px 24px -4px rgba(17, 19, 24, 0.12);
+  --shadow-popover: 0 14px 28px -6px rgba(17, 19, 24, 0.14);
 }

@@ -36,7 +36,7 @@ export function LandingPage() {
 
   if (isAuthCallback) {
     if (isLoading) {
-      return <LoadingState message="Completing authentication..." fullPage branded />
+      return <LoadingState message="Completing authentication…" fullPage branded />
     }
     if (authEvent === 'PASSWORD_RECOVERY') {
       return <Navigate to="/reset-password" replace />

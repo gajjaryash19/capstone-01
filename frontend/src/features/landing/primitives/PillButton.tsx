@@ -32,7 +32,7 @@ type AnchorVariantProps = BaseProps &
 export type PillButtonProps = ButtonVariantProps | LinkVariantProps | AnchorVariantProps
 
 const baseStyles =
-  'group inline-flex items-center gap-3 rounded-full font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50'
+  'group inline-flex items-center gap-3 rounded-full font-medium transition-[color,background-color,border-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50'
 
 const variantStyles: Record<Variant, string> = {
   primary:

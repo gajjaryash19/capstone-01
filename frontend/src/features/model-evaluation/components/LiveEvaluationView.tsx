@@ -77,7 +77,7 @@ export function LiveEvaluationView() {
   )
 
   if (evaluationQuery.isPending && !evaluation) {
-    return <LoadingState message="Loading model evaluation benchmarks..." />
+    return <LoadingState message="Loading model evaluation benchmarks…" />
   }
 
   if (evaluationQuery.error && !evaluation) {
@@ -249,7 +249,7 @@ export function LiveEvaluationView() {
       {/* Holdout Chart (Validation / Test Toggle) */}
       <motion.div variants={itemVariants}>
         <Suspense
-          fallback={<LoadingState message="Loading comparison chart..." className="h-64" />}
+          fallback={<LoadingState message="Loading comparison chart…" className="h-64" />}
         >
           <LiveEvaluationComparisonChart
             comparison={evaluation.comparison}

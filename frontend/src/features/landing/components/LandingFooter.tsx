@@ -31,7 +31,7 @@ const EXPLORE_LINKS = [
 ] as const
 
 const navLinkClass =
-  'group relative inline-flex items-center gap-1.5 text-sm text-foreground transition-colors duration-200 hover:text-accent after:absolute after:-bottom-0.5 after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 after:ease-[cubic-bezier(0.16,1,0.3,1)] hover:after:scale-x-100 focus-visible:outline-none focus-visible:text-accent'
+  'group relative inline-flex items-center gap-1.5 text-sm text-foreground transition-colors duration-200 hover-fine:hover:text-accent after:absolute after:-bottom-0.5 after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 after:ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:after:scale-x-100 rounded-xs outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:text-accent'
 
 /**
  * Full-section architectural closing finale integrating the conversion banner,
@@ -128,8 +128,8 @@ export function LandingFooter() {
           ease: 'power2.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
-            trigger: bottomBarRef.current,
-            start: 'top 95%',
+            trigger: footerRef.current,
+            start: 'top 62%',
             once: true,
           },
         })
@@ -377,7 +377,7 @@ export function LandingFooter() {
                   >
                     <span>GitHub</span>
                     <ArrowUpRight
-                      className="h-3.5 w-3.5 text-foreground-subtle transition-all duration-200 group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      className="h-3.5 w-3.5 text-foreground-subtle transition-[color,transform] duration-200 group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                       aria-hidden="true"
                     />
                   </a>
@@ -398,7 +398,7 @@ export function LandingFooter() {
                   >
                     <span>Sign in</span>
                     <ArrowRight
-                      className="h-3.5 w-3.5 text-foreground-subtle transition-all duration-200 group-hover:text-accent group-hover:translate-x-0.5"
+                      className="h-3.5 w-3.5 text-foreground-subtle transition-[color,transform] duration-200 group-hover:text-accent group-hover:translate-x-0.5"
                       aria-hidden="true"
                     />
                   </Link>
@@ -447,8 +447,8 @@ export function LandingFooter() {
             <span>&copy; {currentYear} Vyora</span>
             <button
               type="button"
-              onClick={() => scrollTo('#hero-stage', { offset: 0 })}
-              className="text-foreground hover:text-accent transition-colors cursor-pointer text-left sm:text-right"
+              onClick={() => scrollTo(0)}
+              className="text-foreground hover-fine:hover:text-accent transition-colors cursor-pointer text-left sm:text-right rounded-xs outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               Back to top &uarr;
             </button>

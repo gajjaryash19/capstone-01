@@ -4,7 +4,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { gsap } from '@/lib/motion/gsap'
 import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimation'
 import { isTouchOrMobileDevice, prefersReducedMotion } from '@/lib/motion/device'
-import { useTheme } from '@/hooks/useTheme'
+import { EASINGS, DURATION } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 
 interface SignalRow {
@@ -70,31 +70,18 @@ const SIGNAL_ROWS: SignalRow[] = [
   },
 ]
 
-function SignalFloatingVisual({
-  type,
-  isLight,
-}: {
-  type: SignalRow['visualType']
-  isLight: boolean
-}) {
-  const railStroke = isLight ? 'stroke-[#dfe3ec]' : 'stroke-white/20'
-  const barMuted = isLight ? 'fill-[#9aa2b1]' : 'fill-white/45'
-  const barStrong = isLight ? 'fill-[#111318]/80' : 'fill-white/80'
-  const accentFill = isLight ? 'fill-[#4460d6]' : 'fill-[#a4b7ff]'
-  const accentStroke = isLight ? 'stroke-[#4460d6]' : 'stroke-[#a4b7ff]'
-  const primaryStroke = isLight ? 'stroke-[#111318]' : 'stroke-white'
-
+function SignalFloatingVisual({ type }: { type: SignalRow['visualType'] }) {
   if (type === 'recency') {
     return (
       <svg viewBox="0 0 220 76" className="w-full h-16" aria-hidden="true">
-        <line x1="12" y1="38" x2="208" y2="38" className={railStroke} strokeWidth="1.5" />
+        <line x1="12" y1="38" x2="208" y2="38" className="stroke-border-strong" strokeWidth="1.5" />
         {[24, 58, 92, 134, 186].map((cx, i) => (
           <circle
             key={cx}
             cx={cx}
             cy="38"
             r={i === 4 ? 5 : 4}
-            className={i === 4 ? accentFill : barStrong}
+            className={i === 4 ? 'fill-accent' : 'fill-foreground/75'}
           />
         ))}
         <line
@@ -102,7 +89,7 @@ function SignalFloatingVisual({
           y1="20"
           x2="186"
           y2="20"
-          className={accentStroke}
+          className="stroke-accent"
           strokeWidth="1.5"
           strokeDasharray="3 3"
         />
@@ -121,7 +108,7 @@ function SignalFloatingVisual({
             width="10"
             height={idx % 3 === 0 ? 34 : 20}
             rx="2"
-            className={idx >= 5 ? accentFill : barMuted}
+            className={idx >= 5 ? 'fill-accent' : 'fill-foreground-subtle/50'}
           />
         ))}
       </svg>
@@ -131,11 +118,11 @@ function SignalFloatingVisual({
   if (type === 'monetary') {
     return (
       <svg viewBox="0 0 220 76" className="w-full h-16" aria-hidden="true">
-        <line x1="12" y1="48" x2="208" y2="48" className={railStroke} strokeWidth="1" />
-        <rect x="26" y="20" width="22" height="28" rx="2" className={barStrong} />
-        <rect x="66" y="14" width="22" height="34" rx="2" className={barStrong} />
-        <rect x="106" y="48" width="22" height="16" rx="2" className="fill-amber-500" />
-        <rect x="146" y="10" width="22" height="38" rx="2" className={accentFill} />
+        <line x1="12" y1="48" x2="208" y2="48" className="stroke-border-strong" strokeWidth="1" />
+        <rect x="26" y="20" width="22" height="28" rx="2" className="fill-foreground/75" />
+        <rect x="66" y="14" width="22" height="34" rx="2" className="fill-foreground/75" />
+        <rect x="106" y="48" width="22" height="16" rx="2" className="fill-warning" />
+        <rect x="146" y="10" width="22" height="38" rx="2" className="fill-accent" />
       </svg>
     )
   }
@@ -148,21 +135,21 @@ function SignalFloatingVisual({
           y1="8"
           x2="118"
           y2="68"
-          className={accentStroke}
+          className="stroke-accent"
           strokeWidth="1.5"
           strokeDasharray="4 4"
         />
         <path
           d="M 16 58 C 52 50, 86 38, 118 30"
           fill="none"
-          className={primaryStroke}
+          className="stroke-foreground"
           strokeWidth="2.4"
           strokeLinecap="round"
         />
         <path
           d="M 118 30 C 150 22, 178 16, 204 12"
           fill="none"
-          className={accentStroke}
+          className="stroke-accent"
           strokeWidth="2.4"
           strokeLinecap="round"
           strokeDasharray="5 4"
@@ -173,9 +160,9 @@ function SignalFloatingVisual({
 
   return (
     <svg viewBox="0 0 220 76" className="w-full h-16" aria-hidden="true">
-      <rect x="20" y="18" width="96" height="8" rx="4" className={accentFill} />
-      <rect x="20" y="34" width="132" height="8" rx="4" className={barStrong} />
-      <rect x="20" y="50" width="170" height="8" rx="4" className={barMuted} />
+      <rect x="20" y="18" width="96" height="8" rx="4" className="fill-accent" />
+      <rect x="20" y="34" width="132" height="8" rx="4" className="fill-foreground/75" />
+      <rect x="20" y="50" width="170" height="8" rx="4" className="fill-foreground-subtle/50" />
     </svg>
   )
 }
@@ -188,11 +175,6 @@ export function LandingClvValueSection() {
   const [activeIdx, setActiveIdx] = useState<number>(0)
   const [isHoveringList, setIsHoveringList] = useState<boolean>(false)
   const reduceMotion = useReducedMotion()
-  const { resolvedTheme } = useTheme()
-  const isLightMode = resolvedTheme === 'light'
-
-  // Tonal progression matching active theme quietly (#eef0f5 in Light Mode, #14171b in Dark Mode)
-  const isLightPanel = isLightMode
 
   useGsapAnimation(
     () => {
@@ -230,7 +212,9 @@ export function LandingClvValueSection() {
       const vx = Math.max(-14, Math.min(14, e.clientX - prevX))
       prevX = e.clientX
 
-      const offsetX = Math.min(rect.width - 290, Math.max(240, rx + 28))
+      // Keep floating specimen in the right-hand visual lane so it never occludes active row prose
+      const minRightLaneX = Math.max(580, rect.width * 0.56)
+      const offsetX = Math.min(rect.width - 284, Math.max(minRightLaneX, rx + 24))
       const offsetY = Math.max(8, Math.min(rect.height - 196, ry - 92))
       xTo(offsetX)
       yTo(offsetY)
@@ -259,12 +243,7 @@ export function LandingClvValueSection() {
     <section
       id="understand-value"
       ref={sectionRef}
-      className={cn(
-        'relative z-20 scroll-mt-24 border-t pt-24 pb-24 sm:pt-28 sm:pb-28 lg:pt-32 lg:pb-32',
-        isLightPanel
-          ? 'border-[#dfe3ec] bg-[#f6f7f9] text-[#111318]'
-          : 'border-[#222634] bg-[#090a0f] text-[#f4f5f6]',
-      )}
+      className="relative z-20 scroll-mt-24 border-t border-border bg-background text-foreground pt-24 pb-24 sm:pt-28 sm:pb-28 lg:pt-32 lg:pb-32"
     >
       <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 space-y-14 sm:space-y-18">
         <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
@@ -277,71 +256,36 @@ export function LandingClvValueSection() {
             </h2>
           </div>
 
-          <p
-            className={cn(
-              'lg:col-span-5 text-base leading-[1.68] lg:text-right text-pretty',
-              isLightPanel ? 'text-[#505866]' : 'text-[#9aa1ac]',
-            )}
-          >
+          <p className="lg:col-span-5 text-base leading-[1.68] text-foreground-muted lg:text-right text-pretty">
             Select or hover across any behavioral pillar to inspect how Vyora transforms raw retail
             invoices into verified 90-day forward expectations.
           </p>
         </div>
 
-        {/* Full-Width Interactive Capabilities Rows w/ Calm Surgical Accent Wash + Cursor Specimen */}
-        <div
-          ref={listWrapRef}
-          className={cn(
-            'relative border-t border-b',
-            isLightPanel ? 'border-[#d2d7e3]' : 'border-white/12',
-          )}
-        >
-          {/* Floating Specimen Preview Card (Desktop) */}
+        {/* Full-Width Interactive Capabilities Rows + Non-Occluding Specimen Preview */}
+        <div ref={listWrapRef} className="relative border-t border-b border-border-strong/70">
+          {/* Floating Specimen Preview Card (Desktop Right Visual Lane) */}
           <div
             ref={floatCardRef}
             aria-hidden="true"
             className={cn(
-              'pointer-events-none hidden lg:block absolute top-0 left-0 z-30 w-[268px] rounded-2xl p-5 shadow-2xl transition-opacity duration-200 will-change-transform border',
+              'pointer-events-none hidden lg:block absolute top-0 left-0 z-30 w-[268px] rounded-2xl border border-border bg-popover p-5 text-popover-foreground shadow-2xl transition-opacity duration-200 will-change-transform',
               isHoveringList ? 'opacity-100' : 'opacity-0',
-              isLightPanel
-                ? 'bg-[#ffffff] text-[#111318] border-[#dfe3ec]'
-                : 'bg-[#0f1218] text-[#f4f5f6] border-[#222634]',
             )}
           >
-            <div
-              className={cn(
-                'flex items-center justify-between gap-2 pb-3 border-b',
-                isLightPanel ? 'border-[#dfe3ec]' : 'border-white/10',
-              )}
-            >
-              <span
-                className={cn(
-                  'font-mono text-xs',
-                  isLightPanel ? 'text-[#4460d6]' : 'text-[#a4b7ff]',
-                )}
-              >
-                {activeRow.contractKey}
-              </span>
-              <ArrowUpRight
-                className={cn('h-3.5 w-3.5', isLightPanel ? 'text-[#505866]' : 'text-white/70')}
-              />
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
+              <span className="font-mono text-xs text-accent">{activeRow.contractKey}</span>
+              <ArrowUpRight className="h-3.5 w-3.5 text-foreground-muted" aria-hidden="true" />
             </div>
 
             <div className="py-3">
-              <SignalFloatingVisual type={activeRow.visualType} isLight={isLightPanel} />
+              <SignalFloatingVisual type={activeRow.visualType} />
             </div>
 
-            <p
-              className={cn(
-                'text-xs leading-relaxed',
-                isLightPanel ? 'text-[#505866]' : 'text-[#b6bcc8]',
-              )}
-            >
-              {activeRow.detail}
-            </p>
+            <p className="text-xs leading-relaxed text-foreground-muted">{activeRow.detail}</p>
           </div>
 
-          <div className={cn('divide-y', isLightPanel ? 'divide-[#d8dde8]' : 'divide-white/10')}>
+          <div className="divide-y divide-border">
             {SIGNAL_ROWS.map((row, idx) => {
               const isActive = activeIdx === idx
 
@@ -364,12 +308,7 @@ export function LandingClvValueSection() {
                           : { type: 'spring', stiffness: 360, damping: 32 }
                       }
                       aria-hidden="true"
-                      className={cn(
-                        'absolute inset-0 z-0 border-y',
-                        isLightPanel
-                          ? 'bg-[#ffffff] border-[#4460d6]/30'
-                          : 'bg-[#0f1218] border-[#a4b7ff]/35',
-                      )}
+                      className="absolute inset-0 z-0 border-y border-accent/35 bg-surface"
                     />
                   )}
 
@@ -378,23 +317,12 @@ export function LandingClvValueSection() {
                       <span
                         className={cn(
                           'font-mono text-xs tabular-nums transition-colors',
-                          isActive
-                            ? isLightPanel
-                              ? 'text-[#4460d6]'
-                              : 'text-[#a4b7ff]'
-                            : isLightPanel
-                              ? 'text-[#5c6472]'
-                              : 'text-[#8d94a0]',
+                          isActive ? 'text-accent' : 'text-foreground-subtle',
                         )}
                       >
                         {row.index}
                       </span>
-                      <span
-                        className={cn(
-                          'font-display text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-[-0.03em] transition-colors',
-                          isLightPanel ? 'text-[#111318]' : 'text-[#f4f5f6]',
-                        )}
-                      >
+                      <span className="font-display text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-[-0.03em] text-foreground transition-colors">
                         {row.title}
                       </span>
                     </div>
@@ -403,13 +331,7 @@ export function LandingClvValueSection() {
                       <span
                         className={cn(
                           'font-mono text-xs transition-colors',
-                          isActive
-                            ? isLightPanel
-                              ? 'text-[#4460d6]'
-                              : 'text-[#a4b7ff]'
-                            : isLightPanel
-                              ? 'text-[#505866]'
-                              : 'text-[#9aa1ac]',
+                          isActive ? 'text-accent' : 'text-foreground-muted',
                         )}
                       >
                         {row.metricLabel}
@@ -417,24 +339,32 @@ export function LandingClvValueSection() {
                     </div>
                   </div>
 
-                  {/* Accessible inline formula description */}
+                  {/* Accessible inline formula description (+ compact visual below lg) */}
                   <AnimatePresence initial={false}>
                     {isActive && (
                       <motion.div
                         initial={reduceMotion ? false : { opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={reduceMotion ? undefined : { opacity: 0, height: 0 }}
-                        transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+                        transition={{
+                          duration: reduceMotion ? 0 : DURATION.fast,
+                          ease: EASINGS.out,
+                        }}
                         className="relative z-10 overflow-hidden"
                       >
-                        <p
-                          className={cn(
-                            'mt-2.5 pl-8 sm:pl-11 text-xs sm:text-sm leading-relaxed max-w-2xl',
-                            isLightPanel ? 'text-[#414957]' : 'text-[#b8bec9]',
-                          )}
-                        >
-                          {row.detail}
-                        </p>
+                        <div className="mt-2.5 pl-8 sm:pl-11 max-w-xl space-y-3">
+                          <p className="text-xs sm:text-sm leading-relaxed text-foreground-muted">
+                            {row.detail}
+                          </p>
+                          <div className="lg:hidden rounded-xl border border-border bg-surface-elevated/60 p-3">
+                            <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border/70">
+                              <span className="font-mono text-[11px] text-accent">
+                                {row.contractKey}
+                              </span>
+                            </div>
+                            <SignalFloatingVisual type={row.visualType} />
+                          </div>
+                        </div>
                       </motion.div>
                     )}
                   </AnimatePresence>

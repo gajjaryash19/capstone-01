@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useCallback, useMemo } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
+import { useReducedMotion } from 'motion/react'
 import { SimpleTooltip } from '@/components/ui/Tooltip'
 import { cn } from '@/lib/utils'
 import { prefersReducedMotion, isTouchOrMobileDevice } from '@/lib/motion/device'
@@ -8,7 +9,14 @@ import './LineSidebar.css'
 
 const pathToKey: Record<
   string,
-  'overview' | 'customers' | 'evaluation' | 'segments' | 'predictions' | 'insights' | 'profile'
+  | 'overview'
+  | 'customers'
+  | 'evaluation'
+  | 'segments'
+  | 'predictions'
+  | 'insights'
+  | 'upload'
+  | 'profile'
 > = {
   '/app': 'overview',
   '/app/customers': 'customers',
@@ -16,6 +24,7 @@ const pathToKey: Record<
   '/app/segments': 'segments',
   '/app/predictions': 'predictions',
   '/app/insights': 'insights',
+  '/app/upload': 'upload',
   '/app/profile': 'profile',
 }
 
@@ -101,7 +110,8 @@ export function LineSidebar({
 
   const activeRef = useRef<number>(activeIndex)
 
-  const isReduced = useMemo(() => prefersReducedMotion(), [])
+  const motionReduced = useReducedMotion()
+  const isReduced = Boolean(motionReduced) || prefersReducedMotion()
   const isTouch = useMemo(() => isTouchOrMobileDevice() || isMobile, [isMobile])
 
   // Ref to hold the recursive animation function without hoisting or render-access issues
@@ -270,8 +280,8 @@ export function LineSidebar({
                   className="vyora-line-sidebar__link"
                 >
                   {Icon && (
-                    <span className="vyora-line-sidebar__icon">
-                      <Icon className="h-4 w-4" />
+                    <span className="vyora-line-sidebar__icon" aria-hidden="true">
+                      <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
                   )}
                   {showIndex && (

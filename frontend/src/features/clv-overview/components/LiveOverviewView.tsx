@@ -10,6 +10,14 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableHead,
+  TableRow,
+  TableCell,
+} from '@/components/ui/Table'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { EmptyState } from '@/components/feedback/EmptyState'
@@ -83,7 +91,7 @@ export function LiveOverviewView() {
   )
 
   if (isInitialLoading) {
-    return <LoadingState message="Loading live analytics..." />
+    return <LoadingState message="Loading live analytics…" />
   }
 
   if (error && !summary) {
@@ -278,7 +286,7 @@ export function LiveOverviewView() {
       <motion.div variants={itemVariants} className="grid grid-cols-1 xl:grid-cols-2 gap-6 min-w-0">
         {topCustomers.length > 0 && (
           <Suspense
-            fallback={<LoadingState message="Loading forecast chart..." className="h-64" />}
+            fallback={<LoadingState message="Loading forecast chart…" className="h-64" />}
           >
             <LiveTopForecastsChart customers={topCustomers} currency={currency} />
           </Suspense>
@@ -286,7 +294,7 @@ export function LiveOverviewView() {
 
         {(comparison.length > 0 || Boolean(evaluation?.splits?.validation?.length)) && (
           <Suspense
-            fallback={<LoadingState message="Loading comparison chart..." className="h-64" />}
+            fallback={<LoadingState message="Loading comparison chart…" className="h-64" />}
           >
             <LiveEvaluationComparisonChart
               comparison={comparison}
@@ -328,19 +336,19 @@ export function LiveOverviewView() {
                 <dt className="text-foreground-subtle">
                   <GlossaryTerm termKey="cutoff_date" label="Cutoff Date" />
                 </dt>
-                <dd className="mt-1 font-mono text-foreground">
+                <dd className="mt-1 font-mono tabular-nums text-foreground">
                   {formatDate(summary.modelMetadata.cutoffDate)}
                 </dd>
               </div>
               <div>
                 <dt className="text-foreground-subtle">Forecast Horizon</dt>
-                <dd className="mt-1 font-mono text-foreground">
+                <dd className="mt-1 font-mono tabular-nums text-foreground">
                   {formatNumber(summary.modelMetadata.horizonDays)} days
                 </dd>
               </div>
               <div>
                 <dt className="text-foreground-subtle">Training Cohort</dt>
-                <dd className="mt-1 font-mono text-foreground">
+                <dd className="mt-1 font-mono tabular-nums text-foreground">
                   {formatNumber(summary.modelMetadata.trainingCohortSize)}
                 </dd>
               </div>
@@ -373,9 +381,13 @@ export function LiveOverviewView() {
             <Link
               to="/app/customers"
               onPointerEnter={() => prefetchRoute('customers')}
-              className="text-foreground font-medium hover:text-accent transition-colors"
+              className="group inline-flex items-center gap-1.5 text-foreground font-medium hover:text-accent transition-colors"
             >
-              Browse Customers -&gt;
+              <span>Browse Customers</span>
+              <ArrowRight
+                className="h-3.5 w-3.5 transition-transform hover-fine:group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
             </Link>
           </div>
         </Card>
@@ -394,41 +406,37 @@ export function LiveOverviewView() {
             <Link
               to="/app/segments"
               onPointerEnter={() => prefetchRoute('segments')}
-              className="text-xs font-medium text-accent hover:text-foreground transition-colors shrink-0"
+              className="group inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:text-foreground transition-colors shrink-0"
             >
-              View Segments -&gt;
+              <span>View Segments</span>
+              <ArrowRight
+                className="h-3.5 w-3.5 transition-transform hover-fine:group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
             </Link>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-surface-elevated/40 text-foreground-muted border-b border-border">
-                <tr>
-                  <th scope="col" className="px-4 py-2.5 font-medium">
-                    Segment
-                  </th>
-                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
-                    Customers
-                  </th>
-                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
-                    Avg. Historical Spend
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {segmentHealth.map((seg) => (
-                  <tr key={seg.id} className="border-t border-border/60">
-                    <td className="px-4 py-2.5 font-medium text-foreground">{seg.name}</td>
-                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-foreground">
-                      {formatNumber(seg.customerCount)}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-foreground">
-                      {formatCurrency(seg.averageSpend, currency)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table aria-label="Source segment breakdown">
+            <TableHeader className="bg-surface-elevated/50">
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Segment</TableHead>
+                <TableHead className="text-right">Customers</TableHead>
+                <TableHead className="text-right">Avg. Historical Spend</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {segmentHealth.map((seg) => (
+                <TableRow key={seg.id}>
+                  <TableCell className="font-medium text-foreground">{seg.name}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums text-foreground">
+                    {formatNumber(seg.customerCount)}
+                  </TableCell>
+                  <TableCell className="text-right font-mono tabular-nums text-foreground">
+                    {formatCurrency(seg.averageSpend, currency)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </Card>
       )}
     </motion.div>

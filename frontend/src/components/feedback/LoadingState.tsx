@@ -10,7 +10,7 @@ interface LoadingStateProps {
 }
 
 export function LoadingState({
-  message = 'Loading...',
+  message = 'Loading…',
   className,
   fullPage = false,
   branded = false,

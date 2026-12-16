@@ -44,7 +44,7 @@ export function LandingView({ isRevealed = true }: LandingViewProps) {
 
       <LandingNav isRevealed={isRevealed} />
 
-      <main id="landing-main" tabIndex={-1} className="relative flex-1 outline-none">
+      <main id="landing-main" tabIndex={-1} className="relative flex-1 focus-visible:outline-2 focus-visible:outline-ring">
         <LandingHero isRevealed={isRevealed} />
         <LandingProblemSection />
         <LandingClvValueSection />

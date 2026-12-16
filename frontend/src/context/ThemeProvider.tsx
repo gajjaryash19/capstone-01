@@ -10,8 +10,8 @@ import {
 } from './theme-types'
 
 const THEME_COLOR_HEX: Record<ResolvedTheme, string> = {
-  dark: '#08090b',
-  light: '#f6f7f9',
+  dark: '#090a0f',
+  light: '#f4f5f8',
 }
 
 function applyThemeToDOM(resolved: ResolvedTheme) {

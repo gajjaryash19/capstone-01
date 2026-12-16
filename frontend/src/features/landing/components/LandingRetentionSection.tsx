@@ -5,8 +5,8 @@ import { ArrowRight, Plus } from 'lucide-react'
 import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimation'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { useAuth } from '@/context/AuthContext'
-import { useTheme } from '@/hooks/useTheme'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import { EASINGS, DURATION } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 
 interface CohortCard {
@@ -15,8 +15,6 @@ interface CohortCard {
   signal: string
   summary: string
   beats: number[]
-  tiltClass: string
-  elevatedVariant?: boolean
 }
 
 const COHORT_CARDS: CohortCard[] = [
@@ -26,7 +24,6 @@ const COHORT_CARDS: CohortCard[] = [
     signal: 'Active repeat rhythm',
     summary: 'Short intervals between orders sustain reliable forward contribution.',
     beats: [12, 28, 44, 60, 76, 92],
-    tiltClass: 'md:-rotate-1',
   },
   {
     id: 'widening',
@@ -34,8 +31,6 @@ const COHORT_CARDS: CohortCard[] = [
     signal: 'Early engagement drift',
     summary: 'Rising elapsed days past historical norms warn before silent churn.',
     beats: [12, 24, 42, 74],
-    tiltClass: 'md:rotate-1 md:translate-y-3',
-    elevatedVariant: true,
   },
   {
     id: 'silent',
@@ -43,7 +38,6 @@ const COHORT_CARDS: CohortCard[] = [
     signal: 'Extended inactivity',
     summary: 'Zero recent orders beyond personal cadence flag accounts for retention review.',
     beats: [12, 24],
-    tiltClass: 'md:-rotate-[0.5deg]',
   },
 ]
 
@@ -80,7 +74,7 @@ const FAQ_ITEMS: FaqItem[] = [
   },
   {
     id: 'risk-labels',
-    question: 'Why do churnRisk or pActive columns sometimes display "—"?',
+    question: 'Why do churnRisk or pActive columns sometimes display “—”?',
     answer:
       'Explicit risk labels render only when supplied by the pipeline scoring run. If optional survival probabilities are absent for an account, Vyora displays measured recency and frequency instead of fabricating numbers.',
   },
@@ -99,8 +93,6 @@ export function LandingRetentionSection() {
   const [openFaqId, setOpenFaqId] = useState<string>(FAQ_ITEMS[0].id)
   const reduceMotion = useReducedMotion()
   const { user } = useAuth()
-  const { resolvedTheme } = useTheme()
-  const isLightMode = resolvedTheme === 'light'
 
   useGsapAnimation(
     () => {
@@ -145,15 +137,8 @@ export function LandingRetentionSection() {
 
   return (
     <section id="retention-risk" ref={sectionRef} className="relative z-50 scroll-mt-24">
-      {/* Part A: Cohort Rhythm Architecture (Minimal 2-surface canvas alternating seamlessly) */}
-      <div
-        className={cn(
-          'relative border-t pt-24 pb-28 sm:pt-28 sm:pb-32 lg:pt-32 lg:pb-36 overflow-hidden',
-          isLightMode
-            ? 'border-[#dfe3ec] bg-[#f6f7f9] text-[#111318]'
-            : 'border-[#222634] bg-[#090a0f] text-[#f4f5f6]',
-        )}
-      >
+      {/* Part A: Cohort Rhythm Architecture */}
+      <div className="relative border-t border-border bg-background text-foreground pt-24 pb-28 sm:pt-28 sm:pb-32 lg:pt-32 lg:pb-36 overflow-hidden">
         <div className="relative z-10 mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           <div className="lg:col-span-6 space-y-6 sm:space-y-8">
             <h2
@@ -163,12 +148,7 @@ export function LandingRetentionSection() {
               Built for teams keeping repeat buyers active.
             </h2>
 
-            <p
-              className={cn(
-                'max-w-lg text-base sm:text-lg leading-[1.65] text-pretty',
-                isLightMode ? 'text-[#434c5e]' : 'text-[#a3abbc]',
-              )}
-            >
+            <p className="max-w-lg text-base sm:text-lg leading-[1.65] text-foreground-muted text-pretty">
               Read purchase intervals in real time instead of waiting for quarterly spreadsheets.
               Requires customer IDs on order rows—missing scores are never guessed.
             </p>
@@ -179,22 +159,12 @@ export function LandingRetentionSection() {
                 viewTransition
                 onPointerEnter={handlePrefetch}
                 onFocus={handlePrefetch}
-                className={cn(
-                  'group inline-flex h-12 items-center gap-3 rounded-full pl-6 pr-2.5 text-sm font-medium transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-                  isLightMode
-                    ? 'bg-[#111318] text-white hover:bg-[#4460d6]'
-                    : 'bg-[#f4f5f6] text-[#090a0f] hover:bg-[#a4b7ff]',
-                )}
+                className="group inline-flex h-12 items-center gap-3 rounded-full bg-foreground pl-6 pr-2.5 text-sm font-medium text-background transition-colors duration-200 hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.98] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span>{user ? 'Open Workspace' : 'Start Exploring'}</span>
                 <span
                   aria-hidden="true"
-                  className={cn(
-                    'inline-flex h-8 w-8 items-center justify-center rounded-full transition-transform duration-200 group-hover:translate-x-0.5',
-                    isLightMode
-                      ? 'bg-[#4460d6] text-white group-hover:bg-white group-hover:text-[#111318]'
-                      : 'bg-[#a4b7ff] text-[#090a0f] group-hover:bg-[#090a0f] group-hover:text-white',
-                  )}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 hover-fine:group-hover:translate-x-0.5 hover-fine:group-hover:bg-background hover-fine:group-hover:text-foreground"
                 >
                   <ArrowRight className="h-4 w-4" />
                 </span>
@@ -202,57 +172,36 @@ export function LandingRetentionSection() {
             </div>
           </div>
 
-          {/* Harmonious Fanned Cohort Signal Cards */}
+          {/* Crisp Aligned Cohort Signal Cards */}
           <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-5 items-stretch">
             {COHORT_CARDS.map((card, i) => (
               <div
                 key={card.id}
                 className={cn(
-                  'rounded-2xl border p-6 transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] hover:rotate-0 hover:-translate-y-1 flex flex-col justify-between gap-6',
-                  card.tiltClass,
+                  'rounded-2xl border border-border bg-surface text-foreground p-6 transition-colors duration-200 flex flex-col justify-between gap-6 hover-fine:hover:border-accent/40',
                   i === 2 && 'sm:col-span-2',
-                  isLightMode
-                    ? 'bg-[#ffffff] border-[#dfe3ec] text-[#111318]'
-                    : 'bg-[#0f1218] border-[#222634] text-[#f4f5f6]',
                 )}
               >
                 <div className="space-y-2.5">
                   <div className="space-y-1">
-                    <div
-                      className={cn(
-                        'font-mono text-xs',
-                        isLightMode ? 'text-[#4460d6]' : 'text-[#a4b7ff]',
-                      )}
-                    >
-                      {card.signal}
-                    </div>
-                    <h3 className="font-display text-lg sm:text-xl font-semibold tracking-tight">
+                    <div className="font-mono text-xs text-accent">{card.signal}</div>
+                    <h3 className="font-display text-lg sm:text-xl font-semibold tracking-tight text-foreground">
                       {card.title}
                     </h3>
                   </div>
-                  <p
-                    className={cn(
-                      'text-xs sm:text-sm leading-relaxed',
-                      isLightMode ? 'text-[#505866]' : 'text-[#9aa1b0]',
-                    )}
-                  >
+                  <p className="text-xs sm:text-sm leading-relaxed text-foreground-muted">
                     {card.summary}
                   </p>
                 </div>
 
                 {/* Cadence Pulse Track */}
                 <div className="relative h-5 flex items-center" aria-hidden="true">
-                  <div
-                    className={cn('h-px w-full', isLightMode ? 'bg-[#dfe3ec]' : 'bg-white/12')}
-                  />
+                  <div className="h-px w-full bg-border-strong/70" />
                   {card.beats.map((pct) => (
                     <span
                       key={pct}
                       style={{ left: `${pct}%` }}
-                      className={cn(
-                        'absolute h-2.5 w-2.5 -translate-x-1/2 rounded-full',
-                        isLightMode ? 'bg-[#4460d6]' : 'bg-[#a4b7ff]',
-                      )}
+                      className="absolute h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-accent"
                     />
                   ))}
                 </div>
@@ -263,14 +212,7 @@ export function LandingRetentionSection() {
       </div>
 
       {/* Part B: Sticky FAQ Disclosure Panel ("Questions, answered.") */}
-      <div
-        className={cn(
-          'relative border-t pt-24 pb-24 sm:pt-28 sm:pb-28 lg:pt-32 lg:pb-32',
-          isLightMode
-            ? 'border-[#dfe3ec] bg-[#ffffff] text-[#111318]'
-            : 'border-[#222634] bg-[#0f1218] text-[#f4f5f6]',
-        )}
-      >
+      <div className="relative border-t border-border bg-surface text-foreground pt-24 pb-24 sm:pt-28 sm:pb-28 lg:pt-32 lg:pb-32">
         <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-6">
             <h2
@@ -280,25 +222,13 @@ export function LandingRetentionSection() {
               Questions, answered.
             </h2>
 
-            <p
-              className={cn(
-                'max-w-sm text-sm sm:text-base leading-[1.68] text-pretty',
-                isLightMode ? 'text-[#505866]' : 'text-[#9aa1b0]',
-              )}
-            >
+            <p className="max-w-sm text-sm sm:text-base leading-[1.68] text-foreground-muted text-pretty">
               Plain explanations of forecast boundaries, return handling, and validation metrics
               before you upload a transaction file.
             </p>
           </div>
 
-          <div
-            className={cn(
-              'lg:col-span-7 divide-y border-t border-b',
-              isLightMode
-                ? 'divide-[#dfe3ec] border-[#dfe3ec]'
-                : 'divide-[#222634] border-[#222634]',
-            )}
-          >
+          <div className="lg:col-span-7 divide-y divide-border border-t border-b border-border">
             {FAQ_ITEMS.map((item) => {
               const isOpen = openFaqId === item.id
               return (
@@ -310,20 +240,16 @@ export function LandingRetentionSection() {
                     onClick={() => setOpenFaqId(isOpen ? '' : item.id)}
                     className="group flex w-full items-center justify-between gap-4 py-6 text-left cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <span className="font-display text-lg sm:text-xl font-medium tracking-tight">
+                    <span className="font-display text-lg sm:text-xl font-medium tracking-tight text-foreground">
                       {item.question}
                     </span>
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all duration-200',
+                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-[color,background-color,border-color,transform] duration-200',
                         isOpen
-                          ? isLightMode
-                            ? 'bg-[#4460d6] text-white border-transparent rotate-45'
-                            : 'bg-[#a4b7ff] text-[#090a0f] border-transparent rotate-45'
-                          : isLightMode
-                            ? 'border-[#c5ccd9] text-[#111318] group-hover:border-[#4460d6]'
-                            : 'border-[#32384b] text-[#f4f5f6] group-hover:border-[#a4b7ff]',
+                          ? 'bg-accent text-accent-foreground border-transparent rotate-45'
+                          : 'border-border-strong text-foreground hover-fine:group-hover:border-accent',
                       )}
                     >
                       <Plus className="h-4 w-4" />
@@ -337,15 +263,13 @@ export function LandingRetentionSection() {
                         initial={reduceMotion ? false : { opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={reduceMotion ? undefined : { opacity: 0, height: 0 }}
-                        transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+                        transition={{
+                          duration: reduceMotion ? 0 : DURATION.normal,
+                          ease: EASINGS.drawer,
+                        }}
                         className="overflow-hidden"
                       >
-                        <p
-                          className={cn(
-                            'pb-6 pr-12 text-sm sm:text-base leading-[1.68] text-pretty',
-                            isLightMode ? 'text-[#505866]' : 'text-[#9aa1b0]',
-                          )}
-                        >
+                        <p className="pb-6 pr-12 text-sm sm:text-base leading-[1.68] text-foreground-muted text-pretty">
                           {item.answer}
                         </p>
                       </motion.div>

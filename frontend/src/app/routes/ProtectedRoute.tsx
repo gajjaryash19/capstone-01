@@ -27,7 +27,7 @@ export function ProtectedRoute() {
   const location = useLocation()
 
   if (isLoading) {
-    return <LoadingState message="Authenticating session..." fullPage branded />
+    return <LoadingState message="Authenticating session…" fullPage branded />
   }
 
   if (!user) {
@@ -42,7 +42,7 @@ export function PublicAuthRoute({ children }: { children: React.ReactNode }) {
   const location = useLocation()
 
   if (isLoading) {
-    return <LoadingState message="Resolving session..." fullPage branded />
+    return <LoadingState message="Resolving session…" fullPage branded />
   }
 
   if (user) {
@@ -59,7 +59,7 @@ export function AuthCallbackRoute() {
   const { user, isLoading, authEvent } = useAuth()
 
   if (isLoading) {
-    return <LoadingState message="Completing authentication..." fullPage branded />
+    return <LoadingState message="Completing authentication…" fullPage branded />
   }
 
   if (authEvent === 'PASSWORD_RECOVERY') {

@@ -34,6 +34,9 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
   const [activeHref, setActiveHref] = useState<string>('')
   const [menuOpen, setMenuOpen] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
+  const menuDialogRef = useRef<HTMLDivElement>(null)
+  const menuTriggerRef = useRef<HTMLButtonElement>(null)
+  const closeDialogBtnRef = useRef<HTMLButtonElement>(null)
   const hasAnimatedRef = useRef(false)
   const startedRevealedRef = useRef(isRevealed)
   const { scrollTo, isReducedMotion } = useSmoothScroll()
@@ -108,8 +111,28 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && menuOpen) {
+      if (!menuOpen) return
+      if (e.key === 'Escape') {
         setMenuOpen(false)
+        requestAnimationFrame(() => menuTriggerRef.current?.focus())
+        return
+      }
+      if (e.key === 'Tab' && menuDialogRef.current) {
+        const focusables = Array.from(
+          menuDialogRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        )
+        if (!focusables.length) return
+        const first = focusables[0]
+        const last = focusables[focusables.length - 1]
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        }
       }
     }
     window.addEventListener('keydown', handleKeyDown)
@@ -118,6 +141,9 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : ''
+    if (menuOpen) {
+      requestAnimationFrame(() => closeDialogBtnRef.current?.focus())
+    }
     return () => {
       document.body.style.overflow = ''
     }
@@ -147,15 +173,15 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
       <header
         ref={headerRef}
         data-landing-header="true"
-        className="pointer-events-none fixed inset-x-0 top-0 z-50 select-none px-3.5 pt-3.5 sm:px-6 sm:pt-4"
+        className="pointer-events-none fixed inset-x-0 top-0 z-50 select-none px-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:px-6 sm:pt-[max(1rem,env(safe-area-inset-top))]"
       >
         <div
           className={cn(
-            'pointer-events-auto relative mx-auto flex h-12 max-w-[980px] items-center justify-between gap-2 rounded-full border transition-all duration-300 lg:grid lg:grid-cols-[1fr_auto_1fr]',
+            'pointer-events-auto relative mx-auto flex h-12 max-w-[980px] items-center justify-between gap-2 rounded-full border transition-[background-color,border-color,box-shadow] duration-300 lg:grid lg:grid-cols-[1fr_auto_1fr]',
             'px-3.5 sm:px-4',
             isScrolled
-              ? 'border-border-strong bg-surface/95 shadow-lg backdrop-blur-2xl'
-              : 'border-border/75 bg-surface/75 backdrop-blur-xl',
+              ? 'border-border-strong bg-surface shadow-sm'
+              : 'border-border bg-surface/95',
           )}
         >
           {/* Brand Identity */}
@@ -229,30 +255,26 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
             <AnimatePresence initial={false}>
               {showNavCta && (
                 <motion.div
-                  initial={
-                    isReducedMotion
-                      ? { opacity: 1 }
-                      : { opacity: 0, width: 0, scale: 0.92, marginLeft: 0 }
-                  }
-                  animate={{ opacity: 1, width: 'auto', scale: 1 }}
-                  exit={isReducedMotion ? { opacity: 0 } : { opacity: 0, width: 0, scale: 0.92 }}
+                  initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.94 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={isReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
                   transition={{
-                    duration: isReducedMotion ? 0 : 0.28,
-                    ease: [0.16, 1, 0.3, 1],
+                    duration: isReducedMotion ? 0 : 0.18,
+                    ease: [0.23, 1, 0.32, 1],
                   }}
-                  className="flex items-center overflow-hidden"
+                  className="flex items-center origin-right"
                 >
                   <Link
                     to={user ? '/app' : '/login'}
                     viewTransition
                     onPointerEnter={() => (user ? prefetchApp() : prefetchAuth())}
                     onFocus={() => (user ? prefetchApp() : prefetchAuth())}
-                    className="group inline-flex h-8 items-center gap-2 rounded-full bg-foreground px-3.5 sm:pl-3.5 sm:pr-1.5 text-xs font-medium text-background transition-colors duration-200 hover:bg-accent hover:text-accent-foreground whitespace-nowrap outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group inline-flex h-8 items-center gap-2 rounded-full bg-foreground px-3.5 sm:pl-3.5 sm:pr-1.5 text-xs font-medium text-background transition-colors duration-200 hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.98] whitespace-nowrap outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span>{user ? 'Open App' : 'Explore Vyora'}</span>
                     <span
                       aria-hidden="true"
-                      className="hidden sm:inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:bg-background group-hover:text-foreground"
+                      className="hidden sm:inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 hover-fine:group-hover:translate-x-0.5 hover-fine:group-hover:bg-background hover-fine:group-hover:text-foreground"
                     >
                       <ArrowRight className="h-3 w-3" />
                     </span>
@@ -262,13 +284,18 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
             </AnimatePresence>
 
             <button
+              ref={menuTriggerRef}
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={menuOpen}
-              className="inline-flex lg:hidden h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-foreground transition-colors hover:bg-surface-hover cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex lg:hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-foreground transition-colors hover-fine:hover:bg-surface-hover cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              {menuOpen ? (
+                <X className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Menu className="h-4 w-4" aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
@@ -277,15 +304,31 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
       <AnimatePresence>
         {menuOpen && (
           <motion.div
+            ref={menuDialogRef}
             initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={isReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-            transition={{ duration: isReducedMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-background/95 px-5 pt-24 pb-8 backdrop-blur-xl lg:hidden"
+            transition={{ duration: isReducedMotion ? 0 : 0.22, ease: [0.32, 0.72, 0, 1] }}
+            className="fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto overscroll-contain bg-background/98 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-8 lg:hidden"
             role="dialog"
             aria-modal="true"
             aria-label="Mobile Navigation"
           >
+            <div className="flex items-center justify-between pb-4">
+              <VyoraLogo variant="primary" size="sm" />
+              <button
+                ref={closeDialogBtnRef}
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false)
+                  requestAnimationFrame(() => menuTriggerRef.current?.focus())
+                }}
+                aria-label="Close navigation menu"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface text-foreground transition-colors hover:bg-surface-hover cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
             <nav className="flex flex-col space-y-1 border-t border-border/60 pt-4">
               {navLinks.map((link, idx) => {
                 const isActive = activeHref === link.href

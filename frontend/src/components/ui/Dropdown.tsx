@@ -27,7 +27,7 @@ export const DropdownMenuSubTrigger = React.forwardRef<
     {...props}
   >
     {children}
-    <ChevronRight className="ml-auto h-3.5 w-3.5" />
+    <ChevronRight className="ml-auto h-3.5 w-3.5" aria-hidden="true" />
   </DropdownMenuPrimitive.SubTrigger>
 ))
 DropdownMenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayName
@@ -39,8 +39,9 @@ export const DropdownMenuSubContent = React.forwardRef<
   <DropdownMenuPrimitive.SubContent
     ref={ref}
     className={cn(
-      'z-50 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md',
-      'data-[state=open]:[animation:scaleIn_140ms_cubic-bezier(0.16,1,0.3,1)]',
+      'z-50 min-w-[8rem] overflow-hidden overscroll-contain rounded-md border border-border-strong bg-popover p-1 text-popover-foreground shadow-popover',
+      'origin-[var(--radix-dropdown-menu-content-transform-origin)]',
+      'data-[state=open]:[animation:scaleIn_150ms_var(--ease-out)]',
       className,
     )}
     {...props}
@@ -57,8 +58,9 @@ export const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        'z-50 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md',
-        'data-[state=open]:[animation:scaleIn_140ms_cubic-bezier(0.16,1,0.3,1)]',
+        'z-50 min-w-[8rem] overflow-hidden overscroll-contain rounded-md border border-border-strong bg-popover p-1 text-popover-foreground shadow-popover',
+        'origin-[var(--radix-dropdown-menu-content-transform-origin)]',
+        'data-[state=open]:[animation:scaleIn_150ms_var(--ease-out)]',
         className,
       )}
       {...props}
@@ -104,7 +106,7 @@ export const DropdownMenuCheckboxItem = React.forwardRef<
   >
     <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
       <DropdownMenuPrimitive.ItemIndicator>
-        <Check className="h-3.5 w-3.5 text-foreground" />
+        <Check className="h-3.5 w-3.5 text-foreground" aria-hidden="true" />
       </DropdownMenuPrimitive.ItemIndicator>
     </span>
     {children}
@@ -128,7 +130,7 @@ export const DropdownMenuRadioItem = React.forwardRef<
   >
     <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
       <DropdownMenuPrimitive.ItemIndicator>
-        <Circle className="h-2 w-2 fill-foreground text-foreground" />
+        <Circle className="h-2 w-2 fill-foreground text-foreground" aria-hidden="true" />
       </DropdownMenuPrimitive.ItemIndicator>
     </span>
     {children}

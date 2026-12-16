@@ -100,7 +100,7 @@ export function LiveCustomerProfileView() {
   }
 
   if (query.isPending) {
-    return <LoadingState message="Loading customer record..." />
+    return <LoadingState message="Loading customer record…" />
   }
 
   if (query.error || !customer) {

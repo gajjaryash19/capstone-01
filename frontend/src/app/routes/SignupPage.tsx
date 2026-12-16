@@ -34,6 +34,7 @@ export function SignupPage() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [agreeTerms, setAgreeTerms] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [isSuccess, setIsSuccess] = useState(false)
@@ -126,7 +127,7 @@ export function SignupPage() {
         title="Check your email"
         description={
           <>
-            We&apos;ve sent a confirmation link to{' '}
+            We’ve sent a confirmation link to{' '}
             <span className="font-mono text-foreground font-medium">{email}</span>. Open the link in
             your inbox to activate your account.
           </>
@@ -136,9 +137,9 @@ export function SignupPage() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="space-y-2">
-        <h1 className="font-display text-3xl sm:text-[2.15rem] font-semibold tracking-[-0.036em] leading-tight text-foreground">
+    <div className="space-y-4">
+      <div className="space-y-1.5">
+        <h1 className="font-display text-3xl sm:text-[2rem] font-semibold tracking-[-0.036em] leading-tight text-foreground">
           Create your account<span className="text-accent">.</span>
         </h1>
         <p className="text-sm leading-relaxed text-foreground-muted">
@@ -157,40 +158,43 @@ export function SignupPage() {
 
       <AuthOrDivider />
 
-      <form onSubmit={handleSubmit} className="space-y-3.5">
-        <div className="space-y-1.5">
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <div className="space-y-1">
           <label htmlFor="signup-name" className="block text-xs font-medium text-foreground-muted">
             Full name
           </label>
           <Input
             id="signup-name"
+            name="fullName"
             type="text"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Full name"
             autoComplete="name"
             required
-            className="h-12 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
+            className="h-11 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
           />
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <label htmlFor="signup-email" className="block text-xs font-medium text-foreground-muted">
             Work email
           </label>
           <Input
             id="signup-email"
+            name="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="name@company.com"
             autoComplete="email"
+            spellCheck={false}
             required
-            className="h-12 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
+            className="h-11 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
           />
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <label
             htmlFor="signup-password"
             className="block text-xs font-medium text-foreground-muted"
@@ -199,12 +203,14 @@ export function SignupPage() {
           </label>
           <PasswordInput
             id="signup-password"
+            name="password"
             value={password}
             onChange={setPassword}
             showPassword={showPassword}
             onToggleShowPassword={() => setShowPassword((prev) => !prev)}
             placeholder="Minimum 8 characters"
             autoComplete="new-password"
+            className="h-11"
           />
           {password.length > 0 && (
             <div className="pt-1 space-y-1" aria-live="polite">
@@ -226,58 +232,58 @@ export function SignupPage() {
           )}
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <label
             htmlFor="signup-confirm"
             className="block text-xs font-medium text-foreground-muted"
           >
             Confirm password
           </label>
-          <Input
+          <PasswordInput
             id="signup-confirm"
-            type={showPassword ? 'text' : 'password'}
+            name="confirmPassword"
             value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
+            onChange={setConfirmPassword}
+            showPassword={showConfirmPassword}
+            onToggleShowPassword={() => setShowConfirmPassword((prev) => !prev)}
             placeholder="Repeat your password"
             autoComplete="new-password"
-            required
-            className="h-12 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
+            className="h-11"
           />
         </div>
 
-        <div className="flex items-start gap-2.5 pt-1">
+        <label
+          htmlFor="signup-terms"
+          className="flex items-start gap-2.5 pt-0.5 text-xs text-foreground-muted leading-relaxed cursor-pointer select-none"
+        >
           <input
             id="signup-terms"
+            name="agreeTerms"
             type="checkbox"
             checked={agreeTerms}
             onChange={(e) => setAgreeTerms(e.target.checked)}
-            className="mt-0.5 h-3.5 w-3.5 rounded border-border bg-background text-accent focus:ring-ring cursor-pointer"
+            className="mt-0.5 h-4 w-4 rounded border-border bg-background text-accent focus-visible:ring-2 focus-visible:ring-ring cursor-pointer shrink-0"
           />
-          <label
-            htmlFor="signup-terms"
-            className="text-xs text-foreground-muted leading-relaxed cursor-pointer select-none"
-          >
-            I agree to the Vyora Terms of Service and Privacy Policy.
-          </label>
-        </div>
+          <span>I agree to the Vyora Terms of Service and Privacy Policy.</span>
+        </label>
 
         <Button
           type="submit"
           loading={isSubmitting}
           disabled={isGoogleLoading}
-          className="group w-full h-12 rounded-full bg-foreground text-background hover:bg-accent hover:text-accent-foreground pl-6 pr-2 justify-between text-sm font-medium cursor-pointer mt-2 transition-colors"
+          className="group w-full h-11 rounded-full bg-foreground text-background hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground pl-6 pr-1.5 justify-between text-sm font-medium cursor-pointer mt-1 transition-colors"
         >
           <span>Create Account</span>
           <span
             aria-hidden="true"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:bg-background group-hover:text-foreground"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 hover-fine:group-hover:translate-x-0.5 hover-fine:group-hover:bg-background hover-fine:group-hover:text-foreground"
           >
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </span>
         </Button>
       </form>
 
-      <div className="pt-4 border-t border-border/70 text-center text-xs text-foreground-muted">
+      <div className="pt-3 border-t border-border/70 text-center text-xs text-foreground-muted">
         <span>Already have an account? </span>
         <Link
           to="/login"
