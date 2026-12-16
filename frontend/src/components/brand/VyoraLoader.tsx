@@ -26,6 +26,8 @@ const waitTwoFrames = (): Promise<void> =>
  * silky GPU-driven progress sweep across the lower viewport edge.
  */
 export function VyoraLoader({ onComplete, onReveal, force = false }: VyoraLoaderProps) {
+  const { resolvedTheme } = useTheme()
+  const isLight = resolvedTheme === 'light'
   const [shouldRender, setShouldRender] = useState<boolean>(() => {
     if (prefersReducedMotion()) return false
     return force ? true : shouldRenderInitialLoader()
