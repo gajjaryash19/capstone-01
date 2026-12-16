@@ -20,11 +20,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN groupadd --system appuser && useradd --system --gid appuser --create-home appuser
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system appuser && useradd --system --gid appuser --create-home appuser
 
 COPY --from=builder /opt/venv /opt/venv
 COPY alembic.ini ./alembic.ini
 COPY backend ./backend
+COPY data-pipeline/exports/*.json ./data-pipeline/exports/
 
 RUN chown -R appuser:appuser /app
 

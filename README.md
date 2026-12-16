@@ -127,7 +127,7 @@ npm --prefix frontend run check:size
 .venv\Scripts\pytest.exe -v
 ```
 
-See [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md), and [docs/testing/README.md](docs/testing/README.md) for detailed operational and testing guidance.
+See [docs/setup.md](docs/setup.md), [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md), and [docs/testing/README.md](docs/testing/README.md) for detailed Docker, setup, operational, and testing guidance.
 
 ---
 
