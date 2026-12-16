@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { gsap } from '@/lib/motion/gsap'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { useTheme } from '@/hooks/useTheme'
@@ -9,6 +9,7 @@ export interface VyoraLoaderProps {
   onComplete?: () => void
   onReveal?: () => void
   force?: boolean
+  surface?: 'editorial' | 'workspace'
 }
 
 const waitTwoFrames = (): Promise<void> =>
@@ -24,9 +25,14 @@ const waitTwoFrames = (): Promise<void> =>
  * pipeline status bottom-left, tabular percentage readout bottom-right, and a
  * silky GPU-driven progress sweep across the lower viewport edge.
  */
-export function VyoraLoader({ onComplete, onReveal, force = false }: VyoraLoaderProps) {
+export function VyoraLoader({
+  onComplete,
+  onReveal,
+  force = false,
+  surface = 'workspace',
+}: VyoraLoaderProps) {
   const { resolvedTheme } = useTheme()
-  const isLight = resolvedTheme === 'light'
+  const isLight = surface === 'editorial' || resolvedTheme === 'light'
 
   const [shouldRender, setShouldRender] = useState<boolean>(() => {
     if (prefersReducedMotion()) return false
@@ -44,10 +50,30 @@ export function VyoraLoader({ onComplete, onReveal, force = false }: VyoraLoader
   const onRevealRef = useRef(onReveal)
   const onCompleteRef = useRef(onComplete)
 
+  useLayoutEffect(() => {
+    if (!shouldRender || !containerRef.current) return
+    gsap.set(containerRef.current, { yPercent: 0, opacity: 1 })
+    gsap.set([topBrandRef.current, topMetaRef.current], { opacity: 0, y: -10 })
+    gsap.set([cornerMetaRef.current, cornerCounterRef.current], { opacity: 0, y: 12 })
+    if (progressBarRef.current) {
+      gsap.set(progressBarRef.current, { scaleX: 0 })
+    }
+  }, [shouldRender])
+
   useEffect(() => {
     onRevealRef.current = onReveal
     onCompleteRef.current = onComplete
   }, [onReveal, onComplete])
+
+  useLayoutEffect(() => {
+    if (!shouldRender || !containerRef.current) return
+    gsap.set(containerRef.current, { yPercent: 0, opacity: 1 })
+    gsap.set([topBrandRef.current, topMetaRef.current], { opacity: 0, y: -10 })
+    gsap.set([cornerMetaRef.current, cornerCounterRef.current], { opacity: 0, y: 12 })
+    if (progressBarRef.current) {
+      gsap.set(progressBarRef.current, { scaleX: 0 })
+    }
+  }, [shouldRender])
 
   useEffect(() => {
     if (!shouldRender) {
@@ -96,14 +122,6 @@ export function VyoraLoader({ onComplete, onReveal, force = false }: VyoraLoader
 
     const runSequence = async () => {
       ctx = gsap.context(() => {
-        gsap.set(containerRef.current, { yPercent: 0, opacity: 1 })
-        gsap.set([topBrandRef.current, topMetaRef.current], { opacity: 0, y: -10 })
-        gsap.set([cornerMetaRef.current, cornerCounterRef.current], { opacity: 0, y: 14 })
-
-        if (progressBarRef.current) {
-          gsap.set(progressBarRef.current, { scaleX: 0 })
-        }
-
         gsap.to(
           [
             topBrandRef.current,
@@ -114,9 +132,9 @@ export function VyoraLoader({ onComplete, onReveal, force = false }: VyoraLoader
           {
             opacity: 1,
             y: 0,
-            duration: 0.52,
-            stagger: 0.06,
-            ease: 'power3.out',
+            duration: 0.62,
+            stagger: 0.065,
+            ease: 'vyoraEditorial',
           },
         )
       }, containerRef)
@@ -155,13 +173,13 @@ export function VyoraLoader({ onComplete, onReveal, force = false }: VyoraLoader
           : Promise.resolve()
 
       // Smooth unhurried progression so percentages and progress line glide without jumps
-      await Promise.all([tweenProgressTo(78, 1.12, 'power2.inOut'), fontsGate])
+      await Promise.all([tweenProgressTo(82, 1.08, 'power2.out'), fontsGate])
       if (cancelled) return
 
       await waitTwoFrames()
       if (cancelled) return
 
-      await tweenProgressTo(100, 0.64, 'power3.out')
+      await tweenProgressTo(100, 0.58, 'vyoraEditorial')
       if (cancelled || !containerRef.current) return
 
       ctx.add(() => {
@@ -186,27 +204,27 @@ export function VyoraLoader({ onComplete, onReveal, force = false }: VyoraLoader
             ],
             {
               opacity: 0,
-              y: -14,
-              duration: 0.4,
-              ease: 'power2.inOut',
+              y: -12,
+              duration: 0.42,
+              ease: 'vyoraEditorial',
             },
-            0.22,
+            0.18,
           )
           .call(
             () => {
               if (!cancelled) triggerSafeReveal()
             },
             [],
-            0.46,
+            0.42,
           )
           .to(
             containerRef.current,
             {
               yPercent: -102,
-              duration: 0.88,
-              ease: 'power4.inOut',
+              duration: 0.92,
+              ease: 'vyoraCurtain',
             },
-            0.34,
+            0.28,
           )
       })
     }

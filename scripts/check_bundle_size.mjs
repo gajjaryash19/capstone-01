@@ -121,23 +121,13 @@ function verifyLazyChunk({ prefix, label, maxGzipKb, required = true }) {
   }
 }
 
-// Budget 2: Lazy WebGL / 3D Graphics Chunk
-const hasThreeChunk = files.some((f) => f.startsWith('vendor-three-') && f.endsWith('.js'));
-if (hasThreeChunk) {
-  verifyLazyChunk({
-    prefix: 'vendor-three-',
-    label: '3D Asset',
-    maxGzipKb: 250.0,
-    required: true,
-  });
-} else {
-  verifyLazyChunk({
-    prefix: 'DotGrid-',
-    label: 'WebGL2 Grid',
-    maxGzipKb: 25.0,
-    required: true,
-  });
-}
+// Budget 2: Lazy WebGL2 DotGrid Chunk
+verifyLazyChunk({
+  prefix: 'DotGrid-',
+  label: 'WebGL2 Grid',
+  maxGzipKb: 25.0,
+  required: true,
+});
 
 // Budget 3: Lazy Analytics Charts Chunk (never statically loaded on Landing / Auth entry)
 verifyLazyChunk({

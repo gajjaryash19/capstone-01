@@ -22,7 +22,6 @@ from backend.app.db.base import Base
 from backend.app.db.models import (
     Customer,
     CustomerMetric,
-    EvaluationMetric,
     ModelRun,
     Prediction,
 )

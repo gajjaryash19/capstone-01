@@ -5,9 +5,9 @@ import { LandingHero } from './components/LandingHero'
 import { LandingProblemSection } from './components/LandingProblemSection'
 import { LandingClvValueSection } from './components/LandingClvValueSection'
 import { LandingProductShowcase } from './components/LandingProductShowcase'
-import { LandingDataJourneySection } from './components/LandingDataJourneySection'
 import { LandingRetentionSection } from './components/LandingRetentionSection'
 import { LandingFooter } from './components/LandingFooter'
+import { FloatingScrollIndicator } from '@/components/ui/FloatingScrollIndicator'
 
 export interface LandingViewProps {
   isRevealed?: boolean
@@ -18,16 +18,31 @@ export function LandingView({ isRevealed = true }: LandingViewProps) {
     document.title = 'Vyora — 90-Day Customer Spend Intelligence'
     window.scrollTo({ top: 0, behavior: 'instant' })
 
+    let cancelled = false
     const timer = setTimeout(() => {
+      if (cancelled) return
+      ScrollTrigger.sort()
       ScrollTrigger.refresh()
     }, 120)
 
-    return () => clearTimeout(timer)
+    if ('fonts' in document) {
+      void document.fonts.ready.then(() => {
+        if (cancelled) return
+        ScrollTrigger.sort()
+        ScrollTrigger.refresh()
+      })
+    }
+
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
   }, [])
 
   useEffect(() => {
     if (!isRevealed) return
     const timer = setTimeout(() => {
+      ScrollTrigger.sort()
       ScrollTrigger.refresh()
     }, 160)
     return () => clearTimeout(timer)
@@ -43,13 +58,17 @@ export function LandingView({ isRevealed = true }: LandingViewProps) {
       </a>
 
       <LandingNav isRevealed={isRevealed} />
+      <FloatingScrollIndicator />
 
-      <main id="landing-main" tabIndex={-1} className="relative flex-1 focus-visible:outline-2 focus-visible:outline-ring">
+      <main
+        id="landing-main"
+        tabIndex={-1}
+        className="relative flex-1 focus-visible:outline-2 focus-visible:outline-ring"
+      >
         <LandingHero isRevealed={isRevealed} />
         <LandingProblemSection />
         <LandingClvValueSection />
         <LandingProductShowcase />
-        <LandingDataJourneySection />
         <LandingRetentionSection />
       </main>
 

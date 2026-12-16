@@ -20,38 +20,38 @@ export interface ChartThemeColors {
 
 export const chartThemes: Record<ResolvedTheme, ChartThemeColors> = {
   dark: {
-    series1: '#f4f5f6', // Crisp Slate Foreground / Observed CLV
-    series2: '#a4b7ff', // Redesigned Periwinkle Accent / ML Projected
+    series1: '#fafafa', // Crisp White Foreground / Observed CLV
+    series2: '#a4b7ff', // Subtle Accent / ML Projected
     series3: '#71717a', // Deep Neutral / High-Tier
-    series4: '#9298a2', // Muted Slate / Mid-Tier
-    series5: '#ef4444', // Semantic Red / Churn Risk
-    grid: '#222634',
-    axis: '#858d9d',
-    axisSubtle: '#6e7688',
+    series4: '#a1a1aa', // Neutral Zinc
+    series5: '#e55353', // Semantic Red / Churn Risk
+    grid: '#1b1b20',
+    axis: '#8e8e98',
+    axisSubtle: '#72727b',
     cursor: 'rgba(164, 183, 255, 0.05)',
-    tooltipBg: '#141822',
-    tooltipBorder: '#2a3040',
-    positive: '#10b981',
-    neutral: '#9298a2',
-    warning: '#f59e0b',
-    negative: '#ef4444',
+    tooltipBg: '#0e0e11',
+    tooltipBorder: '#24242b',
+    positive: '#34d399',
+    neutral: '#a1a1aa',
+    warning: '#d89b6b',
+    negative: '#e55353',
   },
   light: {
-    series1: '#111318', // Deep Slate Ink / Observed CLV
-    series2: '#4460d6', // Indigo-Blue Accent / ML Projected
-    series3: '#6d7584', // Slate-600 / High-Tier
-    series4: '#9aa2b1', // Slate-400 / Mid-Tier
-    series5: '#dc2626', // Semantic Red / Churn Risk
-    grid: '#e5e8f0',
-    axis: '#5c6472',
-    axisSubtle: '#7f8796',
-    cursor: 'rgba(17, 19, 24, 0.04)',
+    series1: '#09090b', // Near-Black Ink / Observed CLV
+    series2: '#3350c4', // Indigo-Blue Accent / ML Projected
+    series3: '#686872', // Neutral Dark Grey
+    series4: '#a1a1aa', // Neutral Mid Grey
+    series5: '#c8282f', // Semantic Red / Churn Risk
+    grid: '#e8e7e2',
+    axis: '#5c5c66',
+    axisSubtle: '#7b7b86',
+    cursor: 'rgba(9, 9, 11, 0.04)',
     tooltipBg: '#ffffff',
-    tooltipBorder: '#dfe3ec',
-    positive: '#059669',
-    neutral: '#5c6472',
-    warning: '#d97706',
-    negative: '#dc2626',
+    tooltipBorder: '#e4e3de',
+    positive: '#047857',
+    neutral: '#5c5c66',
+    warning: '#a1521c',
+    negative: '#c8282f',
   },
 }
 

@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpDown, ArrowUp, ArrowDown, ArrowUpRight, Users } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { ArrowUpDown, ArrowUp, ArrowDown, ArrowUpRight, Plus, Users } from 'lucide-react'
 import {
   Table,
   TableHeader,
@@ -13,7 +14,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { SimpleTooltip } from '@/components/ui/Tooltip'
 import { formatCurrency, formatDate, formatNumber } from '@/lib/formatters'
-import { prefetchRoute } from '@/lib/router/prefetch'
+import { prefetchCustomerProfile } from '@/lib/router/workspacePrefetch'
 import type { CustomerListItem, CustomerSortField, SortDirection } from '../types'
 
 interface CustomerTableProps {
@@ -24,6 +25,7 @@ interface CustomerTableProps {
   sortDirection: SortDirection
   onSort: (field: CustomerSortField) => void
   onSelectCustomer: (customer: CustomerListItem) => void
+  onPreviewCustomer?: (customer: CustomerListItem) => void
   onResetFilters: () => void
   hasActiveFilters: boolean
 }
@@ -78,12 +80,15 @@ function getSegmentCell(segment: string | null) {
 interface CustomerTableRowProps {
   customer: CustomerListItem
   onSelectCustomer: (customer: CustomerListItem) => void
+  onPreviewCustomer?: (customer: CustomerListItem) => void
 }
 
 const CustomerTableRow = memo(function CustomerTableRow({
   customer,
   onSelectCustomer,
+  onPreviewCustomer,
 }: CustomerTableRowProps) {
+  const queryClient = useQueryClient()
   const displayName = customer.name ?? `Customer ${customer.id}`
   const secondaryMeta = customer.company ?? customer.country
   const profileHref = `/app/customers/${encodeURIComponent(customer.id)}`
@@ -91,7 +96,8 @@ const CustomerTableRow = memo(function CustomerTableRow({
   return (
     <TableRow
       onClick={() => onSelectCustomer(customer)}
-      onPointerEnter={() => prefetchRoute('customerProfile')}
+      onPointerEnter={() => prefetchCustomerProfile(queryClient, customer.id)}
+      onFocus={() => prefetchCustomerProfile(queryClient, customer.id)}
       className="cursor-pointer transition-colors duration-100 ease-out hover-fine:hover:bg-surface-elevated/60 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:bg-surface-elevated/75"
       tabIndex={0}
       role="button"
@@ -147,16 +153,33 @@ const CustomerTableRow = memo(function CustomerTableRow({
       </TableCell>
 
       <TableCell className="px-3.5 py-3 text-right">
-        <Link
-          to={profileHref}
-          onClick={(e) => e.stopPropagation()}
-          tabIndex={-1}
-          aria-label={`Open profile for ${displayName}`}
-          className="inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover-fine:group-hover:text-foreground transition-colors"
-        >
-          <span>Inspect</span>
-          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </Link>
+        <div className="inline-flex items-center justify-end gap-2">
+          {onPreviewCustomer && (
+            <SimpleTooltip content={`Quick preview ${displayName}`}>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onPreviewCustomer(customer)
+                }}
+                aria-label={`Quick preview ${displayName}`}
+                className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border bg-surface text-foreground-muted transition-colors hover-fine:hover:border-accent hover-fine:hover:text-accent cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </SimpleTooltip>
+          )}
+          <Link
+            to={profileHref}
+            onClick={(e) => e.stopPropagation()}
+            tabIndex={-1}
+            aria-label={`Open profile for ${displayName}`}
+            className="inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover-fine:group-hover:text-foreground transition-colors"
+          >
+            <span>Inspect</span>
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
       </TableCell>
     </TableRow>
   )
@@ -170,6 +193,7 @@ function CustomerTableComponent({
   sortDirection,
   onSort,
   onSelectCustomer,
+  onPreviewCustomer,
   onResetFilters,
   hasActiveFilters,
 }: CustomerTableProps) {
@@ -214,13 +238,13 @@ function CustomerTableComponent({
 
   return (
     <div className="relative w-full overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto max-h-[68vh] overflow-y-auto">
         <Table aria-label="Customer directory table" className="w-full text-xs">
           <caption className="sr-only">
             Customer directory with predicted 90-day revenue, historical net revenue, order counts,
             and retention risk
           </caption>
-          <TableHeader className="bg-surface-elevated/45">
+          <TableHeader className="sticky top-0 z-10 bg-surface-elevated/95 backdrop-blur-xs">
             <TableRow className="hover:bg-transparent">
               {renderSortableHeader('name', 'Customer')}
               <TableHead scope="col" className="px-3 h-10 text-left">
@@ -282,6 +306,7 @@ function CustomerTableComponent({
                   key={customer.id}
                   customer={customer}
                   onSelectCustomer={onSelectCustomer}
+                  onPreviewCustomer={onPreviewCustomer}
                 />
               ))
             )}

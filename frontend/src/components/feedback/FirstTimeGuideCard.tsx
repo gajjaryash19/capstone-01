@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { prefetchRoute } from '@/lib/router/prefetch'
 
-const ONBOARDING_DISMISSED_KEY = 'vyora_onboarding_dismissed'
+export const ONBOARDING_DISMISSED_KEY = 'vyora_onboarding_dismissed'
 
 const GUIDE_STEPS = [
   {
@@ -90,7 +90,7 @@ export function FirstTimeGuideCard({ defaultOpen, showActions = true }: FirstTim
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="text-xs font-medium text-accent">First-Time Guide · 3 Steps</div>
-          <h2 className="font-display text-sm sm:text-base font-semibold tracking-tight text-foreground">
+          <h2 className="font-sans text-sm sm:text-base font-semibold tracking-tight text-foreground">
             How Vyora works in 3 steps
           </h2>
         </div>

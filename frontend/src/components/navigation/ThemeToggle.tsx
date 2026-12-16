@@ -73,7 +73,7 @@ export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProp
               onClick={() => setTheme(option.value)}
               onKeyDown={(event) => handleSegmentKeyDown(event, index)}
               className={cn(
-                'relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                 isSelected ? 'text-foreground' : 'text-foreground-muted hover-fine:hover:text-foreground',
               )}
             >
@@ -110,7 +110,7 @@ export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProp
         aria-pressed={isDark}
         aria-label={`Current theme: ${currentStateLabel}. ${actionLabel}`}
         className={cn(
-          'group relative flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface/90 text-foreground-muted transition-[color,background-color,border-color,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:text-foreground hover-fine:hover:bg-surface-elevated hover-fine:hover:border-border-strong active:scale-95 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring overflow-hidden',
+          'group relative flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface/90 text-foreground-muted transition-[color,background-color,border-color,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:text-foreground hover-fine:hover:bg-surface-elevated hover-fine:hover:border-border-strong active:scale-95 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring overflow-hidden',
           className,
         )}
       >

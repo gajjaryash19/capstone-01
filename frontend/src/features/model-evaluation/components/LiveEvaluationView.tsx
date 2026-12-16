@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useMemo } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
-import { RefreshCw } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { analyticsService } from '@/services/analytics'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
@@ -100,19 +99,6 @@ export function LiveEvaluationView() {
         <PageHeader
           title="Model Evaluation"
           description="Temporal holdout error benchmarks comparing model predictions against naive baselines."
-          actions={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void refresh()}
-              loading={evaluationQuery.isFetching}
-            >
-              {!evaluationQuery.isFetching && (
-                <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              Refresh
-            </Button>
-          }
         />
         <EmptyState
           title="No evaluation metrics imported"
@@ -167,19 +153,6 @@ export function LiveEvaluationView() {
             <Badge variant="neutral" dot>
               {evaluation.status}
             </Badge>
-          }
-          actions={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void refresh()}
-              loading={evaluationQuery.isFetching}
-            >
-              {!evaluationQuery.isFetching && (
-                <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              Refresh
-            </Button>
           }
         />
       </motion.div>

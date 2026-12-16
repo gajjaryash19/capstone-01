@@ -1,13 +1,13 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  RefreshCw,
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
   ArrowUpRight,
+  Plus,
   Search,
   X,
   Download,
@@ -33,8 +33,10 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Input } from '@/components/ui/Input'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { ErrorState } from '@/components/feedback/ErrorState'
+import { SimpleTooltip } from '@/components/ui/Tooltip'
+import { prefetchCustomerProfile } from '@/lib/router/workspacePrefetch'
+import { CustomerQuickInspectDrawer } from '@/features/customers/components/CustomerQuickInspectDrawer'
 import { EmptyState } from '@/components/feedback/EmptyState'
-import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import {
   Table,
   TableHeader,
@@ -94,6 +96,7 @@ function PredictionBarTooltip({
 
 export function LivePredictionsView() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const shouldReduceMotion = useReducedMotion()
   const chartHex = useChartTheme()
 
@@ -103,6 +106,7 @@ export function LivePredictionsView() {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
   const [searchInput, setSearchInput] = useState('')
   const [exportSuccess, setExportSuccess] = useState(false)
+  const [previewCustomer, setPreviewCustomer] = useState<CustomerSummaryResponse | null>(null)
   const exportTimerRef = useRef<number | null>(null)
   const debouncedQuery = useDebounce(searchInput, 200)
 
@@ -235,38 +239,24 @@ export function LivePredictionsView() {
           title="Predictions"
           description="90-day signed net-revenue forecasts generated from the active workspace snapshot."
           actions={
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <KnownLimitationsLink />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleExportPredictions}
-                disabled={items.length === 0}
-              >
-                {exportSuccess ? (
-                  <>
-                    <Check className="mr-1.5 h-3.5 w-3.5 text-success" aria-hidden="true" />
-                    Exported
-                  </>
-                ) : (
-                  <>
-                    <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                    Export CSV
-                  </>
-                )}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void refetchAll()}
-                loading={summaryQuery.isFetching || customersQuery.isFetching}
-              >
-                {!(summaryQuery.isFetching || customersQuery.isFetching) && (
-                  <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                Refresh
-              </Button>
-            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportPredictions}
+              disabled={items.length === 0}
+            >
+              {exportSuccess ? (
+                <>
+                  <Check className="mr-1.5 h-3.5 w-3.5 text-success" aria-hidden="true" />
+                  Exported
+                </>
+              ) : (
+                <>
+                  <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  Export CSV
+                </>
+              )}
+            </Button>
           }
         />
         <EmptyState
@@ -336,48 +326,30 @@ export function LivePredictionsView() {
           description="90-day signed net-revenue forecasts per customer account (tested on held-out later orders)."
           badge={
             summary?.modelMetadata ? (
-              <Badge variant="neutral" dot className="font-mono text-xs">
+              <Badge variant="neutral" className="font-mono text-xs">
                 {summary.modelMetadata.name} · {summary.modelMetadata.horizonDays}d
               </Badge>
-            ) : (
-              <Badge variant="neutral" dot className="font-mono text-xs">
-                Live API · {currency}
-              </Badge>
-            )
+            ) : undefined
           }
           actions={
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <KnownLimitationsLink />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleExportPredictions}
-                disabled={items.length === 0}
-              >
-                {exportSuccess ? (
-                  <>
-                    <Check className="mr-1.5 h-3.5 w-3.5 text-success" aria-hidden="true" />
-                    Exported
-                  </>
-                ) : (
-                  <>
-                    <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                    Export CSV
-                  </>
-                )}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void refetchAll()}
-                loading={summaryQuery.isFetching || customersQuery.isFetching}
-              >
-                {!(summaryQuery.isFetching || customersQuery.isFetching) && (
-                  <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                Refresh
-              </Button>
-            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportPredictions}
+              disabled={items.length === 0}
+            >
+              {exportSuccess ? (
+                <>
+                  <Check className="mr-1.5 h-3.5 w-3.5 text-success" aria-hidden="true" />
+                  Exported
+                </>
+              ) : (
+                <>
+                  <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  Export CSV
+                </>
+              )}
+            </Button>
           }
         />
       </motion.div>
@@ -403,7 +375,7 @@ export function LivePredictionsView() {
           <div className="text-xs font-medium text-accent">
             <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
           </div>
-          <div className="font-display text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
             <AnimatedMetricValue
               value={summary?.predictedClvTotal}
               formatter={(v) => formatCurrency(v, currency)}
@@ -416,7 +388,7 @@ export function LivePredictionsView() {
 
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="text-xs font-medium text-foreground-subtle">Mean Account Forecast</div>
-          <div className="font-display text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
             <AnimatedMetricValue
               value={summary?.averageClv}
               formatter={(v) => formatCurrency(v, currency)}
@@ -431,7 +403,7 @@ export function LivePredictionsView() {
           <div className="text-xs font-medium text-foreground-subtle">
             <GlossaryTerm termKey="cutoff_date" label="Cutoff Discipline" />
           </div>
-          <div className="font-display text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
             {formatDate(summary?.cutoffDate)}
           </div>
           <div className="text-xs text-foreground-muted">
@@ -559,8 +531,9 @@ export function LivePredictionsView() {
           </span>
         </div>
 
-        <Table aria-label="Customer 90-day revenue predictions">
-          <TableHeader className="bg-surface-elevated/40">
+        <div className="overflow-x-auto max-h-[68vh] overflow-y-auto">
+          <Table aria-label="Customer 90-day revenue predictions">
+            <TableHeader className="sticky top-0 z-10 bg-surface-elevated/95 backdrop-blur-xs">
             <TableRow className="hover:bg-transparent">
               <TableHead>
                 <span className="text-xs font-medium text-foreground-subtle">Customer</span>
@@ -589,7 +562,8 @@ export function LivePredictionsView() {
                   <TableRow
                     key={row.id}
                     onClick={() => navigate(profileHref)}
-                    onPointerEnter={() => prefetchRoute('customerProfile')}
+                    onPointerEnter={() => prefetchCustomerProfile(queryClient, row.id)}
+                    onFocus={() => prefetchCustomerProfile(queryClient, row.id)}
                     tabIndex={0}
                     role="button"
                     aria-label={`Inspect prediction for ${label}`}
@@ -621,24 +595,46 @@ export function LivePredictionsView() {
                       {formatDate(row.lastPurchaseDate)}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Link
-                        to={profileHref}
-                        onClick={(e) => e.stopPropagation()}
-                        tabIndex={-1}
-                        aria-label={`Open profile for ${label}`}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover-fine:group-hover:text-foreground transition-colors"
-                      >
-                        <span>Inspect</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <SimpleTooltip content={`Quick preview ${label}`}>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setPreviewCustomer(row)
+                            }}
+                            aria-label={`Quick preview ${label}`}
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border bg-surface text-foreground-muted transition-colors hover-fine:hover:border-accent hover-fine:hover:text-accent cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </SimpleTooltip>
+                        <Link
+                          to={profileHref}
+                          onClick={(e) => e.stopPropagation()}
+                          tabIndex={-1}
+                          aria-label={`Open profile for ${label}`}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover-fine:group-hover:text-foreground transition-colors"
+                        >
+                          <span>Inspect</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      </div>
                     </TableCell>
                   </TableRow>
                 )
               })
             )}
           </TableBody>
-        </Table>
+          </Table>
+        </div>
       </Card>
+
+      <CustomerQuickInspectDrawer
+        customer={previewCustomer}
+        currency={currency}
+        onClose={() => setPreviewCustomer(null)}
+      />
 
       {totalCustomers > 0 && (
         <CustomerPagination

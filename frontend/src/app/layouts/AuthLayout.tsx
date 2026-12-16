@@ -35,7 +35,6 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         <div className="relative z-10 flex items-center justify-between">
           <Link
             to="/"
-            viewTransition
             onPointerEnter={() => prefetchRoute('landing')}
             className="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full py-1 px-1.5 hover:opacity-80 transition-opacity"
             aria-label="Vyora Home"
@@ -45,7 +44,6 @@ export function AuthLayout({ children }: AuthLayoutProps) {
 
           <Link
             to="/"
-            viewTransition
             onPointerEnter={() => prefetchRoute('landing')}
             className="group inline-flex items-center gap-2 rounded-full border border-border bg-background px-4 py-1.5 text-xs font-medium text-foreground-muted transition-colors hover-fine:hover:text-foreground hover-fine:hover:border-accent/50 outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
@@ -101,7 +99,6 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           <div className="flex lg:hidden items-center gap-3">
             <Link
               to="/"
-              viewTransition
               onPointerEnter={() => prefetchRoute('landing')}
               className="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full py-0.5"
               aria-label="Vyora Home"
@@ -125,7 +122,6 @@ export function AuthLayout({ children }: AuthLayoutProps) {
                     <Link
                       key={tab.to}
                       to={tab.to}
-                      viewTransition
                       onPointerEnter={() => prefetchRoute(tab.key)}
                       className={cn(
                         'relative rounded-full px-4 py-1.5 text-xs font-medium transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
@@ -152,7 +148,6 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             ) : (
               <Link
                 to="/login"
-                viewTransition
                 onPointerEnter={() => prefetchRoute('login')}
                 className="inline-flex items-center gap-2 text-xs font-medium text-foreground-muted hover:text-foreground transition-colors"
               >
@@ -165,7 +160,6 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           <div className="flex items-center gap-2.5">
             <Link
               to="/"
-              viewTransition
               onPointerEnter={() => prefetchRoute('landing')}
               className="lg:hidden text-xs font-medium text-foreground-muted hover:text-foreground transition-colors"
             >
@@ -191,7 +185,6 @@ export function AuthLayout({ children }: AuthLayoutProps) {
                   <Link
                     key={tab.to}
                     to={tab.to}
-                    viewTransition
                     onPointerEnter={() => prefetchRoute(tab.key)}
                     className={cn(
                       'relative rounded-full py-2 text-center text-xs font-medium transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
@@ -238,7 +231,6 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           <span>Vyora Platform</span>
           <Link
             to="/"
-            viewTransition
             onPointerEnter={() => prefetchRoute('landing')}
             className="hover:text-foreground transition-colors"
           >

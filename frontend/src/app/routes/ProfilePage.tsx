@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query'
 import type { User } from '@supabase/supabase-js'
 import {
   Activity,
-  AlertTriangle,
   BookOpen,
   Check,
   Copy,
@@ -13,8 +12,6 @@ import {
   Monitor,
   Moon,
   RefreshCw,
-  Server,
-  ShieldCheck,
   SlidersHorizontal,
   Sun,
   User as UserIcon,
@@ -25,7 +22,6 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { clientEnv } from '@/config/env'
 import { useAuth } from '@/context/AuthContext'
 import type { Theme } from '@/context/theme-types'
 import { useExperienceStore } from '@/experience/store/useExperienceStore'
@@ -171,7 +167,6 @@ export function ProfilePage() {
     user,
     session,
     isConfigured,
-    authEvent,
     signOut,
     updatePassword,
     resetPasswordForEmail,
@@ -339,12 +334,7 @@ export function ProfilePage() {
     <div className="space-y-6 pb-8">
       <PageHeader
         title="Profile & Settings"
-        description="Manage your Vyora account details, password security, workspace preferences, and deployment diagnostics."
-        badge={
-          <Badge variant={clientEnv.isProduction ? 'neutral' : 'secondary'}>
-            {clientEnv.isProduction ? 'Production' : 'Development'}
-          </Badge>
-        }
+        description="Manage your Vyora account details, password security, and workspace preferences."
         actions={
           <Button
             type="button"
@@ -820,64 +810,6 @@ export function ProfilePage() {
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Verify connection</span>
             </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Server className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              <CardTitle>Environment Diagnostics</CardTitle>
-            </div>
-            <CardDescription>
-              Active client runtime endpoints, auth readiness, and build safety checks.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3.5">
-            <dl className="space-y-2.5 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <dt className="text-muted-foreground">API Base URL</dt>
-                <dd>
-                  <code className="rounded bg-surface-elevated px-2 py-0.5 font-mono text-[11px] text-foreground break-all">
-                    {clientEnv.apiBaseUrl}
-                  </code>
-                </dd>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <dt className="text-muted-foreground">Supabase Auth</dt>
-                <dd>
-                  <Badge variant={isConfigured ? 'success' : 'warning'}>
-                    {isConfigured ? 'Configured' : 'Unavailable'}
-                  </Badge>
-                </dd>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <dt className="text-muted-foreground">Session Event</dt>
-                <dd className="font-medium text-foreground">{authEvent ?? 'ACTIVE'}</dd>
-              </div>
-            </dl>
-
-            {clientEnv.warnings.length > 0 ? (
-              <div
-                role="alert"
-                className="rounded-md border border-warning/40 bg-warning/10 p-3 space-y-1.5"
-              >
-                <div className="flex items-center gap-1.5 text-xs font-medium text-warning">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Environment warnings</span>
-                </div>
-                <ul className="list-disc pl-4 space-y-1 text-[11px] text-foreground-muted">
-                  {clientEnv.warnings.map((warning) => (
-                    <li key={warning}>{warning}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2 rounded-md border border-border/75 bg-surface-elevated/35 p-3 text-xs text-muted-foreground">
-                <ShieldCheck className="h-4 w-4 text-success shrink-0" aria-hidden="true" />
-                <span>All client environment checks passed with zero security warnings.</span>
-              </div>
-            )}
           </CardContent>
         </Card>
       </div>

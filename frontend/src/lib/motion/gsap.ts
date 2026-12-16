@@ -1,34 +1,42 @@
 /**
- * Vyora GSAP Registration & Configuration Module
+ * Vyora GSAP Registration & Signature Animation Primitives
  *
- * Centralizes GSAP plugin registration, global defaults, and tick rate optimization.
- * Avoids redundant plugin registrations and ensures consistent easing and motion defaults.
+ * Registers ScrollTrigger, SplitText, DrawSVGPlugin, ScrambleTextPlugin, and CustomEase
+ * once per client session cleanly with SSR & test-environment safety.
  */
 
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { SplitText } from 'gsap/SplitText'
+import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin'
+import { ScrambleTextPlugin } from 'gsap/ScrambleTextPlugin'
+import { CustomEase } from 'gsap/CustomEase'
 
 let isConfigured = false
 
-/**
- * Configure and register GSAP plugins globally once.
- * Safe to call multiple times in SSR or client-side environments.
- */
 export function configureGsap(): typeof gsap {
   if (typeof window === 'undefined') {
     return gsap
   }
 
   if (!isConfigured) {
-    gsap.registerPlugin(ScrollTrigger)
+    gsap.registerPlugin(
+      ScrollTrigger,
+      SplitText,
+      DrawSVGPlugin,
+      ScrambleTextPlugin,
+      CustomEase,
+    )
 
-    // Set production-grade global defaults
+    CustomEase.create('vyoraExpo', 'M0,0 C0.16,1 0.3,1 1,1')
+    CustomEase.create('vyoraEditorial', 'M0,0 C0.22,0.61 0.36,1 1,1')
+    CustomEase.create('vyoraCurtain', 'M0,0 C0.76,0 0.24,1 1,1')
+
     gsap.defaults({
-      ease: 'power2.out',
-      duration: 0.6,
+      ease: 'vyoraExpo',
+      duration: 0.65,
     })
 
-    // Configure ScrollTrigger default tolerances
     ScrollTrigger.config({
       limitCallbacks: true,
       ignoreMobileResize: true,
@@ -41,9 +49,8 @@ export function configureGsap(): typeof gsap {
   return gsap
 }
 
-// Auto-initialize when imported on client
 if (typeof window !== 'undefined') {
   configureGsap()
 }
 
-export { gsap, ScrollTrigger }
+export { gsap, ScrollTrigger, SplitText, DrawSVGPlugin, ScrambleTextPlugin, CustomEase }

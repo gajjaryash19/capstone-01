@@ -1,5 +1,4 @@
 import * as React from 'react'
-import { Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -30,53 +29,3 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   },
 )
 Input.displayName = 'Input'
-
-export interface SearchInputProps extends Omit<InputProps, 'onChange'> {
-  value?: string
-  onChange?: (value: string) => void
-  onClear?: () => void
-}
-
-export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
-  (
-    {
-      className,
-      value,
-      onChange,
-      onClear,
-      placeholder = 'Search accounts, cohorts, metrics…',
-      ...props
-    },
-    ref,
-  ) => {
-    return (
-      <div className="relative flex items-center w-full">
-        <Search
-          className="absolute left-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none transition-colors"
-          aria-hidden="true"
-        />
-        <Input
-          ref={ref}
-          type="search"
-          value={value}
-          onChange={(e) => onChange?.(e.target.value)}
-          placeholder={placeholder}
-          aria-label={props['aria-label'] || placeholder}
-          className={cn('pl-8 pr-9', className)}
-          {...props}
-        />
-        {value && onClear && (
-          <button
-            type="button"
-            onClick={onClear}
-            aria-label="Clear search"
-            className="absolute right-1 rounded-sm p-1.5 text-muted-foreground hover:text-foreground transition-[color,transform] duration-100 active:scale-90 cursor-pointer min-h-[32px] min-w-[32px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        )}
-      </div>
-    )
-  },
-)
-SearchInput.displayName = 'SearchInput'

@@ -68,12 +68,7 @@
   user-select: none;
   font-size: var(--line-font-size);
   line-height: 1.25;
-  color: color-mix(
-    in srgb,
-    var(--line-accent-color) calc(var(--effect, 0) * 100%),
-    var(--line-text-color)
-  );
-  transform: translateX(calc(var(--effect, 0) * var(--line-max-shift)));
+  color: var(--line-text-color);
   transition:
     background-color 160ms var(--ease-out),
     border-color 160ms var(--ease-out),
@@ -95,7 +90,7 @@
 }
 
 .vyora-line-sidebar__link:active {
-  transform: translateX(calc(var(--effect, 0) * var(--line-max-shift))) scale(0.98);
+  transform: scale(0.98);
   transition:
     transform 100ms ease,
     background-color 100ms ease;
@@ -108,6 +103,17 @@
 @media (hover: hover) and (pointer: fine) {
   .vyora-line-sidebar__link:hover {
     background-color: var(--surface-hover);
+    color: var(--foreground);
+  }
+
+  .vyora-line-sidebar__item:hover .vyora-line-sidebar__index,
+  .vyora-line-sidebar__item:hover .vyora-line-sidebar__icon {
+    color: var(--line-accent-color);
+    opacity: 1;
+  }
+
+  .vyora-line-sidebar__item:hover .vyora-line-sidebar__marker {
+    background-color: var(--line-accent-color);
   }
 }
 
@@ -155,22 +161,24 @@
   font-family: var(--font-mono);
   font-size: 0.725rem;
   letter-spacing: 0.05em;
-  color: color-mix(
-    in srgb,
-    var(--line-accent-color) calc(var(--effect, 0) * 100%),
-    var(--foreground-subtle)
-  );
-  opacity: calc(0.65 + var(--effect, 0) * 0.35);
+  color: var(--foreground-subtle);
+  opacity: 0.72;
   min-width: 1.5rem;
   max-width: 2rem;
   overflow: hidden;
   white-space: nowrap;
   flex-shrink: 0;
   transition:
-    opacity 260ms ease,
+    opacity 200ms var(--ease-out),
+    color 160ms var(--ease-out),
     max-width var(--sidebar-duration) var(--sidebar-ease),
     min-width var(--sidebar-duration) var(--sidebar-ease),
     transform var(--sidebar-duration) var(--sidebar-ease);
+}
+
+.vyora-line-sidebar__item[data-active='true'] .vyora-line-sidebar__index {
+  color: var(--line-accent-color);
+  opacity: 1;
 }
 
 /* Icon beside label */
@@ -181,12 +189,8 @@
   flex-shrink: 0;
   width: 1rem;
   height: 1rem;
-  color: color-mix(
-    in srgb,
-    var(--line-accent-color) calc(var(--effect, 0) * 100%),
-    var(--line-text-color)
-  );
-  transition: color 180ms ease;
+  color: var(--line-text-color);
+  transition: color 160ms var(--ease-out);
 }
 
 .vyora-line-sidebar__item[data-active='true'] .vyora-line-sidebar__icon {
@@ -242,17 +246,13 @@
   left: calc(-1 * var(--line-marker-length) - var(--line-marker-gap));
   height: 1.5px;
   width: var(--line-marker-length);
-  background-color: color-mix(
-    in srgb,
-    var(--line-accent-color) calc(var(--effect, 0) * 100%),
-    var(--line-marker-color)
-  );
+  background-color: var(--line-marker-color);
   transform-origin: left center;
-  transform: translateY(-50%) scaleX(calc(0.65 + var(--effect, 0) * 0.5));
+  transform: translateY(-50%) scaleX(0.65);
   transition:
     transform 300ms var(--sidebar-ease),
     opacity 240ms ease,
-    background-color 180ms ease;
+    background-color 160ms var(--ease-out);
 }
 
 .vyora-line-sidebar__item[data-active='true'] .vyora-line-sidebar__marker {
@@ -284,9 +284,8 @@
     opacity 220ms ease;
 }
 
-/* When enabled, in-between ticks also grow with cursor proximity */
 .vyora-line-sidebar--scale-tick .vyora-line-sidebar__item:not(:last-child)::after {
-  transform: translateY(-50%) scaleX(calc(0.7 + var(--effect, 0) * 0.5));
+  transform: translateY(-50%) scaleX(0.75);
 }
 
 .vyora-line-sidebar--compact.vyora-line-sidebar--markers

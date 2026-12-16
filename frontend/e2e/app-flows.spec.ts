@@ -381,7 +381,9 @@ test.describe('Vyora E2E core deployment and user flows', () => {
     })
 
     await page.goto('/')
-    await expect(page.getByRole('link', { name: 'Forecast' })).toBeVisible()
+    await page.getByRole('button', { name: 'Open navigation menu' }).click()
+    await expect(page.getByRole('link', { name: 'Sandbox' })).toBeVisible()
+    await page.getByRole('button', { name: 'Close navigation menu' }).click()
 
     await page.goto('/app/profile')
     await expect(page).toHaveURL(/\/login$/)

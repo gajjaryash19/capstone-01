@@ -73,11 +73,11 @@ export function initSmoothScroll(options: SmoothScrollOptions = {}): Lenis | nul
   }
 
   lenisInstance = new Lenis({
-    lerp: options.lerp ?? 0.1,
+    lerp: options.lerp ?? 0.088,
     duration: options.duration,
     smoothWheel: options.smoothWheel ?? !isReduced,
     syncTouch: false,
-    wheelMultiplier: options.wheelMultiplier ?? 1,
+    wheelMultiplier: options.wheelMultiplier ?? 0.94,
     respectReducedMotion: options.respectReducedMotion ?? true,
     anchors: options.anchors ?? false,
     autoToggle: true,

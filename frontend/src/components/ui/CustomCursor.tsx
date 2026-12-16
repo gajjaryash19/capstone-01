@@ -17,7 +17,16 @@ export function CustomCursor() {
   const isLight = resolvedTheme === 'light'
 
   const [enabled, setEnabled] = useState(false)
+  const [surfaceTone, setSurfaceTone] = useState<'paper' | 'obsidian'>(
+    isLight ? 'paper' : 'obsidian',
+  )
   const cursorRef = useRef<HTMLDivElement>(null)
+  const toneRef = useRef<'paper' | 'obsidian'>(isLight ? 'paper' : 'obsidian')
+
+  useEffect(() => {
+    toneRef.current = isLight ? 'paper' : 'obsidian'
+    setSurfaceTone(toneRef.current)
+  }, [isLight])
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
@@ -127,6 +136,16 @@ export function CustomCursor() {
       targetY = e.clientY
 
       const target = e.target instanceof Element ? e.target : null
+      const nextTone: 'paper' | 'obsidian' = target?.closest('[data-contrast="dark"]')
+        ? 'obsidian'
+        : resolvedTheme === 'light'
+          ? 'paper'
+          : 'obsidian'
+      if (nextTone !== toneRef.current) {
+        toneRef.current = nextTone
+        setSurfaceTone(nextTone)
+      }
+
       const hiddenZone = Boolean(target?.closest('[data-cursor="hidden"]'))
       if (hiddenZone !== isHiddenZone) {
         isHiddenZone = hiddenZone
@@ -200,7 +219,7 @@ export function CustomCursor() {
       document.documentElement.removeEventListener('mouseleave', handlePointerLeave)
       window.removeEventListener('blur', handlePointerLeave)
     }
-  }, [enabled])
+  }, [enabled, resolvedTheme])
 
   if (!enabled) return null
 
@@ -211,7 +230,7 @@ export function CustomCursor() {
       data-custom-cursor="true"
       className="pointer-events-none fixed top-0 left-0 z-[99999] h-3.5 w-3.5 rounded-full transition-[background-color,opacity] duration-150 ease-out will-change-transform"
       style={{
-        backgroundColor: isLight ? '#000000' : '#ffffff',
+        backgroundColor: surfaceTone === 'paper' ? '#121215' : '#f2f2f5',
       }}
     />
   )

@@ -25,27 +25,25 @@ const PLATFORM_LINKS: PlatformLinkItem[] = [
 ]
 
 const EXPLORE_LINKS = [
-  { label: 'About Vyora', href: '#hero-stage' },
-  { label: 'Features', href: '#platform' },
-  { label: 'Signals', href: '#understand-value' },
+  { label: 'Why Vyora', href: '#why-vyora' },
+  { label: 'How It Works', href: '#workflow' },
+  { label: 'Live Sandbox', href: '#sandbox' },
 ] as const
 
 const navLinkClass =
   'group relative inline-flex items-center gap-1.5 text-sm text-foreground transition-colors duration-200 hover-fine:hover:text-accent after:absolute after:-bottom-0.5 after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 after:ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:after:scale-x-100 rounded-xs outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:text-accent'
 
-/**
- * Full-section architectural closing finale integrating the conversion banner,
- * navigation directory, interactive oversized wordmark, and copyright footer into one
- * cohesive full-viewport band.
- */
 export function LandingFooter() {
   const footerRef = useRef<HTMLElement>(null)
+  const footerInnerRef = useRef<HTMLDivElement>(null)
   const ctaHeadingRef = useRef<HTMLHeadingElement>(null)
   const ctaActionsRef = useRef<HTMLDivElement>(null)
   const ctaLinkRef = useRef<HTMLAnchorElement>(null)
   const columnsRef = useRef<HTMLDivElement>(null)
   const signatureRef = useRef<HTMLDivElement>(null)
+  const signatureSvgRef = useRef<SVGSVGElement>(null)
   const bottomBarRef = useRef<HTMLDivElement>(null)
+  const horizonLineRef = useRef<HTMLDivElement>(null)
   const { scrollTo } = useSmoothScroll()
   const { user } = useAuth()
 
@@ -108,16 +106,58 @@ export function LandingFooter() {
         })
       }
 
-      if (signatureRef.current) {
-        revealClipHeading(signatureRef.current, {
-          duration: 0.85,
-          y: 28,
-          scrollTrigger: {
-            trigger: signatureRef.current,
-            start: 'top 88%',
-            once: true,
+      if (footerInnerRef.current) {
+        gsap.fromTo(
+          footerInnerRef.current,
+          { yPercent: -8 },
+          {
+            yPercent: 0,
+            ease: 'none',
+            clearProps: 'transform',
+            scrollTrigger: {
+              trigger: footerRef.current,
+              start: 'top bottom',
+              end: 'top 35%',
+              scrub: true,
+            },
           },
-        })
+        )
+      }
+
+      if (horizonLineRef.current) {
+        gsap.fromTo(
+          horizonLineRef.current,
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: footerRef.current,
+              start: 'center bottom',
+              end: 'bottom bottom',
+              scrub: true,
+            },
+          },
+        )
+      }
+
+      if (signatureSvgRef.current) {
+        gsap.fromTo(
+          signatureSvgRef.current,
+          { opacity: 0.35, y: 24, scale: 0.98 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: signatureRef.current,
+              start: 'top 95%',
+              end: 'bottom 88%',
+              scrub: true,
+            },
+          },
+        )
       }
 
       if (bottomBarRef.current) {
@@ -165,10 +205,16 @@ export function LandingFooter() {
 
   useEffect(() => {
     const footerEl = footerRef.current
-    if (!footerEl) return
+    const svgEl = signatureSvgRef.current
+    if (!footerEl || !svgEl) return
 
-    footerEl.style.setProperty('--glow-x', '50%')
-    footerEl.style.setProperty('--glow-y', '94%')
+    const applyMaskGlow = (pctX: number) => {
+      const gradient = `radial-gradient(46% 135% at ${pctX.toFixed(2)}% 78%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.48) 54%, rgba(0,0,0,0.2) 100%)`
+      svgEl.style.maskImage = gradient
+      svgEl.style.webkitMaskImage = gradient
+    }
+
+    applyMaskGlow(50)
 
     if (prefersReducedMotion() || isTouchOrMobileDevice()) return
 
@@ -179,7 +225,7 @@ export function LandingFooter() {
 
     const tick = () => {
       currentX += (targetX - currentX) * 0.1
-      footerEl.style.setProperty('--glow-x', `${currentX.toFixed(2)}%`)
+      applyMaskGlow(currentX)
       if (Math.abs(targetX - currentX) < 0.08) {
         isRunning = false
         rafId = 0
@@ -218,26 +264,29 @@ export function LandingFooter() {
 
   const handleAnchor = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault()
-    scrollTo(href, { offset: href === '#hero-stage' ? 0 : -64 })
+    scrollTo(href, { offset: href === '#hero-stage' ? 0 : -48 })
   }
 
   return (
     <footer
       ref={footerRef}
       id="footer"
-      className="relative z-[70] min-h-[118svh] sm:min-h-[126svh] flex flex-col justify-between overflow-hidden border-t border-border bg-background text-foreground-muted"
+      className="relative z-[70] min-h-[96svh] flex flex-col justify-between overflow-hidden border-t border-border bg-surface text-foreground-muted"
     >
-      <div className="mx-auto w-full max-w-[1360px] flex-1 flex flex-col justify-between px-5 sm:px-8 lg:px-12 pt-28 sm:pt-36 lg:pt-44 pb-10 sm:pb-12 gap-14 sm:gap-20 lg:gap-24">
-        {/* A. Integrated Closing Call to Action */}
+      <div
+        ref={footerInnerRef}
+        className="mx-auto w-full max-w-[1360px] flex-1 flex flex-col justify-between px-5 sm:px-8 lg:px-12 pt-24 sm:pt-32 lg:pt-36 pb-10 sm:pb-12 gap-14 sm:gap-20"
+      >
+        {/* Closing Conversion Block */}
         <section
           aria-label="Enter the Vyora platform"
-          className="space-y-8 sm:space-y-10 pb-12 sm:pb-16 border-b border-border"
+          className="space-y-8 sm:space-y-10 pb-12 sm:pb-14 border-b border-border"
         >
           <h2
             ref={ctaHeadingRef}
-            className="font-display max-w-5xl text-[clamp(2.5rem,5.4vw,4.85rem)] font-semibold tracking-[-0.04em] leading-[0.98] text-foreground text-balance"
+            className="font-display max-w-5xl text-[clamp(2.4rem,5.1vw,4.55rem)] font-semibold tracking-[-0.04em] leading-[1.0] text-foreground text-balance"
           >
-            Understand Your Customers. <span className="text-accent">Unlock Their Value.</span>
+            Understand Your Customers. <span className="text-accent">Forecast Next Quarter.</span>
           </h2>
 
           <div
@@ -246,14 +295,13 @@ export function LandingFooter() {
           >
             <p className="lg:col-span-6 max-w-xl text-base sm:text-lg leading-[1.65] text-foreground-muted text-pretty">
               Turn customer transaction history into 90-day forward revenue insight, transparent
-              churn monitoring, and prioritized action.
+              return handling, and empirical holdout verification.
             </p>
 
             <div className="lg:col-span-6 flex flex-wrap items-center gap-3.5 lg:justify-end">
               {!user && (
                 <Link
                   to="/signup"
-                  viewTransition
                   onPointerEnter={() => {
                     prefetchRoute('authLayout')
                     prefetchRoute('signup')
@@ -262,7 +310,7 @@ export function LandingFooter() {
                     prefetchRoute('authLayout')
                     prefetchRoute('signup')
                   }}
-                  className="inline-flex h-12 items-center rounded-full border border-border-strong bg-surface px-6 text-sm font-medium text-foreground transition-colors hover:border-foreground/40 hover:bg-surface-hover outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex h-12 items-center rounded-full border border-border-strong bg-background px-6 text-sm font-medium text-foreground transition-colors hover:border-accent/60 hover:bg-surface-hover outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Create Account
                 </Link>
@@ -271,24 +319,21 @@ export function LandingFooter() {
               <Link
                 ref={ctaLinkRef}
                 to={targetHref}
-                viewTransition
                 onPointerEnter={prefetchTarget}
                 onFocus={prefetchTarget}
-                className="group relative inline-flex h-12 items-center gap-3.5 rounded-full bg-foreground pl-7 pr-2.5 sm:pl-8 text-sm font-medium text-background transition-colors duration-200 hover:bg-accent hover:text-accent-foreground active:scale-[0.98] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="group relative inline-flex h-12 items-center gap-2.5 rounded-full bg-primary px-6 sm:px-7 text-sm font-medium text-primary-foreground transition-colors duration-200 hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.98] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span>{user ? 'Open Workspace' : 'Explore Vyora'}</span>
-                <span
+                <span>{user ? 'Open Workspace' : 'Start with Vyora'}</span>
+                <ArrowRight
+                  className="h-4 w-4 transition-transform duration-200 hover-fine:group-hover:translate-x-0.5"
                   aria-hidden="true"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:bg-background group-hover:text-foreground"
-                >
-                  <ArrowRight className="h-4 w-4" />
-                </span>
+                />
               </Link>
             </div>
           </div>
         </section>
 
-        {/* B & C. Brand Summary & Directory Columns */}
+        {/* Directory Columns */}
         <div
           ref={columnsRef}
           className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-14 py-4 sm:py-6"
@@ -298,20 +343,19 @@ export function LandingFooter() {
               <Link
                 to="/"
                 onClick={(e) => handleAnchor(e, '#hero-stage')}
-                className="inline-flex items-center transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm py-0.5"
+                className="inline-flex items-center transition-opacity hover:opacity-80 outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm py-0.5"
                 aria-label="Vyora Home"
               >
                 <VyoraLogo variant="primary" size="lg" />
               </Link>
 
-              <p className="max-w-md text-base sm:text-lg font-normal tracking-[-0.015em] leading-[1.5] text-foreground-muted">
-                Customer intelligence built for analysts, retail sellers, and store operators.
+              <p className="max-w-md text-base font-normal tracking-[-0.015em] leading-[1.55] text-foreground-muted">
+                Customer revenue forecasting built for analysts, operators, and ecommerce teams.
               </p>
             </div>
 
-            <div className="flex items-center gap-3 font-mono text-xs text-foreground-subtle">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
-              <span>Signed Net Ledger &amp; 90-Day Forecast Engine</span>
+            <div className="font-mono text-xs text-foreground-subtle">
+              Signed Net Ledger · 90-Day Forecast Engine
             </div>
           </div>
 
@@ -326,7 +370,6 @@ export function LandingFooter() {
                   <li key={item.to}>
                     <Link
                       to={item.to}
-                      viewTransition
                       onPointerEnter={() => {
                         prefetchRoute('appLayout')
                         prefetchRoute(item.prefetchKey)
@@ -385,7 +428,6 @@ export function LandingFooter() {
                 <li>
                   <Link
                     to="/login"
-                    viewTransition
                     onPointerEnter={() => {
                       prefetchRoute('authLayout')
                       prefetchRoute('login')
@@ -408,24 +450,19 @@ export function LandingFooter() {
           </nav>
         </div>
 
-        {/* D & E. Monumental Cursor-Lit Signature Wordmark & Copyright Bottom Bar */}
+        {/* Monumental Signature Wordmark & Copyright Bottom Bar */}
         <div className="space-y-6">
           <div
             ref={signatureRef}
             aria-hidden="true"
-            className="relative pt-8 pb-4 sm:pt-12 sm:pb-6 border-t border-border select-none overflow-hidden"
+            className="relative pt-8 pb-4 sm:pt-10 sm:pb-5 border-t border-border select-none overflow-hidden"
           >
             <div className="relative mx-auto flex justify-center">
               <svg
+                ref={signatureSvgRef}
                 viewBox="0 0 1000 225"
                 role="presentation"
                 className="w-full h-auto overflow-visible"
-                style={{
-                  maskImage:
-                    'radial-gradient(46% 135% at var(--glow-x) 78%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.48) 54%, rgba(0,0,0,0.18) 100%)',
-                  WebkitMaskImage:
-                    'radial-gradient(46% 135% at var(--glow-x) 78%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.48) 54%, rgba(0,0,0,0.18) 100%)',
-                }}
               >
                 <text
                   x="500"
@@ -456,10 +493,10 @@ export function LandingFooter() {
         </div>
       </div>
 
-      {/* Crisp Horizon Hairline Rule */}
       <div
+        ref={horizonLineRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[2px] bg-accent/45"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[2px] origin-center bg-accent/55"
       />
     </footer>
   )

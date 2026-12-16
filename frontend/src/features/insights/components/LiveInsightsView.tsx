@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, RefreshCw } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { analyticsService } from '@/services/analytics'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -9,7 +9,6 @@ import { Card } from '@/components/ui/Card'
 import { LiveModuleEmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { LoadingState } from '@/components/feedback/LoadingState'
-import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import { prefetchRoute } from '@/lib/router/prefetch'
 
 export function LiveInsightsView() {
@@ -42,26 +41,10 @@ export function LiveInsightsView() {
         description="Rule-based customer action signals prioritizing retention risk and high-expectation cohorts."
         badge={
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="neutral" dot>
+            <Badge variant="neutral">
               {insights.length} Active Items
             </Badge>
             <Badge variant="neutral">Rule-based prioritization</Badge>
-          </div>
-        }
-        actions={
-          <div className="flex items-center gap-3">
-            <KnownLimitationsLink />
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void summaryQuery.refetch()}
-              loading={summaryQuery.isFetching}
-            >
-              {!summaryQuery.isFetching && (
-                <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              Refresh
-            </Button>
           </div>
         }
       />

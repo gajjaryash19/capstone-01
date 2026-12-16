@@ -7,7 +7,6 @@ import {
   Layers,
   Lightbulb,
   Upload,
-  User as UserIcon,
   PanelLeftClose,
   PanelLeftOpen,
   X,
@@ -34,10 +33,7 @@ const primaryNavItems: LineSidebarItem[] = [
   { label: 'Insights', to: '/app/insights', icon: Lightbulb },
 ]
 
-const secondaryNavItems: LineSidebarItem[] = [
-  { label: 'Upload CSV', to: '/app/upload', icon: Upload },
-  { label: 'Profile', to: '/app/profile', icon: UserIcon },
-]
+const secondaryNavItems: LineSidebarItem[] = [{ label: 'Upload CSV', to: '/app/upload', icon: Upload }]
 
 export function AppSidebar({
   collapsed = false,
@@ -67,7 +63,7 @@ export function AppSidebar({
             <VyoraLogo variant="symbol" size="sm" />
             <span
               className={cn(
-                'font-display text-[13px] font-semibold uppercase leading-none tracking-[0.24em] text-foreground overflow-hidden whitespace-nowrap transition-[max-width,opacity,transform,margin] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+                'font-sans text-[13px] font-semibold uppercase leading-none tracking-[0.24em] text-foreground overflow-hidden whitespace-nowrap transition-[max-width,opacity,transform,margin] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
                 isCompact
                   ? 'max-w-0 opacity-0 -translate-x-2 ml-0'
                   : 'max-w-[120px] opacity-100 translate-x-0 ml-2.5',
@@ -142,24 +138,9 @@ export function AppSidebar({
           />
         </div>
 
-        <div
-          className={cn(
-            'mx-auto border-t border-border/70 transition-[width,opacity,margin] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
-            isCompact ? 'w-6 opacity-100 my-3' : 'w-full opacity-0 my-3 pointer-events-none',
-          )}
-          aria-hidden="true"
-        />
+        <div className="my-3 border-t border-border/70" aria-hidden="true" />
 
         <div>
-          <div
-            className={cn(
-              'px-1 text-xs font-medium text-foreground-subtle overflow-hidden whitespace-nowrap transition-[max-height,opacity,margin] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
-              isCompact ? 'max-h-0 opacity-0 mb-0' : 'max-h-6 opacity-100 mb-2',
-            )}
-            aria-hidden={isCompact || undefined}
-          >
-            System
-          </div>
           <LineSidebar
             items={secondaryNavItems}
             startIndex={primaryNavItems.length + 1}
@@ -177,45 +158,21 @@ export function AppSidebar({
         </div>
       </div>
 
-      {/* Quiet Workspace Footer — smooth crossfade without vertical jump */}
-      <div className="relative border-t border-border h-11 px-4 flex items-center overflow-hidden shrink-0">
-        {!isMobile && onToggleCollapse && (
-          <div
-            className={cn(
-              'absolute inset-0 flex items-center justify-center transition-[opacity,transform] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
-              isCompact
-                ? 'opacity-100 translate-x-0'
-                : 'opacity-0 -translate-x-2 pointer-events-none',
-            )}
-          >
-            <SimpleTooltip content="Expand sidebar (Ctrl+B)" side="right" disabled={!isCompact}>
-              <button
-                type="button"
-                onClick={onToggleCollapse}
-                aria-label="Expand sidebar"
-                tabIndex={isCompact ? undefined : -1}
-                className="rounded-md p-1.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
-              >
-                <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </SimpleTooltip>
-          </div>
-        )}
-
-        <div
-          className={cn(
-            'w-full flex items-center justify-between font-mono text-xs text-foreground-subtle whitespace-nowrap transition-[opacity,transform] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
-            isCompact
-              ? 'opacity-0 -translate-x-3 pointer-events-none'
-              : 'opacity-100 translate-x-0',
-          )}
-          aria-hidden={isCompact || undefined}
-        >
-          <span>Live Workspace</span>
-          <span className="text-border-strong">/</span>
-          <span>90d Horizon</span>
+      {/* Expand Toggle Footer (Shown Only When Sidebar Is Compact) */}
+      {!isMobile && onToggleCollapse && isCompact && (
+        <div className="flex h-11 shrink-0 items-center justify-center border-t border-border">
+          <SimpleTooltip content="Expand sidebar (Ctrl+B)" side="right">
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-label="Expand sidebar"
+              className="rounded-md p-1.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
+            >
+              <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </SimpleTooltip>
         </div>
-      </div>
+      )}
     </aside>
   )
 }

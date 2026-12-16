@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#090a0f" />
+    <meta name="theme-color" content="#040405" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -33,7 +33,7 @@
           root.style.colorScheme = resolved
           var metaTheme = document.querySelector('meta[name="theme-color"]')
           if (metaTheme) {
-            metaTheme.setAttribute('content', resolved === 'light' ? '#f6f7f9' : '#090a0f')
+            metaTheme.setAttribute('content', resolved === 'light' ? '#f8f8f6' : '#040405')
           }
         } catch (e) {
           // Fallback to dark if localStorage is blocked

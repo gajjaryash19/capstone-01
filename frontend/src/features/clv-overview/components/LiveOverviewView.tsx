@@ -1,14 +1,13 @@
 import { lazy, Suspense, useCallback, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
-import { RefreshCw, ArrowRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { analyticsService } from '@/services/analytics'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
 import { GlossaryTerm } from '@/components/ui/GlossaryTerm'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
-import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import {
   Table,
@@ -114,22 +113,6 @@ export function LiveOverviewView() {
         <PageHeader
           title="Overview"
           description="Expected 90-day customer spend (signed net revenue) and baseline model comparisons."
-          badge={
-            <Badge variant="neutral" dot>
-              Live API · {currency}
-            </Badge>
-          }
-          actions={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void refresh()}
-              loading={isRefreshing}
-            >
-              {!isRefreshing && <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />}
-              Refresh
-            </Button>
-          }
         />
         <FirstTimeGuideCard defaultOpen showActions />
         <EmptyState
@@ -173,25 +156,6 @@ export function LiveOverviewView() {
         <PageHeader
           title="Overview"
           description="Expected 90-day net-revenue forecasts, top customer expectations, and holdout baseline benchmarks."
-          badge={
-            <Badge variant="neutral" dot>
-              Live API · {currency}
-            </Badge>
-          }
-          actions={
-            <div className="flex items-center gap-3">
-              <KnownLimitationsLink />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void refresh()}
-                loading={isRefreshing}
-              >
-                {!isRefreshing && <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />}
-                Refresh
-              </Button>
-            </div>
-          }
         />
       </motion.div>
 
@@ -218,7 +182,7 @@ export function LiveOverviewView() {
             <div className="text-xs font-medium text-accent">
               <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
             </div>
-            <div className="font-display text-2xl sm:text-[1.95rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
+            <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
               <AnimatedMetricValue
                 value={summary?.predictedClvTotal}
                 formatter={(v) => formatCurrency(v, currency)}
@@ -232,7 +196,7 @@ export function LiveOverviewView() {
 
           <div className="p-5 sm:p-6 space-y-2">
             <div className="text-xs font-medium text-foreground-subtle">Historical Net Revenue</div>
-            <div className="font-display text-2xl sm:text-[1.95rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
+            <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
               <AnimatedMetricValue
                 value={summary?.historicalRevenue}
                 formatter={(v) => formatCurrency(v, currency)}
@@ -245,7 +209,7 @@ export function LiveOverviewView() {
 
           <div className="p-5 sm:p-6 space-y-2">
             <div className="text-xs font-medium text-foreground-subtle">Snapshot Accounts</div>
-            <div className="font-display text-2xl sm:text-[1.95rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
+            <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
               <AnimatedMetricValue
                 value={summary?.totalCustomers}
                 formatter={(v) =>

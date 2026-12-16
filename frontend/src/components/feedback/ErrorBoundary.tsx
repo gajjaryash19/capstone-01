@@ -43,7 +43,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           </div>
           <h2 className="text-base font-semibold text-foreground">This view failed to render</h2>
           <p className="mt-1 max-w-md text-xs text-muted-foreground">
-            {this.state.error?.message || 'An unexpected runtime error occurred.'}
+            {this.state.error?.message ||
+              'An unexpected error interrupted this Vyora workspace view. Reload to recover safely.'}
           </p>
           <div className="mt-5">
             <Button variant="outline" size="sm" onClick={this.handleReset}>

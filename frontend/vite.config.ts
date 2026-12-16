@@ -41,16 +41,17 @@ export default defineConfig({
               test: /[\\/]node_modules[\\/](gsap|lenis)[\\/]/,
             },
             {
-              name: 'vendor-three',
-              test: /[\\/]node_modules[\\/](three|@react-three[\\/][^\\/]+|its-fine|suspend-react|react-reconciler|react-use-measure|camera-controls|maath|meshline|troika-[^\\/]+|stats-gl|detect-gpu|webgl-sdf-generator|bidi-js|three-stdlib|three-mesh-bvh|@use-gesture|potpack|@monogrid[\\/]gainmap-js|fflate|meshoptimizer|draco3d)[\\/]/,
-            },
-            {
               name: 'vendor-supabase',
               test: /[\\/]node_modules[\\/]@supabase[\\/]/,
             },
             {
               name: 'vendor-icons',
               test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+            },
+            {
+              name: 'DotGrid',
+              test: /[\\/]src[\\/]components[\\/]ui[\\/]DotGrid/,
+              includeDependenciesRecursively: false,
             },
           ],
         },

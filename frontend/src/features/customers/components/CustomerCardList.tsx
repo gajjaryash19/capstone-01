@@ -1,8 +1,9 @@
 import { memo } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { formatCurrency, formatDate, formatNumber } from '@/lib/formatters'
-import { prefetchRoute } from '@/lib/router/prefetch'
+import { prefetchCustomerProfile } from '@/lib/router/workspacePrefetch'
 import type { CustomerListItem } from '../types'
 
 interface CustomerCardListProps {
@@ -41,6 +42,8 @@ function getMobileRiskBadge(risk: string | null) {
 }
 
 function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCardListProps) {
+  const queryClient = useQueryClient()
+
   return (
     <div className="space-y-3 sm:hidden">
       {customers.map((customer) => {
@@ -51,8 +54,9 @@ function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCard
           <div
             key={customer.id}
             onClick={() => onSelectCustomer(customer)}
-            onPointerEnter={() => prefetchRoute('customerProfile')}
-            className="rounded-lg border border-border bg-card p-4 transition-colors duration-150 hover-fine:hover:border-border-strong cursor-pointer active:bg-surface-elevated/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring select-none"
+            onPointerEnter={() => prefetchCustomerProfile(queryClient, customer.id)}
+            onFocus={() => prefetchCustomerProfile(queryClient, customer.id)}
+            className="rounded-lg border border-border bg-card p-4 transition-colors duration-150 hover-fine:hover:border-border-strong cursor-pointer active:bg-surface-elevated/50 outline-hidden focus-visible:ring-2 focus-visible:ring-ring select-none"
             tabIndex={0}
             role="button"
             aria-label={`View customer details for ${displayName}`}

@@ -89,22 +89,19 @@ export function ForgotPasswordPage() {
         <Button
           type="submit"
           loading={isSubmitting}
-          className="group w-full h-12 rounded-full bg-foreground text-background hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground pl-6 pr-2 justify-between text-sm font-medium cursor-pointer mt-2 transition-colors"
+          className="group w-full h-12 rounded-full bg-foreground text-background hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground px-6 gap-2.5 justify-center text-sm font-medium cursor-pointer mt-2 transition-colors"
         >
           <span>Send reset link</span>
-          <span
+          <ArrowRight
+            className="h-4 w-4 transition-transform duration-200 hover-fine:group-hover:translate-x-0.5"
             aria-hidden="true"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 hover-fine:group-hover:translate-x-0.5 hover-fine:group-hover:bg-background hover-fine:group-hover:text-foreground"
-          >
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </span>
+          />
         </Button>
       </form>
 
       <div className="pt-4 border-t border-border/70 text-center">
         <Link
           to="/login"
-          viewTransition
           onPointerEnter={() => prefetchRoute('login')}
           className="inline-flex items-center gap-1.5 text-xs text-foreground-muted hover:text-foreground transition-colors"
         >

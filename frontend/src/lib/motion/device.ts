@@ -5,8 +5,7 @@
  * GSAP, ScrollTrigger, or Lenis animation runtimes into bundles.
  */
 
-const REDUCED_MOTION_STORAGE_KEY = 'vyora_reduced_motion'
-const LEGACY_REDUCED_MOTION_STORAGE_KEY = 'valora_reduced_motion'
+import { readStoredReducedMotionPreference } from '@/experience/a11y/reducedMotionUtils'
 
 /**
  * Check if the current user agent is on a mobile/tablet screen or touch device.
@@ -33,15 +32,9 @@ export function prefersReducedMotion(): boolean {
     if (attr === 'false') return false
   }
 
-  try {
-    const stored =
-      localStorage.getItem(REDUCED_MOTION_STORAGE_KEY) ||
-      localStorage.getItem(LEGACY_REDUCED_MOTION_STORAGE_KEY)
-    if (stored === 'reduce') return true
-    if (stored === 'no-preference') return false
-  } catch {
-    // Ignore storage read blocks
-  }
+  const stored = readStoredReducedMotionPreference()
+  if (stored === 'reduce') return true
+  if (stored === 'no-preference') return false
 
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }

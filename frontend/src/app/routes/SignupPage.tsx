@@ -107,7 +107,7 @@ export function SignupPage() {
         if (sceneTransition) {
           sceneTransition.smoothNavigate('/app', { replace: true })
         } else {
-          navigate('/app', { replace: true, viewTransition: true })
+          navigate('/app', { replace: true })
         }
       } else if (user && Array.isArray(user.identities) && user.identities.length === 0) {
         setErrorMsg(
@@ -271,15 +271,13 @@ export function SignupPage() {
           type="submit"
           loading={isSubmitting}
           disabled={isGoogleLoading}
-          className="group w-full h-11 rounded-full bg-foreground text-background hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground pl-6 pr-1.5 justify-between text-sm font-medium cursor-pointer mt-1 transition-colors"
+          className="group w-full h-11 rounded-full bg-foreground text-background hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground px-6 gap-2.5 justify-center text-sm font-medium cursor-pointer mt-1 transition-colors"
         >
           <span>Create Account</span>
-          <span
+          <ArrowRight
+            className="h-4 w-4 transition-transform duration-200 hover-fine:group-hover:translate-x-0.5"
             aria-hidden="true"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 hover-fine:group-hover:translate-x-0.5 hover-fine:group-hover:bg-background hover-fine:group-hover:text-foreground"
-          >
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </span>
+          />
         </Button>
       </form>
 
@@ -287,7 +285,6 @@ export function SignupPage() {
         <span>Already have an account? </span>
         <Link
           to="/login"
-          viewTransition
           onPointerEnter={() => prefetchRoute('login')}
           className="text-foreground font-medium hover:text-accent transition-colors underline-offset-4 hover:underline"
         >

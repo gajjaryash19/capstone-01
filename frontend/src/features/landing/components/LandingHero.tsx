@@ -1,14 +1,15 @@
 import { useRef, useLayoutEffect, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight } from 'lucide-react'
-import { gsap } from '@/lib/motion/gsap'
+import { ArrowDown, ArrowRight } from 'lucide-react'
+import { gsap, SplitText } from '@/lib/motion/gsap'
 import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
 import { isTouchOrMobileDevice, prefersReducedMotion } from '@/lib/motion/device'
-import { prefetchRoute } from '@/lib/router/prefetch'
 import { useAuth } from '@/context/AuthContext'
 import { useTheme } from '@/hooks/useTheme'
+import { prefetchRoute } from '@/lib/router/prefetch'
 import { DotGrid } from '@/components/ui/DotGrid'
 import { RotatingText } from '@/components/ui/RotatingText'
+import { cn } from '@/lib/utils'
 
 export interface LandingHeroProps {
   isRevealed?: boolean
@@ -24,31 +25,36 @@ const HERO_ROTATING_TEXTS = [
 export function LandingHero({ isRevealed = true }: LandingHeroProps) {
   const containerRef = useRef<HTMLElement>(null)
   const contentLayerRef = useRef<HTMLDivElement>(null)
-  const headlineRef = useRef<HTMLHeadingElement>(null)
+  const headlineIntroRef = useRef<HTMLSpanElement>(null)
+  const rotatingWrapRef = useRef<HTMLSpanElement>(null)
   const supportRef = useRef<HTMLParagraphElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
+  const scrollCueRef = useRef<HTMLDivElement>(null)
   const primaryCtaRef = useRef<HTMLAnchorElement>(null)
   const visualLayerRef = useRef<HTMLDivElement>(null)
 
   const hasAnimatedRef = useRef(false)
   const startedRevealedRef = useRef(isRevealed)
   const [isHeroCovered, setIsHeroCovered] = useState(false)
+  const [hasScrolledPastTop, setHasScrolledPastTop] = useState(false)
 
   const { scrollTo } = useSmoothScroll()
   const { user } = useAuth()
   const { resolvedTheme } = useTheme()
-  const isDark = resolvedTheme === 'dark'
   const reducedMotion = prefersReducedMotion()
+  const isDark = resolvedTheme === 'dark'
 
   useLayoutEffect(() => {
     if (!containerRef.current) return
 
-    const headlineEl = headlineRef.current
+    const introEl = headlineIntroRef.current
+    const rotateEl = rotatingWrapRef.current
     const supportEl = supportRef.current
     const actionButtons = actionsRef.current ? Array.from(actionsRef.current.children) : []
+    const cueEl = scrollCueRef.current
     const visualEl = visualLayerRef.current
     const contentEl = contentLayerRef.current
-    const allTargets = [headlineEl, supportEl, ...actionButtons, visualEl, contentEl].filter(
+    const allTargets = [introEl, rotateEl, supportEl, ...actionButtons, cueEl, visualEl, contentEl].filter(
       Boolean,
     )
 
@@ -62,19 +68,25 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
       gsap.set(allTargets, { opacity: 1, y: 0, scale: 1, clearProps: 'all' })
       hasAnimatedRef.current = true
     } else if (!isRevealed) {
-      if (headlineEl) gsap.set(headlineEl, { opacity: 0, y: 24 })
+      if (introEl) gsap.set(introEl, { opacity: 0 })
+      if (rotateEl) gsap.set(rotateEl, { opacity: 0, y: 20 })
       if (supportEl) gsap.set(supportEl, { opacity: 0, y: 14 })
-      if (actionButtons.length) gsap.set(actionButtons, { opacity: 0, y: 10 })
+      if (actionButtons.length) gsap.set(actionButtons, { opacity: 0, y: 12 })
+      if (cueEl) gsap.set(cueEl, { opacity: 0, y: 8 })
       if (visualEl) gsap.set(visualEl, { opacity: 0 })
       return
     }
+
+    let splitInstance: SplitText | null = null
 
     const ctx = gsap.context(() => {
       if (!hasAnimatedRef.current) {
         hasAnimatedRef.current = true
         const tl = gsap.timeline({
-          defaults: { ease: 'power3.out' },
+          defaults: { ease: 'vyoraExpo' },
           onComplete: () => {
+            splitInstance?.revert()
+            splitInstance = null
             gsap.set(allTargets, { clearProps: 'transform,opacity' })
           },
         })
@@ -82,34 +94,65 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
         if (visualEl) {
           tl.to(visualEl, { opacity: 1, duration: 0.72, ease: 'power2.out' }, 0)
         }
-        if (headlineEl) {
-          tl.to(
-            headlineEl,
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.74,
-              ease: 'power4.out',
-            },
-            0.04,
-          )
+
+        if (introEl) {
+          gsap.set(introEl, { opacity: 1 })
+          try {
+            splitInstance = SplitText.create(introEl, {
+              type: 'words',
+              mask: 'words',
+            })
+            tl.from(
+              splitInstance.words,
+              {
+                yPercent: 112,
+                opacity: 0,
+                duration: 0.78,
+                stagger: 0.045,
+                ease: 'vyoraExpo',
+              },
+              0.04,
+            )
+          } catch {
+            tl.fromTo(introEl, { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.7 }, 0.04)
+          }
+        }
+
+        if (rotateEl) {
+          tl.to(rotateEl, { opacity: 1, y: 0, duration: 0.65 }, 0.16)
         }
         if (supportEl) {
-          tl.to(supportEl, { opacity: 1, y: 0, duration: 0.56 }, 0.14)
+          tl.to(supportEl, { opacity: 1, y: 0, duration: 0.56 }, 0.22)
         }
         if (actionButtons.length) {
-          tl.to(actionButtons, { opacity: 1, y: 0, duration: 0.48, stagger: 0.08 }, 0.22)
+          tl.to(actionButtons, { opacity: 1, y: 0, duration: 0.5, stagger: 0.08 }, 0.3)
+        }
+        if (cueEl) {
+          tl.to(cueEl, { opacity: 1, y: 0, duration: 0.45 }, 0.4)
         }
       }
 
-      // Gentle sticky recess as the contrasting rounded panel rises over hero on desktop
+      // Synchronized dual-layer scroll depth recess as #why-vyora unfolds over Hero
       const mm = gsap.matchMedia()
       mm.add('(min-width: 768px)', () => {
         if (contentEl) {
           gsap.to(contentEl, {
-            y: -36,
-            scale: 0.97,
-            opacity: 0.45,
+            y: -60,
+            scale: 0.94,
+            opacity: 0.14,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: containerRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: true,
+            },
+          })
+        }
+        if (visualEl) {
+          gsap.to(visualEl, {
+            y: -26,
+            scale: 1.07,
             ease: 'none',
             scrollTrigger: {
               trigger: containerRef.current,
@@ -122,15 +165,18 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
       })
     }, containerRef)
 
-    return () => ctx.revert()
+    return () => {
+      splitInstance?.revert()
+      ctx.revert()
+    }
   }, [isRevealed])
 
-  // Pause WebGL2 DotGrid once #problem covers the sticky hero stage
   useEffect(() => {
-    const checkCoverage = () => {
-      const problemSection = document.getElementById('problem')
-      if (!problemSection) return
-      const rect = problemSection.getBoundingClientRect()
+    const checkScrollState = () => {
+      setHasScrolledPastTop(window.scrollY > 48)
+      const nextSection = document.getElementById('why-vyora')
+      if (!nextSection) return
+      const rect = nextSection.getBoundingClientRect()
       setIsHeroCovered(rect.top <= 4)
     }
 
@@ -139,12 +185,12 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
       if (!rafId) {
         rafId = window.requestAnimationFrame(() => {
           rafId = 0
-          checkCoverage()
+          checkScrollState()
         })
       }
     }
 
-    checkCoverage()
+    checkScrollState()
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll, { passive: true })
     return () => {
@@ -154,18 +200,17 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
     }
   }, [])
 
-  // Tactile magnetic cursor pull on primary CTA (desktop non-reduced-motion only)
   useEffect(() => {
     const cta = primaryCtaRef.current
     if (!cta || prefersReducedMotion() || isTouchOrMobileDevice()) return
 
-    const xTo = gsap.quickTo(cta, 'x', { duration: 0.35, ease: 'power3.out' })
-    const yTo = gsap.quickTo(cta, 'y', { duration: 0.35, ease: 'power3.out' })
+    const xTo = gsap.quickTo(cta, 'x', { duration: 0.34, ease: 'power3.out' })
+    const yTo = gsap.quickTo(cta, 'y', { duration: 0.34, ease: 'power3.out' })
 
     const onMove = (e: MouseEvent) => {
       const rect = cta.getBoundingClientRect()
-      const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.18
-      const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.22
+      const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.16
+      const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.2
       xTo(dx)
       yTo(dy)
     }
@@ -204,55 +249,44 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
       {/* Full-Viewport Interactive DotGrid Backdrop */}
       <div
         ref={visualLayerRef}
-        className="pointer-events-none absolute inset-0 z-0"
+        className="pointer-events-none absolute inset-0 z-0 will-change-transform"
         aria-hidden="true"
       >
         <DotGrid
-          baseColor={isDark ? '#2b3140' : '#cbd3e1'}
-          activeColor={isDark ? '#a4b7ff' : '#4460d6'}
-          dotSize={4}
-          gap={22}
+          baseColor={isDark ? '#4a4a55' : '#b6b5ae'}
+          activeColor={isDark ? '#a4b7ff' : '#3350c4'}
+          dotSize={3.5}
+          gap={24}
           proximity={160}
-          strength={1}
+          strength={0.95}
           bounce={0.6}
           tension={0.4}
           returnDuration={0.8}
-          shockRadius={340}
-          shockStrength={6}
-          swell={0.9}
-          stretch={0.5}
-          glow={0.6}
-          fade={0.28}
-          opacity={isDark ? 0.72 : 0.68}
+          shockRadius={320}
+          shockStrength={5.5}
+          swell={0.85}
+          stretch={0.45}
+          glow={isDark ? 0.45 : 0.35}
+          fade={0.25}
+          opacity={isDark ? 0.68 : 0.64}
           intro={!reducedMotion}
           paused={!isRevealed || isHeroCovered}
         />
-
-        {/* Quiet central reading contrast wash preserving DotGrid visibility around edges */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(ellipse 56% 44% at 50% 48%, color-mix(in srgb, var(--background) 88%, transparent) 0%, color-mix(in srgb, var(--background) 45%, transparent) 50%, transparent 100%)',
-          }}
-        />
       </div>
 
-      {/* Centered Editorial Focal Composition */}
-      <div ref={contentLayerRef} className="relative z-10 w-full">
+      {/* Centered Focal Composition */}
+      <div ref={contentLayerRef} className="relative z-10 w-full will-change-transform">
         <div className="mx-auto w-full max-w-5xl px-5 sm:px-8 lg:px-12">
           <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-            <h1
-              ref={headlineRef}
-              className="font-display text-[clamp(2.85rem,7.4vw,6.35rem)] font-semibold tracking-[-0.045em] leading-[1.01] text-foreground will-change-transform"
-            >
+            <h1 className="font-display text-[clamp(2.85rem,7.4vw,6.35rem)] font-semibold tracking-[-0.045em] leading-[1.01] text-foreground">
               <span className="sr-only">
                 Know the value of every customer, repeat buyers, future orders, and every cohort.
               </span>
-              <span className="block text-balance" aria-hidden="true">
+              <span ref={headlineIntroRef} className="block text-balance" aria-hidden="true">
                 Know the value of
               </span>
               <span
+                ref={rotatingWrapRef}
                 className="mt-1 flex min-h-[1.22em] items-center justify-center"
                 aria-hidden="true"
               >
@@ -267,7 +301,7 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
                   mainClassName="justify-center font-display font-semibold tracking-[-0.04em] text-accent"
                   rotationInterval={2800}
                   pauseOnHover
-                  auto={!reducedMotion}
+                  auto={!reducedMotion && !isHeroCovered}
                 />
               </span>
             </h1>
@@ -276,7 +310,7 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
               ref={supportRef}
               className="mt-6 sm:mt-7 max-w-xl text-base sm:text-lg lg:text-[1.15rem] leading-[1.65] text-foreground-muted text-pretty will-change-transform"
             >
-              Understand 90-day customer spend expectations, uncover retention risks, and turn order
+              Understand customer spend expectations, uncover retention risks, and turn order
               history into confident priorities.
             </p>
 
@@ -287,30 +321,57 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
               <Link
                 ref={primaryCtaRef}
                 to={appTarget}
-                viewTransition
                 onPointerEnter={prefetchAppEntry}
                 onFocus={prefetchAppEntry}
-                className="group inline-flex h-12 sm:h-13 items-center gap-3 rounded-full bg-foreground pl-6 pr-2.5 text-sm font-medium text-background shadow-sm transition-colors duration-200 hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.98] outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="group inline-flex h-12 sm:h-13 items-center gap-2.5 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground shadow-sm transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.97] outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
-                <span>Explore Vyora</span>
-                <span
+                <span>{user ? 'Open Workspace' : 'Try Vyora'}</span>
+                <ArrowRight
+                  className="h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:translate-x-0.5"
                   aria-hidden="true"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 hover-fine:group-hover:translate-x-0.5 hover-fine:group-hover:bg-background hover-fine:group-hover:text-foreground"
-                >
-                  <ArrowRight className="h-4 w-4" />
-                </span>
+                />
               </Link>
 
               <button
                 type="button"
-                onClick={() => scrollTo('#problem', { offset: -64 })}
-                className="inline-flex h-12 sm:h-13 items-center gap-2 rounded-full border border-border-strong bg-surface px-6 text-sm font-medium text-foreground transition-colors duration-200 hover-fine:hover:border-foreground/40 hover-fine:hover:bg-surface-hover active:scale-[0.98] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                onClick={() => scrollTo('#sandbox', { offset: -36 })}
+                className="group inline-flex h-12 sm:h-13 items-center gap-2 rounded-full border border-border-strong bg-surface/90 px-6 text-sm font-medium text-foreground transition-[transform,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:border-accent/60 hover-fine:hover:bg-surface-hover active:scale-[0.97] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
-                <span>See how it works</span>
+                <span>Try Live Sandbox</span>
+                <ArrowDown
+                  className="h-3.5 w-3.5 text-foreground-muted transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:translate-y-0.5"
+                  aria-hidden="true"
+                />
               </button>
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Quiet Scroll Guidance Anchor */}
+      <div
+        ref={scrollCueRef}
+        className={cn(
+          'pointer-events-none absolute inset-x-0 bottom-7 z-10 flex justify-center transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]',
+          hasScrolledPastTop ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0',
+        )}
+      >
+        <button
+          type="button"
+          onClick={() => scrollTo('#why-vyora', { offset: -12 })}
+          aria-label="Scroll to Why Vyora"
+          tabIndex={hasScrolledPastTop ? -1 : undefined}
+          className={cn(
+            'group inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground-subtle transition-colors hover:text-foreground cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+            hasScrolledPastTop ? 'pointer-events-none' : 'pointer-events-auto',
+          )}
+        >
+          <span>Scroll</span>
+          <ArrowDown
+            className="h-3 w-3 transition-transform duration-300 group-hover:translate-y-0.5"
+            aria-hidden="true"
+          />
+        </button>
       </div>
     </section>
   )

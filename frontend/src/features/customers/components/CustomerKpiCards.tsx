@@ -105,7 +105,7 @@ function CustomerKpiCardsComponent({
             {item.warn && <span className="text-xs font-medium text-warning">Review</span>}
           </div>
 
-          <div className="mt-2.5 font-display text-2xl sm:text-[1.75rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
+          <div className="mt-2.5 font-sans text-2xl sm:text-[1.75rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
             {item.value}
           </div>
 

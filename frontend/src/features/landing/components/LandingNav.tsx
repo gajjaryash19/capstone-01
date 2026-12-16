@@ -1,14 +1,15 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Menu, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
-import { ThemeToggle } from '@/components/navigation/ThemeToggle'
 import { gsap } from '@/lib/motion/gsap'
 import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { prefetchRoute } from '@/lib/router/prefetch'
-import { VyoraLogo } from '@/components/brand/VyoraLogo'
+import { VyoraLogo, VyoraSymbol } from '@/components/brand/VyoraLogo'
+import { ThemeSwitcher } from '@/components/navigation/ThemeToggle'
 import { useAuth } from '@/context/AuthContext'
+import { useTheme } from '@/hooks/useTheme'
 import { cn } from '@/lib/utils'
 
 interface NavLinkItem {
@@ -17,11 +18,11 @@ interface NavLinkItem {
 }
 
 const navLinks: NavLinkItem[] = [
-  { label: 'Why Value', href: '#problem' },
-  { label: 'Forecast', href: '#understand-value' },
-  { label: 'Platform', href: '#platform' },
-  { label: 'Decisions', href: '#decisions' },
-  { label: 'Behavior', href: '#retention-risk' },
+  { label: 'Overview', href: '#hero-stage' },
+  { label: 'Methodology', href: '#why-vyora' },
+  { label: 'Architecture', href: '#workflow' },
+  { label: 'Sandbox', href: '#sandbox' },
+  { label: 'Retention', href: '#retention' },
 ]
 
 export interface LandingNavProps {
@@ -29,18 +30,25 @@ export interface LandingNavProps {
 }
 
 export function LandingNav({ isRevealed = true }: LandingNavProps) {
-  const [isScrolled, setIsScrolled] = useState(false)
-  const [showNavCta, setShowNavCta] = useState(false)
-  const [activeHref, setActiveHref] = useState<string>('')
+  const [isHidden, setIsHidden] = useState(false)
+  const [activeHref, setActiveHref] = useState<string>('#hero-stage')
   const [menuOpen, setMenuOpen] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
-  const menuDialogRef = useRef<HTMLDivElement>(null)
+  const menuPanelRef = useRef<HTMLDivElement>(null)
   const menuTriggerRef = useRef<HTMLButtonElement>(null)
-  const closeDialogBtnRef = useRef<HTMLButtonElement>(null)
+  const firstMenuLinkRef = useRef<HTMLAnchorElement>(null)
   const hasAnimatedRef = useRef(false)
   const startedRevealedRef = useRef(isRevealed)
+  const lastScrollYRef = useRef(0)
+  const menuOpenRef = useRef(menuOpen)
+
+  useEffect(() => {
+    menuOpenRef.current = menuOpen
+  }, [menuOpen])
+
   const { scrollTo, isReducedMotion } = useSmoothScroll()
   const { user, isLoading } = useAuth()
+  const { resolvedTheme } = useTheme()
 
   useLayoutEffect(() => {
     if (!headerRef.current) return
@@ -72,21 +80,27 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
     const updateScrollState = () => {
       rafId = 0
       const y = window.scrollY
-      setIsScrolled(y > 24)
+      const deltaY = y - lastScrollYRef.current
+      lastScrollYRef.current = y
 
-      const secondSection = document.querySelector('#problem')
-      if (secondSection instanceof HTMLElement) {
-        const rect = secondSection.getBoundingClientRect()
-        setShowNavCta(rect.top <= window.innerHeight * 0.55)
-      } else {
-        setShowNavCta(y > window.innerHeight * 0.6)
+      // Auto-hide smoothly while scrolling down past top threshold; reveal at top or intentional scroll-up
+      if (y <= 48) {
+        setIsHidden(false)
+      } else if (deltaY > 6 && y > 72) {
+        setIsHidden(true)
+        if (menuOpenRef.current) {
+          setMenuOpen(false)
+        }
+      } else if (deltaY < -12) {
+        setIsHidden(false)
       }
 
-      const offsetY = y + 160
-      let current = ''
+      const probeY = window.innerHeight * 0.35
+      let current = '#hero-stage'
       for (const item of navLinks) {
+        if (item.href === '#hero-stage') continue
         const el = document.querySelector(item.href)
-        if (el instanceof HTMLElement && el.offsetTop <= offsetY) {
+        if (el instanceof HTMLElement && el.getBoundingClientRect().top <= probeY) {
           current = item.href
         }
       }
@@ -99,6 +113,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
       }
     }
 
+    lastScrollYRef.current = window.scrollY
     updateScrollState()
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll, { passive: true })
@@ -110,22 +125,31 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
   }, [])
 
   useEffect(() => {
+    if (!menuOpen) return
+
+    requestAnimationFrame(() => firstMenuLinkRef.current?.focus())
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!menuOpen) return
       if (e.key === 'Escape') {
         setMenuOpen(false)
         requestAnimationFrame(() => menuTriggerRef.current?.focus())
         return
       }
-      if (e.key === 'Tab' && menuDialogRef.current) {
-        const focusables = Array.from(
-          menuDialogRef.current.querySelectorAll<HTMLElement>(
-            'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
-          ),
-        )
-        if (!focusables.length) return
-        const first = focusables[0]
-        const last = focusables[focusables.length - 1]
+      if (e.key === 'Tab') {
+        const scopeElements: HTMLElement[] = []
+        if (menuTriggerRef.current) scopeElements.push(menuTriggerRef.current)
+        if (menuPanelRef.current) {
+          scopeElements.push(
+            ...Array.from(
+              menuPanelRef.current.querySelectorAll<HTMLElement>(
+                'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+              ),
+            ),
+          )
+        }
+        if (!scopeElements.length) return
+        const first = scopeElements[0]
+        const last = scopeElements[scopeElements.length - 1]
         if (e.shiftKey && document.activeElement === first) {
           e.preventDefault()
           last.focus()
@@ -135,24 +159,22 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
         }
       }
     }
+
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [menuOpen])
 
-  useEffect(() => {
-    document.body.style.overflow = menuOpen ? 'hidden' : ''
-    if (menuOpen) {
-      requestAnimationFrame(() => closeDialogBtnRef.current?.focus())
-    }
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [menuOpen])
-
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (href === '#hero-stage') {
+      e.preventDefault()
+      scrollTo(0)
+      setActiveHref('#hero-stage')
+      setMenuOpen(false)
+      return
+    }
     if (href.startsWith('#')) {
       e.preventDefault()
-      scrollTo(href, { offset: -76 })
+      scrollTo(href, { offset: -24 })
       setActiveHref(href)
       setMenuOpen(false)
     }
@@ -168,120 +190,111 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
     prefetchRoute('overview')
   }
 
+  const prefetchUpload = () => {
+    prefetchRoute('appLayout')
+    prefetchRoute('upload')
+  }
+
+  const cardMotion = (delay: number) => ({
+    initial: isReducedMotion ? { opacity: 1 } : { opacity: 0, y: -8, scale: 0.96 },
+    animate: { opacity: 1, y: 0, scale: 1 },
+    exit: isReducedMotion ? { opacity: 0 } : { opacity: 0, y: -5, scale: 0.97 },
+    transition: {
+      duration: isReducedMotion ? 0 : 0.22,
+      delay: isReducedMotion ? 0 : delay,
+      ease: [0.23, 1, 0.32, 1] as const,
+    },
+  })
+
+  const rawName =
+    typeof user?.user_metadata?.full_name === 'string' && user.user_metadata.full_name.trim()
+      ? user.user_metadata.full_name
+      : user?.email?.split('@')[0]
+  const firstName = rawName ? rawName.trim().split(/\s+/)[0] : 'Workspace'
+
   return (
     <>
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            key="landing-nav-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: isReducedMotion ? 0 : 0.2 }}
+            onClick={() => {
+              setMenuOpen(false)
+              requestAnimationFrame(() => menuTriggerRef.current?.focus())
+            }}
+            aria-hidden="true"
+            className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]"
+          />
+        )}
+      </AnimatePresence>
+
       <header
         ref={headerRef}
         data-landing-header="true"
-        className="pointer-events-none fixed inset-x-0 top-0 z-50 select-none px-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:px-6 sm:pt-[max(1rem,env(safe-area-inset-top))]"
+        onFocusCapture={() => setIsHidden(false)}
+        className={cn(
+          'pointer-events-none fixed inset-x-0 top-0 z-50 select-none px-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:px-7 sm:pt-[max(1.25rem,env(safe-area-inset-top))]',
+          'transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+          isHidden && !menuOpen
+            ? '-translate-y-[calc(100%+1.5rem)] opacity-0'
+            : 'translate-y-0 opacity-100',
+        )}
       >
-        <div
-          className={cn(
-            'pointer-events-auto relative mx-auto flex h-12 max-w-[980px] items-center justify-between gap-2 rounded-full border transition-[background-color,border-color,box-shadow] duration-300 lg:grid lg:grid-cols-[1fr_auto_1fr]',
-            'px-3.5 sm:px-4',
-            isScrolled
-              ? 'border-border-strong bg-surface shadow-sm'
-              : 'border-border bg-surface/95',
-          )}
-        >
-          {/* Brand Identity */}
+        <div className="mx-auto flex w-full max-w-[1400px] items-center justify-between gap-2">
+          {/* Left: Only Borderless Logo */}
           <Link
             to="/"
-            onClick={() => {
+            onClick={(e) => {
+              e.preventDefault()
               scrollTo(0)
-              setActiveHref('')
+              setActiveHref('#hero-stage')
               setMenuOpen(false)
             }}
-            className="inline-flex shrink-0 items-center justify-self-start rounded-full px-1.5 py-1 transition-opacity hover:opacity-80 outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className={cn(
+              'pointer-events-auto inline-flex shrink-0 items-center rounded-md py-1.5 pr-1 sm:pr-2 transition-opacity hover:opacity-75 outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+              isHidden && !menuOpen && 'pointer-events-none',
+            )}
             aria-label="Vyora Home"
           >
-            <VyoraLogo variant="primary" size="sm" />
+            <VyoraLogo
+              variant="primary"
+              size="sm"
+              wordmarkClassName="text-xs sm:text-[13px]"
+            />
           </Link>
 
-          {/* Center Navigation Links */}
-          <nav
-            aria-label="Story sections"
-            className="hidden lg:flex items-center justify-self-center gap-0.5"
-          >
-            {navLinks.map((link) => {
-              const isActive = activeHref === link.href
-              return (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={(e) => handleNavClick(e, link.href)}
-                  aria-current={isActive ? 'location' : undefined}
-                  className={cn(
-                    'relative rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors duration-200 outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-                    isActive
-                      ? 'text-foreground'
-                      : 'text-foreground-muted hover:bg-surface-hover/60 hover:text-foreground',
-                  )}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="landing-nav-pill"
-                      transition={
-                        isReducedMotion
-                          ? { duration: 0 }
-                          : { type: 'spring', stiffness: 380, damping: 32 }
-                      }
-                      aria-hidden="true"
-                      className="absolute inset-0 rounded-full border border-border/80 bg-background/80 shadow-xs"
-                    />
-                  )}
-                  <span className="relative z-10">{link.label}</span>
-                </a>
-              )
-            })}
-          </nav>
+          {/* Right: Circular Theme Toggle + Primary CTA Pill + Animated MENU Pill + 3-Card Dropdown */}
+          <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className={cn('pointer-events-auto', isHidden && !menuOpen && 'pointer-events-none')}>
+              <ThemeSwitcher className="h-9 w-9 sm:h-10 sm:w-10 border border-border-strong bg-surface-elevated/95 text-foreground shadow-xs hover-fine:hover:border-accent/60 hover-fine:hover:bg-surface-hover" />
+            </div>
 
-          {/* Action Cluster */}
-          <div className="flex shrink-0 items-center justify-self-end gap-1.5 sm:gap-2">
-            <ThemeToggle className="h-8 w-8 rounded-full" />
-
-            {!isLoading && !user && (
-              <Link
-                to="/login"
-                viewTransition
-                onPointerEnter={prefetchAuth}
-                onFocus={prefetchAuth}
-                className="hidden sm:inline-flex h-8 items-center rounded-full px-3 text-xs font-medium text-foreground-muted transition-colors hover:bg-surface-hover hover:text-foreground whitespace-nowrap outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                Sign in
-              </Link>
-            )}
-
-            <AnimatePresence initial={false}>
-              {showNavCta && (
-                <motion.div
-                  initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.94 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={isReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
-                  transition={{
-                    duration: isReducedMotion ? 0 : 0.18,
-                    ease: [0.23, 1, 0.32, 1],
-                  }}
-                  className="flex items-center origin-right"
-                >
-                  <Link
-                    to={user ? '/app' : '/login'}
-                    viewTransition
-                    onPointerEnter={() => (user ? prefetchApp() : prefetchAuth())}
-                    onFocus={() => (user ? prefetchApp() : prefetchAuth())}
-                    className="group inline-flex h-8 items-center gap-2 rounded-full bg-foreground px-3.5 sm:pl-3.5 sm:pr-1.5 text-xs font-medium text-background transition-colors duration-200 hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.98] whitespace-nowrap outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <span>{user ? 'Open App' : 'Explore Vyora'}</span>
-                    <span
-                      aria-hidden="true"
-                      className="hidden sm:inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-200 hover-fine:group-hover:translate-x-0.5 hover-fine:group-hover:bg-background hover-fine:group-hover:text-foreground"
-                    >
-                      <ArrowRight className="h-3 w-3" />
-                    </span>
-                  </Link>
-                </motion.div>
+            <Link
+              to={user ? '/app' : '/login'}
+              onPointerEnter={() => (user ? prefetchApp() : prefetchAuth())}
+              onFocus={() => (user ? prefetchApp() : prefetchAuth())}
+              onClick={() => setMenuOpen(false)}
+              className={cn(
+                'pointer-events-auto group inline-flex h-9 sm:h-10 items-center gap-2 sm:gap-2.5 rounded-full bg-primary px-3 sm:px-5 text-[11px] font-medium uppercase tracking-[0.06em] text-primary-foreground shadow-xs transition-[background-color,color,transform] duration-200 hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.98] whitespace-nowrap outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                isHidden && !menuOpen && 'pointer-events-none',
               )}
-            </AnimatePresence>
+            >
+              <span className="sm:hidden">{user ? 'App' : 'Start'}</span>
+              <span className="hidden sm:inline">
+                {user ? 'Open Workspace' : 'Start with Vyora'}
+              </span>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'h-1.5 w-1.5 shrink-0 rounded-full transition-transform duration-200 group-hover:scale-125',
+                  resolvedTheme === 'dark' ? 'bg-[#3350c4]' : 'bg-[#a4b7ff]',
+                )}
+              />
+            </Link>
 
             <button
               ref={menuTriggerRef}
@@ -289,102 +302,193 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={menuOpen}
-              className="inline-flex lg:hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-foreground transition-colors hover-fine:hover:bg-surface-hover cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {menuOpen ? (
-                <X className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Menu className="h-4 w-4" aria-hidden="true" />
+              aria-controls="landing-nav-menu-cards"
+              className={cn(
+                'pointer-events-auto group relative inline-flex h-9 sm:h-10 items-center gap-2 sm:gap-2.5 rounded-full border px-3 sm:px-4.5 text-[11px] font-medium uppercase tracking-[0.06em] transition-[background-color,border-color,color,box-shadow,transform] duration-200 active:scale-[0.98] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                menuOpen
+                  ? 'border-border-strong bg-surface-elevated text-foreground shadow-md'
+                  : 'border-border bg-surface/92 text-foreground shadow-xs backdrop-blur-sm hover-fine:hover:border-border-strong hover-fine:hover:bg-surface-elevated hover-fine:hover:shadow-sm',
+                isHidden && !menuOpen && 'pointer-events-none',
               )}
+            >
+              <span className="relative inline-flex h-[1.25em] overflow-hidden leading-[1.25em]">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'block transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+                    menuOpen ? '-translate-y-full' : 'translate-y-0 group-hover:-translate-y-[10%]',
+                  )}
+                >
+                  MENU
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'absolute inset-x-0 top-0 block transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+                    menuOpen ? 'translate-y-0' : 'translate-y-full',
+                  )}
+                >
+                  CLOSE
+                </span>
+              </span>
+
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'inline-flex h-3.5 w-3.5 items-center justify-center gap-[3px] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+                  menuOpen ? 'rotate-90' : 'rotate-0 hover-fine:group-hover:rotate-90',
+                )}
+              >
+                <span className="h-[3.5px] w-[3.5px] rounded-full bg-current" />
+                <span className="h-[3.5px] w-[3.5px] rounded-full bg-current" />
+              </span>
             </button>
+
+            {/* Stacked 3-Card Modular Popover Menu */}
+            <AnimatePresence>
+              {menuOpen && (
+                <div
+                  id="landing-nav-menu-cards"
+                  ref={menuPanelRef}
+                  role="dialog"
+                  aria-label="Site Navigation"
+                  className="pointer-events-auto absolute right-0 top-[calc(100%+0.625rem)] z-50 flex w-[min(calc(100vw-2rem),304px)] origin-top-right flex-col gap-2.5"
+                >
+                  {/* Card 1: Section Links with Active Accent Indicator */}
+                  <motion.nav
+                    aria-label="Story sections"
+                    {...cardMotion(0)}
+                    className="rounded-2xl border border-border-strong bg-surface-elevated p-2.5 text-foreground shadow-popover"
+                  >
+                    <ul className="flex flex-col gap-0.5">
+                      {navLinks.map((link, idx) => {
+                        const isActive = activeHref === link.href
+                        return (
+                          <li key={link.href}>
+                            <a
+                              ref={idx === 0 ? firstMenuLinkRef : undefined}
+                              href={link.href}
+                              onClick={(e) => handleNavClick(e, link.href)}
+                              aria-current={isActive ? 'location' : undefined}
+                              className={cn(
+                                'group flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[13px] font-medium uppercase tracking-[0.06em] transition-colors duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                                isActive
+                                  ? 'bg-surface-hover text-foreground'
+                                  : 'text-foreground-muted hover:bg-surface-hover/65 hover:text-foreground',
+                              )}
+                            >
+                              <span className="transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none group-hover:translate-x-1">
+                                {link.label}
+                              </span>
+                              <span
+                                aria-hidden="true"
+                                className={cn(
+                                  'h-1.5 w-1.5 rounded-full transition-all duration-200',
+                                  isActive
+                                    ? 'scale-100 bg-accent opacity-100'
+                                    : 'scale-50 bg-accent opacity-0 group-hover:scale-100 group-hover:opacity-65',
+                                )}
+                              />
+                            </a>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </motion.nav>
+
+                  {/* Card 2: Account Access / Quick Workspace Controls */}
+                  <motion.div
+                    {...cardMotion(0.045)}
+                    className="rounded-2xl border border-border-strong bg-surface-elevated p-5 text-foreground shadow-popover"
+                  >
+                    <p className="font-display text-base font-medium leading-snug tracking-tight text-foreground">
+                      {user ? `Signed in · ${firstName}` : 'Customer Revenue Workspace'}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-foreground-muted">
+                      {user
+                        ? 'Jump straight to portfolio forecasts or account security.'
+                        : 'Upload transaction CSVs and inspect 90-day holdout accuracy.'}
+                    </p>
+                    <Link
+                      to={user ? '/app' : '/login'}
+                      onPointerEnter={() => (user ? prefetchApp() : prefetchAuth())}
+                      onFocus={() => (user ? prefetchApp() : prefetchAuth())}
+                      onClick={() => setMenuOpen(false)}
+                      className="group mt-3.5 flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-2.5 text-xs font-medium text-foreground transition-colors duration-150 hover:border-border-strong hover:bg-surface-hover outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span>{user ? 'Open Dashboard' : 'Sign in to Workspace'}</span>
+                      <ArrowRight
+                        className="h-4 w-4 text-foreground transition-transform duration-200 group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                    {!isLoading && (
+                      <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-xs">
+                        <span className="text-foreground-muted">
+                          {user ? 'Account controls' : 'New to Vyora?'}
+                        </span>
+                        <Link
+                          to={user ? '/app/profile' : '/signup'}
+                          onPointerEnter={() =>
+                            user
+                              ? prefetchRoute('profile')
+                              : (prefetchRoute('authLayout'), prefetchRoute('signup'))
+                          }
+                          onClick={() => setMenuOpen(false)}
+                          className="font-medium text-accent transition-colors hover:underline outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {user ? 'Profile & Security' : 'Create Account'}
+                        </Link>
+                      </div>
+                    )}
+                  </motion.div>
+
+                  {/* Card 3: Contrast Spotlight Action */}
+                  <motion.div {...cardMotion(0.09)} data-contrast="dark">
+                    {user ? (
+                      <Link
+                        to="/app/upload"
+                        onPointerEnter={prefetchUpload}
+                        onFocus={prefetchUpload}
+                        onClick={() => setMenuOpen(false)}
+                        className="group flex items-center justify-between rounded-2xl border border-[#2c2c35] bg-[#101013] px-5 py-4 text-[#fafafa] shadow-popover transition-colors duration-200 hover:border-[#a4b7ff]/50 hover:bg-[#17171c] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <span className="flex items-center gap-3">
+                          <VyoraSymbol size="sm" tone="dark" />
+                          <span className="text-xs font-medium uppercase tracking-[0.12em]">
+                            Upload Orders CSV
+                          </span>
+                        </span>
+                        <ArrowUpRight
+                          className="h-4 w-4 text-[#a4b7ff] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                          aria-hidden="true"
+                        />
+                      </Link>
+                    ) : (
+                      <a
+                        href="#sandbox"
+                        onClick={(e) => handleNavClick(e, '#sandbox')}
+                        className="group flex items-center justify-between rounded-2xl border border-[#2c2c35] bg-[#101013] px-5 py-4 text-[#fafafa] shadow-popover transition-colors duration-200 hover:border-[#a4b7ff]/50 hover:bg-[#17171c] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <span className="flex items-center gap-3">
+                          <VyoraSymbol size="sm" tone="dark" />
+                          <span className="text-xs font-medium uppercase tracking-[0.12em]">
+                            Live Cohort Sandbox
+                          </span>
+                        </span>
+                        <ArrowRight
+                          className="h-4 w-4 text-[#a4b7ff] transition-transform duration-200 group-hover:translate-x-0.5"
+                          aria-hidden="true"
+                        />
+                      </a>
+                    )}
+                  </motion.div>
+                </div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </header>
-
-      <AnimatePresence>
-        {menuOpen && (
-          <motion.div
-            ref={menuDialogRef}
-            initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={isReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-            transition={{ duration: isReducedMotion ? 0 : 0.22, ease: [0.32, 0.72, 0, 1] }}
-            className="fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto overscroll-contain bg-background/98 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-8 lg:hidden"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Mobile Navigation"
-          >
-            <div className="flex items-center justify-between pb-4">
-              <VyoraLogo variant="primary" size="sm" />
-              <button
-                ref={closeDialogBtnRef}
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false)
-                  requestAnimationFrame(() => menuTriggerRef.current?.focus())
-                }}
-                aria-label="Close navigation menu"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface text-foreground transition-colors hover:bg-surface-hover cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-            <nav className="flex flex-col space-y-1 border-t border-border/60 pt-4">
-              {navLinks.map((link, idx) => {
-                const isActive = activeHref === link.href
-                return (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    onClick={(e) => handleNavClick(e, link.href)}
-                    className={cn(
-                      'flex items-center justify-between border-b border-border/50 py-4 font-display text-2xl font-medium tracking-tight transition-colors',
-                      isActive ? 'text-accent' : 'text-foreground hover:text-accent',
-                    )}
-                  >
-                    <span>{link.label}</span>
-                    <span className="font-mono text-xs text-foreground-subtle">0{idx + 1}</span>
-                  </a>
-                )
-              })}
-            </nav>
-
-            <div className="space-y-3 border-t border-border pt-8">
-              {!isLoading && !user && (
-                <div className="grid grid-cols-2 gap-3">
-                  <Link
-                    to="/login"
-                    viewTransition
-                    onClick={() => setMenuOpen(false)}
-                    className="inline-flex h-11 items-center justify-center rounded-full border border-border bg-surface text-sm font-medium text-foreground transition-colors hover:bg-surface-hover"
-                  >
-                    Sign in
-                  </Link>
-                  <Link
-                    to="/signup"
-                    viewTransition
-                    onClick={() => setMenuOpen(false)}
-                    className="inline-flex h-11 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background transition-colors hover:bg-accent hover:text-accent-foreground"
-                  >
-                    Create Account
-                  </Link>
-                </div>
-              )}
-              {user && (
-                <Link
-                  to="/app"
-                  viewTransition
-                  onClick={() => setMenuOpen(false)}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground text-sm font-medium text-background transition-colors hover:bg-accent hover:text-accent-foreground"
-                >
-                  <span>Open Dashboard</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </>
   )
 }

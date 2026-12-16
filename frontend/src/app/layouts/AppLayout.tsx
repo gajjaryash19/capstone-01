@@ -5,6 +5,7 @@ import { AppSidebar } from '@/components/navigation/AppSidebar'
 import { AppHeader } from '@/components/navigation/AppHeader'
 import { ErrorBoundary } from '@/components/feedback/ErrorBoundary'
 import { LoadingState } from '@/components/feedback/LoadingState'
+import { FloatingScrollIndicator } from '@/components/ui/FloatingScrollIndicator'
 import { EASINGS, DURATION } from '@/styles/motion'
 import { prefetchWorkspaceRoutes } from '@/lib/router/prefetch'
 
@@ -98,7 +99,10 @@ export function AppLayout() {
   }, [location.pathname])
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background text-foreground antialiased selection:bg-foreground selection:text-background">
+    <div
+      data-workspace="true"
+      className="flex h-screen overflow-hidden bg-background text-foreground antialiased selection:bg-foreground selection:text-background"
+    >
       <a
         href="#workspace-main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-primary-foreground focus:shadow-lg"
@@ -170,16 +174,20 @@ export function AppLayout() {
           id="workspace-main"
           tabIndex={-1}
           ref={mainRef}
-          className="relative flex-1 overflow-y-auto overflow-x-hidden bg-background p-4 sm:p-6 lg:p-8 scroll-smooth focus-visible:outline-2 focus-visible:outline-ring"
+          className="vyora-scrollbar-hidden relative flex-1 overflow-y-auto overflow-x-hidden bg-background p-4 sm:p-6 lg:p-8 scroll-smooth focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <AnimatePresence mode="popLayout" initial={false}>
+          <FloatingScrollIndicator
+            containerRef={mainRef}
+            className="top-[calc(50%+1.75rem)]"
+          />
+          <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={location.pathname}
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
               transition={{
-                duration: shouldReduceMotion ? 0.01 : DURATION.fast,
+                duration: shouldReduceMotion ? 0.01 : DURATION.normal,
                 ease: EASINGS.out,
               }}
               className="mx-auto max-w-[1440px]"

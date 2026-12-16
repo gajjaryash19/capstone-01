@@ -150,15 +150,32 @@ rect.recharts-tooltip-cursor,
   stroke: none !important;
 }
 
-/* Quiet, theme-aware slim scrollbars preserving table & overflow discoverability */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
+/* Hide native browser scrollbar cleanly on document & workspace shells where FloatingScrollIndicator handles visual progress */
+html,
+body,
+.vyora-scrollbar-hidden {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.vyora-scrollbar-hidden::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Clean pill scrollbars without OS arrow buttons for inner data tables */
 *::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 *::-webkit-scrollbar-track {
@@ -194,6 +211,18 @@ h3 {
   font-family: var(--font-display);
   letter-spacing: -0.025em;
   font-weight: 600;
+}
+
+/* Dashboard / Workspace enforces crisp technical sans-serif (no display serifs/Bricolage) */
+[data-workspace='true'] {
+  --font-display: var(--font-sans);
+}
+
+[data-workspace='true'] h1,
+[data-workspace='true'] h2,
+[data-workspace='true'] h3 {
+  font-family: var(--font-sans);
+  letter-spacing: -0.02em;
 }
 
 @media (hover: hover) and (pointer: fine) {

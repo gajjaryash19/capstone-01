@@ -6,7 +6,9 @@ import { http, HttpResponse } from 'msw'
 import { MotionConfig } from 'motion/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AppHeader } from '@/components/navigation/AppHeader'
 import { AppSidebar } from '@/components/navigation/AppSidebar'
+import { AppTooltipProvider } from '@/components/ui/Tooltip'
 import { API_BASE_URL } from '@/config/constants'
 import { AuthContext, type AuthContextValue } from '@/context/AuthContext'
 import { ThemeProvider } from '@/context/ThemeProvider'
@@ -148,7 +150,7 @@ describe('ProfilePage consolidated account and settings workflow', () => {
     expect(await screen.findByText('Unreachable')).toBeInTheDocument()
   })
 
-  it('links sidebar navigation to /app/profile and signs out cleanly', async () => {
+  it('keeps Profile out of the dashboard sidebar and provides user controls from the top navbar', async () => {
     const user = userEvent.setup()
     const signOut = vi.fn(async () => ({ error: null }))
     const authValue = createAuthMock({ signOut })
@@ -159,23 +161,29 @@ describe('ProfilePage consolidated account and settings workflow', () => {
           <QueryClientProvider
             client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
           >
-            <MemoryRouter initialEntries={['/app/profile']}>
-              <AppSidebar />
-              <Routes>
-                <Route path="/app/profile" element={<ProfilePage />} />
-                <Route path="/login" element={<div data-testid="login-route">Login</div>} />
-              </Routes>
-            </MemoryRouter>
+            <AppTooltipProvider>
+              <MemoryRouter initialEntries={['/app/profile']}>
+                <AppSidebar />
+                <AppHeader onToggleMobile={vi.fn()} />
+                <Routes>
+                  <Route path="/app/profile" element={<ProfilePage />} />
+                  <Route path="/login" element={<div data-testid="login-route">Login</div>} />
+                </Routes>
+              </MemoryRouter>
+            </AppTooltipProvider>
           </QueryClientProvider>
         </AuthContext.Provider>
       </ThemeProvider>,
     )
 
-    const profileLink = screen.getByRole('link', { name: /Profile/i })
-    expect(profileLink).toHaveAttribute('href', '/app/profile')
+    expect(screen.queryByRole('link', { name: /Profile/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Settings/i })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    await user.click(screen.getByRole('button', { name: /Account menu for Ada Lovelace/i }))
+    expect(screen.getByRole('menuitem', { name: /Profile & Account Security/i })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: /Homepage/i })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('menuitem', { name: /Sign Out/i }))
     expect(signOut).toHaveBeenCalledTimes(1)
     expect(await screen.findByTestId('login-route')).toBeInTheDocument()
   })

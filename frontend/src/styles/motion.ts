@@ -8,30 +8,14 @@
 
 import type { Variants } from 'motion/react'
 
-/** Unified easing vocabulary (3 core CSS/Motion curves + GSAP counterparts) */
+/** Unified easing vocabulary (3 core curves) */
 export const EASINGS = {
   /** Snappy ease-out for entrances, popovers, and interactive UI feedback */
   out: [0.23, 1, 0.32, 1] as const,
   /** Symmetrical ease-in-out for on-screen shifts and state morphs */
   inOut: [0.77, 0, 0.175, 1] as const,
-  /** Weighted iOS-like curve for drawers, sidebars, and sheets */
+  /** Weighted curve for drawers, sidebars, and sheets */
   drawer: [0.32, 0.72, 0, 1] as const,
-  /** Semantic aliases keeping existing consumers uniform */
-  sharp: [0.23, 1, 0.32, 1] as const,
-  cinemaOut: [0.23, 1, 0.32, 1] as const,
-  cinemaInOut: [0.77, 0, 0.175, 1] as const,
-  /** GSAP-equivalent easing strings */
-  gsap: {
-    out: 'power3.out',
-    editorial: 'power3.out',
-    reveal: 'power4.out',
-    inOut: 'power3.inOut',
-    sharp: 'power3.out',
-    cinemaOut: 'expo.out',
-    cinemaInOut: 'power4.inOut',
-    aperture: 'power4.inOut',
-    scrub: 'none',
-  },
 } as const
 
 /** Standardized 5-step duration scale (in seconds) */
@@ -46,12 +30,7 @@ export const DURATION = {
   drawer: 0.36,
   /** 600ms - Section reveals & chart transitions */
   reveal: 0.6,
-  /** Semantic aliases mapped strictly to the 5 core steps */
-  moderate: 0.24,
-  aperture: 0.6,
-  revealSlow: 0.6,
-  cinema: 0.6,
-  cinemaSlow: 0.6,
+  /** Chart animation baseline duration */
   chart: 0.6,
 } as const
 
@@ -74,7 +53,7 @@ export function getChartAnimationProps(shouldReduceMotion: boolean | null | unde
  */
 export function getStaggerContainer(
   shouldReduceMotion: boolean | null | undefined = false,
-  staggerDelay = 0.04,
+  staggerDelay = 0,
 ): Variants {
   const isReduced = Boolean(shouldReduceMotion)
   return {
@@ -85,7 +64,7 @@ export function getStaggerContainer(
       opacity: 1,
       transition: {
         staggerChildren: isReduced ? 0 : staggerDelay,
-        delayChildren: isReduced ? 0 : 0.02,
+        delayChildren: 0,
       },
     },
   }

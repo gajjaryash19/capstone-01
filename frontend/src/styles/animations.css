@@ -23,18 +23,21 @@
   }
 }
 
-@keyframes pulseRestrained {
-  0%,
-  100% {
-    opacity: 0.6;
+@keyframes vyoraSoftEnter {
+  from {
+    opacity: 0;
   }
-  50% {
-    opacity: 0.25;
+  to {
+    opacity: 1;
   }
 }
 
-.animate-pulse-subtle {
-  animation: pulseRestrained 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+.animate-soft-enter {
+  animation: vyoraSoftEnter 260ms var(--ease-out) both;
+}
+
+.animate-fullscreen-enter {
+  animation: vyoraSoftEnter 320ms var(--ease-out) 90ms backwards;
 }
 
 @keyframes vyoraRouteSweep {
@@ -47,56 +50,11 @@
 }
 
 .animate-route-sweep {
-  animation: vyoraRouteSweep 1.25s var(--ease-out) infinite;
-}
-
-/* =========================================================================
-   View Transitions API for Seamless Route Navigation
-   ========================================================================= */
-
-@view-transition {
-  navigation: auto;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 220ms;
-  animation-timing-function: var(--ease-out);
-}
-
-::view-transition-old(root) {
-  animation-name: vyoraNavFadeOut;
-}
-
-::view-transition-new(root) {
-  animation-name: vyoraNavFadeIn;
-}
-
-@keyframes vyoraNavFadeOut {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes vyoraNavFadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  animation: vyoraRouteSweep 1.6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
 }
 
 /* Comprehensive Accessibility Overrides for prefers-reduced-motion & in-app user toggle */
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 0.01ms !important;
-  }
-
   *,
   *::before,
   *::after {
@@ -106,7 +64,6 @@
     scroll-behavior: auto !important;
   }
 
-  .animate-pulse-subtle,
   .animate-route-sweep {
     animation: none !important;
     opacity: 1 !important;
@@ -128,7 +85,6 @@ html[data-reduced-motion='true'] *::after {
   scroll-behavior: auto !important;
 }
 
-html[data-reduced-motion='true'] .animate-pulse-subtle,
 html[data-reduced-motion='true'] .animate-route-sweep {
   animation: none !important;
   opacity: 1 !important;

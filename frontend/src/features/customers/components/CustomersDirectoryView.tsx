@@ -1,13 +1,12 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
-import { Download, Check, RefreshCw } from 'lucide-react'
+import { Download, Check } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { ErrorState } from '@/components/feedback/ErrorState'
-import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import { formatNumber } from '@/lib/formatters'
 import { getStaggerContainer, getItemVariants } from '@/styles/motion'
 import { useCustomerDirectory } from '@/features/customers/hooks/useCustomerDirectory'
@@ -16,11 +15,13 @@ import { CustomerFilterBar } from '@/features/customers/components/CustomerFilte
 import { CustomerTable } from '@/features/customers/components/CustomerTable'
 import { CustomerCardList } from '@/features/customers/components/CustomerCardList'
 import { CustomerPagination } from '@/features/customers/components/CustomerPagination'
+import { CustomerQuickInspectDrawer } from '@/features/customers/components/CustomerQuickInspectDrawer'
 import type { CustomerListItem } from '@/features/customers/types'
 
 export function CustomersDirectoryView() {
   const navigate = useNavigate()
   const shouldReduceMotion = useReducedMotion()
+  const [previewCustomer, setPreviewCustomer] = useState<CustomerListItem | null>(null)
   const {
     customers,
     totalItems,
@@ -88,13 +89,12 @@ export function CustomersDirectoryView() {
           title="Customers"
           description="Search, filter, and inspect individual customer ledgers and expected 90-day spend forecasts."
           badge={
-            <Badge variant="neutral" dot className="shrink-0 font-mono text-xs">
+            <Badge variant="neutral" className="shrink-0 font-mono text-xs">
               {formatNumber(globalKpis.totalCustomers)} Accounts
             </Badge>
           }
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              <KnownLimitationsLink className="mr-1" />
               <span role="status" aria-live="polite" className="sr-only">
                 {exportSuccess ? `Exported ${customers.length} customer records to CSV.` : ''}
               </span>
@@ -117,17 +117,6 @@ export function CustomersDirectoryView() {
                     <span>Export Page</span>
                   </>
                 )}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void refresh()}
-                loading={isLoading}
-                className="gap-1.5 cursor-pointer text-xs"
-                aria-label="Refresh customer data"
-              >
-                {!isLoading && <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
-                <span className="sr-only sm:not-sr-only">Refresh</span>
               </Button>
             </div>
           }
@@ -185,6 +174,7 @@ export function CustomersDirectoryView() {
             sortDirection={sortDirection}
             onSort={setSort}
             onSelectCustomer={handleSelectCustomer}
+            onPreviewCustomer={setPreviewCustomer}
             onResetFilters={resetFilters}
             hasActiveFilters={hasActiveFilters}
           />
@@ -236,6 +226,12 @@ export function CustomersDirectoryView() {
           />
         )}
       </motion.section>
+
+      <CustomerQuickInspectDrawer
+        customer={previewCustomer}
+        currency={currency}
+        onClose={() => setPreviewCustomer(null)}
+      />
     </motion.div>
   )
 }
