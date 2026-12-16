@@ -17,7 +17,8 @@ const variantStyles: Record<NonNullable<ButtonProps['variant']>, string> = {
     'bg-secondary text-secondary-foreground hover-fine:hover:bg-surface-hover border border-border/75 active:bg-surface-hover',
   outline:
     'border border-border bg-surface text-foreground hover-fine:hover:bg-surface-hover hover-fine:hover:border-border-strong active:bg-muted/80',
-  ghost: 'text-foreground hover-fine:hover:bg-surface-hover active:bg-muted/80 border border-transparent',
+  ghost:
+    'text-foreground hover-fine:hover:bg-surface-hover active:bg-muted/80 border border-transparent',
   destructive:
     'bg-destructive text-destructive-foreground hover-fine:hover:bg-destructive/90 shadow-xs border border-transparent active:bg-red-600',
   link: 'text-primary underline-offset-4 hover:underline p-0 h-auto active:opacity-80 border-transparent',

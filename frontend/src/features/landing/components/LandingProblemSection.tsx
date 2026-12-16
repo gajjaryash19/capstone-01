@@ -151,11 +151,7 @@ export function LandingProblemSection() {
           { opacity: 1, y: 0, scale: 1, duration: 0.42, ease: 'vyoraEditorial' },
           0.32,
         )
-        tl.to(
-          highlightRuleRef.current,
-          { scaleX: 1, duration: 0.35, ease: 'vyoraExpo' },
-          0.42,
-        )
+        tl.to(highlightRuleRef.current, { scaleX: 1, duration: 0.35, ease: 'vyoraExpo' }, 0.42)
 
         // Scramble-decode forward forecast readouts near cutoff lock
         const steadyForecast = cardSteadyRef.current.querySelector('[data-forecast-val]')
@@ -235,7 +231,8 @@ export function LandingProblemSection() {
 
             <p className="text-sm leading-[1.68] text-foreground-subtle text-pretty">
               Vyora separates recency, repeat cadence, and signed net spend before forecasting the
-              next 90 days—never inventing speculative multi-year profit where margin cost is unknown.
+              next 90 days—never inventing speculative multi-year profit where margin cost is
+              unknown.
             </p>
 
             <div className="pt-2">
@@ -287,7 +284,11 @@ export function LandingProblemSection() {
                   <span>Cutoff T0 Split</span>
                   <span>Next 90d Trajectory</span>
                 </div>
-                <svg viewBox="0 0 520 74" className="w-full h-14 overflow-visible" aria-hidden="true">
+                <svg
+                  viewBox="0 0 520 74"
+                  className="w-full h-14 overflow-visible"
+                  aria-hidden="true"
+                >
                   <line
                     x1="260"
                     y1="4"
@@ -354,7 +355,9 @@ export function LandingProblemSection() {
                       <h3 className="font-display text-lg font-semibold tracking-tight text-foreground">
                         {acct.name}
                       </h3>
-                      <p className="text-xs leading-relaxed text-foreground-muted">{acct.pattern}</p>
+                      <p className="text-xs leading-relaxed text-foreground-muted">
+                        {acct.pattern}
+                      </p>
                     </div>
 
                     <dl className="space-y-2.5 border-t border-border pt-4 font-mono text-xs tabular-nums">
@@ -364,7 +367,13 @@ export function LandingProblemSection() {
                       </div>
                       <div className="flex items-center justify-between">
                         <dt className="text-foreground-subtle">Credit Returns</dt>
-                        <dd className={acct.returnsNet.startsWith('-') ? 'text-warning' : 'text-foreground-muted'}>
+                        <dd
+                          className={
+                            acct.returnsNet.startsWith('-')
+                              ? 'text-warning'
+                              : 'text-foreground-muted'
+                          }
+                        >
                           {acct.returnsNet}
                         </dd>
                       </div>

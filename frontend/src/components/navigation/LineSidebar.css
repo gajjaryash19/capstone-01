@@ -315,7 +315,9 @@ html[data-reduced-motion='true'] .vyora-line-sidebar__icon,
 html[data-reduced-motion='true'] .vyora-line-sidebar__text,
 html[data-reduced-motion='true'] .vyora-line-sidebar__active-dot,
 html[data-reduced-motion='true'] .vyora-line-sidebar__marker,
-html[data-reduced-motion='true'] .vyora-line-sidebar--markers .vyora-line-sidebar__item:not(:last-child)::after,
+html[data-reduced-motion='true']
+  .vyora-line-sidebar--markers
+  .vyora-line-sidebar__item:not(:last-child)::after,
 html[data-reduced-motion='true'] .vyora-line-sidebar--compact .vyora-line-sidebar__item::after {
   transition-duration: 0.01ms !important;
 }

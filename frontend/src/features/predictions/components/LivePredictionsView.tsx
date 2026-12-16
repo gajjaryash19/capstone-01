@@ -534,98 +534,98 @@ export function LivePredictionsView() {
         <div className="overflow-x-auto max-h-[68vh] overflow-y-auto">
           <Table aria-label="Customer 90-day revenue predictions">
             <TableHeader className="sticky top-0 z-10 bg-surface-elevated/95 backdrop-blur-xs">
-            <TableRow className="hover:bg-transparent">
-              <TableHead>
-                <span className="text-xs font-medium text-foreground-subtle">Customer</span>
-              </TableHead>
-              {renderSortBtn('predictedClv', 'Expected 90d Spend', true)}
-              {renderSortBtn('historicalRevenue', 'Historical Net', true)}
-              {renderSortBtn('totalOrders', 'Orders', true)}
-              {renderSortBtn('lastPurchaseDate', 'Last Order', false)}
-              <TableHead className="text-right">
-                <span className="text-xs font-medium text-foreground-subtle">Details</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {items.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="h-36 text-center text-xs text-foreground-muted">
-                  No customer predictions match &ldquo;{debouncedQuery}&rdquo;.
-                </TableCell>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>
+                  <span className="text-xs font-medium text-foreground-subtle">Customer</span>
+                </TableHead>
+                {renderSortBtn('predictedClv', 'Expected 90d Spend', true)}
+                {renderSortBtn('historicalRevenue', 'Historical Net', true)}
+                {renderSortBtn('totalOrders', 'Orders', true)}
+                {renderSortBtn('lastPurchaseDate', 'Last Order', false)}
+                <TableHead className="text-right">
+                  <span className="text-xs font-medium text-foreground-subtle">Details</span>
+                </TableHead>
               </TableRow>
-            ) : (
-              items.map((row: CustomerSummaryResponse) => {
-                const label = row.name ?? `Customer ${row.id}`
-                const profileHref = `/app/customers/${encodeURIComponent(row.id)}`
-                return (
-                  <TableRow
-                    key={row.id}
-                    onClick={() => navigate(profileHref)}
-                    onPointerEnter={() => prefetchCustomerProfile(queryClient, row.id)}
-                    onFocus={() => prefetchCustomerProfile(queryClient, row.id)}
-                    tabIndex={0}
-                    role="button"
-                    aria-label={`Inspect prediction for ${label}`}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault()
-                        navigate(profileHref)
-                      }
-                    }}
-                    className="cursor-pointer hover-fine:hover:bg-surface-elevated/60 group outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:bg-surface-elevated/75"
-                  >
-                    <TableCell>
-                      <div className="font-medium text-foreground text-xs">{label}</div>
-                      <div className="font-mono text-[11px] text-foreground-muted tabular-nums">
-                        {row.id}
-                        {row.country ? ` · ${row.country}` : ''}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right font-mono font-medium tabular-nums text-accent">
-                      {formatCurrency(row.predictedClv, currency)}
-                    </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums text-foreground">
-                      {formatCurrency(row.historicalRevenue, currency)}
-                    </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums text-foreground-muted">
-                      {formatNumber(row.totalOrders)}
-                    </TableCell>
-                    <TableCell className="font-mono text-[11px] text-foreground-muted tabular-nums">
-                      {formatDate(row.lastPurchaseDate)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="inline-flex items-center justify-end gap-2">
-                        <SimpleTooltip content={`Quick preview ${label}`}>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setPreviewCustomer(row)
-                            }}
-                            aria-label={`Quick preview ${label}`}
-                            className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border bg-surface text-foreground-muted transition-colors hover-fine:hover:border-accent hover-fine:hover:text-accent cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            </TableHeader>
+            <TableBody>
+              {items.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="h-36 text-center text-xs text-foreground-muted">
+                    No customer predictions match &ldquo;{debouncedQuery}&rdquo;.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                items.map((row: CustomerSummaryResponse) => {
+                  const label = row.name ?? `Customer ${row.id}`
+                  const profileHref = `/app/customers/${encodeURIComponent(row.id)}`
+                  return (
+                    <TableRow
+                      key={row.id}
+                      onClick={() => navigate(profileHref)}
+                      onPointerEnter={() => prefetchCustomerProfile(queryClient, row.id)}
+                      onFocus={() => prefetchCustomerProfile(queryClient, row.id)}
+                      tabIndex={0}
+                      role="button"
+                      aria-label={`Inspect prediction for ${label}`}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          navigate(profileHref)
+                        }
+                      }}
+                      className="cursor-pointer hover-fine:hover:bg-surface-elevated/60 group outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:bg-surface-elevated/75"
+                    >
+                      <TableCell>
+                        <div className="font-medium text-foreground text-xs">{label}</div>
+                        <div className="font-mono text-[11px] text-foreground-muted tabular-nums">
+                          {row.id}
+                          {row.country ? ` · ${row.country}` : ''}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right font-mono font-medium tabular-nums text-accent">
+                        {formatCurrency(row.predictedClv, currency)}
+                      </TableCell>
+                      <TableCell className="text-right font-mono tabular-nums text-foreground">
+                        {formatCurrency(row.historicalRevenue, currency)}
+                      </TableCell>
+                      <TableCell className="text-right font-mono tabular-nums text-foreground-muted">
+                        {formatNumber(row.totalOrders)}
+                      </TableCell>
+                      <TableCell className="font-mono text-[11px] text-foreground-muted tabular-nums">
+                        {formatDate(row.lastPurchaseDate)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <SimpleTooltip content={`Quick preview ${label}`}>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setPreviewCustomer(row)
+                              }}
+                              aria-label={`Quick preview ${label}`}
+                              className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border bg-surface text-foreground-muted transition-colors hover-fine:hover:border-accent hover-fine:hover:text-accent cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </SimpleTooltip>
+                          <Link
+                            to={profileHref}
+                            onClick={(e) => e.stopPropagation()}
+                            tabIndex={-1}
+                            aria-label={`Open profile for ${label}`}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover-fine:group-hover:text-foreground transition-colors"
                           >
-                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        </SimpleTooltip>
-                        <Link
-                          to={profileHref}
-                          onClick={(e) => e.stopPropagation()}
-                          tabIndex={-1}
-                          aria-label={`Open profile for ${label}`}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover-fine:group-hover:text-foreground transition-colors"
-                        >
-                          <span>Inspect</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
+                            <span>Inspect</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })
+              )}
+            </TableBody>
           </Table>
         </div>
       </Card>

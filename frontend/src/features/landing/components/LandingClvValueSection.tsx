@@ -23,25 +23,36 @@ const PIPELINE_STAGES: PipelineStage[] = [
     title: 'Ingest & Preserve Net Returns',
     shortSummary: 'Normalize customer IDs, timestamps, and signed amounts from raw retail CSVs.',
     inputs: ['Customer identifier', 'Order timestamp', 'Signed amount (orders + credits)'],
-    guarantee: 'Keeps negative return adjustments inside net historical spend instead of inflating sales.',
-    limitation: 'Rows without valid customer identifiers are counted cleanly and excluded prior to training.',
+    guarantee:
+      'Keeps negative return adjustments inside net historical spend instead of inflating sales.',
+    limitation:
+      'Rows without valid customer identifiers are counted cleanly and excluded prior to training.',
   },
   {
     id: 'cutoff',
     step: '02',
     title: 'Isolate Signals Before Cutoff T0',
-    shortSummary: 'Compute behavioral features strictly up to T0 so zero future data leaks backward.',
+    shortSummary:
+      'Compute behavioral features strictly up to T0 so zero future data leaks backward.',
     inputs: ['Recency (days elapsed)', 'Repeat order cadence', 'Pre-T0 signed net revenue'],
-    guarantee: 'Every predictor uses strictly pre-cutoff purchases; later months form the unseen 90d target.',
-    limitation: 'Requires sufficient longitudinal order depth (>= 135 days) for full out-of-time validation.',
+    guarantee:
+      'Every predictor uses strictly pre-cutoff purchases; later months form the unseen 90d target.',
+    limitation:
+      'Requires sufficient longitudinal order depth (>= 135 days) for full out-of-time validation.',
   },
   {
     id: 'audit',
     step: '03',
     title: 'Benchmark Before Acting',
-    shortSummary: 'Compare RandomForest forecasts side-by-side with naive heuristics on unseen months.',
-    inputs: ['RandomForest Regressor', 'Linear RFM baseline', 'Mean & Median baselines (MAE / RMSE)'],
-    guarantee: 'Displays native-currency holdout errors right beside predictions so teams inspect lift directly.',
+    shortSummary:
+      'Compare RandomForest forecasts side-by-side with naive heuristics on unseen months.',
+    inputs: [
+      'RandomForest Regressor',
+      'Linear RFM baseline',
+      'Mean & Median baselines (MAE / RMSE)',
+    ],
+    guarantee:
+      'Displays native-currency holdout errors right beside predictions so teams inspect lift directly.',
     limitation: 'Estimates 90-day forward revenue only—not speculative lifetime profit margins.',
   },
 ]
@@ -166,14 +177,7 @@ export function LandingClvValueSection() {
           {/* Scrubbed DrawSVG Connecting Vector Rail */}
           <div className="hidden md:block px-8" aria-hidden="true">
             <svg viewBox="0 0 1200 18" className="w-full h-4 overflow-visible">
-              <line
-                x1="0"
-                y1="9"
-                x2="1200"
-                y2="9"
-                className="stroke-border"
-                strokeWidth="1"
-              />
+              <line x1="0" y1="9" x2="1200" y2="9" className="stroke-border" strokeWidth="1" />
               <path
                 ref={railLineRef}
                 d="M 0 9 L 1200 9"

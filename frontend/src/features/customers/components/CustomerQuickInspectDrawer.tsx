@@ -269,10 +269,7 @@ function QuickInspectPanel({
             Close
           </Button>
           <Button asChild size="sm">
-            <Link
-              to={profileHref}
-              onPointerEnter={() => prefetchRoute('customerProfile')}
-            >
+            <Link to={profileHref} onPointerEnter={() => prefetchRoute('customerProfile')}>
               <span>Open Full Profile</span>
               <ArrowUpRight className="ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
             </Link>

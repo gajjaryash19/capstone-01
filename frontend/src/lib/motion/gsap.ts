@@ -20,13 +20,7 @@ export function configureGsap(): typeof gsap {
   }
 
   if (!isConfigured) {
-    gsap.registerPlugin(
-      ScrollTrigger,
-      SplitText,
-      DrawSVGPlugin,
-      ScrambleTextPlugin,
-      CustomEase,
-    )
+    gsap.registerPlugin(ScrollTrigger, SplitText, DrawSVGPlugin, ScrambleTextPlugin, CustomEase)
 
     CustomEase.create('vyoraExpo', 'M0,0 C0.16,1 0.3,1 1,1')
     CustomEase.create('vyoraEditorial', 'M0,0 C0.22,0.61 0.36,1 1,1')

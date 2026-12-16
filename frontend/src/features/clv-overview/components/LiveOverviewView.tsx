@@ -249,9 +249,7 @@ export function LiveOverviewView() {
       {/* Primary Visual Visualizations: Real Top Predicted Accounts + Holdout Evaluation */}
       <motion.div variants={itemVariants} className="grid grid-cols-1 xl:grid-cols-2 gap-6 min-w-0">
         {topCustomers.length > 0 && (
-          <Suspense
-            fallback={<LoadingState message="Loading forecast chart…" className="h-64" />}
-          >
+          <Suspense fallback={<LoadingState message="Loading forecast chart…" className="h-64" />}>
             <LiveTopForecastsChart customers={topCustomers} currency={currency} />
           </Suspense>
         )}

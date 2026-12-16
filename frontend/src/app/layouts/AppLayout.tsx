@@ -176,10 +176,7 @@ export function AppLayout() {
           ref={mainRef}
           className="vyora-scrollbar-hidden relative flex-1 overflow-y-auto overflow-x-hidden bg-background p-4 sm:p-6 lg:p-8 scroll-smooth focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <FloatingScrollIndicator
-            containerRef={mainRef}
-            className="top-[calc(50%+1.75rem)]"
-          />
+          <FloatingScrollIndicator containerRef={mainRef} className="top-[calc(50%+1.75rem)]" />
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={location.pathname}

@@ -33,7 +33,9 @@ const primaryNavItems: LineSidebarItem[] = [
   { label: 'Insights', to: '/app/insights', icon: Lightbulb },
 ]
 
-const secondaryNavItems: LineSidebarItem[] = [{ label: 'Upload CSV', to: '/app/upload', icon: Upload }]
+const secondaryNavItems: LineSidebarItem[] = [
+  { label: 'Upload CSV', to: '/app/upload', icon: Upload },
+]
 
 export function AppSidebar({
   collapsed = false,

@@ -116,7 +116,9 @@ const CustomerTableRow = memo(function CustomerTableRow({
             <span className="font-mono">{customer.id}</span>
             {secondaryMeta && (
               <>
-                <span className="text-border-strong" aria-hidden="true">·</span>
+                <span className="text-border-strong" aria-hidden="true">
+                  ·
+                </span>
                 <span className="truncate">{secondaryMeta}</span>
               </>
             )}
@@ -228,7 +230,10 @@ function CustomerTableComponent({
                 <ArrowDown className="h-3 w-3 text-accent" aria-hidden="true" />
               )
             ) : (
-              <ArrowUpDown className="h-3 w-3 opacity-35 group-hover:opacity-100" aria-hidden="true" />
+              <ArrowUpDown
+                className="h-3 w-3 opacity-35 group-hover:opacity-100"
+                aria-hidden="true"
+              />
             )}
           </span>
         </button>

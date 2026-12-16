@@ -60,9 +60,7 @@ export function LiveSegmentsView() {
         description="Customer cohorts grouped by source segment or rule-based RFM scoring (recency, repeat frequency, net spend)."
         badge={
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="neutral">
-              {segments.length} Segments
-            </Badge>
+            <Badge variant="neutral">{segments.length} Segments</Badge>
             <Badge variant="neutral">Rule-based score</Badge>
           </div>
         }

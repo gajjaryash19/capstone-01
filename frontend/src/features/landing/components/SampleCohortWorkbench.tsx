@@ -251,7 +251,11 @@ export function SampleCohortWorkbench() {
 
       {/* Filter Pills + Smooth Settling Cohort Totals */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border bg-background/55 px-5 py-3.5 sm:px-7">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Cohort filter">
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label="Cohort filter"
+        >
           {FILTER_OPTIONS.map((opt) => {
             const active = segment === opt.id
             return (
@@ -405,7 +409,9 @@ function FragmentRow({
             onClick={onToggle}
             aria-expanded={isExpanded}
             aria-label={
-              isExpanded ? `Collapse details for ${buyer.customerName}` : `Inspect ${buyer.customerName}`
+              isExpanded
+                ? `Collapse details for ${buyer.customerName}`
+                : `Inspect ${buyer.customerName}`
             }
             className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface-elevated text-foreground-muted transition-[transform,border-color,color] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:border-accent/60 hover-fine:hover:text-foreground active:scale-95 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >

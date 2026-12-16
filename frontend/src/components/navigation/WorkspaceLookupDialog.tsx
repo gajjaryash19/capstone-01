@@ -16,23 +16,59 @@ interface RouteShortcut {
   description: string
   to: string
   prefetchKey:
-    | 'overview'
-    | 'customers'
-    | 'evaluation'
-    | 'segments'
-    | 'predictions'
-    | 'insights'
-    | 'upload'
+    'overview' | 'customers' | 'evaluation' | 'segments' | 'predictions' | 'insights' | 'upload'
 }
 
 const WORKSPACE_ROUTES: RouteShortcut[] = [
-  { id: 'r-overview', label: 'Overview', description: '90-day portfolio forecast and KPIs', to: '/app', prefetchKey: 'overview' },
-  { id: 'r-customers', label: 'Customers', description: 'Search and filter individual buyer ledgers', to: '/app/customers', prefetchKey: 'customers' },
-  { id: 'r-predictions', label: 'Predictions', description: 'Compare forecasted vs historical spend', to: '/app/predictions', prefetchKey: 'predictions' },
-  { id: 'r-segments', label: 'Segments', description: 'Rule-based buyer tiers and churn risk', to: '/app/segments', prefetchKey: 'segments' },
-  { id: 'r-evaluation', label: 'Model Evaluation', description: 'Chronological holdout MAE and RMSE baselines', to: '/app/evaluation', prefetchKey: 'evaluation' },
-  { id: 'r-insights', label: 'Insights', description: 'Prioritized customer retention signals', to: '/app/insights', prefetchKey: 'insights' },
-  { id: 'r-upload', label: 'Upload CSV', description: 'Import new order files and retrain pipeline', to: '/app/upload', prefetchKey: 'upload' },
+  {
+    id: 'r-overview',
+    label: 'Overview',
+    description: '90-day portfolio forecast and KPIs',
+    to: '/app',
+    prefetchKey: 'overview',
+  },
+  {
+    id: 'r-customers',
+    label: 'Customers',
+    description: 'Search and filter individual buyer ledgers',
+    to: '/app/customers',
+    prefetchKey: 'customers',
+  },
+  {
+    id: 'r-predictions',
+    label: 'Predictions',
+    description: 'Compare forecasted vs historical spend',
+    to: '/app/predictions',
+    prefetchKey: 'predictions',
+  },
+  {
+    id: 'r-segments',
+    label: 'Segments',
+    description: 'Rule-based buyer tiers and churn risk',
+    to: '/app/segments',
+    prefetchKey: 'segments',
+  },
+  {
+    id: 'r-evaluation',
+    label: 'Model Evaluation',
+    description: 'Chronological holdout MAE and RMSE baselines',
+    to: '/app/evaluation',
+    prefetchKey: 'evaluation',
+  },
+  {
+    id: 'r-insights',
+    label: 'Insights',
+    description: 'Prioritized customer retention signals',
+    to: '/app/insights',
+    prefetchKey: 'insights',
+  },
+  {
+    id: 'r-upload',
+    label: 'Upload CSV',
+    description: 'Import new order files and retrain pipeline',
+    to: '/app/upload',
+    prefetchKey: 'upload',
+  },
 ]
 
 interface LookupOption {

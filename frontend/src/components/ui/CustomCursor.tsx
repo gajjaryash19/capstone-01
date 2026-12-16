@@ -195,9 +195,7 @@ export function CustomCursor() {
       reducedMotion = prefersReducedMotion()
     }
     const motionAttrObserver =
-      typeof MutationObserver !== 'undefined'
-        ? new MutationObserver(syncReducedMotion)
-        : null
+      typeof MutationObserver !== 'undefined' ? new MutationObserver(syncReducedMotion) : null
     motionAttrObserver?.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['data-reduced-motion'],

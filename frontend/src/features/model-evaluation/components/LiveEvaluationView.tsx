@@ -221,9 +221,7 @@ export function LiveEvaluationView() {
 
       {/* Holdout Chart (Validation / Test Toggle) */}
       <motion.div variants={itemVariants}>
-        <Suspense
-          fallback={<LoadingState message="Loading comparison chart…" className="h-64" />}
-        >
+        <Suspense fallback={<LoadingState message="Loading comparison chart…" className="h-64" />}>
           <LiveEvaluationComparisonChart
             comparison={evaluation.comparison}
             splits={evaluation.splits}

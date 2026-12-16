@@ -173,11 +173,7 @@ export function LiveCustomerProfileView() {
         <PageHeader
           title={customer.name ?? `Customer ${customer.id}`}
           description={`Ledger record ${customer.id}. Monetary totals represent signed net spend in ${currency}.`}
-          badge={
-            <Badge variant="neutral">
-              {customer.country ?? 'Live Account'}
-            </Badge>
-          }
+          badge={<Badge variant="neutral">{customer.country ?? 'Live Account'}</Badge>}
           actions={
             <div className="flex items-center gap-3">
               <KnownLimitationsLink />

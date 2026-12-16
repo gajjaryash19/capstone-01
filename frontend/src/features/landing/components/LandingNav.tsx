@@ -260,16 +260,14 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
             )}
             aria-label="Vyora Home"
           >
-            <VyoraLogo
-              variant="primary"
-              size="sm"
-              wordmarkClassName="text-xs sm:text-[13px]"
-            />
+            <VyoraLogo variant="primary" size="sm" wordmarkClassName="text-xs sm:text-[13px]" />
           </Link>
 
           {/* Right: Circular Theme Toggle + Primary CTA Pill + Animated MENU Pill + 3-Card Dropdown */}
           <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <div className={cn('pointer-events-auto', isHidden && !menuOpen && 'pointer-events-none')}>
+            <div
+              className={cn('pointer-events-auto', isHidden && !menuOpen && 'pointer-events-none')}
+            >
               <ThemeSwitcher className="h-9 w-9 sm:h-10 sm:w-10 border border-border-strong bg-surface-elevated/95 text-foreground shadow-xs hover-fine:hover:border-accent/60 hover-fine:hover:bg-surface-hover" />
             </div>
 

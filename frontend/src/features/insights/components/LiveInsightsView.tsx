@@ -41,9 +41,7 @@ export function LiveInsightsView() {
         description="Rule-based customer action signals prioritizing retention risk and high-expectation cohorts."
         badge={
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="neutral">
-              {insights.length} Active Items
-            </Badge>
+            <Badge variant="neutral">{insights.length} Active Items</Badge>
             <Badge variant="neutral">Rule-based prioritization</Badge>
           </div>
         }

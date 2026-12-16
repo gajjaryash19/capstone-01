@@ -74,7 +74,9 @@ export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProp
               onKeyDown={(event) => handleSegmentKeyDown(event, index)}
               className={cn(
                 'relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-                isSelected ? 'text-foreground' : 'text-foreground-muted hover-fine:hover:text-foreground',
+                isSelected
+                  ? 'text-foreground'
+                  : 'text-foreground-muted hover-fine:hover:text-foreground',
               )}
             >
               {isSelected && (
@@ -122,10 +124,16 @@ export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProp
               initial={shouldReduceMotion ? false : { rotate: -40, scale: 0.9, opacity: 0 }}
               animate={{ rotate: 0, scale: 1, opacity: 1 }}
               exit={shouldReduceMotion ? undefined : { rotate: 40, scale: 0.9, opacity: 0 }}
-              transition={{ duration: shouldReduceMotion ? 0.01 : DURATION.fast, ease: EASINGS.out }}
+              transition={{
+                duration: shouldReduceMotion ? 0.01 : DURATION.fast,
+                ease: EASINGS.out,
+              }}
               className="flex items-center justify-center"
             >
-              <Sun className="h-4 w-4 transition-transform duration-200 hover-fine:group-hover:rotate-12" aria-hidden="true" />
+              <Sun
+                className="h-4 w-4 transition-transform duration-200 hover-fine:group-hover:rotate-12"
+                aria-hidden="true"
+              />
             </motion.span>
           ) : (
             <motion.span
@@ -134,10 +142,16 @@ export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProp
               initial={shouldReduceMotion ? false : { rotate: 40, scale: 0.9, opacity: 0 }}
               animate={{ rotate: 0, scale: 1, opacity: 1 }}
               exit={shouldReduceMotion ? undefined : { rotate: -40, scale: 0.9, opacity: 0 }}
-              transition={{ duration: shouldReduceMotion ? 0.01 : DURATION.fast, ease: EASINGS.out }}
+              transition={{
+                duration: shouldReduceMotion ? 0.01 : DURATION.fast,
+                ease: EASINGS.out,
+              }}
               className="flex items-center justify-center"
             >
-              <Moon className="h-4 w-4 transition-transform duration-200 hover-fine:group-hover:-rotate-12" aria-hidden="true" />
+              <Moon
+                className="h-4 w-4 transition-transform duration-200 hover-fine:group-hover:-rotate-12"
+                aria-hidden="true"
+              />
             </motion.span>
           )}
         </AnimatePresence>

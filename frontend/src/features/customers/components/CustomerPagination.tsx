@@ -58,9 +58,11 @@ export function CustomerPagination({
       {/* Left: Results count and page size selector */}
       <div className="flex items-center gap-3 text-muted-foreground w-full sm:w-auto justify-between sm:justify-start">
         <span className="tabular-nums font-mono text-[11px]">
-          Showing <strong className="text-foreground font-semibold">{formatNumber(startIndex)}</strong> to{' '}
+          Showing{' '}
+          <strong className="text-foreground font-semibold">{formatNumber(startIndex)}</strong> to{' '}
           <strong className="text-foreground font-semibold">{formatNumber(endIndex)}</strong> of{' '}
-          <strong className="text-foreground font-semibold">{formatNumber(totalItems)}</strong> customers
+          <strong className="text-foreground font-semibold">{formatNumber(totalItems)}</strong>{' '}
+          customers
         </span>
 
         <div className="flex items-center gap-1.5 pl-2.5 border-l border-border/60">

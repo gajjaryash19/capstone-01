@@ -22,7 +22,8 @@ const WORKSPACE_MODULES: WorkspaceModule[] = [
     id: 'overview',
     category: '01 · Portfolio Forecast',
     title: 'Overview Dashboard',
-    summary: 'Inspect total expected 90-day spend across the uploaded buyer cohort net of historical returns.',
+    summary:
+      'Inspect total expected 90-day spend across the uploaded buyer cohort net of historical returns.',
     routeHref: '/app',
     prefetchKey: 'overview',
   },
@@ -30,7 +31,8 @@ const WORKSPACE_MODULES: WorkspaceModule[] = [
     id: 'customers',
     category: '02 · Account Intelligence',
     title: 'Customer Directory',
-    summary: 'Search and filter every buyer ledger with recency elapsed, confirmed order count, and forward projections.',
+    summary:
+      'Search and filter every buyer ledger with recency elapsed, confirmed order count, and forward projections.',
     routeHref: '/app/customers',
     prefetchKey: 'customers',
   },
@@ -38,7 +40,8 @@ const WORKSPACE_MODULES: WorkspaceModule[] = [
     id: 'evaluation',
     category: '03 · Holdout Verification',
     title: 'Model Benchmarks',
-    summary: 'Compare trained RandomForest MAE and RMSE directly against Linear RFM, Mean, and Median baselines.',
+    summary:
+      'Compare trained RandomForest MAE and RMSE directly against Linear RFM, Mean, and Median baselines.',
     routeHref: '/app/evaluation',
     prefetchKey: 'evaluation',
   },

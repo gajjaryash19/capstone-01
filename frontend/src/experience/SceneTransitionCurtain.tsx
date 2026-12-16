@@ -63,9 +63,7 @@ export const SceneTransitionCurtain = forwardRef<
   const [curtainPhase, setCurtainPhase] = useState<'idle' | 'covering' | 'revealing'>('idle')
   const [targetScene, setTargetScene] = useState<ActiveScene>(scene)
   const [transitionRun, setTransitionRun] = useState(0)
-  const pendingNavRef = useRef<{ to: To; options?: NavigateOptions; destPath: string } | null>(
-    null,
-  )
+  const pendingNavRef = useRef<{ to: To; options?: NavigateOptions; destPath: string } | null>(null)
 
   useEffect(() => {
     curtainPhaseRef.current = curtainPhase

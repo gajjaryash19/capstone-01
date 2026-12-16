@@ -7,10 +7,7 @@ export interface FloatingScrollIndicatorProps {
   className?: string
 }
 
-export function FloatingScrollIndicator({
-  containerRef,
-  className,
-}: FloatingScrollIndicatorProps) {
+export function FloatingScrollIndicator({ containerRef, className }: FloatingScrollIndicatorProps) {
   const trackRef = useRef<HTMLDivElement>(null)
   const thumbRef = useRef<HTMLDivElement>(null)
   const draggingRef = useRef(false)

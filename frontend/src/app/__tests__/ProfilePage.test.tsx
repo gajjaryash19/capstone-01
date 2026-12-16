@@ -180,7 +180,9 @@ describe('ProfilePage consolidated account and settings workflow', () => {
     expect(screen.queryByRole('link', { name: /Settings/i })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /Account menu for Ada Lovelace/i }))
-    expect(screen.getByRole('menuitem', { name: /Profile & Account Security/i })).toBeInTheDocument()
+    expect(
+      screen.getByRole('menuitem', { name: /Profile & Account Security/i }),
+    ).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: /Homepage/i })).toBeInTheDocument()
 
     await user.click(screen.getByRole('menuitem', { name: /Sign Out/i }))

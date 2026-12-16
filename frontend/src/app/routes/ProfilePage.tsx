@@ -378,25 +378,19 @@ export function ProfilePage() {
           <CardContent className="space-y-5">
             <dl className="grid grid-cols-1 gap-3 rounded-md border border-border/75 bg-surface-elevated/35 p-3.5 sm:grid-cols-3">
               <div className="space-y-1">
-                <dt className="text-xs text-muted-foreground">
-                  Member since
-                </dt>
+                <dt className="text-xs text-muted-foreground">Member since</dt>
                 <dd className="text-xs font-medium text-foreground tabular-nums">
                   {formatDate(user?.created_at)}
                 </dd>
               </div>
               <div className="space-y-1">
-                <dt className="text-xs text-muted-foreground">
-                  Last sign-in
-                </dt>
+                <dt className="text-xs text-muted-foreground">Last sign-in</dt>
                 <dd className="text-xs font-medium text-foreground tabular-nums">
                   {formatDate(user?.last_sign_in_at)}
                 </dd>
               </div>
               <div className="space-y-1">
-                <dt className="text-xs text-muted-foreground">
-                  Session expires
-                </dt>
+                <dt className="text-xs text-muted-foreground">Session expires</dt>
                 <dd className="text-xs font-medium text-foreground tabular-nums">
                   {activeSessionExpiry}
                 </dd>

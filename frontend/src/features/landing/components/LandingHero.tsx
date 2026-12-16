@@ -54,9 +54,15 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
     const cueEl = scrollCueRef.current
     const visualEl = visualLayerRef.current
     const contentEl = contentLayerRef.current
-    const allTargets = [introEl, rotateEl, supportEl, ...actionButtons, cueEl, visualEl, contentEl].filter(
-      Boolean,
-    )
+    const allTargets = [
+      introEl,
+      rotateEl,
+      supportEl,
+      ...actionButtons,
+      cueEl,
+      visualEl,
+      contentEl,
+    ].filter(Boolean)
 
     if (prefersReducedMotion()) {
       gsap.set(allTargets, { opacity: 1, y: 0, scale: 1, clearProps: 'all' })

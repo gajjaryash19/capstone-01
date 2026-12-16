@@ -74,7 +74,9 @@ function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCard
                   <span className="font-mono">{customer.id}</span>
                   {secondaryMeta && (
                     <>
-                      <span className="text-border-strong" aria-hidden="true">·</span>
+                      <span className="text-border-strong" aria-hidden="true">
+                        ·
+                      </span>
                       <span className="truncate">{secondaryMeta}</span>
                     </>
                   )}

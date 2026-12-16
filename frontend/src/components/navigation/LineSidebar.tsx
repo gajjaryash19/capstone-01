@@ -317,7 +317,12 @@ export function LineSidebar({
                     if (!key) return
                     prefetchRoute(key)
                     if (queryClient) {
-                      if (key === 'overview' || key === 'segments' || key === 'insights' || key === 'predictions') {
+                      if (
+                        key === 'overview' ||
+                        key === 'segments' ||
+                        key === 'insights' ||
+                        key === 'predictions'
+                      ) {
                         prefetchWorkspaceSummary(queryClient)
                       } else if (key === 'evaluation') {
                         prefetchWorkspaceEvaluation(queryClient)
