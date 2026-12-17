@@ -20,7 +20,7 @@ export function UploadHistoryTable({ jobs }: { jobs: UploadJobResponse[] }) {
   const [expandedJobId, setExpandedJobId] = useState<string | null>(null)
 
   return (
-    <Card className="overflow-hidden">
+    <Card className="vyora-below-fold overflow-hidden">
       <div className="border-b border-border p-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-medium text-foreground">Recent Upload History</h2>
@@ -103,20 +103,28 @@ export function UploadHistoryTable({ jobs }: { jobs: UploadJobResponse[] }) {
                 </TableRow>
                 {isExpanded && (
                   <TableRow className="bg-surface/40 hover:bg-surface/40">
-                    <TableCell colSpan={7} className="p-4 space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-foreground-muted">
-                        <span>
-                          Currency: <strong className="text-foreground">{job.currency}</strong> ·
-                          Horizon: <strong className="text-foreground">{job.horizonDays}d</strong>
-                        </span>
-                        {job.modelRunId && <span>Run ID: {job.modelRunId}</span>}
-                      </div>
-                      {job.errorMessage && (
-                        <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
-                          {job.errorMessage}
+                    <TableCell colSpan={7} className="p-0 border-0">
+                      <div className="animate-disclosure-enter">
+                        <div className="vyora-collapse-inner">
+                          <div className="p-4 space-y-3 border-t border-border/70">
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-foreground-muted">
+                              <span>
+                                Currency:{' '}
+                                <strong className="text-foreground">{job.currency}</strong> ·
+                                Horizon:{' '}
+                                <strong className="text-foreground">{job.horizonDays}d</strong>
+                              </span>
+                              {job.modelRunId && <span>Run ID: {job.modelRunId}</span>}
+                            </div>
+                            {job.errorMessage && (
+                              <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+                                {job.errorMessage}
+                              </div>
+                            )}
+                            <UploadQualityBreakdown job={job} />
+                          </div>
                         </div>
-                      )}
-                      <UploadQualityBreakdown job={job} />
+                      </div>
                     </TableCell>
                   </TableRow>
                 )}

@@ -1,9 +1,7 @@
 import { useRef, type KeyboardEvent } from 'react'
 import { Sun, Moon, Monitor } from 'lucide-react'
-import { m, AnimatePresence, useReducedMotion } from 'motion/react'
 import { useTheme, type Theme } from '@/hooks/useTheme'
 import { SimpleTooltip } from '@/components/ui/Tooltip'
-import { EASINGS, DURATION } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 
 export interface ThemeSwitcherProps {
@@ -24,7 +22,6 @@ const SEGMENT_OPTIONS: ReadonlyArray<{
 
 export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProps) {
   const { theme, resolvedTheme, setTheme } = useTheme()
-  const shouldReduceMotion = useReducedMotion()
   const radioRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   const isDark = resolvedTheme === 'dark'
@@ -42,20 +39,31 @@ export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProp
     }
     if (nextIndex === null) return
     event.preventDefault()
+    const targetButton = radioRefs.current[nextIndex]
     setTheme(SEGMENT_OPTIONS[nextIndex].value)
-    radioRefs.current[nextIndex]?.focus()
+    targetButton?.focus()
   }
 
   if (variant === 'segmented') {
+    const activeIndex = Math.max(
+      0,
+      SEGMENT_OPTIONS.findIndex((option) => option.value === theme),
+    )
+
     return (
       <div
         role="radiogroup"
         aria-label="Theme preference"
         className={cn(
-          'inline-flex items-center rounded-full border border-border bg-background/80 p-0.5 select-none',
+          'relative inline-grid grid-cols-3 items-center rounded-full border border-border bg-background/80 p-0.5 select-none',
           className,
         )}
       >
+        <span
+          aria-hidden="true"
+          style={{ transform: `translateX(${activeIndex * 100}%)` }}
+          className="pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc((100%-4px)/3)] rounded-full bg-primary-light border border-border-strong shadow-xs transition-transform duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
+        />
         {SEGMENT_OPTIONS.map((option, index) => {
           const Icon = option.icon
           const isSelected = theme === option.value
@@ -73,23 +81,12 @@ export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProp
               onClick={() => setTheme(option.value)}
               onKeyDown={(event) => handleSegmentKeyDown(event, index)}
               className={cn(
-                'relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                'relative inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-[color,transform] duration-150 active:scale-[0.96] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                 isSelected
                   ? 'text-foreground'
                   : 'text-foreground-muted hover-fine:hover:text-foreground',
               )}
             >
-              {isSelected && (
-                <m.span
-                  layoutId="vyora-theme-pill"
-                  transition={{
-                    duration: shouldReduceMotion ? 0.01 : DURATION.fast,
-                    ease: EASINGS.out,
-                  }}
-                  className="absolute inset-0 rounded-full bg-primary-light border border-border-strong shadow-xs"
-                  aria-hidden="true"
-                />
-              )}
               <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="relative z-10">{option.label}</span>
             </button>
@@ -112,49 +109,36 @@ export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProp
         aria-pressed={isDark}
         aria-label={`Current theme: ${currentStateLabel}. ${actionLabel}`}
         className={cn(
-          'group relative flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface/90 text-foreground-muted transition-[color,background-color,border-color,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:text-foreground hover-fine:hover:bg-surface-elevated hover-fine:hover:border-border-strong active:scale-95 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring overflow-hidden',
+          'group relative flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface/90 text-foreground-muted transition-[color,background-color,border-color,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none hover-fine:hover:text-foreground hover-fine:hover:bg-surface-elevated hover-fine:hover:border-border-strong active:scale-92 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring overflow-hidden',
           className,
         )}
       >
-        <AnimatePresence mode="wait" initial={false}>
-          {isDark ? (
-            <m.span
-              key="sun"
+        <span aria-hidden="true" className="relative inline-grid items-center justify-items-center">
+          <span
+            data-theme-icon=""
+            className={cn(
+              'col-start-1 row-start-1 flex items-center justify-center transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+              isDark ? 'rotate-0 scale-100 opacity-100' : 'rotate-90 scale-50 opacity-0',
+            )}
+          >
+            <Sun
+              className="h-4 w-4 transition-transform duration-200 hover-fine:group-hover:rotate-12 motion-reduce:transition-none"
               aria-hidden="true"
-              initial={shouldReduceMotion ? false : { rotate: -40, scale: 0.9, opacity: 0 }}
-              animate={{ rotate: 0, scale: 1, opacity: 1 }}
-              exit={shouldReduceMotion ? undefined : { rotate: 40, scale: 0.9, opacity: 0 }}
-              transition={{
-                duration: shouldReduceMotion ? 0.01 : DURATION.fast,
-                ease: EASINGS.out,
-              }}
-              className="flex items-center justify-center"
-            >
-              <Sun
-                className="h-4 w-4 transition-transform duration-200 hover-fine:group-hover:rotate-12"
-                aria-hidden="true"
-              />
-            </m.span>
-          ) : (
-            <m.span
-              key="moon"
+            />
+          </span>
+          <span
+            data-theme-icon=""
+            className={cn(
+              'col-start-1 row-start-1 flex items-center justify-center transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+              isDark ? '-rotate-90 scale-50 opacity-0' : 'rotate-0 scale-100 opacity-100',
+            )}
+          >
+            <Moon
+              className="h-4 w-4 transition-transform duration-200 hover-fine:group-hover:-rotate-12 motion-reduce:transition-none"
               aria-hidden="true"
-              initial={shouldReduceMotion ? false : { rotate: 40, scale: 0.9, opacity: 0 }}
-              animate={{ rotate: 0, scale: 1, opacity: 1 }}
-              exit={shouldReduceMotion ? undefined : { rotate: -40, scale: 0.9, opacity: 0 }}
-              transition={{
-                duration: shouldReduceMotion ? 0.01 : DURATION.fast,
-                ease: EASINGS.out,
-              }}
-              className="flex items-center justify-center"
-            >
-              <Moon
-                className="h-4 w-4 transition-transform duration-200 hover-fine:group-hover:-rotate-12"
-                aria-hidden="true"
-              />
-            </m.span>
-          )}
-        </AnimatePresence>
+            />
+          </span>
+        </span>
       </button>
     </SimpleTooltip>
   )

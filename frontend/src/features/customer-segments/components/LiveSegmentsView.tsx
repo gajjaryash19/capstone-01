@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import { analyticsService } from '@/services/analytics'
@@ -21,6 +22,12 @@ import {
 import { formatCurrency, formatNumber, formatPercent } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
 
+const SegmentShareChart = lazy(() =>
+  import('./SegmentShareChart').then((m) => ({
+    default: m.SegmentShareChart,
+  })),
+)
+
 function getRiskVariant(risk: string | null) {
   if (risk === 'high') return 'destructive' as const
   if (risk === 'moderate') return 'warning' as const
@@ -28,7 +35,14 @@ function getRiskVariant(risk: string | null) {
   return 'neutral' as const
 }
 
+const RISK_PRIORITY: Record<string, number> = {
+  high: 3,
+  moderate: 2,
+  low: 1,
+}
+
 export function LiveSegmentsView() {
+  const navigate = useNavigate()
   const summaryQuery = useQuery({
     queryKey: ['analytics', 'summary'],
     queryFn: () => analyticsService.getSummary(),
@@ -36,8 +50,36 @@ export function LiveSegmentsView() {
 
   const summary = summaryQuery.data
   const segments = summary?.segmentHealth ?? []
-  const tierByName = new Map((summary?.tierDistribution ?? []).map((tier) => [tier.tier, tier]))
+  const tierDistribution = summary?.tierDistribution ?? []
+  const tierByName = new Map(tierDistribution.map((tier) => [tier.tier, tier]))
+  const hasTierChartData = tierDistribution.some(
+    (t) => t.customerShare !== null || t.revenueShare !== null,
+  )
   const currency = summary?.currency ?? 'GBP'
+
+  const topRevenueTier = [...tierDistribution]
+    .filter((t) => t.revenueShare !== null || t.totalRevenue !== null)
+    .sort(
+      (a, b) =>
+        (b.revenueShare ?? b.totalRevenue ?? -Infinity) -
+        (a.revenueShare ?? a.totalRevenue ?? -Infinity),
+    )[0]
+
+  const topSpendSegment =
+    !topRevenueTier && segments.length > 0
+      ? [...segments].sort(
+          (a, b) => (b.averageSpend ?? -Infinity) - (a.averageSpend ?? -Infinity),
+        )[0]
+      : undefined
+
+  const highestRiskSegment = [...segments]
+    .filter((s) => s.churnRisk)
+    .sort((a, b) => {
+      const rankDiff =
+        (RISK_PRIORITY[b.churnRisk ?? ''] ?? 0) - (RISK_PRIORITY[a.churnRisk ?? ''] ?? 0)
+      if (rankDiff !== 0) return rankDiff
+      return b.customerCount - a.customerCount
+    })[0]
 
   if (summaryQuery.isPending && !summary) {
     return <LoadingState message="Checking source segment classifications…" />
@@ -54,7 +96,7 @@ export function LiveSegmentsView() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
       <PageHeader
         title="Segments"
         description="Customer cohorts grouped by source segment or rule-based RFM scoring (recency, repeat frequency, net spend)."
@@ -67,78 +109,168 @@ export function LiveSegmentsView() {
       />
 
       {segments.length > 0 ? (
-        <Card className="overflow-hidden">
-          <Table aria-label="Source segments breakdown">
-            <TableHeader className="bg-surface-elevated/40">
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Segment</TableHead>
-                <TableHead className="text-right">Customers</TableHead>
-                <TableHead className="text-right">Share</TableHead>
-                <TableHead className="text-right">Avg. Historical Net ({currency})</TableHead>
-                <TableHead className="text-right">
-                  <GlossaryTerm termKey="expected_90d" label={`Avg. Expected 90d (${currency})`} />
-                </TableHead>
-                <TableHead className="text-right">
-                  <GlossaryTerm termKey="p_active" label="Chance Still Buying" />
-                </TableHead>
-                <TableHead>
-                  <GlossaryTerm termKey="rule_risk" label="Risk Score" />
-                </TableHead>
-                <TableHead className="text-right">Directory</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {segments.map((seg) => {
-                const tier = tierByName.get(seg.tier)
-                return (
-                  <TableRow key={seg.id}>
-                    <TableCell className="font-medium text-foreground">{seg.name}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums text-foreground">
-                      {formatNumber(seg.customerCount)}
-                    </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums text-foreground-muted">
-                      {tier?.customerShare !== null && tier?.customerShare !== undefined
-                        ? formatPercent(tier.customerShare)
-                        : '—'}
-                    </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums text-foreground">
-                      {formatCurrency(seg.averageSpend, currency)}
-                    </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums text-foreground">
-                      {tier?.avgClv !== null && tier?.avgClv !== undefined
-                        ? formatCurrency(tier.avgClv, currency)
-                        : '—'}
-                    </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums text-foreground">
-                      {seg.retentionRate !== null && seg.retentionRate !== undefined
-                        ? formatPercent(seg.retentionRate)
-                        : '—'}
-                    </TableCell>
-                    <TableCell>
-                      {seg.churnRisk ? (
-                        <Badge variant={getRiskVariant(seg.churnRisk)} dot className="capitalize">
-                          {seg.churnRisk}
-                        </Badge>
-                      ) : (
-                        <span className="text-xs text-foreground-subtle">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Link
-                        to={`/app/customers?segment=${encodeURIComponent(seg.name)}`}
-                        onPointerEnter={() => prefetchRoute('customers')}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:text-foreground transition-colors"
-                      >
-                        <span>Filter</span>
-                        <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
-        </Card>
+        <>
+          {/* 3-Metric Top Cohort Summary Strip */}
+          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+            <div className="p-4 sm:p-5 space-y-1">
+              <div className="text-xs font-medium text-foreground-subtle">
+                Total Classified Segments
+              </div>
+              <div className="font-sans text-2xl font-semibold tracking-tight tabular-nums text-foreground">
+                {formatNumber(segments.length)}
+              </div>
+              <p className="text-xs text-foreground-muted">
+                Distinct cohorts scored across {formatNumber(summary?.totalCustomers)} buyers
+              </p>
+            </div>
+
+            <div className="p-4 sm:p-5 space-y-1">
+              <div className="text-xs font-medium text-accent">Top Revenue Cohort</div>
+              <div className="font-sans text-2xl font-semibold tracking-tight text-foreground truncate">
+                {topRevenueTier?.label ?? topSpendSegment?.name ?? '—'}
+              </div>
+              <p className="text-xs text-foreground-muted font-mono tabular-nums">
+                {topRevenueTier?.revenueShare !== null && topRevenueTier?.revenueShare !== undefined
+                  ? `${formatPercent(topRevenueTier.revenueShare)} revenue share · ${formatNumber(topRevenueTier.customerCount)} buyers`
+                  : topSpendSegment
+                    ? `Avg. net spend ${formatCurrency(topSpendSegment.averageSpend, currency)}`
+                    : 'Not measured'}
+              </p>
+            </div>
+
+            <div className="p-4 sm:p-5 space-y-1">
+              <div className="text-xs font-medium text-foreground-subtle">Highest Risk Cohort</div>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-sans text-2xl font-semibold tracking-tight text-foreground truncate">
+                  {highestRiskSegment?.name ?? 'None flagged'}
+                </span>
+                {highestRiskSegment?.churnRisk && (
+                  <Badge
+                    variant={getRiskVariant(highestRiskSegment.churnRisk)}
+                    dot
+                    className="capitalize shrink-0"
+                  >
+                    {highestRiskSegment.churnRisk}
+                  </Badge>
+                )}
+              </div>
+              <p className="text-xs text-foreground-muted font-mono tabular-nums">
+                {highestRiskSegment
+                  ? `${formatNumber(highestRiskSegment.customerCount)} accounts`
+                  : 'No elevated churn classification'}
+              </p>
+            </div>
+          </div>
+
+          {/* Lazy-Loaded Cohort Share Chart */}
+          {hasTierChartData && (
+            <Suspense
+              fallback={
+                <LoadingState message="Loading cohort comparison chart…" className="h-60" />
+              }
+            >
+              <SegmentShareChart tierDistribution={tierDistribution} currency={currency} />
+            </Suspense>
+          )}
+
+          {/* Interactive Segment Ledger */}
+          <Card className="overflow-hidden">
+            <Table aria-label="Source segments breakdown">
+              <TableHeader className="bg-surface-elevated">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Segment</TableHead>
+                  <TableHead className="text-right">Customers</TableHead>
+                  <TableHead className="text-right">Population Share</TableHead>
+                  <TableHead className="text-right">Avg. Historical Net ({currency})</TableHead>
+                  <TableHead className="text-right">
+                    <GlossaryTerm
+                      termKey="expected_90d"
+                      label={`Avg. Expected 90d (${currency})`}
+                    />
+                  </TableHead>
+                  <TableHead className="text-right">
+                    <GlossaryTerm termKey="p_active" label="Chance Still Buying" />
+                  </TableHead>
+                  <TableHead>
+                    <GlossaryTerm termKey="rule_risk" label="Risk Score" />
+                  </TableHead>
+                  <TableHead className="text-right">Directory</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {segments.map((seg) => {
+                  const tier = tierByName.get(seg.tier)
+                  const customersPath = `/app/customers?segment=${encodeURIComponent(seg.name)}`
+                  const sharePct = Math.min(100, Math.max(0, tier?.customerShare ?? 0))
+                  return (
+                    <TableRow
+                      key={seg.id}
+                      onClick={() => navigate(customersPath)}
+                      onPointerEnter={() => prefetchRoute('customers')}
+                      className="cursor-pointer transition-colors hover-fine:hover:bg-surface-hover/70"
+                    >
+                      <TableCell className="font-medium text-foreground">{seg.name}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums text-foreground">
+                        {formatNumber(seg.customerCount)}
+                      </TableCell>
+                      <TableCell className="text-right font-mono tabular-nums text-foreground-muted">
+                        {tier?.customerShare !== null && tier?.customerShare !== undefined ? (
+                          <div className="inline-flex items-center justify-end gap-2">
+                            <span
+                              aria-hidden="true"
+                              className="hidden sm:inline-block h-1.5 w-14 rounded-full bg-surface-hover overflow-hidden"
+                            >
+                              <span
+                                className="block h-full rounded-full bg-accent"
+                                style={{ width: `${sharePct}%` }}
+                              />
+                            </span>
+                            <span>{formatPercent(tier.customerShare)}</span>
+                          </div>
+                        ) : (
+                          '—'
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right font-mono tabular-nums text-foreground">
+                        {formatCurrency(seg.averageSpend, currency)}
+                      </TableCell>
+                      <TableCell className="text-right font-mono tabular-nums text-foreground">
+                        {tier?.avgClv !== null && tier?.avgClv !== undefined
+                          ? formatCurrency(tier.avgClv, currency)
+                          : '—'}
+                      </TableCell>
+                      <TableCell className="text-right font-mono tabular-nums text-foreground">
+                        {seg.retentionRate !== null && seg.retentionRate !== undefined
+                          ? formatPercent(seg.retentionRate)
+                          : '—'}
+                      </TableCell>
+                      <TableCell>
+                        {seg.churnRisk ? (
+                          <Badge variant={getRiskVariant(seg.churnRisk)} dot className="capitalize">
+                            {seg.churnRisk}
+                          </Badge>
+                        ) : (
+                          <span className="text-xs text-foreground-subtle">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Link
+                          to={customersPath}
+                          onClick={(e) => e.stopPropagation()}
+                          onPointerEnter={() => prefetchRoute('customers')}
+                          className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-accent hover:text-foreground transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
+                        >
+                          <span>Filter</span>
+                          <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                        </Link>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </Card>
+        </>
       ) : (
         <LiveModuleEmptyState
           title="No source segments classified"

@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react'
-import { m, useReducedMotion } from 'motion/react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Download, Check } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -8,7 +7,6 @@ import { Badge } from '@/components/ui/Badge'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { formatNumber } from '@/lib/formatters'
-import { getStaggerContainer, getItemVariants } from '@/styles/motion'
 import { useCustomerDirectory } from '@/features/customers/hooks/useCustomerDirectory'
 import { CustomerKpiCards } from '@/features/customers/components/CustomerKpiCards'
 import { CustomerFilterBar } from '@/features/customers/components/CustomerFilterBar'
@@ -20,7 +18,7 @@ import type { CustomerListItem } from '@/features/customers/types'
 
 export function CustomersDirectoryView() {
   const navigate = useNavigate()
-  const shouldReduceMotion = useReducedMotion()
+  const location = useLocation()
   const [previewCustomer, setPreviewCustomer] = useState<CustomerListItem | null>(null)
   const {
     customers,
@@ -31,6 +29,7 @@ export function CustomersDirectoryView() {
     startIndex,
     endIndex,
     globalKpis,
+    availableSegments,
     currency,
     searchQuery,
     segmentFilter,
@@ -55,9 +54,11 @@ export function CustomersDirectoryView() {
 
   const handleSelectCustomer = useCallback(
     (customer: CustomerListItem) => {
-      navigate(`/app/customers/${encodeURIComponent(customer.id)}`)
+      navigate(`/app/customers/${encodeURIComponent(customer.id)}`, {
+        state: location.search ? { fromSearch: location.search } : undefined,
+      })
     },
-    [navigate],
+    [location.search, navigate],
   )
 
   if (isInitialLoading) {
@@ -74,17 +75,9 @@ export function CustomersDirectoryView() {
     )
   }
 
-  const containerVariants = getStaggerContainer(shouldReduceMotion, 0.04)
-  const itemVariants = getItemVariants(shouldReduceMotion)
-
   return (
-    <m.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="show"
-      className="space-y-6 min-w-0"
-    >
-      <m.div variants={itemVariants}>
+    <div className="space-y-6 min-w-0">
+      <div>
         <PageHeader
           title="Customers"
           description="Search, filter, and inspect individual customer ledgers and expected 90-day spend forecasts."
@@ -121,23 +114,24 @@ export function CustomersDirectoryView() {
             </div>
           }
         />
-      </m.div>
+      </div>
 
-      <m.section variants={itemVariants} aria-label="Customer Directory Metrics">
+      <section aria-label="Customer Directory Metrics">
         <CustomerKpiCards
           kpis={globalKpis}
           filteredCount={totalItems}
           isFiltered={hasActiveFilters}
           currency={currency}
         />
-      </m.section>
+      </section>
 
-      <m.section variants={itemVariants} aria-label="Customer Directory Filters">
+      <section aria-label="Customer Directory Filters">
         <CustomerFilterBar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           segmentFilter={segmentFilter}
           onSegmentChange={setSegmentFilter}
+          availableSegments={availableSegments}
           churnRiskFilter={churnRiskFilter}
           onChurnRiskChange={setChurnRiskFilter}
           onResetFilters={resetFilters}
@@ -145,11 +139,10 @@ export function CustomersDirectoryView() {
           totalFiltered={totalItems}
           totalAll={globalKpis.totalCustomers}
         />
-      </m.section>
+      </section>
 
       {error && (
-        <m.div
-          variants={itemVariants}
+        <div
           className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive flex items-center justify-between gap-3"
           role="alert"
         >
@@ -157,14 +150,10 @@ export function CustomersDirectoryView() {
           <Button variant="outline" size="sm" onClick={() => void refresh()}>
             Retry
           </Button>
-        </m.div>
+        </div>
       )}
 
-      <m.section
-        variants={itemVariants}
-        aria-label="Customer Directory Table"
-        className="space-y-3"
-      >
+      <section aria-label="Customer Directory Table" className="space-y-3">
         <div className="hidden sm:block">
           <CustomerTable
             customers={customers}
@@ -209,7 +198,11 @@ export function CustomersDirectoryView() {
               )}
             </div>
           ) : (
-            <CustomerCardList customers={customers} onSelectCustomer={handleSelectCustomer} />
+            <CustomerCardList
+              customers={customers}
+              onSelectCustomer={handleSelectCustomer}
+              onPreviewCustomer={setPreviewCustomer}
+            />
           )}
         </div>
 
@@ -225,14 +218,15 @@ export function CustomersDirectoryView() {
             onPageSizeChange={setPageSize}
           />
         )}
-      </m.section>
+      </section>
 
       <CustomerQuickInspectDrawer
         customer={previewCustomer}
         currency={currency}
+        fromSearch={location.search}
         onClose={() => setPreviewCustomer(null)}
       />
-    </m.div>
+    </div>
   )
 }
 

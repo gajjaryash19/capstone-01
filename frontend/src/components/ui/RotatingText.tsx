@@ -48,7 +48,7 @@ export interface RotatingTextProps extends Omit<
   direction?: RotatingTextDirection
   /** Puts the rotating text on a colored block that smoothly resizes. Default: false */
   highlight?: boolean
-  /** Color of the highlight block. Default: '#a855f7' */
+  /** Color of the highlight block. Default: '#a4b7ff' */
   highlightColor?: string
   /** Time each text stays on screen, in ms. Default: 2000 */
   rotationInterval?: number
@@ -119,7 +119,6 @@ const withFilter = (state: TargetAndTransition, filter: string): TargetAndTransi
   filter,
 })
 
-const LAYOUT_SPRING: Transition = { type: 'spring', damping: 25, stiffness: 300 }
 const WIDTH_SPRING: Transition = { type: 'spring', damping: 34, stiffness: 320 }
 const FLIP_STYLE: CSSProperties = {
   transformOrigin: '50% 50% -0.45em',
@@ -130,9 +129,9 @@ const EFFECTS: Record<RotatingTextEffect, (up: boolean) => EffectPreset> = {
   slide: (up) => ({
     initial: { y: up ? '100%' : '-100%', opacity: 0 },
     animate: { y: 0, opacity: 1 },
-    exit: { y: up ? '-120%' : '120%', opacity: 0 },
-    transition: { type: 'spring', damping: 26, stiffness: 360 },
-    exitTransition: { type: 'tween', duration: 0.18, ease: [0.4, 0, 1, 1] },
+    exit: { y: up ? '-105%' : '105%', opacity: 0 },
+    transition: { type: 'tween', duration: 0.42, ease: [0.16, 1, 0.3, 1] },
+    exitTransition: { type: 'tween', duration: 0.2, ease: [0.4, 0, 1, 1] },
   }),
   flip: (up) => ({
     initial: { rotateX: up ? -90 : 90, opacity: 0, transformPerspective: 480 },
@@ -205,7 +204,7 @@ export const RotatingText = forwardRef<RotatingTextRef, RotatingTextProps>((prop
     effect = 'slide',
     direction = 'up',
     highlight = false,
-    highlightColor = '#a855f7',
+    highlightColor = '#a4b7ff',
     animatePresenceMode = 'wait',
     animatePresenceInitial = false,
     rotationInterval = 2000,
@@ -407,7 +406,6 @@ export const RotatingText = forwardRef<RotatingTextRef, RotatingTextProps>((prop
       <m.span
         key={activeIndex}
         className={cn(splitBy === 'lines' ? 'text-rotate-lines' : 'text-rotate')}
-        layout={!highlight}
         aria-hidden="true"
       >
         {elements.map((wordObj, wordIndex, array) => {
@@ -457,8 +455,6 @@ export const RotatingText = forwardRef<RotatingTextRef, RotatingTextProps>((prop
         style={blockStyle}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
-        layout={!highlight}
-        transition={transition ?? LAYOUT_SPRING}
       >
         <span className="text-rotate-sr-only">{texts[activeIndex]}</span>
         {highlight ? (

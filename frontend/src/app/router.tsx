@@ -75,7 +75,7 @@ function RouterSuspenseFallback() {
   if ((pathname === '/' || pathname === '') && shouldRenderInitialLoader()) {
     return null
   }
-  return <SceneCurtainHold message="Loading Vyora…" />
+  return <SceneCurtainHold />
 }
 
 export function Router() {
@@ -86,44 +86,15 @@ export function Router() {
           <Routes>
             <Route path="/" element={<LandingPage />} />
 
-            <Route
-              path="/login"
-              element={
-                <PublicAuthRoute>
-                  <AuthLayout>
-                    <LoginPage />
-                  </AuthLayout>
-                </PublicAuthRoute>
-              }
-            />
-            <Route
-              path="/signup"
-              element={
-                <PublicAuthRoute>
-                  <AuthLayout>
-                    <SignupPage />
-                  </AuthLayout>
-                </PublicAuthRoute>
-              }
-            />
-            <Route
-              path="/forgot-password"
-              element={
-                <PublicAuthRoute>
-                  <AuthLayout>
-                    <ForgotPasswordPage />
-                  </AuthLayout>
-                </PublicAuthRoute>
-              }
-            />
-            <Route
-              path="/reset-password"
-              element={
-                <AuthLayout>
-                  <ResetPasswordPage />
-                </AuthLayout>
-              }
-            />
+            {/* Persistent Auth Stage Shell (keeps VyoraDotMark WebGL canvas mounted across auth routes) */}
+            <Route element={<AuthLayout />}>
+              <Route element={<PublicAuthRoute />}>
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/signup" element={<SignupPage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              </Route>
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+            </Route>
             <Route path="/auth/callback" element={<AuthCallbackRoute />} />
 
             {/* Protected Vyora Analytics Workspace */}

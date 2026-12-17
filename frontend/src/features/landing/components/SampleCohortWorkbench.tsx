@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { buildSampleOrdersCsv } from '@/features/data-upload/sample/sampleOrdersCsv'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
-import { EASINGS, DURATION } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 
 type SegmentFilter = 'all' | 'fast' | 'steady' | 'returns'
 type CutoffDay = 180 | 220 | 260
+type SortMetric = 'netPreSpend' | 'post90dActual' | 'recencyDays'
 
 interface ParsedOrder {
   customerId: string
@@ -135,6 +134,11 @@ const FILTER_OPTIONS: { id: SegmentFilter; label: string }[] = [
   { id: 'steady', label: '34d Steady' },
   { id: 'returns', label: 'With Returns' },
 ]
+const SORT_OPTIONS: { id: SortMetric; label: string }[] = [
+  { id: 'netPreSpend', label: 'Pre-T0 Net' },
+  { id: 'post90dActual', label: 'Next 90d Actual' },
+  { id: 'recencyDays', label: 'Most Recent' },
+]
 
 function formatCurrency(val: number | null | undefined): string {
   const safe = typeof val === 'number' && Number.isFinite(val) ? val : 0
@@ -153,18 +157,29 @@ function formatWholeCount(val: number | null | undefined): string {
 export function SampleCohortWorkbench() {
   const [cutoffDay, setCutoffDay] = useState<CutoffDay>(220)
   const [segment, setSegment] = useState<SegmentFilter>('all')
+  const [sortBy, setSortBy] = useState<SortMetric>('netPreSpend')
   const [expandedId, setExpandedId] = useState<string>('CUST-036')
-  const reduceMotion = useReducedMotion()
 
   const orders = useMemo(() => parseSampleOrders(), [])
   const buyers = useMemo(() => summarizeAtCutoff(orders, cutoffDay), [orders, cutoffDay])
 
   const filteredBuyers = useMemo(() => {
-    if (segment === 'fast') return buyers.filter((b) => b.cadenceLabel === '24d repeat')
-    if (segment === 'steady') return buyers.filter((b) => b.cadenceLabel === '34d steady')
-    if (segment === 'returns') return buyers.filter((b) => b.hasReturns)
-    return buyers
-  }, [buyers, segment])
+    const matching =
+      segment === 'fast'
+        ? buyers.filter((b) => b.cadenceLabel === '24d repeat')
+        : segment === 'steady'
+          ? buyers.filter((b) => b.cadenceLabel === '34d steady')
+          : segment === 'returns'
+            ? buyers.filter((b) => b.hasReturns)
+            : buyers
+
+    if (sortBy === 'netPreSpend') return matching
+    return [...matching].sort((a, b) =>
+      sortBy === 'post90dActual'
+        ? b.post90dActual - a.post90dActual
+        : a.recencyDays - b.recencyDays,
+    )
+  }, [buyers, segment, sortBy])
 
   const visibleBuyers = useMemo(() => filteredBuyers.slice(0, 6), [filteredBuyers])
 
@@ -212,7 +227,7 @@ export function SampleCohortWorkbench() {
           <div
             role="group"
             aria-label="Cutoff day split"
-            className="inline-flex items-center rounded-full border border-border bg-background p-1"
+            className="inline-flex items-center rounded-full border border-border bg-background p-1 gap-0.5"
           >
             {CUTOFF_OPTIONS.map((day) => {
               const active = cutoffDay === day
@@ -223,25 +238,13 @@ export function SampleCohortWorkbench() {
                   onClick={() => setCutoffDay(day)}
                   aria-pressed={active}
                   className={cn(
-                    'relative rounded-full px-3.5 py-1.5 font-mono text-[11px] tabular-nums transition-colors duration-150 active:scale-[0.97] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                    'rounded-full border px-3.5 py-1.5 font-mono text-[11px] tabular-nums transition-[background-color,border-color,color,box-shadow,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                     active
-                      ? 'text-foreground font-medium'
-                      : 'text-foreground-muted hover-fine:hover:text-foreground',
+                      ? 'border-border-strong bg-surface-hover text-foreground font-medium shadow-xs'
+                      : 'border-transparent text-foreground-muted hover-fine:hover:text-foreground',
                   )}
                 >
-                  {active && (
-                    <m.span
-                      layoutId="sandbox-cutoff-pill"
-                      transition={
-                        reduceMotion
-                          ? { duration: 0 }
-                          : { type: 'spring', stiffness: 440, damping: 34 }
-                      }
-                      aria-hidden="true"
-                      className="absolute inset-0 rounded-full border border-border-strong bg-surface-hover shadow-xs"
-                    />
-                  )}
-                  <span className="relative z-10">T0 Day {day}</span>
+                  T0 Day {day}
                 </button>
               )
             })}
@@ -265,25 +268,13 @@ export function SampleCohortWorkbench() {
                 onClick={() => setSegment(opt.id)}
                 aria-pressed={active}
                 className={cn(
-                  'relative rounded-full border px-3 py-1.5 text-xs font-medium transition-colors duration-150 active:scale-[0.97] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  'rounded-full border px-3 py-1.5 text-xs font-medium transition-[background-color,border-color,color,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                   active
-                    ? 'border-accent/55 text-accent'
+                    ? 'border-accent/55 bg-accent-muted text-accent'
                     : 'border-border bg-surface text-foreground-muted hover-fine:hover:border-border-strong hover-fine:hover:text-foreground',
                 )}
               >
-                {active && (
-                  <m.span
-                    layoutId="sandbox-filter-pill"
-                    transition={
-                      reduceMotion
-                        ? { duration: 0 }
-                        : { type: 'spring', stiffness: 440, damping: 34 }
-                    }
-                    aria-hidden="true"
-                    className="absolute inset-0 rounded-full bg-accent-muted"
-                  />
-                )}
-                <span className="relative z-10">{opt.label}</span>
+                {opt.label}
               </button>
             )
           })}
@@ -355,13 +346,45 @@ export function SampleCohortWorkbench() {
                   buyer={buyer}
                   isExpanded={isExpanded}
                   cutoffDay={cutoffDay}
-                  reduceMotion={Boolean(reduceMotion)}
                   onToggle={() => setExpandedId(isExpanded ? '' : buyer.customerId)}
                 />
               )
             })}
           </tbody>
         </table>
+      </div>
+
+      {/* Ranking Disclosure & Sort Strip */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-border bg-background/55 px-5 py-3 sm:px-7">
+        <p className="font-mono text-[11px] text-foreground-muted tabular-nums">
+          Showing top {visibleBuyers.length} of {filteredBuyers.length} matching buyers
+        </p>
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label="Sort visible sample accounts"
+        >
+          <span className="font-mono text-[11px] text-foreground-subtle mr-1">Sort by:</span>
+          {SORT_OPTIONS.map((opt) => {
+            const active = sortBy === opt.id
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setSortBy(opt.id)}
+                aria-pressed={active}
+                className={cn(
+                  'rounded-full border px-2.5 py-1 font-mono text-[11px] transition-[background-color,border-color,color] duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  active
+                    ? 'border-accent/55 bg-accent-muted text-accent font-medium'
+                    : 'border-border bg-surface text-foreground-muted hover-fine:hover:border-border-strong hover-fine:hover:text-foreground',
+                )}
+              >
+                {opt.label}
+              </button>
+            )
+          })}
+        </div>
       </div>
     </div>
   )
@@ -371,13 +394,11 @@ function FragmentRow({
   buyer,
   isExpanded,
   cutoffDay,
-  reduceMotion,
   onToggle,
 }: {
   buyer: SampleBuyerSummary
   isExpanded: boolean
   cutoffDay: CutoffDay
-  reduceMotion: boolean
   onToggle: () => void
 }) {
   return (
@@ -425,21 +446,12 @@ function FragmentRow({
           </button>
         </td>
       </tr>
-      <AnimatePresence initial={false}>
-        {isExpanded && (
-          <tr className="bg-background/70">
-            <td colSpan={6} className="p-0">
-              <m.div
-                initial={reduceMotion ? false : { height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
-                transition={{
-                  duration: reduceMotion ? 0 : DURATION.fast,
-                  ease: EASINGS.out,
-                }}
-                className="overflow-hidden"
-              >
-                <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 px-5 py-3.5 sm:px-7 font-mono text-xs tabular-nums">
+      {isExpanded && (
+        <tr className="bg-background/70 !border-t-0">
+          <td colSpan={6} className="p-0 border-0">
+            <div className="animate-disclosure-enter">
+              <div className="min-h-0 overflow-hidden">
+                <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 px-5 py-3.5 sm:px-7 font-mono text-xs tabular-nums border-t border-border/75">
                   <div>
                     <dt className="text-foreground-subtle">Pre-T0 Orders (&le;Day {cutoffDay})</dt>
                     <dd className="mt-0.5 font-medium text-foreground">{buyer.preOrders}</dd>
@@ -463,11 +475,11 @@ function FragmentRow({
                     </dd>
                   </div>
                 </dl>
-              </m.div>
-            </td>
-          </tr>
-        )}
-      </AnimatePresence>
+              </div>
+            </div>
+          </td>
+        </tr>
+      )}
     </>
   )
 }

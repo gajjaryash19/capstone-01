@@ -40,6 +40,67 @@
   animation: vyoraSoftEnter 320ms var(--ease-out) 90ms backwards;
 }
 
+@keyframes vyoraWorkspaceEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 5px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-workspace-enter {
+  animation: vyoraWorkspaceEnter 160ms var(--ease-out) both;
+}
+
+@keyframes vyoraAuthEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-auth-enter {
+  animation: vyoraAuthEnter 150ms var(--ease-out) both;
+}
+
+@keyframes vyoraLookupEnter {
+  from {
+    opacity: 0.35;
+    transform: scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-lookup-enter {
+  animation: vyoraLookupEnter 90ms var(--ease-out) both;
+}
+
+.animate-disclosure-enter {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 180ms var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+
+@starting-style {
+  .animate-disclosure-enter {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
 @keyframes vyoraRouteSweep {
   0% {
     transform: translateX(-100%);
@@ -51,6 +112,32 @@
 
 .animate-route-sweep {
   animation: vyoraRouteSweep 1.6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+.vyora-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 180ms var(--ease-out),
+    opacity 160ms var(--ease-out),
+    visibility 0s linear 180ms;
+}
+
+.vyora-collapse[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 180ms var(--ease-out),
+    opacity 180ms var(--ease-out),
+    visibility 0s linear 0s;
+}
+
+.vyora-collapse-inner {
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* Comprehensive Accessibility Overrides for prefers-reduced-motion & in-app user toggle */
@@ -68,6 +155,10 @@
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  .vyora-collapse {
+    transition-delay: 0s !important;
   }
 }
 
@@ -89,4 +180,8 @@ html[data-reduced-motion='true'] .animate-route-sweep {
   animation: none !important;
   opacity: 1 !important;
   transform: none !important;
+}
+
+html[data-reduced-motion='true'] .vyora-collapse {
+  transition-delay: 0s !important;
 }

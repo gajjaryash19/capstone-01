@@ -24,13 +24,17 @@ const VALID_EMAIL_OTP_TYPES = new Set<EmailOtpType>([
   'email',
 ])
 
-const SUPABASE_STORAGE_KEY = 'valora_auth_token'
+const SUPABASE_STORAGE_KEY = 'vyora_auth_token'
+const LEGACY_SUPABASE_STORAGE_KEY = 'valora_auth_token'
 const otpVerificationCache = new Map<string, Promise<{ error: Error | null }>>()
 
 function hasPersistedSupabaseToken(): boolean {
   if (typeof window === 'undefined') return true
   try {
-    return Boolean(window.localStorage.getItem(SUPABASE_STORAGE_KEY))
+    return Boolean(
+      window.localStorage.getItem(SUPABASE_STORAGE_KEY) ||
+      window.localStorage.getItem(LEGACY_SUPABASE_STORAGE_KEY),
+    )
   } catch {
     return true
   }

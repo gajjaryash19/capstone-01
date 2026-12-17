@@ -134,16 +134,35 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
           )
         : null
 
-    if (sectionObserver) {
+    const observedIds = new Set<string>()
+    const observeSections = () => {
+      if (!sectionObserver) return true
       for (const item of navLinks) {
+        if (observedIds.has(item.href)) continue
         const el = document.querySelector(item.href)
-        if (el) sectionObserver.observe(el)
+        if (el) {
+          sectionObserver.observe(el)
+          observedIds.add(item.href)
+        }
       }
+      return observedIds.size >= navLinks.length
+    }
+
+    let domObserver: MutationObserver | null = null
+    if (sectionObserver && !observeSections() && typeof MutationObserver !== 'undefined') {
+      domObserver = new MutationObserver(() => {
+        if (observeSections()) {
+          domObserver?.disconnect()
+          domObserver = null
+        }
+      })
+      domObserver.observe(document.body, { childList: true, subtree: true })
     }
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId)
       window.removeEventListener('scroll', onScroll)
+      domObserver?.disconnect()
       sectionObserver?.disconnect()
     }
   }, [])
@@ -212,11 +231,6 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
   const prefetchApp = () => {
     prefetchRoute('appLayout')
     prefetchRoute('overview')
-  }
-
-  const prefetchUpload = () => {
-    prefetchRoute('appLayout')
-    prefetchRoute('upload')
   }
 
   const cardMotion = (delay: number) => ({
@@ -291,7 +305,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
             />
           </Link>
 
-          {/* Right: Circular Theme Toggle + Primary CTA Pill + Animated MENU Pill + 3-Card Dropdown */}
+          {/* Right: Theme Toggle + Primary CTA + MENU Pill */}
           <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
             <div
               className={cn('pointer-events-auto', isHidden && !menuOpen && 'pointer-events-none')}
@@ -304,15 +318,15 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
               onPointerEnter={() => (user ? prefetchApp() : prefetchAuth())}
               onFocus={() => (user ? prefetchApp() : prefetchAuth())}
               onClick={() => setMenuOpen(false)}
-              aria-label={user ? 'Open Workspace' : 'Start with Vyora'}
+              aria-label={user ? 'Open Workspace' : 'Try Vyora'}
               className={cn(
-                'pointer-events-auto group inline-flex h-9 sm:h-10 items-center gap-2 sm:gap-2.5 rounded-full bg-primary px-3 sm:px-5 text-[11px] font-medium uppercase tracking-[0.06em] text-primary-foreground shadow-xs transition-[background-color,color,transform] duration-200 hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.98] whitespace-nowrap outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                'pointer-events-auto group inline-flex h-9 sm:h-10 items-center gap-2 sm:gap-2.5 rounded-full bg-primary px-3.5 sm:px-5 text-[11px] font-medium uppercase tracking-[0.06em] text-primary-foreground shadow-xs transition-[background-color,color,transform] duration-200 hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.98] whitespace-nowrap outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                 isHidden && !menuOpen && 'pointer-events-none',
               )}
             >
-              <span className="sm:hidden">{user ? 'App' : 'Start'}</span>
-              <span className="hidden sm:inline">
-                {user ? 'Open Workspace' : 'Start with Vyora'}
+              <span className="sm:hidden leading-none">{user ? 'App' : 'Try'}</span>
+              <span className="hidden sm:inline leading-none">
+                {user ? 'Open Workspace' : 'Try Vyora'}
               </span>
               <span
                 aria-hidden="true"
@@ -331,19 +345,19 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
               aria-expanded={menuOpen}
               aria-controls="landing-nav-menu-cards"
               className={cn(
-                'pointer-events-auto group relative inline-flex h-9 sm:h-10 items-center gap-2 sm:gap-2.5 rounded-full border px-3 sm:px-4.5 text-[11px] font-medium uppercase tracking-[0.06em] transition-[background-color,border-color,color,box-shadow,transform] duration-200 active:scale-[0.98] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                'pointer-events-auto group relative inline-flex h-9 sm:h-10 items-center justify-center gap-2 sm:gap-2.5 rounded-full border px-3.5 sm:px-4.5 text-[11px] font-medium uppercase tracking-[0.06em] transition-[background-color,border-color,color,box-shadow,transform] duration-200 active:scale-[0.98] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                 menuOpen
-                  ? 'border-border-strong bg-surface-elevated text-foreground shadow-md'
-                  : 'border-border bg-surface/92 text-foreground shadow-xs backdrop-blur-sm hover-fine:hover:border-border-strong hover-fine:hover:bg-surface-elevated hover-fine:hover:shadow-sm',
+                  ? 'border-accent/55 bg-surface-elevated text-foreground shadow-md'
+                  : 'border-border-strong bg-surface-elevated/95 text-foreground shadow-xs hover-fine:hover:border-accent/60 hover-fine:hover:bg-surface-hover hover-fine:hover:shadow-sm',
                 isHidden && !menuOpen && 'pointer-events-none',
               )}
             >
-              <span className="relative inline-flex h-[1.25em] overflow-hidden leading-[1.25em]">
+              <span className="inline-grid items-center justify-items-center overflow-hidden h-[1.25em] leading-[1.25em]">
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'block transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                    menuOpen ? '-translate-y-full' : 'translate-y-0 group-hover:-translate-y-[10%]',
+                    'col-start-1 row-start-1 flex h-[1.25em] items-center transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+                    menuOpen ? '-translate-y-[125%] opacity-0' : 'translate-y-0 opacity-100',
                   )}
                 >
                   MENU
@@ -351,8 +365,8 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'absolute inset-x-0 top-0 block transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                    menuOpen ? 'translate-y-0' : 'translate-y-full',
+                    'col-start-1 row-start-1 flex h-[1.25em] items-center transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+                    menuOpen ? 'translate-y-0 opacity-100' : 'translate-y-[125%] opacity-0',
                   )}
                 >
                   CLOSE
@@ -361,13 +375,22 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
 
               <span
                 aria-hidden="true"
-                className={cn(
-                  'inline-flex h-3.5 w-3.5 items-center justify-center gap-[3px] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                  menuOpen ? 'rotate-90' : 'rotate-0 hover-fine:group-hover:rotate-90',
-                )}
+                className="relative inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center"
               >
-                <span className="h-[3.5px] w-[3.5px] rounded-full bg-current" />
-                <span className="h-[3.5px] w-[3.5px] rounded-full bg-current" />
+                <span
+                  className={cn(
+                    'absolute h-[1.5px] w-3.5 rounded-full bg-current transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+                    menuOpen
+                      ? 'translate-y-0 rotate-45'
+                      : '-translate-y-[2.5px] hover-fine:group-hover:w-3',
+                  )}
+                />
+                <span
+                  className={cn(
+                    'absolute h-[1.5px] w-3.5 rounded-full bg-current transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+                    menuOpen ? 'translate-y-0 -rotate-45' : 'translate-y-[2.5px]',
+                  )}
+                />
               </span>
             </button>
 
@@ -379,14 +402,25 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                   ref={menuPanelRef}
                   role="dialog"
                   aria-label="Site Navigation"
-                  className="pointer-events-auto absolute right-0 top-[calc(100%+0.625rem)] z-50 flex w-[min(calc(100vw-2rem),304px)] origin-top-right flex-col gap-2.5"
+                  className="pointer-events-auto absolute right-0 top-[calc(100%+0.625rem)] z-50 flex w-[calc(100vw-2rem)] sm:w-[320px] max-w-[360px] origin-top-right flex-col gap-2.5"
                 >
                   {/* Card 1: Section Links with Active Accent Indicator */}
                   <m.nav
                     aria-label="Story sections"
                     {...cardMotion(0)}
+                    style={{ transformOrigin: 'top right' }}
                     className="rounded-2xl border border-border-strong bg-surface-elevated p-2.5 text-foreground shadow-popover"
                   >
+                    <div
+                      aria-hidden="true"
+                      className="mb-1.5 flex items-center justify-between border-b border-border/70 px-3.5 pb-2 pt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-foreground-subtle"
+                    >
+                      <span>Chapters</span>
+                      <span className="tabular-nums text-foreground-muted">
+                        0{Math.max(1, navLinks.findIndex((item) => item.href === activeHref) + 1)} /
+                        0{navLinks.length}
+                      </span>
+                    </div>
                     <ul className="flex flex-col gap-0.5">
                       {navLinks.map((link, idx) => {
                         const isActive = activeHref === link.href
@@ -398,14 +432,20 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                               onClick={(e) => handleNavClick(e, link.href)}
                               aria-current={isActive ? 'location' : undefined}
                               className={cn(
-                                'group flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[13px] font-medium uppercase tracking-[0.06em] transition-colors duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                                'group flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-[13px] font-medium uppercase tracking-[0.06em] transition-colors duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                                 isActive
                                   ? 'bg-surface-hover text-foreground'
                                   : 'text-foreground-muted hover:bg-surface-hover/65 hover:text-foreground',
                               )}
                             >
-                              <span className="transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none group-hover:translate-x-1">
-                                {link.label}
+                              <span className="flex items-center gap-2.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none group-hover:translate-x-1">
+                                <span
+                                  aria-hidden="true"
+                                  className="font-mono text-[10px] text-foreground-subtle tabular-nums"
+                                >
+                                  0{idx + 1}
+                                </span>
+                                <span>{link.label}</span>
                               </span>
                               <span
                                 aria-hidden="true"
@@ -426,6 +466,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                   {/* Card 2: Account Access / Quick Workspace Controls */}
                   <m.div
                     {...cardMotion(0.045)}
+                    style={{ transformOrigin: 'top right' }}
                     className="rounded-2xl border border-border-strong bg-surface-elevated p-5 text-foreground shadow-popover"
                   >
                     <p className="font-display text-base font-medium leading-snug tracking-tight text-foreground">
@@ -441,7 +482,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                       onPointerEnter={() => (user ? prefetchApp() : prefetchAuth())}
                       onFocus={() => (user ? prefetchApp() : prefetchAuth())}
                       onClick={() => setMenuOpen(false)}
-                      className="group mt-3.5 flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-2.5 text-xs font-medium text-foreground transition-colors duration-150 hover:border-border-strong hover:bg-surface-hover outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                      className="group mt-3.5 flex items-center justify-between rounded-full border border-border-strong bg-surface px-4 py-2.5 text-xs font-medium text-foreground transition-colors duration-150 hover:border-accent/55 hover:bg-surface-hover outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <span>{user ? 'Open Dashboard' : 'Sign in to Workspace'}</span>
                       <ArrowRight
@@ -450,7 +491,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                       />
                     </Link>
                     {!isLoading && (
-                      <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-xs">
+                      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5 text-xs">
                         <span className="text-foreground-muted">
                           {user ? 'Account controls' : 'New to Vyora?'}
                         </span>
@@ -462,40 +503,29 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                               : (prefetchRoute('authLayout'), prefetchRoute('signup'))
                           }
                           onClick={() => setMenuOpen(false)}
-                          className="font-medium text-accent transition-colors hover:underline outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                          className="group/pill inline-flex items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3.5 py-1.5 text-xs font-medium text-foreground shadow-xs transition-[background-color,border-color,color,transform] duration-150 hover-fine:hover:border-accent/60 hover-fine:hover:bg-surface-hover hover-fine:hover:text-accent active:scale-[0.97] whitespace-nowrap outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          {user ? 'Profile & Security' : 'Create Account'}
+                          <span>{user ? 'Profile & Security' : 'Create Account'}</span>
+                          <ArrowUpRight
+                            className="h-3.5 w-3.5 text-accent transition-transform duration-150 group-hover/pill:translate-x-0.5 group-hover/pill:-translate-y-0.5"
+                            aria-hidden="true"
+                          />
                         </Link>
                       </div>
                     )}
                   </m.div>
 
-                  {/* Card 3: Contrast Spotlight Action */}
-                  <m.div {...cardMotion(0.09)} data-contrast="dark">
-                    {user ? (
-                      <Link
-                        to="/app/upload"
-                        onPointerEnter={prefetchUpload}
-                        onFocus={prefetchUpload}
-                        onClick={() => setMenuOpen(false)}
-                        className="group flex items-center justify-between rounded-2xl border border-[#2c2c35] bg-[#101013] px-5 py-4 text-[#fafafa] shadow-popover transition-colors duration-200 hover:border-[#a4b7ff]/50 hover:bg-[#17171c] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <span className="flex items-center gap-3">
-                          <VyoraStaticLogo variant="symbol" size="sm" tone="dark" />
-                          <span className="text-xs font-medium uppercase tracking-[0.12em]">
-                            Upload Orders CSV
-                          </span>
-                        </span>
-                        <ArrowUpRight
-                          className="h-4 w-4 text-[#a4b7ff] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                          aria-hidden="true"
-                        />
-                      </Link>
-                    ) : (
+                  {/* Card 3: Contrast Spotlight Action (Guest Sandbox Discovery) */}
+                  {!user && (
+                    <m.div
+                      {...cardMotion(0.09)}
+                      style={{ transformOrigin: 'top right' }}
+                      data-contrast="dark"
+                    >
                       <a
                         href="#sandbox"
                         onClick={(e) => handleNavClick(e, '#sandbox')}
-                        className="group flex items-center justify-between rounded-2xl border border-[#2c2c35] bg-[#101013] px-5 py-4 text-[#fafafa] shadow-popover transition-colors duration-200 hover:border-[#a4b7ff]/50 hover:bg-[#17171c] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                        className="group flex items-center justify-between rounded-2xl border border-border-strong bg-surface px-5 py-4 text-foreground shadow-popover transition-colors duration-200 hover-fine:hover:border-accent/50 hover-fine:hover:bg-surface-elevated outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <span className="flex items-center gap-3">
                           <VyoraStaticLogo variant="symbol" size="sm" tone="dark" />
@@ -504,12 +534,12 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                           </span>
                         </span>
                         <ArrowRight
-                          className="h-4 w-4 text-[#a4b7ff] transition-transform duration-200 group-hover:translate-x-0.5"
+                          className="h-4 w-4 text-accent transition-transform duration-200 group-hover:translate-x-0.5"
                           aria-hidden="true"
                         />
                       </a>
-                    )}
-                  </m.div>
+                    </m.div>
+                  )}
                 </div>
               )}
             </AnimatePresence>
