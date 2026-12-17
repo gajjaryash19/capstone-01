@@ -1,10 +1,11 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { useEffect, useState, lazy, Suspense, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
+import { m, AnimatePresence, useReducedMotion } from 'motion/react'
 import { ThemeToggle } from '@/components/navigation/ThemeToggle'
 import { useTheme } from '@/hooks/useTheme'
-import { VyoraLogo } from '@/components/brand/VyoraLogo'
+import { VyoraStaticLogo } from '@/components/brand/VyoraStaticLogo'
+import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { EASINGS, DURATION } from '@/styles/motion'
 import { cn } from '@/lib/utils'
@@ -24,6 +25,20 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   const shouldReduceMotion = useReducedMotion()
   const { resolvedTheme } = useTheme()
   const isLightMode = resolvedTheme === 'light'
+  const [isDesktopPanel, setIsDesktopPanel] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(min-width: 1024px)').matches
+      : false,
+  )
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const sync = () => setIsDesktopPanel(mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
 
   const isAuthSwitchable = location.pathname === '/login' || location.pathname === '/signup'
 
@@ -39,7 +54,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             className="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full py-1 px-1.5 hover:opacity-80 transition-opacity"
             aria-label="Vyora Home"
           >
-            <VyoraLogo variant="primary" size="sm" />
+            <VyoraStaticLogo variant="primary" size="sm" />
           </Link>
 
           <Link
@@ -55,20 +70,22 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           </Link>
         </div>
 
-        {/* Centerpiece Masked DotGrid V Emblem */}
+        {/* Centerpiece Masked DotGrid V Emblem (mounted strictly on lg+ viewports) */}
         <div className="relative z-10 flex-1 flex items-center justify-center py-6">
           <Suspense fallback={<div className="aspect-square w-[clamp(240px,28vw,390px)]" />}>
-            <LazyVyoraDotMark
-              size="clamp(240px, 28vw, 390px)"
-              tone={isLightMode ? 'light' : 'dark'}
-              dotSize={4.5}
-              gap={14}
-              proximity={150}
-              shockRadius={320}
-              glow={0.55}
-              swell={0.85}
-              intro={true}
-            />
+            {isDesktopPanel && (
+              <LazyVyoraDotMark
+                size="clamp(240px, 28vw, 390px)"
+                tone={isLightMode ? 'light' : 'dark'}
+                dotSize={4.5}
+                gap={14}
+                proximity={150}
+                shockRadius={320}
+                glow={0.55}
+                swell={0.85}
+                intro={true}
+              />
+            )}
           </Suspense>
         </div>
 
@@ -76,8 +93,11 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         <div className="relative z-10 mt-auto max-w-xl space-y-6">
           <div className="space-y-4">
             <h2 className="font-display text-3xl xl:text-[2.85rem] font-semibold tracking-[-0.04em] leading-[1.03] text-balance">
-              Predict next-quarter customer spend with confidence
-              <span className="text-accent">.</span>
+              Predict next-quarter customer spend with{' '}
+              <span className="whitespace-nowrap">
+                confidence
+                <DisplayPeriod className="text-accent" />
+              </span>
             </h2>
             <p className="text-sm xl:text-base leading-relaxed max-w-md text-foreground-muted text-pretty">
               90-day signed net-revenue forecasts, chronological baseline verification, and honest
@@ -93,7 +113,10 @@ export function AuthLayout({ children }: AuthLayoutProps) {
       </div>
 
       {/* Right Open Architectural Entrance */}
-      <div className="flex-1 flex flex-col justify-between p-5 sm:p-10 lg:p-14 min-h-screen lg:min-h-0 bg-background">
+      <main
+        id="auth-main"
+        className="flex-1 flex flex-col justify-between p-5 sm:p-10 lg:p-14 min-h-screen lg:min-h-0 bg-background"
+      >
         {/* Top Bar */}
         <div className="flex items-center justify-between gap-3 pb-5 lg:pb-0 border-b lg:border-b-0 border-border select-none">
           <div className="flex lg:hidden items-center gap-3">
@@ -103,7 +126,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
               className="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full py-0.5"
               aria-label="Vyora Home"
             >
-              <VyoraLogo variant="primary" size="sm" />
+              <VyoraStaticLogo variant="primary" size="sm" />
             </Link>
           </div>
 
@@ -129,7 +152,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
                       )}
                     >
                       {active && (
-                        <motion.span
+                        <m.span
                           layoutId="auth-mode-pill"
                           transition={
                             shouldReduceMotion
@@ -192,7 +215,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
                     )}
                   >
                     {active && (
-                      <motion.span
+                      <m.span
                         layoutId="auth-mode-pill-mobile"
                         transition={
                           shouldReduceMotion
@@ -211,7 +234,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           )}
 
           <AnimatePresence mode="wait" initial={false}>
-            <motion.div
+            <m.div
               key={location.pathname}
               initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
@@ -222,7 +245,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
               }}
             >
               {children}
-            </motion.div>
+            </m.div>
           </AnimatePresence>
         </div>
 
@@ -237,7 +260,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             Back to overview
           </Link>
         </div>
-      </div>
+      </main>
     </div>
   )
 }

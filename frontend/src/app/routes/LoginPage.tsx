@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
+import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
 import { Input } from '@/components/ui/Input'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { useSmoothNavigate } from '@/experience/SceneTransitionContext'
@@ -42,10 +43,10 @@ export function LoginPage() {
     ? `${state.from.pathname}${state.from.search ?? ''}${state.from.hash ?? ''}`
     : '/app'
 
-  useEffect(() => {
+  const prefetchWorkspaceTarget = () => {
     prefetchRoute('appLayout')
     prefetchRoute('overview')
-  }, [])
+  }
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -92,14 +93,13 @@ export function LoginPage() {
       const { error } = await signIn(email.trim(), password)
       if (error) {
         setErrorMsg(error.message)
+        setIsSubmitting(false)
+      } else if (sceneTransition) {
+        sceneTransition.smoothNavigate(redirectPath, { replace: true })
       } else {
-        if (sceneTransition) {
-          sceneTransition.smoothNavigate(redirectPath, { replace: true })
-        } else {
-          navigate(redirectPath, { replace: true })
-        }
+        navigate(redirectPath, { replace: true })
       }
-    } finally {
+    } catch {
       setIsSubmitting(false)
     }
   }
@@ -108,7 +108,11 @@ export function LoginPage() {
     <div className="space-y-6">
       <div className="space-y-2">
         <h1 className="font-display text-3xl sm:text-[2.15rem] font-semibold tracking-[-0.036em] leading-tight text-foreground">
-          Sign in to Vyora<span className="text-accent">.</span>
+          Sign in to{' '}
+          <span className="whitespace-nowrap">
+            Vyora
+            <DisplayPeriod className="text-accent" />
+          </span>
         </h1>
         <p className="text-sm leading-relaxed text-foreground-muted">
           Access 90-day net-revenue forecasts, customer cohorts, and baseline evaluation benchmarks.
@@ -127,7 +131,7 @@ export function LoginPage() {
 
       <AuthOrDivider />
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} onFocusCapture={prefetchWorkspaceTarget} className="space-y-4">
         <div className="space-y-1.5">
           <label htmlFor="login-email" className="block text-xs font-medium text-foreground-muted">
             Email address

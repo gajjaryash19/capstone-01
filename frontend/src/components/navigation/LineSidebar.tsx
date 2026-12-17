@@ -90,10 +90,14 @@ export function LineSidebar({
   const queryClient = useContext(QueryClientContext)
   const listRef = useRef<HTMLUListElement | null>(null)
   const itemRefs = useRef<(HTMLLIElement | null)[]>([])
-  const linkRefs = useRef<(HTMLAnchorElement | null)[]>([])
+  const innerRefs = useRef<(HTMLSpanElement | null)[]>([])
   const markerRefs = useRef<(HTMLSpanElement | null)[]>([])
+  const tickRefs = useRef<(HTMLSpanElement | null)[]>([])
+  const itemCentersRef = useRef<number[]>([])
+  const listTopRef = useRef<number>(0)
   const targetsRef = useRef<number[]>([])
-  const currentRef = useRef<number[]>([])
+  const currentHoverRef = useRef<number[]>([])
+  const currentMarkerRef = useRef<number[]>([])
   const rafRef = useRef<number | null>(null)
   const lastRef = useRef<number>(0)
   const smoothingRef = useRef<number>(smoothing)
@@ -125,32 +129,61 @@ export function LineSidebar({
   // Ref to hold the recursive animation function without hoisting or render-access issues
   const loopFnRef = useRef<((now: number) => void) | null>(null)
 
+  const measureGeometry = useCallback(() => {
+    const list = listRef.current
+    if (!list) return
+    listTopRef.current = list.getBoundingClientRect().top
+    const centers: number[] = []
+    for (let i = 0; i < itemRefs.current.length; i++) {
+      const el = itemRefs.current[i]
+      centers[i] = el ? el.offsetTop + el.offsetHeight / 2 : 0
+    }
+    itemCentersRef.current = centers
+  }, [])
+
+  useEffect(() => {
+    measureGeometry()
+    const list = listRef.current
+    if (!list || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => measureGeometry())
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [measureGeometry, items.length, isCompact])
+
   const applyDirectTransforms = useCallback(
-    (index: number, value: number) => {
-      const linkEl = linkRefs.current[index]
+    (index: number, hoverVal: number, markerVal: number) => {
+      const innerEl = innerRefs.current[index]
       const markerEl = markerRefs.current[index]
+      const tickEl = tickRefs.current[index]
 
       if (isCompact || isReduced || isTouch) {
-        if (linkEl) linkEl.style.transform = ''
+        if (innerEl) innerEl.style.transform = ''
         if (markerEl) markerEl.style.transform = ''
+        if (tickEl) tickEl.style.transform = ''
         return
       }
 
-      if (linkEl) {
-        const shiftPx = (value * maxShift).toFixed(2)
-        linkEl.style.transform = value > 0.001 ? `translate3d(${shiftPx}px, 0, 0)` : ''
+      if (innerEl) {
+        const shiftPx = (hoverVal * maxShift).toFixed(2)
+        innerEl.style.transform = hoverVal > 0.001 ? `translate3d(${shiftPx}px, 0, 0)` : ''
       }
       if (markerEl) {
-        const scale = (0.65 + value * 0.5).toFixed(3)
+        const scale = (0.58 + markerVal * 0.42).toFixed(3)
         markerEl.style.transform = `translateY(-50%) scaleX(${scale})`
       }
+      if (tickEl && scaleTick) {
+        const nextHover = currentHoverRef.current[index + 1] || 0
+        const pairInfluence = Math.max(hoverVal, nextHover)
+        const tickWidthRatio = Math.min(1, tickScale + pairInfluence * (1 - tickScale) * 0.45)
+        tickEl.style.transform = `translateY(-50%) scaleX(${tickWidthRatio.toFixed(3)})`
+      }
     },
-    [isCompact, isReduced, isTouch, maxShift],
+    [isCompact, isReduced, isTouch, maxShift, scaleTick, tickScale],
   )
 
   useEffect(() => {
     loopFnRef.current = (now: number) => {
-      if (isReduced || isTouch) return
+      if (isReduced || isTouch || isCompact) return
 
       const dt = Math.min((now - lastRef.current) / 1000, 0.05)
       lastRef.current = now
@@ -162,14 +195,22 @@ export function LineSidebar({
       for (let i = 0; i < elements.length; i++) {
         const el = elements[i]
         if (!el) continue
-        const target = Math.max(targetsRef.current[i] || 0, activeRef.current === i ? 1 : 0)
-        const cur = currentRef.current[i] || 0
-        const next = cur + (target - cur) * k
-        const settled = Math.abs(target - next) < 0.0015
-        const value = settled ? target : next
-        currentRef.current[i] = value
-        applyDirectTransforms(i, value)
-        if (!settled) moving = true
+        const hoverTarget = targetsRef.current[i] || 0
+        const curHover = currentHoverRef.current[i] || 0
+        const nextHover = curHover + (hoverTarget - curHover) * k
+        const hoverSettled = Math.abs(hoverTarget - nextHover) < 0.0015
+        const finalHover = hoverSettled ? hoverTarget : nextHover
+        currentHoverRef.current[i] = finalHover
+
+        const markerTarget = Math.max(hoverTarget, activeRef.current === i ? 1 : 0)
+        const curMarker = currentMarkerRef.current[i] || 0
+        const nextMarker = curMarker + (markerTarget - curMarker) * k
+        const markerSettled = Math.abs(markerTarget - nextMarker) < 0.0015
+        const finalMarker = markerSettled ? markerTarget : nextMarker
+        currentMarkerRef.current[i] = finalMarker
+
+        applyDirectTransforms(i, finalHover, finalMarker)
+        if (!hoverSettled || !markerSettled) moving = true
       }
 
       if (moving && loopFnRef.current) {
@@ -178,10 +219,10 @@ export function LineSidebar({
         rafRef.current = null
       }
     }
-  }, [applyDirectTransforms, isReduced, isTouch])
+  }, [applyDirectTransforms, isCompact, isReduced, isTouch])
 
   const startLoop = useCallback(() => {
-    if (isReduced || isTouch) return
+    if (isReduced || isTouch || isCompact) return
 
     if (rafRef.current != null) {
       cancelAnimationFrame(rafRef.current)
@@ -191,7 +232,7 @@ export function LineSidebar({
     if (loopFnRef.current) {
       rafRef.current = requestAnimationFrame(loopFnRef.current)
     }
-  }, [isReduced, isTouch])
+  }, [isCompact, isReduced, isTouch])
 
   // Keep state refs synchronized
   useEffect(() => {
@@ -199,44 +240,50 @@ export function LineSidebar({
     smoothingRef.current = smoothing
   }, [activeIndex, smoothing])
 
+  const handlePointerEnter = useCallback(() => {
+    if (isReduced || isTouch || isCompact) return
+    measureGeometry()
+  }, [isCompact, isReduced, isTouch, measureGeometry])
+
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLUListElement>) => {
-      if (isReduced || isTouch) return
+      if (isReduced || isTouch || isCompact) return
 
-      const list = listRef.current
-      if (!list) return
-      const rect = list.getBoundingClientRect()
-      const pointerY = e.clientY - rect.top
+      const pointerY = e.clientY - listTopRef.current
       const ease = FALLOFF_CURVES[falloff] ?? FALLOFF_CURVES.smooth
-      const elements = itemRefs.current
+      const centers = itemCentersRef.current
 
-      for (let i = 0; i < elements.length; i++) {
-        const el = elements[i]
-        if (!el) continue
-        const center = el.offsetTop + el.offsetHeight / 2
+      for (let i = 0; i < itemRefs.current.length; i++) {
+        if (!itemRefs.current[i]) continue
+        const center = centers[i] ?? 0
         const distance = Math.abs(pointerY - center)
         targetsRef.current[i] = ease(Math.max(0, 1 - distance / proximityRadius))
       }
       startLoop()
     },
-    [falloff, proximityRadius, startLoop, isReduced, isTouch],
+    [falloff, proximityRadius, startLoop, isCompact, isReduced, isTouch],
   )
 
   const handlePointerLeave = useCallback(() => {
-    if (isReduced || isTouch) return
+    if (isReduced || isTouch || isCompact) return
 
     targetsRef.current = targetsRef.current.map(() => 0)
     startLoop()
-  }, [startLoop, isReduced, isTouch])
+  }, [startLoop, isCompact, isReduced, isTouch])
 
   // Initialize or update active indicator on route change
   useEffect(() => {
     if (isReduced || isTouch || isCompact) {
+      if (rafRef.current != null) {
+        cancelAnimationFrame(rafRef.current)
+        rafRef.current = null
+      }
       itemRefs.current.forEach((el, i) => {
         if (!el) return
         const val = activeIndex === i ? 1 : 0
-        currentRef.current[i] = val
-        applyDirectTransforms(i, val)
+        currentHoverRef.current[i] = 0
+        currentMarkerRef.current[i] = val
+        applyDirectTransforms(i, 0, val)
       })
       return
     }
@@ -279,6 +326,7 @@ export function LineSidebar({
       <ul
         ref={listRef}
         className="vyora-line-sidebar__list"
+        onPointerEnter={handlePointerEnter}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
       >
@@ -286,6 +334,7 @@ export function LineSidebar({
           const isActive = activeIndex === index
           const Icon = item.icon
           const displayIndex = String(startIndex + index).padStart(2, '0')
+          const hasNextItem = index < items.length - 1
 
           return (
             <li
@@ -305,11 +354,17 @@ export function LineSidebar({
                   aria-hidden="true"
                 />
               )}
+              {showMarker && hasNextItem && (
+                <span
+                  ref={(el) => {
+                    tickRefs.current[index] = el
+                  }}
+                  className="vyora-line-sidebar__tick"
+                  aria-hidden="true"
+                />
+              )}
               <SimpleTooltip content={item.label} side="right" disabled={!isCompact}>
                 <NavLink
-                  ref={(el) => {
-                    linkRefs.current[index] = el
-                  }}
                   to={item.to}
                   onClick={() => onItemClick?.(index, item)}
                   onPointerEnter={() => {
@@ -333,22 +388,29 @@ export function LineSidebar({
                   aria-label={isCompact ? item.label : undefined}
                   className="vyora-line-sidebar__link"
                 >
-                  {Icon && (
-                    <span className="vyora-line-sidebar__icon" aria-hidden="true">
-                      <Icon className="h-4 w-4" aria-hidden="true" />
+                  <span
+                    ref={(el) => {
+                      innerRefs.current[index] = el
+                    }}
+                    className="vyora-line-sidebar__inner"
+                  >
+                    {Icon && (
+                      <span className="vyora-line-sidebar__icon" aria-hidden="true">
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                    )}
+                    {showIndex && (
+                      <span className="vyora-line-sidebar__index" aria-hidden="true">
+                        {displayIndex}
+                      </span>
+                    )}
+                    <span className="vyora-line-sidebar__text" aria-hidden={isCompact || undefined}>
+                      {item.label}
                     </span>
-                  )}
-                  {showIndex && (
-                    <span className="vyora-line-sidebar__index" aria-hidden="true">
-                      {displayIndex}
-                    </span>
-                  )}
-                  <span className="vyora-line-sidebar__text" aria-hidden={isCompact || undefined}>
-                    {item.label}
+                    {isActive && (
+                      <span className="vyora-line-sidebar__active-dot" aria-hidden="true" />
+                    )}
                   </span>
-                  {isActive && (
-                    <span className="vyora-line-sidebar__active-dot" aria-hidden="true" />
-                  )}
                 </NavLink>
               </SimpleTooltip>
             </li>

@@ -41,15 +41,24 @@ export function resolveSceneForPath(pathname: string): ActiveScene {
   return '404'
 }
 
+export interface SceneNavigateOptions extends NavigateOptions {
+  /** Async hook executed while the veil completely covers the viewport, before navigating. */
+  beforeNavigate?: () => Promise<void> | void
+  /** Force the curtain veil even if source and destination share the same scene. */
+  forceCurtain?: boolean
+}
+
 export interface SceneTransitionContextValue {
-  smoothNavigate: (to: To, options?: NavigateOptions) => void
+  smoothNavigate: (to: To, options?: SceneNavigateOptions) => void
+  acquireHold: (key: string, statusText?: string) => void
+  releaseHold: (key: string) => void
 }
 
 export const SceneTransitionContext = createContext<SceneTransitionContextValue | null>(null)
 
 /**
- * Returns a navigation helper that glides through the continuous scene veil
- * when transitioning between top-level product surfaces.
+ * Returns navigation and curtain-hold controls that glide through the continuous
+ * scene veil across every route transition, auth redirect, and async guard.
  */
 export function useSmoothNavigate() {
   return useContext(SceneTransitionContext)

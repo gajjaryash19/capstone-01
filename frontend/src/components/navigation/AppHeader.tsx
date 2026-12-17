@@ -10,7 +10,7 @@ import {
   BookOpen,
 } from 'lucide-react'
 import { useLocation, Link, useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
+import { m, AnimatePresence, useReducedMotion } from 'motion/react'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { SimpleTooltip } from '@/components/ui/Tooltip'
 import { ThemeSwitcher } from '@/components/navigation/ThemeToggle'
@@ -119,12 +119,16 @@ export function AppHeader({
     }
   }
 
-  const handleSignOut = async () => {
-    await signOut()
+  const handleSignOut = () => {
     if (sceneTransition) {
-      sceneTransition.smoothNavigate('/login', { replace: true })
+      sceneTransition.smoothNavigate('/login', {
+        replace: true,
+        beforeNavigate: async () => {
+          await signOut()
+        },
+      })
     } else {
-      navigate('/login', { replace: true })
+      void signOut().then(() => navigate('/login', { replace: true }))
     }
   }
 
@@ -219,7 +223,7 @@ export function AppHeader({
                 /
               </span>
               <AnimatePresence mode="wait" initial={false}>
-                <motion.span
+                <m.span
                   key={currentTitle}
                   initial={shouldReduceMotion ? false : { opacity: 0, y: -2 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -231,12 +235,12 @@ export function AppHeader({
                   className="font-medium text-foreground inline-block truncate"
                 >
                   {currentTitle}
-                </motion.span>
+                </m.span>
               </AnimatePresence>
             </>
           ) : (
             <AnimatePresence mode="wait" initial={false}>
-              <motion.span
+              <m.span
                 key={currentTitle}
                 initial={shouldReduceMotion ? false : { opacity: 0, y: -2 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -248,7 +252,7 @@ export function AppHeader({
                 className="font-medium text-foreground inline-block truncate"
               >
                 {currentTitle}
-              </motion.span>
+              </m.span>
             </AnimatePresence>
           )}
         </nav>
@@ -322,7 +326,7 @@ export function AppHeader({
                         reducedMotionPreference === 'reduce' ? 'no-preference' : 'reduce',
                       )
                     }
-                    className="rounded-full border border-border bg-surface px-2.5 py-0.5 font-mono text-[11px] text-foreground hover:border-border-strong cursor-pointer transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="rounded-full border border-border bg-background/70 px-2.5 py-0.5 font-mono text-[11px] text-foreground hover:border-border-strong hover:bg-primary-light/70 cursor-pointer transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {reducedMotionPreference === 'reduce' ? 'Reduced' : 'Full'}
                   </button>
@@ -336,7 +340,7 @@ export function AppHeader({
                   <button
                     type="button"
                     onClick={handleToggleGuide}
-                    className="rounded-full border border-border bg-surface px-2.5 py-0.5 font-mono text-[11px] text-foreground hover:border-border-strong cursor-pointer transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="rounded-full border border-border bg-background/70 px-2.5 py-0.5 font-mono text-[11px] text-foreground hover:border-border-strong hover:bg-primary-light/70 cursor-pointer transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {guideDismissed ? 'Hidden' : 'Visible'}
                   </button>
@@ -348,26 +352,46 @@ export function AppHeader({
               <DropdownMenuItem
                 onClick={() => navigate('/app/profile')}
                 onPointerEnter={() => prefetchRoute('profile')}
-                className="cursor-pointer text-xs flex items-center gap-2"
+                className="text-xs justify-between gap-2 text-foreground"
               >
-                <UserIcon className="h-3.5 w-3.5 text-foreground-muted" aria-hidden="true" />
-                <span>Profile &amp; Account Security</span>
+                <span className="inline-flex items-center gap-2">
+                  <UserIcon
+                    className="h-3.5 w-3.5 text-current opacity-65 transition-opacity group-hover:opacity-100 group-data-[highlighted]:opacity-100"
+                    aria-hidden="true"
+                  />
+                  <span>Profile &amp; Account Security</span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full bg-accent opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-data-[highlighted]:opacity-100"
+                />
               </DropdownMenuItem>
 
               <DropdownMenuItem
-                onClick={() => navigate('/')}
+                onClick={() =>
+                  sceneTransition ? sceneTransition.smoothNavigate('/') : navigate('/')
+                }
                 onPointerEnter={() => prefetchRoute('landing')}
-                className="cursor-pointer text-xs flex items-center gap-2"
+                className="text-xs justify-between gap-2 text-foreground"
               >
-                <Home className="h-3.5 w-3.5 text-foreground-muted" aria-hidden="true" />
-                <span>Homepage</span>
+                <span className="inline-flex items-center gap-2">
+                  <Home
+                    className="h-3.5 w-3.5 text-current opacity-65 transition-opacity group-hover:opacity-100 group-data-[highlighted]:opacity-100"
+                    aria-hidden="true"
+                  />
+                  <span>Homepage</span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full bg-accent opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-data-[highlighted]:opacity-100"
+                />
               </DropdownMenuItem>
 
               <DropdownMenuSeparator className="bg-border" />
 
               <DropdownMenuItem
                 onClick={handleSignOut}
-                className="cursor-pointer text-xs text-destructive focus:text-destructive focus:bg-destructive/10 flex items-center gap-2"
+                className="text-xs text-destructive hover:bg-destructive/12 hover:text-destructive focus:bg-destructive/12 focus:text-destructive data-[highlighted]:bg-destructive/12 data-[highlighted]:text-destructive flex items-center gap-2"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Sign Out</span>

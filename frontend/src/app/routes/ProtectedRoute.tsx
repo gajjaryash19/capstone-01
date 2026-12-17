@@ -1,14 +1,15 @@
 /**
  * Vyora Protected Route & Auth Callback Components
  *
- * Ensures unauthenticated requests to the `/app` workspace are cleanly redirected to `/login`
- * with location state preserved for post-login return.
- * Shows loading state while session restoration is in-flight.
+ * Ensures unauthenticated requests to the `/app` workspace are smoothly transitioned to `/login`
+ * through SceneTransitionCurtain without snappy un-animated preloader flashes.
  */
 
-import { Navigate, useLocation, Outlet } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation, Outlet } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
-import { LoadingState } from '@/components/feedback/LoadingState'
+import { useSmoothNavigate } from '@/experience/SceneTransitionContext'
+import { SceneCurtainHold, SceneRedirect } from '@/experience/SceneRedirect'
 
 const AUTH_PUBLIC_PATHS = new Set(['/login', '/signup', '/forgot-password', '/auth/callback'])
 
@@ -27,11 +28,18 @@ export function ProtectedRoute() {
   const location = useLocation()
 
   if (isLoading) {
-    return <LoadingState message="Authenticating session…" fullPage branded />
+    return <SceneCurtainHold message="Authenticating session…" />
   }
 
   if (!user) {
-    return <Navigate to="/login" state={{ from: location }} replace />
+    return (
+      <SceneRedirect
+        to="/login"
+        state={{ from: location }}
+        replace
+        statusText="Opening authentication"
+      />
+    )
   }
 
   return <Outlet />
@@ -40,16 +48,29 @@ export function ProtectedRoute() {
 export function PublicAuthRoute({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth()
   const location = useLocation()
+  const sceneTransition = useSmoothNavigate()
+  const [wasAlreadySignedIn] = useState(() => Boolean(user && !isLoading))
+  const triggeredInPlaceRef = useRef(false)
+
+  const state = location.state as {
+    from?: { pathname: string; search?: string; hash?: string }
+  } | null
+  const destination = resolvePostAuthDestination(state)
+
+  // If the user completes login/signup while viewing /login or /signup, keep children visible
+  // beneath the sliding curtain so the viewport never blanks out mid-wipe.
+  useEffect(() => {
+    if (isLoading || !user || wasAlreadySignedIn || triggeredInPlaceRef.current) return
+    triggeredInPlaceRef.current = true
+    sceneTransition?.smoothNavigate(destination, { replace: true })
+  }, [destination, isLoading, sceneTransition, user, wasAlreadySignedIn])
 
   if (isLoading) {
-    return <LoadingState message="Resolving session…" fullPage branded />
+    return <SceneCurtainHold message="Resolving session…" />
   }
 
-  if (user) {
-    const state = location.state as {
-      from?: { pathname: string; search?: string; hash?: string }
-    } | null
-    return <Navigate to={resolvePostAuthDestination(state)} replace />
+  if (user && wasAlreadySignedIn) {
+    return <SceneRedirect to={destination} replace statusText="Entering workspace" />
   }
 
   return <>{children}</>
@@ -59,16 +80,16 @@ export function AuthCallbackRoute() {
   const { user, isLoading, authEvent } = useAuth()
 
   if (isLoading) {
-    return <LoadingState message="Completing authentication…" fullPage branded />
+    return <SceneCurtainHold message="Completing authentication…" />
   }
 
   if (authEvent === 'PASSWORD_RECOVERY') {
-    return <Navigate to="/reset-password" replace />
+    return <SceneRedirect to="/reset-password" replace statusText="Opening password recovery" />
   }
 
   if (user) {
-    return <Navigate to="/app" replace />
+    return <SceneRedirect to="/app" replace statusText="Entering workspace" />
   }
 
-  return <Navigate to="/login" replace />
+  return <SceneRedirect to="/login" replace statusText="Opening authentication" />
 }

@@ -13,8 +13,8 @@ router = APIRouter(tags=["Model Evaluation"])
 @router.get("/model-evaluation", response_model=ModelEvaluationResponse)
 @router.get("/model/evaluation", response_model=ModelEvaluationResponse)
 def get_model_evaluation(
-    db: Session = Depends(get_db),
     current_user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """Return holdout split metrics and MAE/RMSE baseline comparisons for the latest run."""
     return get_latest_model_evaluation(db, user_id=current_user.user_id)

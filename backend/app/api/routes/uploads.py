@@ -102,8 +102,8 @@ def preview_uploaded_csv(
 def analyze_uploaded_csv(
     payload: CsvAnalyzeRequest,
     background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db),
     current_user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """Queue asynchronous cleaning, dynamic CLV modeling, and RFM scoring for an uploaded CSV."""
     job = create_upload_job(
@@ -128,8 +128,8 @@ def analyze_uploaded_csv(
 
 @router.get("", response_model=List[UploadJobResponse])
 def list_upload_jobs(
-    db: Session = Depends(get_db),
     current_user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """List recent CSV upload and training jobs."""
     jobs = db.scalars(
@@ -144,8 +144,8 @@ def list_upload_jobs(
 @router.get("/{job_id}", response_model=UploadJobResponse)
 def get_upload_job(
     job_id: str,
-    db: Session = Depends(get_db),
     current_user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """Retrieve the current status and metrics of a CSV upload job."""
     job = db.get(UploadJob, job_id)

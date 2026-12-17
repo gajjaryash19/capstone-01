@@ -3,9 +3,9 @@ import logging
 from datetime import date, datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Iterable, Mapping, Optional
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import insert, select, update
 from sqlalchemy.orm import Session
 
 from backend.app.db.models import (
@@ -20,11 +20,18 @@ from backend.app.db.models._constants import DEFAULT_DATASET_ID, SYSTEM_OWNER_ID
 logger = logging.getLogger(__name__)
 CURRENCY_CENT = Decimal("0.01")
 METRIC_PRECISION = Decimal("0.0001")
+_BULK_CHUNK_SIZE = 1000
+
+
+def _chunks(items: list[Dict[str, Any]], size: int = _BULK_CHUNK_SIZE) -> Iterable[list[Dict[str, Any]]]:
+    for idx in range(0, len(items), size):
+        yield items[idx : idx + size]
 
 
 def _matches_values(record: Any, values: Dict[str, Any]) -> bool:
+    is_mapping = isinstance(record, Mapping)
     for field, expected in values.items():
-        current = getattr(record, field)
+        current = record[field] if is_mapping else getattr(record, field)
         if isinstance(current, Decimal) and expected is not None:
             expected = Decimal(str(expected))
         if current != expected:
@@ -223,30 +230,81 @@ class PipelineImporter:
         # 3. Perform atomic database ingestion inside a transaction
         report = ImportReport(status="in_progress")
         try:
-            # Step A: Ingest / Upsert Customers and CustomerMetrics
-            for rec in validated_metrics:
-                # Customer master upsert
-                cust = self.db.get(
-                    Customer,
-                    (self.owner_id, self.dataset_id, rec.customer_id),
-                )
-                if not cust:
-                    cust = Customer(
-                        owner_id=self.owner_id,
-                        dataset_id=self.dataset_id,
-                        customer_id=rec.customer_id,
-                        name=rec.name,
-                        email=rec.email,
-                        company=rec.company,
-                        country=rec.country,
-                        status=rec.status,
-                        first_purchase_date=rec.first_purchase_date,
+            # Step A: Prefetch & bulk upsert Customers and CustomerMetrics
+            existing_customers = {
+                row.customer_id: dict(row._mapping)
+                for row in self.db.execute(
+                    select(
+                        Customer.customer_id,
+                        Customer.name,
+                        Customer.email,
+                        Customer.country,
+                        Customer.company,
+                        Customer.status,
+                        Customer.first_purchase_date,
+                    ).where(
+                        Customer.owner_id == self.owner_id,
+                        Customer.dataset_id == self.dataset_id,
+                        Customer.customer_id.in_(metric_customer_ids),
                     )
-                    self.db.add(cust)
+                )
+            }
+
+            existing_metrics = {
+                row.customer_id: dict(row._mapping)
+                for row in self.db.execute(
+                    select(
+                        CustomerMetric.customer_id,
+                        CustomerMetric.frequency,
+                        CustomerMetric.recency_days,
+                        CustomerMetric.monetary_value,
+                        CustomerMetric.historical_revenue,
+                        CustomerMetric.total_orders,
+                        CustomerMetric.last_purchase_date,
+                        CustomerMetric.segment,
+                        CustomerMetric.churn_risk,
+                        CustomerMetric.churn_probability,
+                        CustomerMetric.p_active,
+                    ).where(
+                        CustomerMetric.owner_id == self.owner_id,
+                        CustomerMetric.dataset_id == self.dataset_id,
+                        CustomerMetric.snapshot_date == model_run_meta.cutoff_date,
+                        CustomerMetric.customer_id.in_(metric_customer_ids),
+                    )
+                )
+            }
+
+            customer_inserts: list[Dict[str, Any]] = []
+            customer_updates: list[Dict[str, Any]] = []
+            metric_inserts: list[Dict[str, Any]] = []
+            now_utc = datetime.now(timezone.utc)
+
+            for rec in validated_metrics:
+                existing_cust = existing_customers.get(rec.customer_id)
+                if existing_cust is None:
+                    customer_inserts.append(
+                        {
+                            "owner_id": self.owner_id,
+                            "dataset_id": self.dataset_id,
+                            "customer_id": rec.customer_id,
+                            "name": rec.name,
+                            "email": rec.email,
+                            "company": rec.company,
+                            "country": rec.country,
+                            "status": rec.status,
+                            "first_purchase_date": rec.first_purchase_date,
+                        }
+                    )
                     report.customers_created += 1
                 else:
                     # The M2 export intentionally leaves attributes it cannot
                     # source as null; do not erase values supplied elsewhere.
+                    update_row: Dict[str, Any] = {
+                        "owner_id": self.owner_id,
+                        "dataset_id": self.dataset_id,
+                        "customer_id": rec.customer_id,
+                        "updated_at": now_utc,
+                    }
                     for field in (
                         "name",
                         "email",
@@ -256,21 +314,11 @@ class PipelineImporter:
                         "first_purchase_date",
                     ):
                         value = getattr(rec, field)
-                        if value is not None:
-                            setattr(cust, field, value)
+                        update_row[field] = value if value is not None else existing_cust[field]
+                    customer_updates.append(update_row)
                     report.customers_updated += 1
 
                 report.customers_processed += 1
-
-                # Customer Metric (tied to snapshot date)
-                existing_metric = self.db.scalar(
-                    select(CustomerMetric).where(
-                        CustomerMetric.owner_id == self.owner_id,
-                        CustomerMetric.dataset_id == self.dataset_id,
-                        CustomerMetric.customer_id == rec.customer_id,
-                        CustomerMetric.snapshot_date == rec.snapshot_date,
-                    )
-                )
 
                 metric_values = {
                     "frequency": rec.frequency,
@@ -284,7 +332,8 @@ class PipelineImporter:
                     "churn_probability": rec.churn_probability,
                     "p_active": rec.p_active,
                 }
-                if existing_metric:
+                existing_metric = existing_metrics.get(rec.customer_id)
+                if existing_metric is not None:
                     comparable_values = {
                         k: v
                         for k, v in metric_values.items()
@@ -299,19 +348,26 @@ class PipelineImporter:
                             f"{rec.snapshot_date.isoformat()} already exists with different values."
                         )
                 else:
-                    new_metric = CustomerMetric(
-                        owner_id=self.owner_id,
-                        dataset_id=self.dataset_id,
-                        customer_id=rec.customer_id,
-                        snapshot_date=rec.snapshot_date,
-                        **metric_values,
+                    metric_inserts.append(
+                        {
+                            "owner_id": self.owner_id,
+                            "dataset_id": self.dataset_id,
+                            "customer_id": rec.customer_id,
+                            "snapshot_date": rec.snapshot_date,
+                            **metric_values,
+                        }
                     )
-                    self.db.add(new_metric)
 
                 report.metrics_imported += 1
                 report.total_historical_revenue += rec.historical_revenue
 
-            # Flush Step A changes so customer master records are available for Step C
+            for chunk in _chunks(customer_inserts):
+                self.db.execute(insert(Customer), chunk)
+            for chunk in _chunks(customer_updates):
+                self.db.execute(update(Customer), chunk)
+            for chunk in _chunks(metric_inserts):
+                self.db.execute(insert(CustomerMetric), chunk)
+
             self.db.flush()
 
             # Step B: Ingest Model Run (Preserves historical runs)
@@ -384,36 +440,60 @@ class PipelineImporter:
             self.db.flush()
             report.model_run_id = model_run_meta.model_run_id
 
-            # Step C: Ingest Predictions (Idempotent per customer + model_run_id)
-            for pred in validated_predictions:
-                prediction_values = {
-                    "predicted_90d_revenue": pred.predicted_90d_revenue,
-                    "predicted_orders": pred.predicted_orders,
-                    "confidence_low": pred.confidence_low,
-                    "confidence_high": pred.confidence_high,
-                }
-                # Enforce referential integrity: skip unmatched customer IDs safely
-                cust = self.db.get(
-                    Customer,
-                    (self.owner_id, self.dataset_id, pred.customer_id),
+            # Step C: Prefetch & bulk ingest Predictions (Idempotent per customer + model_run_id)
+            known_customer_ids = set(existing_customers.keys()) | {
+                row["customer_id"] for row in customer_inserts
+            }
+            missing_pred_lookup_ids = [
+                cid for cid in prediction_customer_ids if cid not in known_customer_ids
+            ]
+            if missing_pred_lookup_ids:
+                known_customer_ids.update(
+                    self.db.scalars(
+                        select(Customer.customer_id).where(
+                            Customer.owner_id == self.owner_id,
+                            Customer.dataset_id == self.dataset_id,
+                            Customer.customer_id.in_(missing_pred_lookup_ids),
+                        )
+                    )
                 )
-                if not cust:
+
+            existing_predictions = {
+                row.customer_id: dict(row._mapping)
+                for row in self.db.execute(
+                    select(
+                        Prediction.customer_id,
+                        Prediction.predicted_90d_revenue,
+                        Prediction.predicted_orders,
+                        Prediction.confidence_low,
+                        Prediction.confidence_high,
+                    ).where(
+                        Prediction.owner_id == self.owner_id,
+                        Prediction.dataset_id == self.dataset_id,
+                        Prediction.model_run_id == model_run_meta.model_run_id,
+                        Prediction.customer_id.in_(prediction_customer_ids),
+                    )
+                )
+            }
+
+            prediction_inserts: list[Dict[str, Any]] = []
+            for pred in validated_predictions:
+                if pred.customer_id not in known_customer_ids:
                     logger.warning(
                         "Skipping prediction for an unmatched customer (not present in customers table)."
                     )
                     report.unmatched_predictions_skipped += 1
                     continue
 
-                existing_pred = self.db.scalar(
-                    select(Prediction).where(
-                        Prediction.owner_id == self.owner_id,
-                        Prediction.dataset_id == self.dataset_id,
-                        Prediction.customer_id == pred.customer_id,
-                        Prediction.model_run_id == model_run_meta.model_run_id,
-                    )
-                )
+                prediction_values = {
+                    "predicted_90d_revenue": pred.predicted_90d_revenue,
+                    "predicted_orders": pred.predicted_orders,
+                    "confidence_low": pred.confidence_low,
+                    "confidence_high": pred.confidence_high,
+                }
+                existing_pred = existing_predictions.get(pred.customer_id)
 
-                if existing_pred:
+                if existing_pred is not None:
                     if not _matches_values(existing_pred, prediction_values):
                         raise ValueError(
                             f"Prediction for customer '{pred.customer_id}' and model run "
@@ -425,31 +505,45 @@ class PipelineImporter:
                         f"prediction for customer '{pred.customer_id}' is missing."
                     )
                 else:
-                    new_pred = Prediction(
-                        owner_id=self.owner_id,
-                        dataset_id=self.dataset_id,
-                        customer_id=pred.customer_id,
-                        model_run_id=model_run_meta.model_run_id,
-                        **prediction_values,
+                    prediction_inserts.append(
+                        {
+                            "owner_id": self.owner_id,
+                            "dataset_id": self.dataset_id,
+                            "customer_id": pred.customer_id,
+                            "model_run_id": model_run_meta.model_run_id,
+                            **prediction_values,
+                        }
                     )
-                    self.db.add(new_pred)
 
                 report.predictions_imported += 1
                 report.total_predicted_revenue += pred.predicted_90d_revenue
 
-            # Step D: Ingest Evaluation Metrics
-            for em in validated_eval_metrics:
-                existing_em = self.db.scalar(
-                    select(EvaluationMetric).where(
+            for chunk in _chunks(prediction_inserts):
+                self.db.execute(insert(Prediction), chunk)
+
+            # Step D: Prefetch & bulk ingest Evaluation Metrics
+            existing_eval_metrics = {
+                (row.split_name, row.metric_name, row.is_baseline): dict(row._mapping)
+                for row in self.db.execute(
+                    select(
+                        EvaluationMetric.split_name,
+                        EvaluationMetric.metric_name,
+                        EvaluationMetric.is_baseline,
+                        EvaluationMetric.metric_value,
+                        EvaluationMetric.sample_count,
+                    ).where(
                         EvaluationMetric.owner_id == self.owner_id,
                         EvaluationMetric.model_run_id == model_run_meta.model_run_id,
-                        EvaluationMetric.split_name == em.split_name,
-                        EvaluationMetric.metric_name == em.metric_name,
-                        EvaluationMetric.is_baseline == em.is_baseline,
                     )
                 )
+            }
 
-                if existing_em:
+            eval_inserts: list[Dict[str, Any]] = []
+            for em in validated_eval_metrics:
+                key = (em.split_name, em.metric_name, em.is_baseline)
+                existing_em = existing_eval_metrics.get(key)
+
+                if existing_em is not None:
                     if not _matches_values(
                         existing_em,
                         {
@@ -467,18 +561,22 @@ class PipelineImporter:
                         f"evaluation metric '{em.metric_name}' for split '{em.split_name}' is missing."
                     )
                 else:
-                    new_em = EvaluationMetric(
-                        owner_id=self.owner_id,
-                        model_run_id=model_run_meta.model_run_id,
-                        split_name=em.split_name,
-                        metric_name=em.metric_name,
-                        metric_value=em.metric_value,
-                        sample_count=em.sample_count,
-                        is_baseline=em.is_baseline,
+                    eval_inserts.append(
+                        {
+                            "owner_id": self.owner_id,
+                            "model_run_id": model_run_meta.model_run_id,
+                            "split_name": em.split_name,
+                            "metric_name": em.metric_name,
+                            "metric_value": em.metric_value,
+                            "sample_count": em.sample_count,
+                            "is_baseline": em.is_baseline,
+                        }
                     )
-                    self.db.add(new_em)
 
                 report.eval_metrics_imported += 1
+
+            for chunk in _chunks(eval_inserts):
+                self.db.execute(insert(EvaluationMetric), chunk)
 
             # Commit the atomic transaction
             self.db.flush()

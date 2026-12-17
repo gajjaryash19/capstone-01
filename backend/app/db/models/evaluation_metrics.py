@@ -30,9 +30,8 @@ class EvaluationMetric(Base):
         nullable=False,
         default=SYSTEM_OWNER_ID,
         server_default=SYSTEM_OWNER_ID,
-        index=True,
     )
-    model_run_id = Column(String(64), nullable=False, index=True)
+    model_run_id = Column(String(64), nullable=False)
     split_name = Column(String(50), nullable=False)  # "train", "validation", "test"
     metric_name = Column(String(50), nullable=False)  # "MAE", "RMSE", "MAPE", "Pearson_R"
     metric_value = Column(Numeric(12, 4), nullable=False)
@@ -59,5 +58,4 @@ class EvaluationMetric(Base):
             "is_baseline",
             name="uq_eval_metrics_owner_run_split_metric_baseline",
         ),
-        Index("ix_evaluation_metrics_run_split", "owner_id", "model_run_id", "split_name"),
     )

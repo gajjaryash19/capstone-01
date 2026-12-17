@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { motion, useReducedMotion } from 'motion/react'
+import { m, useReducedMotion } from 'motion/react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
 import {
@@ -163,13 +163,13 @@ export function LiveCustomerProfileView() {
   const chartMotion = getChartAnimationProps(shouldReduceMotion)
 
   return (
-    <motion.div
+    <m.div
       variants={containerVariants}
       initial="hidden"
       animate="show"
       className="space-y-6 min-w-0"
     >
-      <motion.div variants={itemVariants}>
+      <m.div variants={itemVariants}>
         <PageHeader
           title={customer.name ?? `Customer ${customer.id}`}
           description={`Ledger record ${customer.id}. Monetary totals represent signed net spend in ${currency}.`}
@@ -184,10 +184,10 @@ export function LiveCustomerProfileView() {
             </div>
           }
         />
-      </motion.div>
+      </m.div>
 
       {/* Unified Segmented KPI Strip */}
-      <motion.div
+      <m.div
         variants={itemVariants}
         className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden"
       >
@@ -241,13 +241,10 @@ export function LiveCustomerProfileView() {
             Last purchase: {formatDate(customer.lastPurchaseDate)}
           </div>
         </div>
-      </motion.div>
+      </m.div>
 
       {/* Real Measured Comparison Chart & Model Prediction Spec */}
-      <motion.div
-        variants={itemVariants}
-        className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0"
-      >
+      <m.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
         <Card className="lg:col-span-7 p-5 space-y-4 min-w-0">
           <div className="space-y-1 border-b border-border/70 pb-3">
             <h2 className="text-sm font-medium text-foreground">Value Profile Comparison</h2>
@@ -362,7 +359,7 @@ export function LiveCustomerProfileView() {
             </p>
           )}
         </Card>
-      </motion.div>
+      </m.div>
 
       {/* Structured Ledger Attributes */}
       <Card className="p-5 space-y-4">
@@ -387,6 +384,6 @@ export function LiveCustomerProfileView() {
           ))}
         </dl>
       </Card>
-    </motion.div>
+    </m.div>
   )
 }

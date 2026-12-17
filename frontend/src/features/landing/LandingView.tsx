@@ -19,33 +19,36 @@ export function LandingView({ isRevealed = true }: LandingViewProps) {
     window.scrollTo({ top: 0, behavior: 'instant' })
 
     let cancelled = false
-    const timer = setTimeout(() => {
-      if (cancelled) return
-      ScrollTrigger.sort()
-      ScrollTrigger.refresh()
-    }, 120)
-
-    if ('fonts' in document) {
-      void document.fonts.ready.then(() => {
+    let refreshTimer = 0
+    const scheduleRefresh = (delayMs: number) => {
+      window.clearTimeout(refreshTimer)
+      refreshTimer = window.setTimeout(() => {
         if (cancelled) return
         ScrollTrigger.sort()
         ScrollTrigger.refresh()
+      }, delayMs)
+    }
+
+    if ('fonts' in document && document.fonts.status !== 'loaded') {
+      void document.fonts.ready.then(() => {
+        if (!cancelled) scheduleRefresh(40)
       })
+    } else {
+      scheduleRefresh(80)
     }
 
     return () => {
       cancelled = true
-      clearTimeout(timer)
+      window.clearTimeout(refreshTimer)
     }
   }, [])
 
   useEffect(() => {
     if (!isRevealed) return
-    const timer = setTimeout(() => {
-      ScrollTrigger.sort()
-      ScrollTrigger.refresh()
-    }, 160)
-    return () => clearTimeout(timer)
+    const timer = window.setTimeout(() => {
+      ScrollTrigger.refresh(true)
+    }, 80)
+    return () => window.clearTimeout(timer)
   }, [isRevealed])
 
   return (

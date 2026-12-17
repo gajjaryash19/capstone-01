@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { motion, useReducedMotion } from 'motion/react'
+import { m, useReducedMotion } from 'motion/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowUp,
@@ -314,13 +314,13 @@ export function LivePredictionsView() {
   const chartMotion = getChartAnimationProps(shouldReduceMotion)
 
   return (
-    <motion.div
+    <m.div
       variants={containerVariants}
       initial="hidden"
       animate="show"
       className="space-y-6 min-w-0"
     >
-      <motion.div variants={itemVariants}>
+      <m.div variants={itemVariants}>
         <PageHeader
           title="Predictions"
           description="90-day signed net-revenue forecasts per customer account (tested on held-out later orders)."
@@ -352,7 +352,7 @@ export function LivePredictionsView() {
             </Button>
           }
         />
-      </motion.div>
+      </m.div>
 
       {activeError && (
         <div
@@ -367,7 +367,7 @@ export function LivePredictionsView() {
       )}
 
       {/* Portfolio Prediction Totals Strip */}
-      <motion.div
+      <m.div
         variants={itemVariants}
         className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden"
       >
@@ -411,7 +411,7 @@ export function LivePredictionsView() {
             {formatNumber(summary?.modelMetadata?.horizonDays ?? 90)} days
           </div>
         </div>
-      </motion.div>
+      </m.div>
 
       {/* Interactive Recharts Chart of Current Page Accounts */}
       {chartData.length > 0 && (
@@ -648,6 +648,6 @@ export function LivePredictionsView() {
           onPageSizeChange={handlePageSizeChange}
         />
       )}
-    </motion.div>
+    </m.div>
   )
 }

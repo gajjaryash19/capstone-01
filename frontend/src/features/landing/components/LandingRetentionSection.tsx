@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { ArrowRight, Plus } from 'lucide-react'
 import { gsap, ScrollTrigger } from '@/lib/motion/gsap'
 import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimation'
@@ -8,6 +8,7 @@ import { prefersReducedMotion } from '@/lib/motion/device'
 import { useAuth } from '@/context/AuthContext'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { EASINGS, DURATION } from '@/styles/motion'
+import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
 import { cn } from '@/lib/utils'
 
 interface DecisionTier {
@@ -149,17 +150,19 @@ export function LandingRetentionSection() {
         })
       }
 
-      // Velocity-responsive seamless ambient ticker ribbon
+      // Velocity-responsive seamless ambient ticker ribbon (paused whenever offscreen)
       if (tickerTrackRef.current) {
         const track = tickerTrackRef.current
         let xPct = 0
         let velocityBoost = 0
+        let isTickerActive = false
 
         const scrollWatch = ScrollTrigger.create({
           trigger: track,
           start: 'top bottom',
           end: 'bottom top',
           onUpdate: (self) => {
+            if (!isTickerActive) return
             const v = Math.max(-1800, Math.min(1800, self.getVelocity()))
             velocityBoost = v * 0.00018
           },
@@ -171,8 +174,29 @@ export function LandingRetentionSection() {
           gsap.set(track, { xPercent: xPct })
         }
 
-        gsap.ticker.add(tick)
+        const observer =
+          typeof IntersectionObserver !== 'undefined'
+            ? new IntersectionObserver(([entry]) => {
+                const nextActive = Boolean(entry?.isIntersecting)
+                if (nextActive === isTickerActive) return
+                isTickerActive = nextActive
+                if (isTickerActive) {
+                  gsap.ticker.add(tick)
+                } else {
+                  gsap.ticker.remove(tick)
+                }
+              })
+            : null
+
+        if (observer) {
+          observer.observe(track)
+        } else {
+          isTickerActive = true
+          gsap.ticker.add(tick)
+        }
+
         return () => {
+          observer?.disconnect()
           gsap.ticker.remove(tick)
           scrollWatch.kill()
         }
@@ -211,7 +235,11 @@ export function LandingRetentionSection() {
               ref={headingRef}
               className="font-display text-[clamp(2.2rem,4.3vw,3.9rem)] font-semibold tracking-[-0.04em] leading-[1.03] text-balance"
             >
-              Know which buyers to protect, win back, or deprioritize.
+              Know which buyers to protect, win back, or{' '}
+              <span className="whitespace-nowrap">
+                deprioritize
+                <DisplayPeriod />
+              </span>
             </h2>
           </div>
 
@@ -360,7 +388,7 @@ export function LandingRetentionSection() {
 
                     <AnimatePresence initial={false}>
                       {isOpen && (
-                        <motion.div
+                        <m.div
                           id={`faq-panel-${item.id}`}
                           role="region"
                           aria-labelledby={`faq-trigger-${item.id}`}
@@ -376,7 +404,7 @@ export function LandingRetentionSection() {
                           <div className="pl-9 sm:pl-10 pb-6 pr-6 text-sm leading-[1.7] text-foreground-muted max-w-2xl">
                             {item.answer}
                           </div>
-                        </motion.div>
+                        </m.div>
                       )}
                     </AnimatePresence>
                   </div>

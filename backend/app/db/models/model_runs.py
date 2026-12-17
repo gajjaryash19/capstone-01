@@ -28,19 +28,17 @@ class ModelRun(Base):
         nullable=False,
         default=SYSTEM_OWNER_ID,
         server_default=SYSTEM_OWNER_ID,
-        index=True,
     )
     dataset_id = Column(
         String(64),
         nullable=False,
         default=DEFAULT_DATASET_ID,
         server_default=DEFAULT_DATASET_ID,
-        index=True,
     )
-    model_run_id = Column(String(64), nullable=False, index=True)
+    model_run_id = Column(String(64), nullable=False)
     model_name = Column(String(100), nullable=False)
-    version = Column(String(50), nullable=False, index=True)
-    cutoff_date = Column(Date, nullable=False, index=True)
+    version = Column(String(50), nullable=False)
+    cutoff_date = Column(Date, nullable=False)
     horizon_days = Column(Integer, nullable=False, default=90)
     data_source_version = Column(String(100), nullable=False, default="UCI_Online_Retail_II_v1")
     policy_version = Column(String(100), nullable=True)
@@ -66,5 +64,19 @@ class ModelRun(Base):
 
     __table_args__ = (
         PrimaryKeyConstraint("owner_id", "model_run_id", name="pk_model_runs"),
-        Index("ix_model_runs_owner_dataset_created", "owner_id", "dataset_id", "created_at"),
+        Index(
+            "ix_model_runs_owner_created",
+            "owner_id",
+            created_at.desc(),
+            cutoff_date.desc(),
+            "model_run_id",
+        ),
+        Index(
+            "ix_model_runs_owner_dataset_created",
+            "owner_id",
+            "dataset_id",
+            cutoff_date.desc(),
+            created_at.desc(),
+            "model_run_id",
+        ),
     )

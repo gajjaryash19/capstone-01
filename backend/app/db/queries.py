@@ -21,7 +21,7 @@ def resolve_workspace_scope(db: Session, user_id: str) -> tuple[str, str]:
     Returns the user's most recently created dataset when present; otherwise falls
     back to the shared read-only baseline owned by SYSTEM_OWNER_ID.
     """
-    user_dataset = db.scalar(
+    user_run_ds = (
         select(ModelRun.dataset_id)
         .where(ModelRun.owner_id == user_id)
         .order_by(
@@ -30,20 +30,16 @@ def resolve_workspace_scope(db: Session, user_id: str) -> tuple[str, str]:
             ModelRun.model_run_id.desc(),
         )
         .limit(1)
+        .scalar_subquery()
     )
-    if user_dataset is not None:
-        return user_id, user_dataset
-
-    user_cust_dataset = db.scalar(
+    user_cust_ds = (
         select(Customer.dataset_id)
         .where(Customer.owner_id == user_id)
         .order_by(Customer.created_at.desc())
         .limit(1)
+        .scalar_subquery()
     )
-    if user_cust_dataset is not None:
-        return user_id, user_cust_dataset
-
-    sys_dataset = db.scalar(
+    sys_run_ds = (
         select(ModelRun.dataset_id)
         .where(ModelRun.owner_id == SYSTEM_OWNER_ID)
         .order_by(
@@ -52,11 +48,43 @@ def resolve_workspace_scope(db: Session, user_id: str) -> tuple[str, str]:
             ModelRun.model_run_id.desc(),
         )
         .limit(1)
+        .scalar_subquery()
     )
-    if sys_dataset is not None:
-        return SYSTEM_OWNER_ID, sys_dataset
 
+    u_run, u_cust, s_run = db.execute(
+        select(
+            user_run_ds.label("user_run_ds"),
+            user_cust_ds.label("user_cust_ds"),
+            sys_run_ds.label("sys_run_ds"),
+        )
+    ).one()
+
+    if u_run is not None:
+        return user_id, u_run
+    if u_cust is not None:
+        return user_id, u_cust
+    if s_run is not None:
+        return SYSTEM_OWNER_ID, s_run
     return SYSTEM_OWNER_ID, DEFAULT_DATASET_ID
+
+
+def resolve_workspace_with_run(
+    db: Session,
+    user_id: str,
+    *,
+    horizon_days: Optional[int] = None,
+) -> tuple[str, str, Optional[ModelRun]]:
+    """
+    Resolve active (owner_id, dataset_id) and its latest ModelRun without duplicating lookups.
+    """
+    owner_id, dataset_id = resolve_workspace_scope(db, user_id)
+    latest_run = get_latest_model_run(
+        db,
+        owner_id=owner_id,
+        dataset_id=dataset_id,
+        horizon_days=horizon_days,
+    )
+    return owner_id, dataset_id, latest_run
 
 
 def latest_model_run_id_subquery(

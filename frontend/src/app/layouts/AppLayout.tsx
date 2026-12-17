@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, Suspense } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { AppSidebar } from '@/components/navigation/AppSidebar'
 import { AppHeader } from '@/components/navigation/AppHeader'
 import { ErrorBoundary } from '@/components/feedback/ErrorBoundary'
@@ -126,7 +126,7 @@ export function AppLayout() {
             aria-label="Navigation Menu"
             className="fixed inset-0 z-50 flex lg:hidden"
           >
-            <motion.div
+            <m.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -134,11 +134,11 @@ export function AppLayout() {
                 duration: shouldReduceMotion ? 0.01 : 0.36,
                 ease: EASINGS.drawer,
               }}
-              className="fixed inset-0 bg-black/70 backdrop-blur-[2px]"
+              className="fixed inset-0 bg-black/70"
               onClick={() => closeMobileDrawer(true)}
               aria-hidden="true"
             />
-            <motion.div
+            <m.div
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
@@ -153,7 +153,7 @@ export function AppLayout() {
                 collapsed={false}
                 onCloseMobile={() => closeMobileDrawer(false)}
               />
-            </motion.div>
+            </m.div>
           </div>
         )}
       </AnimatePresence>
@@ -178,7 +178,7 @@ export function AppLayout() {
         >
           <FloatingScrollIndicator containerRef={mainRef} className="top-[calc(50%+1.75rem)]" />
           <AnimatePresence mode="wait" initial={false}>
-            <motion.div
+            <m.div
               key={location.pathname}
               initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
@@ -194,7 +194,7 @@ export function AppLayout() {
                   <Outlet />
                 </Suspense>
               </ErrorBoundary>
-            </motion.div>
+            </m.div>
           </AnimatePresence>
         </main>
       </div>

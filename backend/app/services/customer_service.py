@@ -1,15 +1,14 @@
 """Customer directory and detail query service."""
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, asc, desc, func, or_, select
+from sqlalchemy import and_, asc, desc, false, func, or_, select
 from sqlalchemy.orm import Session
 
-from backend.app.db.models import Customer, CustomerMetric, ModelRun, Prediction, SYSTEM_OWNER_ID
+from backend.app.db.models import Customer, CustomerMetric, Prediction, SYSTEM_OWNER_ID
 from backend.app.db.queries import (
     latest_customer_metric_date_subquery,
-    latest_model_run_id_subquery,
-    resolve_workspace_scope,
+    resolve_workspace_with_run,
 )
 from backend.app.schemas.customer import (
     CustomerDetail,
@@ -53,6 +52,27 @@ def _build_customer_summary_fields(
     }
 
 
+def _row_to_summary_fields(row: Any) -> dict:
+    """Map projected customer directory row into CustomerSummary fields."""
+    return {
+        "id": row.customer_id,
+        "name": row.name,
+        "email": row.email,
+        "company": row.company,
+        "country": row.country,
+        "segment": row.segment,
+        "status": row.status,
+        "predictedClv": _round_optional(row.predicted_90d_revenue, 2),
+        "historicalRevenue": _round_optional(row.historical_revenue, 2),
+        "totalOrders": row.total_orders,
+        "averageOrderValue": _round_optional(row.monetary_value, 2),
+        "lastPurchaseDate": row.last_purchase_date.isoformat() if row.last_purchase_date else None,
+        "joinedDate": row.first_purchase_date.isoformat() if row.first_purchase_date else None,
+        "churnRisk": row.churn_risk,
+        "churnProbability": _round_optional(row.churn_probability, 4),
+    }
+
+
 def list_customers_paginated(
     db: Session,
     *,
@@ -67,12 +87,39 @@ def list_customers_paginated(
     direction: str,
 ) -> PaginatedResponse[CustomerSummary]:
     """Return a paginated, filtered, and sorted customer analytics directory scoped to the user's workspace."""
-    owner_id, dataset_id = resolve_workspace_scope(db, user_id)
+    owner_id, dataset_id, latest_run = resolve_workspace_with_run(db, user_id)
     latest_metric_date = latest_customer_metric_date_subquery(owner_id, dataset_id)
-    latest_model_run_id = latest_model_run_id_subquery(owner_id, dataset_id)
+
+    pred_join_cond = (
+        and_(
+            Prediction.owner_id == Customer.owner_id,
+            Prediction.dataset_id == Customer.dataset_id,
+            Prediction.customer_id == Customer.customer_id,
+            Prediction.model_run_id == latest_run.model_run_id,
+        )
+        if latest_run is not None
+        else false()
+    )
 
     query = (
-        select(Customer, CustomerMetric, Prediction)
+        select(
+            Customer.customer_id,
+            Customer.name,
+            Customer.email,
+            Customer.company,
+            Customer.country,
+            Customer.status,
+            Customer.first_purchase_date,
+            CustomerMetric.segment,
+            CustomerMetric.historical_revenue,
+            CustomerMetric.total_orders,
+            CustomerMetric.monetary_value,
+            CustomerMetric.last_purchase_date,
+            CustomerMetric.churn_risk,
+            CustomerMetric.churn_probability,
+            Prediction.predicted_90d_revenue,
+            func.count().over().label("_total_count"),
+        )
         .outerjoin(
             CustomerMetric,
             and_(
@@ -82,15 +129,7 @@ def list_customers_paginated(
                 CustomerMetric.snapshot_date == latest_metric_date,
             ),
         )
-        .outerjoin(
-            Prediction,
-            and_(
-                Prediction.owner_id == Customer.owner_id,
-                Prediction.dataset_id == Customer.dataset_id,
-                Prediction.customer_id == Customer.customer_id,
-                Prediction.model_run_id == latest_model_run_id,
-            ),
-        )
+        .outerjoin(Prediction, pred_join_cond)
     )
 
     filters = [
@@ -118,10 +157,6 @@ def list_customers_paginated(
         filters.append(func.lower(Customer.country) == country.strip().lower())
 
     query = query.where(*filters)
-    count_subquery = query.with_only_columns(
-        func.count(func.distinct(Customer.customer_id))
-    ).order_by(None)
-    total = db.scalar(count_subquery) or 0
 
     sort_column_map = {
         "id": Customer.customer_id,
@@ -136,15 +171,33 @@ def list_customers_paginated(
 
     selected_col = sort_column_map[sort]
     order_func = asc if direction == "asc" else desc
-    query = query.order_by(order_func(selected_col).nullslast(), asc(Customer.customer_id))
+    ordered_query = query.order_by(order_func(selected_col).nullslast(), asc(Customer.customer_id))
 
     offset = (page - 1) * page_size
-    results = db.execute(query.offset(offset).limit(page_size)).all()
+    results = db.execute(ordered_query.offset(offset).limit(page_size)).all()
 
-    items = [
-        CustomerSummary(**_build_customer_summary_fields(cust, metric, pred))
-        for cust, metric, pred in results
-    ]
+    if results:
+        total = int(results[0]._total_count)
+    elif page == 1:
+        total = 0
+    else:
+        count_subquery = (
+            select(func.count(func.distinct(Customer.customer_id)))
+            .select_from(Customer)
+            .outerjoin(
+                CustomerMetric,
+                and_(
+                    CustomerMetric.owner_id == Customer.owner_id,
+                    CustomerMetric.dataset_id == Customer.dataset_id,
+                    CustomerMetric.customer_id == Customer.customer_id,
+                    CustomerMetric.snapshot_date == latest_metric_date,
+                ),
+            )
+            .where(*filters)
+        )
+        total = db.scalar(count_subquery) or 0
+
+    items = [CustomerSummary(**_row_to_summary_fields(row)) for row in results]
     total_pages = (total + page_size - 1) // page_size if total > 0 else 0
 
     return PaginatedResponse[CustomerSummary](
@@ -163,15 +216,49 @@ def get_customer_detail_record(
     user_id: str = SYSTEM_OWNER_ID,
 ) -> CustomerDetail:
     """Retrieve full customer details, latest RFM metrics, and 90-day prediction for the user's workspace."""
-    owner_id, dataset_id = resolve_workspace_scope(db, user_id)
-    cust = db.scalar(
-        select(Customer).where(
+    owner_id, dataset_id, model_run = resolve_workspace_with_run(db, user_id)
+
+    latest_metric_for_customer = (
+        select(func.max(CustomerMetric.snapshot_date))
+        .where(
+            CustomerMetric.owner_id == owner_id,
+            CustomerMetric.dataset_id == dataset_id,
+            CustomerMetric.customer_id == customer_id,
+        )
+        .scalar_subquery()
+    )
+    pred_join_cond = (
+        and_(
+            Prediction.owner_id == Customer.owner_id,
+            Prediction.dataset_id == Customer.dataset_id,
+            Prediction.customer_id == Customer.customer_id,
+            Prediction.model_run_id == model_run.model_run_id,
+        )
+        if model_run is not None
+        else false()
+    )
+
+    row = db.execute(
+        select(Customer, CustomerMetric, Prediction)
+        .outerjoin(
+            CustomerMetric,
+            and_(
+                CustomerMetric.owner_id == Customer.owner_id,
+                CustomerMetric.dataset_id == Customer.dataset_id,
+                CustomerMetric.customer_id == Customer.customer_id,
+                CustomerMetric.snapshot_date == latest_metric_for_customer,
+            ),
+        )
+        .outerjoin(Prediction, pred_join_cond)
+        .where(
             Customer.owner_id == owner_id,
             Customer.dataset_id == dataset_id,
             Customer.customer_id == customer_id,
         )
-    )
-    if not cust:
+        .limit(1)
+    ).first()
+
+    if not row:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={
@@ -183,37 +270,7 @@ def get_customer_detail_record(
             },
         )
 
-    metric = db.scalar(
-        select(CustomerMetric)
-        .where(
-            CustomerMetric.owner_id == owner_id,
-            CustomerMetric.dataset_id == dataset_id,
-            CustomerMetric.customer_id == customer_id,
-        )
-        .order_by(CustomerMetric.snapshot_date.desc())
-        .limit(1)
-    )
-
-    latest_model_run_id = latest_model_run_id_subquery(owner_id, dataset_id)
-    pred_row = db.execute(
-        select(Prediction, ModelRun)
-        .join(
-            ModelRun,
-            and_(
-                Prediction.owner_id == ModelRun.owner_id,
-                Prediction.model_run_id == ModelRun.model_run_id,
-            ),
-        )
-        .where(
-            Prediction.owner_id == owner_id,
-            Prediction.dataset_id == dataset_id,
-            Prediction.customer_id == customer_id,
-            Prediction.model_run_id == latest_model_run_id,
-        )
-        .limit(1)
-    ).first()
-
-    pred, model_run = pred_row if pred_row else (None, None)
+    cust, metric, pred = row
 
     rfm_details = None
     if metric:

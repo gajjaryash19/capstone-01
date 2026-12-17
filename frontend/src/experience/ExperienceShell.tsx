@@ -1,8 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, type MouseEvent, type ReactNode } from 'react'
-import { useLocation, useNavigate, type NavigateOptions, type To } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useLocation, useNavigate, type To } from 'react-router-dom'
 import { RouteAnnouncer } from './a11y/RouteAnnouncer'
+import { markSpaNavigated } from '@/components/brand/loaderState'
 import { SceneTransitionCurtain, type SceneTransitionCurtainHandle } from './SceneTransitionCurtain'
-import { SceneTransitionContext, resolveSceneForPath } from './SceneTransitionContext'
+import {
+  SceneTransitionContext,
+  resolveSceneForPath,
+  type SceneNavigateOptions,
+} from './SceneTransitionContext'
 import { useExperienceStore } from './store/useExperienceStore'
 
 export interface ExperienceShellProps {
@@ -18,12 +23,20 @@ export function ExperienceShell({ children }: ExperienceShellProps) {
 
   useEffect(() => {
     setActiveScene(scene)
-  }, [scene, setActiveScene])
+    if (pathname !== '/' && pathname !== '') {
+      markSpaNavigated()
+    }
+  }, [pathname, scene, setActiveScene])
 
   const smoothNavigate = useCallback(
-    (to: To, options?: NavigateOptions) => {
+    (to: To, options?: SceneNavigateOptions) => {
       if (curtainRef.current) {
         curtainRef.current.transitionTo(to, options)
+        return
+      }
+      const beforeNavigate = options?.beforeNavigate
+      if (beforeNavigate) {
+        void Promise.resolve(beforeNavigate()).finally(() => navigate(to, options))
       } else {
         navigate(to, options)
       }
@@ -31,8 +44,16 @@ export function ExperienceShell({ children }: ExperienceShellProps) {
     [navigate],
   )
 
-  const handleLinkCapture = useCallback(
-    (e: MouseEvent<HTMLDivElement>) => {
+  const acquireHold = useCallback((key: string, statusText?: string) => {
+    curtainRef.current?.acquireHold(key, statusText)
+  }, [])
+
+  const releaseHold = useCallback((key: string) => {
+    curtainRef.current?.releaseHold(key)
+  }, [])
+
+  useEffect(() => {
+    const handleDocumentLinkCapture = (e: MouseEvent) => {
       if (
         e.defaultPrevented ||
         e.button !== 0 ||
@@ -47,6 +68,7 @@ export function ExperienceShell({ children }: ExperienceShellProps) {
       const target = e.target as HTMLElement | null
       const anchor = target?.closest('a[href]') as HTMLAnchorElement | null
       if (!anchor) return
+      if (anchor.hasAttribute('data-no-scene-transition')) return
       if (anchor.target && anchor.target !== '_self') return
       if (anchor.hasAttribute('download')) return
 
@@ -70,20 +92,21 @@ export function ExperienceShell({ children }: ExperienceShellProps) {
       e.preventDefault()
       e.stopPropagation()
       smoothNavigate(`${parsed.pathname}${parsed.search}${parsed.hash}`)
-    },
-    [scene, smoothNavigate],
-  )
+    }
 
-  const contextValue = useMemo(() => ({ smoothNavigate }), [smoothNavigate])
+    window.addEventListener('click', handleDocumentLinkCapture, { capture: true })
+    return () => window.removeEventListener('click', handleDocumentLinkCapture, { capture: true })
+  }, [scene, smoothNavigate])
+
+  const contextValue = useMemo(
+    () => ({ smoothNavigate, acquireHold, releaseHold }),
+    [smoothNavigate, acquireHold, releaseHold],
+  )
 
   return (
     <SceneTransitionContext.Provider value={contextValue}>
       {/* Routed DOM Content */}
-      <div
-        data-experience-layer="content"
-        className="relative min-h-full"
-        onClickCapture={handleLinkCapture}
-      >
+      <div data-experience-layer="content" className="relative min-h-full">
         {children}
       </div>
 

@@ -95,4 +95,16 @@ describe('RotatingText', () => {
     })
     expect(screen.getByText('beta')).toBeInTheDocument()
   })
+
+  it('renders trailing period punctuation as an SVG geometric circle while preserving accessible text', () => {
+    const { container } = render(
+      <RotatingText texts={['every customer.', 'repeat buyers.']} splitBy="words" auto={false} />,
+    )
+
+    expect(
+      screen.getByText('every customer.', { selector: '.text-rotate-sr-only' }),
+    ).toBeInTheDocument()
+    const circle = container.querySelector('.text-rotate-element svg[aria-hidden="true"] circle')
+    expect(circle).toBeInTheDocument()
+  })
 })

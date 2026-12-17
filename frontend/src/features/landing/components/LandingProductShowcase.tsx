@@ -6,6 +6,7 @@ import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimati
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { useAuth } from '@/context/AuthContext'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
 import { SampleCohortWorkbench } from './SampleCohortWorkbench'
 
 interface WorkspaceModule {
@@ -172,7 +173,11 @@ export function LandingProductShowcase() {
               ref={headingRef}
               className="font-display text-[clamp(2.2rem,4.3vw,3.9rem)] font-semibold tracking-[-0.04em] leading-[1.03] text-balance"
             >
-              Verify every cohort split directly on real sample orders.
+              Verify every cohort split directly on real sample{' '}
+              <span className="whitespace-nowrap">
+                orders
+                <DisplayPeriod />
+              </span>
             </h2>
           </div>
 

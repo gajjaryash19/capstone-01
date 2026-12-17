@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import threading
 from typing import Dict
 
 import jwt
@@ -19,6 +20,7 @@ _ALLOWED_ALGS = _ASYMMETRIC_ALGS | {"HS256"}
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 _jwks_clients: Dict[str, PyJWKClient] = {}
+_jwks_lock = threading.Lock()
 
 
 @dataclass(frozen=True)
@@ -32,7 +34,8 @@ class AuthenticatedUser:
 
 def reset_jwks_cache() -> None:
     """Clear cached JWKS clients (primarily for test isolation)."""
-    _jwks_clients.clear()
+    with _jwks_lock:
+        _jwks_clients.clear()
 
 
 def _unauthorized(message: str = "Authentication required.") -> HTTPException:
@@ -52,9 +55,13 @@ def _unauthorized(message: str = "Authentication required.") -> HTTPException:
 def _get_jwks_client(supabase_url: str) -> PyJWKClient:
     jwks_url = f"{supabase_url.rstrip('/')}/auth/v1/.well-known/jwks.json"
     client = _jwks_clients.get(jwks_url)
-    if client is None:
-        client = PyJWKClient(jwks_url, cache_jwk_set=True, lifespan=3600, timeout=5)
-        _jwks_clients[jwks_url] = client
+    if client is not None:
+        return client
+    with _jwks_lock:
+        client = _jwks_clients.get(jwks_url)
+        if client is None:
+            client = PyJWKClient(jwks_url, cache_jwk_set=True, lifespan=3600, timeout=5)
+            _jwks_clients[jwks_url] = client
     return client
 
 

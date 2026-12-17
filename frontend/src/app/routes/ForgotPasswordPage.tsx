@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowLeft } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
+import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
 import { Input } from '@/components/ui/Input'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { AuthErrorAlert, SupabaseSetupNotice } from '@/features/auth/components/AuthStatusBanners'
@@ -57,7 +58,11 @@ export function ForgotPasswordPage() {
     <div className="space-y-6">
       <div className="space-y-2">
         <h1 className="font-display text-3xl sm:text-[2.15rem] font-semibold tracking-[-0.036em] leading-tight text-foreground">
-          Reset your password<span className="text-accent">.</span>
+          Reset your{' '}
+          <span className="whitespace-nowrap">
+            password
+            <DisplayPeriod className="text-accent" />
+          </span>
         </h1>
         <p className="text-sm leading-relaxed text-foreground-muted">
           Enter your account email and we will send a password recovery link.
