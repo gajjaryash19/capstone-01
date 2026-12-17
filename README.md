@@ -120,6 +120,7 @@ Frontend environment variables (`frontend/.env`):
 # Frontend checks
 npm --prefix frontend run format:check
 npm --prefix frontend run lint
+npm --prefix frontend test
 npm --prefix frontend run build
 npm --prefix frontend run check:size
 
