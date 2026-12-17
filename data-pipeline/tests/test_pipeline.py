@@ -48,6 +48,12 @@ def test_zero_spend_customers_are_kept():
     assert 2 in snap.index and snap.loc[2, "target_net_revenue_90d"] == 0.0
 
 
+def test_buy_target_marks_future_non_cancellation_orders_only():
+    snap = features.build_snapshot(make_lines(), CUTOFF).set_index("customer_id")
+    assert bool(snap.loc[1, "target_has_purchase_90d"])
+    assert not bool(snap.loc[2, "target_has_purchase_90d"])
+
+
 def test_customers_first_seen_after_cutoff_are_not_eligible():
     snap = features.build_snapshot(make_lines(), CUTOFF)
     assert 3 not in set(snap["customer_id"])
@@ -79,6 +85,14 @@ def test_config_cutoffs_do_not_overlap():
     assert config.VALIDATION_CUTOFF + h <= config.TEST_CUTOFF
 
 
+def test_rolling_test_cutoffs_are_at_least_three_nonoverlapping_windows():
+    h = pd.Timedelta(days=config.HORIZON_DAYS)
+    assert len(config.ROLLING_TEST_CUTOFFS) >= 3
+    assert all(left + h <= right for left, right in zip(
+        config.ROLLING_TEST_CUTOFFS, config.ROLLING_TEST_CUTOFFS[1:]
+    ))
+
+
 def test_cleaning_rules():
     d = pd.Timestamp("2011-01-01")
     raw = pd.DataFrame({
@@ -91,8 +105,9 @@ def test_cleaning_rules():
     raw["line_revenue"] = raw["quantity"] * raw["unit_price"]
     raw["is_cancellation"] = raw["invoice"].str.startswith("C")
     cleaned, report = clean.profile_and_clean(raw)
-    # dropped: missing ID (inv 2), zero price (inv 3), POST (inv 4), duplicate (second inv 5)
-    assert sorted(cleaned["invoice"]) == ["1", "5", "7", "C6"]
+    # dropped: missing ID (inv 2), zero price (inv 3), POST (inv 4).
+    # Same-sheet exact duplicates remain for the separate sensitivity check.
+    assert sorted(cleaned["invoice"]) == ["1", "5", "5", "7", "C6"]
     assert cleaned.loc[cleaned["invoice"] == "C6", "line_revenue"].iloc[0] == -5.0   # return kept as negative
     assert cleaned.loc[cleaned["invoice"] == "7", "line_revenue"].iloc[0] == 0.0   # zero quantity remains with zero revenue
 
@@ -109,3 +124,50 @@ def test_duplicate_rule_does_not_remove_same_sku_with_different_description():
     })
     cleaned, _ = clean.profile_and_clean(raw)
     assert len(cleaned) == 2
+
+
+def test_exact_cross_sheet_overlap_is_excluded_but_within_sheet_copy_is_retained():
+    d = pd.Timestamp("2011-01-01")
+    row = {
+        "invoice": "10", "stock_code": "10001", "description": "ITEM A",
+        "quantity": 1, "invoice_date": d, "unit_price": 5.0,
+        "customer_id": 42.0, "country": "UK", "line_revenue": 5.0,
+        "is_cancellation": False,
+    }
+    raw = pd.DataFrame([
+        {**row, "source_sheet": "A"},
+        {**row, "source_sheet": "A"},
+        {**row, "source_sheet": "B"},
+    ])
+    cleaned, report = clean.profile_and_clean(raw)
+    assert len(cleaned) == 2
+    assert cleaned["source_sheet"].tolist() == ["A", "A"]
+    assert report.loc[report["rule"].str.contains("overlaps across worksheets"), "rows"].iloc[0] == 1
+
+
+def test_cancellation_invoice_revenue_is_negative_even_if_quantity_is_positive():
+    amount = clean.signed_line_revenue(
+        pd.Series([2, -2, 2]),
+        pd.Series([5.0, 5.0, 5.0]),
+        pd.Series([True, True, False]),
+    )
+    assert amount.tolist() == [-10.0, -10.0, 10.0]
+
+
+def test_within_sheet_duplicate_classification_is_kept_when_cross_sheet_line_repeats():
+    d = pd.Timestamp("2011-01-01")
+    line = {
+        "invoice": "10", "stock_code": "10001", "description": "ITEM A",
+        "quantity": 1, "invoice_date": d, "unit_price": 5.0,
+        "customer_id": 42.0, "country": "UK", "line_revenue": 5.0,
+        "is_cancellation": False,
+    }
+    # Cross-sheet repeats are excluded, while rows classified as a repeated
+    # copy within their own worksheet remain for the sensitivity comparison.
+    raw = pd.DataFrame([
+        {**line, "source_sheet": "A"},
+        {**line, "source_sheet": "B"},
+        {**line, "source_sheet": "B"},
+    ])
+    cleaned, _ = clean.profile_and_clean(raw)
+    assert cleaned["source_sheet"].tolist() == ["A", "B"]
