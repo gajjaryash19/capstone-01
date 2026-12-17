@@ -85,11 +85,11 @@ export function VyoraCurtainChrome({
       {/* Bottom-Right Tabular Progress Readout */}
       <div
         ref={cornerCounterRef}
-        className="pointer-events-none absolute bottom-9 right-8 sm:bottom-13 sm:right-14 lg:bottom-14 lg:right-16 flex items-baseline gap-1 will-change-transform"
+        className="pointer-events-none absolute bottom-9 right-8 sm:bottom-13 sm:right-14 lg:bottom-14 lg:right-16 flex items-baseline gap-1 will-change-transform [contain:layout_style]"
       >
         <span
           ref={percentTextRef}
-          className="font-display text-[clamp(2.75rem,5.5vw,4.5rem)] font-medium tracking-[-0.045em] leading-[0.88] tabular-nums"
+          className="min-w-[2.1ch] text-right font-display text-[clamp(2.75rem,5.5vw,4.5rem)] font-medium tracking-[-0.045em] leading-[0.88] tabular-nums"
         >
           00
         </span>
@@ -122,13 +122,13 @@ export function VyoraCurtainChrome({
       >
         <div
           ref={topPanelRef}
-          className="absolute inset-x-0 top-0 h-1/2 overflow-hidden bg-background border-b border-border/75 will-change-transform"
+          className="absolute inset-x-0 top-0 h-1/2 overflow-hidden bg-background border-b border-border/75 will-change-transform [contain:layout_paint]"
         >
           {topChrome}
         </div>
         <div
           ref={bottomPanelRef}
-          className="absolute inset-x-0 bottom-0 h-1/2 overflow-hidden bg-background border-t border-border/75 will-change-transform"
+          className="absolute inset-x-0 bottom-0 h-1/2 overflow-hidden bg-background border-t border-border/75 will-change-transform [contain:layout_paint]"
         >
           {bottomChrome}
         </div>

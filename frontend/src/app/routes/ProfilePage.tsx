@@ -622,7 +622,7 @@ export function ProfilePage() {
                       )
                     }
                     className={[
-                      'min-h-11 flex flex-col items-start gap-1 rounded-md border p-3 text-left transition-colors cursor-pointer',
+                      'min-h-11 flex flex-col items-start gap-1 rounded-md border p-3 text-left transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none cursor-pointer',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       isSelected
                         ? 'border-foreground bg-surface-elevated text-foreground'

@@ -75,7 +75,7 @@ function RouterSuspenseFallback() {
   if ((pathname === '/' || pathname === '') && shouldRenderInitialLoader()) {
     return null
   }
-  return <SceneCurtainHold message="Loading Vyora…" />
+  return <SceneCurtainHold />
 }
 
 export function Router() {

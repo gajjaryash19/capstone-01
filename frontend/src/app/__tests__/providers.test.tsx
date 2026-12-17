@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { User } from '@supabase/supabase-js'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ThemeSwitcher } from '@/components/navigation/ThemeToggle'
+import { AppTooltipProvider } from '@/components/ui/Tooltip'
 import { AuthContext, type AuthContextValue } from '@/context/AuthContext'
+import { ThemeProvider } from '@/context/ThemeProvider'
 import { ProtectedRoute } from '../routes/ProtectedRoute'
 import { Providers } from '../providers'
 
@@ -164,5 +167,69 @@ describe('Providers auth cache isolation & ProtectedRoute', () => {
     )
 
     expect(screen.getByText('Protected Customers')).toBeInTheDocument()
+  })
+
+  it('crossfades dark/light switches smoothly via View Transitions API and skips under reduced motion', async () => {
+    const finished = Promise.resolve()
+    const startViewTransitionSpy = vi.fn((cb: () => void) => {
+      cb()
+      return {
+        ready: finished,
+        finished,
+        updateCallbackDone: finished,
+        types: new Set<string>(),
+        skipTransition: vi.fn(),
+      } as unknown as ViewTransition
+    })
+    const docWithVT = document as Document & {
+      startViewTransition?: Document['startViewTransition']
+    }
+    const origVT = docWithVT.startViewTransition
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      writable: true,
+      value: startViewTransitionSpy,
+    })
+
+    window.localStorage.removeItem('vyora-theme')
+    document.documentElement.removeAttribute('data-reduced-motion')
+
+    render(
+      <ThemeProvider>
+        <AppTooltipProvider>
+          <ThemeSwitcher />
+        </AppTooltipProvider>
+      </ThemeProvider>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Switch to Light Mode/i }))
+    expect(startViewTransitionSpy).toHaveBeenCalledTimes(1)
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    expect(document.documentElement.classList.contains('theme-view-transition')).toBe(true)
+
+    await waitFor(() => {
+      expect(document.documentElement.classList.contains('theme-view-transition')).toBe(false)
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /Switch to Dark Mode/i }))
+    expect(startViewTransitionSpy).toHaveBeenCalledTimes(2)
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+
+    await waitFor(() => {
+      expect(document.documentElement.classList.contains('theme-view-transition')).toBe(false)
+    })
+
+    // Under reduced motion, switch snaps instantaneously with zero View Transition calls
+    document.documentElement.setAttribute('data-reduced-motion', 'true')
+    fireEvent.click(screen.getByRole('button', { name: /Switch to Light Mode/i }))
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    expect(startViewTransitionSpy).toHaveBeenCalledTimes(2)
+
+    document.documentElement.removeAttribute('data-reduced-motion')
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      writable: true,
+      value: origVT,
+    })
   })
 })

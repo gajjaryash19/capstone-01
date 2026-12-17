@@ -41,7 +41,21 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Coordinated Environmental Theme Transition (active during theme switches only) */
+/* GPU-composited whole-viewport crossfade on dark/light switch (no radial wipe, zero per-element repaints) */
+html.theme-view-transition::view-transition-old(root),
+html.theme-view-transition::view-transition-new(root) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
+  mix-blend-mode: normal;
+  will-change: opacity;
+}
+
+/* Capture crisp icon states during crossfade so Sun and Moon blend cleanly */
+html.theme-view-transition [data-theme-icon] {
+  transition: none !important;
+}
+
+/* Fallback CSS transition when View Transitions API is unavailable */
 html.theme-transitioning body,
 html.theme-transitioning aside,
 html.theme-transitioning header,
@@ -51,8 +65,8 @@ html.theme-transitioning main,
 html.theme-transitioning nav,
 html.theme-transitioning [role='dialog'] {
   transition-property: background-color, border-color, color !important;
-  transition-duration: 220ms !important;
-  transition-timing-function: var(--ease-out) !important;
+  transition-duration: 260ms !important;
+  transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

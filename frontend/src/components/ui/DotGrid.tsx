@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import './DotGrid.css'
 
@@ -311,7 +311,7 @@ export function DotGrid({
     dpr,
   })
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     settingsRef.current = {
       dotSize,
       gap,
@@ -926,7 +926,7 @@ export function DotGrid({
     engineRef.current?.resize()
   }, [dpr])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     engineRef.current?.refresh()
   }, [
     baseColor,

@@ -89,7 +89,21 @@ export function prefetchEntryRoutes(): void {
 /** Preloads layout and page chunks for a destination path while a curtain transition is covering. */
 export async function preloadRouteForPath(pathname: string, timeoutMs = 1400): Promise<void> {
   if (typeof window === 'undefined') return
-  const clean = pathname.split('?')[0].split('#')[0] || '/'
+  const rawClean = pathname.split('?')[0].split('#')[0] || '/'
+
+  const shortcutToApp: Record<string, string> = {
+    '/overview': '/app',
+    '/customers': '/app/customers',
+    '/evaluation': '/app/evaluation',
+    '/segments': '/app/segments',
+    '/predictions': '/app/predictions',
+    '/insights': '/app/insights',
+    '/upload': '/app/upload',
+    '/profile': '/app/profile',
+    '/settings': '/app/profile',
+  }
+  const clean =
+    shortcutToApp[rawClean] ?? (rawClean.startsWith('/customers/') ? `/app${rawClean}` : rawClean)
 
   const keys: RouteKey[] = []
   if (clean === '/') {
