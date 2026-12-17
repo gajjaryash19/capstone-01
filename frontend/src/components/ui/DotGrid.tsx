@@ -3,9 +3,9 @@ import { prefersReducedMotion } from '@/lib/motion/device'
 import './DotGrid.css'
 
 export interface DotGridProps {
-  /** Color of the dots at rest (hex or CSS custom property). Default: '#3a3446' */
+  /** Color of the dots at rest (hex or CSS custom property). Default: '#4a4a55' */
   baseColor?: string
-  /** Color the dots light up to while moving or near the cursor. Default: '#ffffff' */
+  /** Color the dots light up to while moving or near the cursor. Default: '#a4b7ff' */
   activeColor?: string
   /** Shape of each dot. Default: 'circle' */
   shape?: 'circle' | 'square'
@@ -47,6 +47,8 @@ export interface DotGridProps {
   paused?: boolean
   /** Maximum device pixel ratio, capped at 2. */
   dpr?: number
+  /** Invoked once initial WebGL2 buffers and first frame are ready (or immediately if unavailable). */
+  onReady?: () => void
   /** Extra class names for the container. */
   className?: string
   /** Inline styles for the container. */
@@ -253,8 +255,8 @@ const compileShader = (
 export function DotGrid({
   dotSize = 5,
   gap = 18,
-  baseColor = '#3a3446',
-  activeColor = '#ffffff',
+  baseColor = '#4a4a55',
+  activeColor = '#a4b7ff',
   proximity = 140,
   strength = 1,
   bounce = 0.6,
@@ -273,11 +275,17 @@ export function DotGrid({
   clickShock = true,
   paused = false,
   dpr,
+  onReady,
   className = '',
   style,
 }: DotGridProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const engineRef = useRef<DotGridEngine | null>(null)
+  const onReadyRef = useRef(onReady)
+
+  useEffect(() => {
+    onReadyRef.current = onReady
+  }, [onReady])
   const settingsRef = useRef<DotGridSettings>({
     dotSize,
     gap,
@@ -361,7 +369,16 @@ export function DotGrid({
       premultipliedAlpha: true,
       antialias: false,
     })
-    if (!gl) return
+    let reportedReady = false
+    const notifyReady = () => {
+      if (reportedReady) return
+      reportedReady = true
+      onReadyRef.current?.()
+    }
+    if (!gl) {
+      notifyReady()
+      return
+    }
 
     const vertexShader = compileShader(gl, gl.VERTEX_SHADER, VERTEX)
     const fragmentShader = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT)
@@ -370,6 +387,7 @@ export function DotGrid({
       if (vertexShader) gl.deleteShader(vertexShader)
       if (fragmentShader) gl.deleteShader(fragmentShader)
       if (program) gl.deleteProgram(program)
+      notifyReady()
       return
     }
 
@@ -383,6 +401,7 @@ export function DotGrid({
 
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       gl.deleteProgram(program)
+      notifyReady()
       return
     }
 
@@ -857,6 +876,7 @@ export function DotGrid({
     })
 
     resize()
+    notifyReady()
     wake()
 
     engineRef.current = {

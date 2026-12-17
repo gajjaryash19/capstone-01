@@ -14,8 +14,8 @@ export function NotFoundPage() {
     <div className="relative overflow-hidden min-h-screen flex items-center justify-center bg-background text-foreground p-6">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
         <DotGrid
-          baseColor={isDark ? '#343942' : '#c5ccd9'}
-          activeColor={isDark ? '#a4b7ff' : '#4460d6'}
+          baseColor={isDark ? '#4a4a55' : '#b6b5ae'}
+          activeColor={isDark ? '#a4b7ff' : '#3350c4'}
           dotSize={4}
           gap={22}
           proximity={140}

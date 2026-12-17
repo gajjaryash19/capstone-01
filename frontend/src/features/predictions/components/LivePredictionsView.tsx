@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { m, useReducedMotion } from 'motion/react'
+import { useReducedMotion } from 'motion/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowUp,
@@ -51,7 +51,7 @@ import { useDebounce } from '@/hooks/useDebounce'
 import { downloadCsvReport } from '@/lib/csv'
 import { formatCompactAxisTick, formatCurrency, formatDate, formatNumber } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
-import { getChartAnimationProps, getItemVariants, getStaggerContainer } from '@/styles/motion'
+import { getChartAnimationProps } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 
 type PredictionSortKey = 'predictedClv' | 'historicalRevenue' | 'totalOrders' | 'lastPurchaseDate'
@@ -309,18 +309,11 @@ export function LivePredictionsView() {
     )
   }
 
-  const containerVariants = getStaggerContainer(shouldReduceMotion, 0.04)
-  const itemVariants = getItemVariants(shouldReduceMotion)
   const chartMotion = getChartAnimationProps(shouldReduceMotion)
 
   return (
-    <m.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="show"
-      className="space-y-6 min-w-0"
-    >
-      <m.div variants={itemVariants}>
+    <div className="space-y-6 min-w-0">
+      <div>
         <PageHeader
           title="Predictions"
           description="90-day signed net-revenue forecasts per customer account (tested on held-out later orders)."
@@ -352,7 +345,7 @@ export function LivePredictionsView() {
             </Button>
           }
         />
-      </m.div>
+      </div>
 
       {activeError && (
         <div
@@ -367,10 +360,7 @@ export function LivePredictionsView() {
       )}
 
       {/* Portfolio Prediction Totals Strip */}
-      <m.div
-        variants={itemVariants}
-        className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden"
-      >
+      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden">
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="text-xs font-medium text-accent">
             <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
@@ -411,7 +401,7 @@ export function LivePredictionsView() {
             {formatNumber(summary?.modelMetadata?.horizonDays ?? 90)} days
           </div>
         </div>
-      </m.div>
+      </div>
 
       {/* Interactive Recharts Chart of Current Page Accounts */}
       {chartData.length > 0 && (
@@ -533,7 +523,7 @@ export function LivePredictionsView() {
 
         <div className="overflow-x-auto max-h-[68vh] overflow-y-auto">
           <Table aria-label="Customer 90-day revenue predictions">
-            <TableHeader className="sticky top-0 z-10 bg-surface-elevated/95 backdrop-blur-xs">
+            <TableHeader className="sticky top-0 z-10 bg-surface-elevated border-b border-border-strong">
               <TableRow className="hover:bg-transparent">
                 <TableHead>
                   <span className="text-xs font-medium text-foreground-subtle">Customer</span>
@@ -648,6 +638,6 @@ export function LivePredictionsView() {
           onPageSizeChange={handlePageSizeChange}
         />
       )}
-    </m.div>
+    </div>
   )
 }

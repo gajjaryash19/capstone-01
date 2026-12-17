@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { m, useReducedMotion } from 'motion/react'
+import { useReducedMotion } from 'motion/react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
 import {
@@ -31,7 +31,7 @@ import {
   formatNumber,
   formatPercent,
 } from '@/lib/formatters'
-import { getChartAnimationProps, getItemVariants, getStaggerContainer } from '@/styles/motion'
+import { getChartAnimationProps } from '@/styles/motion'
 
 interface MetricBarDatum {
   metric: string
@@ -158,18 +158,11 @@ export function LiveCustomerProfileView() {
     ],
   ]
 
-  const containerVariants = getStaggerContainer(shouldReduceMotion, 0.04)
-  const itemVariants = getItemVariants(shouldReduceMotion)
   const chartMotion = getChartAnimationProps(shouldReduceMotion)
 
   return (
-    <m.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="show"
-      className="space-y-6 min-w-0"
-    >
-      <m.div variants={itemVariants}>
+    <div className="space-y-6 min-w-0">
+      <div>
         <PageHeader
           title={customer.name ?? `Customer ${customer.id}`}
           description={`Ledger record ${customer.id}. Monetary totals represent signed net spend in ${currency}.`}
@@ -184,13 +177,10 @@ export function LiveCustomerProfileView() {
             </div>
           }
         />
-      </m.div>
+      </div>
 
       {/* Unified Segmented KPI Strip */}
-      <m.div
-        variants={itemVariants}
-        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden"
-      >
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden">
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="text-xs font-medium text-accent">
             <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
@@ -241,10 +231,10 @@ export function LiveCustomerProfileView() {
             Last purchase: {formatDate(customer.lastPurchaseDate)}
           </div>
         </div>
-      </m.div>
+      </div>
 
       {/* Real Measured Comparison Chart & Model Prediction Spec */}
-      <m.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
         <Card className="lg:col-span-7 p-5 space-y-4 min-w-0">
           <div className="space-y-1 border-b border-border/70 pb-3">
             <h2 className="text-sm font-medium text-foreground">Value Profile Comparison</h2>
@@ -359,7 +349,7 @@ export function LiveCustomerProfileView() {
             </p>
           )}
         </Card>
-      </m.div>
+      </div>
 
       {/* Structured Ledger Attributes */}
       <Card className="p-5 space-y-4">
@@ -384,6 +374,6 @@ export function LiveCustomerProfileView() {
           ))}
         </dl>
       </Card>
-    </m.div>
+    </div>
   )
 }

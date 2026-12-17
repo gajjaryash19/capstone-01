@@ -4,6 +4,9 @@ import { cn } from '@/lib/utils'
 
 export interface VyoraCurtainChromeProps {
   containerRef: RefObject<HTMLDivElement | null>
+  topPanelRef?: RefObject<HTMLDivElement | null>
+  bottomPanelRef?: RefObject<HTMLDivElement | null>
+  centerSeamRef?: RefObject<HTMLDivElement | null>
   topBrandRef: RefObject<HTMLDivElement | null>
   topMetaRef: RefObject<HTMLDivElement | null>
   cornerMetaRef: RefObject<HTMLDivElement | null>
@@ -11,6 +14,7 @@ export interface VyoraCurtainChromeProps {
   percentTextRef: RefObject<HTMLSpanElement | null>
   progressBarRef: RefObject<HTMLDivElement | null>
   statusText: string
+  splitMode?: boolean
   zIndexClass?: string
   ariaHidden?: boolean
   ariaLabel?: string
@@ -19,11 +23,14 @@ export interface VyoraCurtainChromeProps {
 /**
  * Unified 4-corner architectural veil shared identically by initial app boot
  * (`VyoraLoader`) and every cross-scene redirect (`SceneTransitionCurtain`).
- * Uses direct DOM refs for the percentage counter and progress bar so motion
- * stays locked at 120 FPS with zero per-frame React re-renders.
+ * Supports both single-panel WAAPI curtain lifts (`splitMode=false`) and opposing
+ * horizontal center-split aperture reveals (`splitMode=true`) with direct DOM refs.
  */
 export function VyoraCurtainChrome({
   containerRef,
+  topPanelRef,
+  bottomPanelRef,
+  centerSeamRef,
   topBrandRef,
   topMetaRef,
   cornerMetaRef,
@@ -31,22 +38,13 @@ export function VyoraCurtainChrome({
   percentTextRef,
   progressBarRef,
   statusText,
+  splitMode = false,
   zIndexClass = 'z-[9980]',
   ariaHidden,
   ariaLabel,
 }: VyoraCurtainChromeProps) {
-  return (
-    <div
-      ref={containerRef}
-      role={ariaHidden ? undefined : 'status'}
-      aria-live={ariaHidden ? undefined : 'polite'}
-      aria-hidden={ariaHidden || undefined}
-      aria-label={ariaLabel}
-      className={cn(
-        'fixed inset-0 overflow-hidden bg-background text-foreground select-none will-change-transform border-b border-border/80',
-        zIndexClass,
-      )}
-    >
+  const topChrome = (
+    <>
       {/* Top-Left Signature Brand Lockup */}
       <div
         ref={topBrandRef}
@@ -68,7 +66,11 @@ export function VyoraCurtainChrome({
       >
         Signed Net Cohort Telemetry
       </div>
+    </>
+  )
 
+  const bottomChrome = (
+    <>
       {/* Bottom-Left Continuity Readout */}
       <div
         ref={cornerMetaRef}
@@ -105,6 +107,58 @@ export function VyoraCurtainChrome({
           style={{ transform: 'scaleX(0)' }}
         />
       </div>
+    </>
+  )
+
+  if (splitMode) {
+    return (
+      <div
+        ref={containerRef}
+        role={ariaHidden ? undefined : 'status'}
+        aria-live={ariaHidden ? undefined : 'polite'}
+        aria-hidden={ariaHidden || undefined}
+        aria-label={ariaLabel}
+        className={cn('fixed inset-0 overflow-hidden text-foreground select-none', zIndexClass)}
+      >
+        <div
+          ref={topPanelRef}
+          className="absolute inset-x-0 top-0 h-1/2 overflow-hidden bg-background border-b border-border/75 will-change-transform"
+        >
+          {topChrome}
+        </div>
+        <div
+          ref={bottomPanelRef}
+          className="absolute inset-x-0 bottom-0 h-1/2 overflow-hidden bg-background border-t border-border/75 will-change-transform"
+        >
+          {bottomChrome}
+        </div>
+        <div
+          ref={centerSeamRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 flex items-center justify-center will-change-transform"
+        >
+          <span className="h-px w-20 sm:w-32 bg-border-strong" />
+          <span className="mx-2.5 h-2 w-2 rotate-45 border border-accent/70 bg-background" />
+          <span className="h-px w-20 sm:w-32 bg-border-strong" />
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      role={ariaHidden ? undefined : 'status'}
+      aria-live={ariaHidden ? undefined : 'polite'}
+      aria-hidden={ariaHidden || undefined}
+      aria-label={ariaLabel}
+      className={cn(
+        'fixed inset-0 overflow-hidden bg-background text-foreground select-none will-change-transform border-b border-border/80',
+        zIndexClass,
+      )}
+    >
+      {topChrome}
+      {bottomChrome}
     </div>
   )
 }

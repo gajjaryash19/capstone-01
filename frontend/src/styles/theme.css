@@ -147,7 +147,7 @@
   --background: #f8f8f6;
   --surface: #ffffff;
   --surface-hover: #f1f0ec;
-  --surface-elevated: #ffffff;
+  --surface-elevated: #f2f1ed;
 
   --card: #ffffff;
   --card-hover: #f9f9f7;
@@ -203,4 +203,19 @@
   --shadow-sm: 0 1px 3px 0 rgba(9, 9, 11, 0.06);
   --shadow-md: 0 4px 12px -2px rgba(9, 9, 11, 0.08);
   --shadow-popover: 0 14px 28px -6px rgba(9, 9, 11, 0.14);
+}
+
+/* Explicit dark-contrast island overrides (safe inside light mode without nested data-theme toggles) */
+[data-contrast='dark'],
+[data-theme='light'] [data-contrast='dark'] {
+  --background: #040405;
+  --surface: #0a0a0c;
+  --surface-hover: #121215;
+  --surface-elevated: #141418;
+  --foreground: #fafafa;
+  --foreground-muted: #a1a1aa;
+  --foreground-subtle: #82828b;
+  --accent: #a4b7ff;
+  --border: #1a1a1f;
+  --border-strong: #2b2b33;
 }

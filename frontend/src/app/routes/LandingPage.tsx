@@ -21,11 +21,16 @@ export function LandingPage() {
     )
   })
 
-  // Start revealed only if loader won't render (session already loaded or reduced motion enabled)
+  // Start revealed only if loader won't render (session already loaded, mobile/touch, or reduced motion)
   const [isRevealed, setIsRevealed] = useState<boolean>(() => !shouldRenderInitialLoader())
+  const [isFieldReady, setIsFieldReady] = useState<boolean>(false)
 
   const handleReveal = useCallback(() => {
     setIsRevealed(true)
+  }, [])
+
+  const handleFieldReady = useCallback(() => {
+    setIsFieldReady(true)
   }, [])
 
   if (isAuthCallback) {
@@ -53,8 +58,8 @@ export function LandingPage() {
         crossOrigin="anonymous"
       />
       <div className="min-h-screen bg-background text-foreground">
-        <VyoraLoader onReveal={handleReveal} />
-        <LandingView isRevealed={isRevealed} />
+        <VyoraLoader onReveal={handleReveal} fieldReady={isFieldReady} />
+        <LandingView isRevealed={isRevealed} onHeroFieldReady={handleFieldReady} />
       </div>
     </SmoothScrollProvider>
   )

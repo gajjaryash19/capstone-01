@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 
 export interface LandingHeroProps {
   isRevealed?: boolean
+  onFieldReady?: () => void
 }
 
 const HERO_ROTATING_TEXTS = [
@@ -22,7 +23,7 @@ const HERO_ROTATING_TEXTS = [
   'every cohort.',
 ] as const
 
-export function LandingHero({ isRevealed = true }: LandingHeroProps) {
+export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProps) {
   const containerRef = useRef<HTMLElement>(null)
   const contentLayerRef = useRef<HTMLDivElement>(null)
   const headlineIntroRef = useRef<HTMLSpanElement>(null)
@@ -283,6 +284,7 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
           dpr={1.5}
           intro={!reducedMotion}
           paused={!isRevealed || isHeroCovered}
+          onReady={onFieldReady}
         />
       </div>
 

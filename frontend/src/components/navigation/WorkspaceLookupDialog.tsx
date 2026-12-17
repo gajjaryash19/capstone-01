@@ -208,7 +208,7 @@ function WorkspaceLookupPanel({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh] bg-black/60 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh] bg-black/72"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) closeAndRestoreFocus()
       }}
@@ -258,7 +258,7 @@ function WorkspaceLookupPanel({
             selectOption(options[safeActiveIdx])
           }
         }}
-        className="w-full max-w-xl overflow-hidden rounded-xl border border-border-strong bg-popover text-popover-foreground shadow-popover"
+        className="w-full max-w-xl overflow-hidden rounded-xl border border-border-strong bg-popover text-popover-foreground shadow-popover animate-lookup-enter"
       >
         <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">
           <Search className="h-4 w-4 text-foreground-subtle shrink-0" aria-hidden="true" />

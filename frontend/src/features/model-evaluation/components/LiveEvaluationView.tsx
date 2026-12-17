@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useMemo } from 'react'
-import { m, useReducedMotion } from 'motion/react'
 import { useQuery } from '@tanstack/react-query'
 import { analyticsService } from '@/services/analytics'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
@@ -20,7 +19,6 @@ import {
   TableCell,
 } from '@/components/ui/Table'
 import { formatDate, formatNumber } from '@/lib/formatters'
-import { getItemVariants, getStaggerContainer } from '@/styles/motion'
 
 const LiveEvaluationComparisonChart = lazy(() =>
   import('@/features/clv-overview/components/LiveEvaluationComparisonChart').then((m) => ({
@@ -53,8 +51,6 @@ const DEFAULT_SCOPE_LIMITATIONS = [
 ] as const
 
 export function LiveEvaluationView() {
-  const shouldReduceMotion = useReducedMotion()
-
   const evaluationQuery = useQuery({
     queryKey: ['analytics', 'model-evaluation'],
     queryFn: () => analyticsService.getModelEvaluation(),
@@ -135,17 +131,10 @@ export function LiveEvaluationView() {
 
   const currency = evaluation.currency ?? 'GBP'
   const testBestMae = evaluation.comparison.find((c) => c.metric.toUpperCase() === 'MAE')
-  const containerVariants = getStaggerContainer(shouldReduceMotion, 0.04)
-  const itemVariants = getItemVariants(shouldReduceMotion)
 
   return (
-    <m.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="show"
-      className="space-y-6 min-w-0"
-    >
-      <m.div variants={itemVariants}>
+    <div className="space-y-6 min-w-0">
+      <div>
         <PageHeader
           title="Model Evaluation"
           description="Measured holdout error benchmarks across Validation and Test splits comparing trained forecasts directly against baseline heuristics."
@@ -155,13 +144,10 @@ export function LiveEvaluationView() {
             </Badge>
           }
         />
-      </m.div>
+      </div>
 
       {/* Top Specification Bento Bar */}
-      <m.div
-        variants={itemVariants}
-        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden"
-      >
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden">
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="text-xs font-medium text-foreground-subtle">Active Model</div>
           <div className="text-sm sm:text-base font-medium text-foreground break-words">
@@ -217,10 +203,10 @@ export function LiveEvaluationView() {
             Run ID: <span className="font-mono">{evaluation.modelRunId}</span>
           </div>
         </div>
-      </m.div>
+      </div>
 
       {/* Holdout Chart (Validation / Test Toggle) */}
-      <m.div variants={itemVariants}>
+      <div>
         <Suspense fallback={<LoadingState message="Loading comparison chart…" className="h-64" />}>
           <LiveEvaluationComparisonChart
             comparison={evaluation.comparison}
@@ -229,7 +215,7 @@ export function LiveEvaluationView() {
             currency={currency}
           />
         </Suspense>
-      </m.div>
+      </div>
 
       {/* Plain-Language Metric Explanations & Observed Limitations */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -325,6 +311,6 @@ export function LiveEvaluationView() {
           </TableBody>
         </Table>
       </Card>
-    </m.div>
+    </div>
   )
 }

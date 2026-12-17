@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { m, useReducedMotion } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { analyticsService } from '@/services/analytics'
@@ -24,7 +23,6 @@ import { FirstTimeGuideCard } from '@/components/feedback/FirstTimeGuideCard'
 import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import { formatCurrency, formatDate, formatNumber, formatPercent } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
-import { getItemVariants, getStaggerContainer } from '@/styles/motion'
 
 const LiveEvaluationComparisonChart = lazy(() =>
   import('./LiveEvaluationComparisonChart').then((m) => ({
@@ -39,8 +37,6 @@ const LiveTopForecastsChart = lazy(() =>
 )
 
 export function LiveOverviewView() {
-  const shouldReduceMotion = useReducedMotion()
-
   const summaryQuery = useQuery({
     queryKey: ['analytics', 'summary'],
     queryFn: () => analyticsService.getSummary(),
@@ -142,22 +138,15 @@ export function LiveOverviewView() {
 
   const comparison = evaluation?.comparison ?? []
   const segmentHealth = summary?.segmentHealth ?? []
-  const containerVariants = getStaggerContainer(shouldReduceMotion, 0.04)
-  const itemVariants = getItemVariants(shouldReduceMotion)
 
   return (
-    <m.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="show"
-      className="space-y-6 min-w-0"
-    >
-      <m.div variants={itemVariants}>
+    <div className="space-y-6 min-w-0">
+      <div>
         <PageHeader
           title="Overview"
           description="Expected 90-day net-revenue forecasts, top customer expectations, and holdout baseline benchmarks."
         />
-      </m.div>
+      </div>
 
       {error && (
         <div
@@ -168,15 +157,12 @@ export function LiveOverviewView() {
         </div>
       )}
 
-      <m.div variants={itemVariants}>
+      <div>
         <FirstTimeGuideCard />
-      </m.div>
+      </div>
 
       {/* Clear Typographic Two-Tier Portfolio Hierarchy */}
-      <m.div
-        variants={itemVariants}
-        className="rounded-xl border border-border bg-card shadow-xs overflow-hidden"
-      >
+      <div className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
         <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border">
           <div className="p-5 sm:p-6 space-y-2">
             <div className="text-xs font-medium text-accent">
@@ -244,10 +230,10 @@ export function LiveOverviewView() {
             </span>
           </div>
         </div>
-      </m.div>
+      </div>
 
       {/* Primary Visual Visualizations: Real Top Predicted Accounts + Holdout Evaluation */}
-      <m.div variants={itemVariants} className="grid grid-cols-1 xl:grid-cols-2 gap-6 min-w-0">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 min-w-0">
         {topCustomers.length > 0 && (
           <Suspense fallback={<LoadingState message="Loading forecast chart…" className="h-64" />}>
             <LiveTopForecastsChart customers={topCustomers} currency={currency} />
@@ -266,10 +252,10 @@ export function LiveOverviewView() {
             />
           </Suspense>
         )}
-      </m.div>
+      </div>
 
       {/* Concise Model Governance & Evaluation Link Row */}
-      <m.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <Card className="lg:col-span-7 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
             <h2 className="text-sm font-medium text-foreground">Active Model Run</h2>
@@ -353,7 +339,7 @@ export function LiveOverviewView() {
             </Link>
           </div>
         </Card>
-      </m.div>
+      </div>
 
       {/* Source Segments Table (Rendered Only When Source Populates Segment Data) */}
       {segmentHealth.length > 0 && (
@@ -401,6 +387,6 @@ export function LiveOverviewView() {
           </Table>
         </Card>
       )}
-    </m.div>
+    </div>
   )
 }

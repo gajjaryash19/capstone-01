@@ -11,9 +11,10 @@ import { FloatingScrollIndicator } from '@/components/ui/FloatingScrollIndicator
 
 export interface LandingViewProps {
   isRevealed?: boolean
+  onHeroFieldReady?: () => void
 }
 
-export function LandingView({ isRevealed = true }: LandingViewProps) {
+export function LandingView({ isRevealed = true, onHeroFieldReady }: LandingViewProps) {
   useEffect(() => {
     document.title = 'Vyora — 90-Day Customer Spend Intelligence'
     window.scrollTo({ top: 0, behavior: 'instant' })
@@ -68,7 +69,7 @@ export function LandingView({ isRevealed = true }: LandingViewProps) {
         tabIndex={-1}
         className="relative flex-1 focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <LandingHero isRevealed={isRevealed} />
+        <LandingHero isRevealed={isRevealed} onFieldReady={onHeroFieldReady} />
         <LandingProblemSection />
         <LandingClvValueSection />
         <LandingProductShowcase />

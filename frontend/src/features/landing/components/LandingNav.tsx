@@ -311,9 +311,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
               )}
             >
               <span className="sm:hidden">{user ? 'App' : 'Try'}</span>
-              <span className="hidden sm:inline">
-                {user ? 'Open Workspace' : 'Try Vyora'}
-              </span>
+              <span className="hidden sm:inline">{user ? 'Open Workspace' : 'Try Vyora'}</span>
               <span
                 aria-hidden="true"
                 className={cn(
@@ -334,7 +332,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                 'pointer-events-auto group relative inline-flex h-9 sm:h-10 items-center gap-2 sm:gap-2.5 rounded-full border px-3 sm:px-4.5 text-[11px] font-medium uppercase tracking-[0.06em] transition-[background-color,border-color,color,box-shadow,transform] duration-200 active:scale-[0.98] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                 menuOpen
                   ? 'border-border-strong bg-surface-elevated text-foreground shadow-md'
-                  : 'border-border bg-surface/92 text-foreground shadow-xs backdrop-blur-sm hover-fine:hover:border-border-strong hover-fine:hover:bg-surface-elevated hover-fine:hover:shadow-sm',
+                  : 'border-border bg-surface text-foreground shadow-xs hover-fine:hover:border-border-strong hover-fine:hover:bg-surface-elevated hover-fine:hover:shadow-sm',
                 isHidden && !menuOpen && 'pointer-events-none',
               )}
             >
@@ -478,7 +476,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                         onPointerEnter={prefetchUpload}
                         onFocus={prefetchUpload}
                         onClick={() => setMenuOpen(false)}
-                        className="group flex items-center justify-between rounded-2xl border border-[#2c2c35] bg-[#101013] px-5 py-4 text-[#fafafa] shadow-popover transition-colors duration-200 hover:border-[#a4b7ff]/50 hover:bg-[#17171c] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                        className="group flex items-center justify-between rounded-2xl border border-border-strong bg-surface px-5 py-4 text-foreground shadow-popover transition-colors duration-200 hover-fine:hover:border-accent/50 hover-fine:hover:bg-surface-elevated outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <span className="flex items-center gap-3">
                           <VyoraStaticLogo variant="symbol" size="sm" tone="dark" />
@@ -487,7 +485,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                           </span>
                         </span>
                         <ArrowUpRight
-                          className="h-4 w-4 text-[#a4b7ff] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                          className="h-4 w-4 text-accent transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                           aria-hidden="true"
                         />
                       </Link>
@@ -495,7 +493,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                       <a
                         href="#sandbox"
                         onClick={(e) => handleNavClick(e, '#sandbox')}
-                        className="group flex items-center justify-between rounded-2xl border border-[#2c2c35] bg-[#101013] px-5 py-4 text-[#fafafa] shadow-popover transition-colors duration-200 hover:border-[#a4b7ff]/50 hover:bg-[#17171c] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                        className="group flex items-center justify-between rounded-2xl border border-border-strong bg-surface px-5 py-4 text-foreground shadow-popover transition-colors duration-200 hover-fine:hover:border-accent/50 hover-fine:hover:bg-surface-elevated outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <span className="flex items-center gap-3">
                           <VyoraStaticLogo variant="symbol" size="sm" tone="dark" />
@@ -504,7 +502,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                           </span>
                         </span>
                         <ArrowRight
-                          className="h-4 w-4 text-[#a4b7ff] transition-transform duration-200 group-hover:translate-x-0.5"
+                          className="h-4 w-4 text-accent transition-transform duration-200 group-hover:translate-x-0.5"
                           aria-hidden="true"
                         />
                       </a>

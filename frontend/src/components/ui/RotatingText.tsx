@@ -48,7 +48,7 @@ export interface RotatingTextProps extends Omit<
   direction?: RotatingTextDirection
   /** Puts the rotating text on a colored block that smoothly resizes. Default: false */
   highlight?: boolean
-  /** Color of the highlight block. Default: '#a855f7' */
+  /** Color of the highlight block. Default: '#a4b7ff' */
   highlightColor?: string
   /** Time each text stays on screen, in ms. Default: 2000 */
   rotationInterval?: number
@@ -204,7 +204,7 @@ export const RotatingText = forwardRef<RotatingTextRef, RotatingTextProps>((prop
     effect = 'slide',
     direction = 'up',
     highlight = false,
-    highlightColor = '#a855f7',
+    highlightColor = '#a4b7ff',
     animatePresenceMode = 'wait',
     animatePresenceInitial = false,
     rotationInterval = 2000,
