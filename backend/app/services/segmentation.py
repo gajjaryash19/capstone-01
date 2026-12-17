@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from backend.app.db.models import CustomerMetric, DEFAULT_DATASET_ID, SYSTEM_OWNER_ID
@@ -104,35 +104,74 @@ def score_snapshot_metrics(
     if target_date is None:
         return 0
 
-    rows = db.scalars(
-        select(CustomerMetric).where(
+    rows = db.execute(
+        select(
+            CustomerMetric.id,
+            CustomerMetric.recency_days,
+            CustomerMetric.frequency,
+            CustomerMetric.historical_revenue,
+            CustomerMetric.segment,
+            CustomerMetric.churn_risk,
+            CustomerMetric.churn_probability,
+            CustomerMetric.p_active,
+        ).where(
             CustomerMetric.owner_id == owner_id,
             CustomerMetric.dataset_id == dataset_id,
             CustomerMetric.snapshot_date == target_date,
         )
     ).all()
 
-    updated = 0
+    update_mappings: list[dict] = []
     for row in rows:
         classification = classify_rfm_customer(
             recency_days=row.recency_days,
             frequency=row.frequency,
             historical_revenue=row.historical_revenue,
         )
-        changed = False
-        for field_name in ("segment", "churn_risk", "churn_probability", "p_active"):
-            current = getattr(row, field_name)
-            target_val = getattr(classification, field_name)
-            if overwrite or current is None:
-                if current != target_val:
-                    setattr(row, field_name, target_val)
-                    changed = True
-        if changed:
-            updated += 1
+        new_segment = (
+            classification.segment
+            if (overwrite or row.segment is None)
+            else row.segment
+        )
+        new_churn_risk = (
+            classification.churn_risk
+            if (overwrite or row.churn_risk is None)
+            else row.churn_risk
+        )
+        new_churn_prob = (
+            classification.churn_probability
+            if (overwrite or row.churn_probability is None)
+            else row.churn_probability
+        )
+        new_p_active = (
+            classification.p_active
+            if (overwrite or row.p_active is None)
+            else row.p_active
+        )
+        if (
+            new_segment != row.segment
+            or new_churn_risk != row.churn_risk
+            or new_churn_prob != row.churn_probability
+            or new_p_active != row.p_active
+        ):
+            update_mappings.append(
+                {
+                    "id": row.id,
+                    "segment": new_segment,
+                    "churn_risk": new_churn_risk,
+                    "churn_probability": new_churn_prob,
+                    "p_active": new_p_active,
+                }
+            )
+
+    if update_mappings:
+        chunk_size = 1000
+        for idx in range(0, len(update_mappings), chunk_size):
+            db.execute(update(CustomerMetric), update_mappings[idx : idx + chunk_size])
 
     if commit:
         db.commit()
     else:
         db.flush()
 
-    return updated
+    return len(update_mappings)

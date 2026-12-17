@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useMemo } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import { m, useReducedMotion } from 'motion/react'
 import { useQuery } from '@tanstack/react-query'
 import { analyticsService } from '@/services/analytics'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
@@ -139,13 +139,13 @@ export function LiveEvaluationView() {
   const itemVariants = getItemVariants(shouldReduceMotion)
 
   return (
-    <motion.div
+    <m.div
       variants={containerVariants}
       initial="hidden"
       animate="show"
       className="space-y-6 min-w-0"
     >
-      <motion.div variants={itemVariants}>
+      <m.div variants={itemVariants}>
         <PageHeader
           title="Model Evaluation"
           description="Measured holdout error benchmarks across Validation and Test splits comparing trained forecasts directly against baseline heuristics."
@@ -155,10 +155,10 @@ export function LiveEvaluationView() {
             </Badge>
           }
         />
-      </motion.div>
+      </m.div>
 
       {/* Top Specification Bento Bar */}
-      <motion.div
+      <m.div
         variants={itemVariants}
         className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden"
       >
@@ -217,10 +217,10 @@ export function LiveEvaluationView() {
             Run ID: <span className="font-mono">{evaluation.modelRunId}</span>
           </div>
         </div>
-      </motion.div>
+      </m.div>
 
       {/* Holdout Chart (Validation / Test Toggle) */}
-      <motion.div variants={itemVariants}>
+      <m.div variants={itemVariants}>
         <Suspense fallback={<LoadingState message="Loading comparison chart…" className="h-64" />}>
           <LiveEvaluationComparisonChart
             comparison={evaluation.comparison}
@@ -229,7 +229,7 @@ export function LiveEvaluationView() {
             currency={currency}
           />
         </Suspense>
-      </motion.div>
+      </m.div>
 
       {/* Plain-Language Metric Explanations & Observed Limitations */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -325,6 +325,6 @@ export function LiveEvaluationView() {
           </TableBody>
         </Table>
       </Card>
-    </motion.div>
+    </m.div>
   )
 }

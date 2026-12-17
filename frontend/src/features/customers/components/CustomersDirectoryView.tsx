@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import { m, useReducedMotion } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
 import { Download, Check } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -78,13 +78,13 @@ export function CustomersDirectoryView() {
   const itemVariants = getItemVariants(shouldReduceMotion)
 
   return (
-    <motion.div
+    <m.div
       variants={containerVariants}
       initial="hidden"
       animate="show"
       className="space-y-6 min-w-0"
     >
-      <motion.div variants={itemVariants}>
+      <m.div variants={itemVariants}>
         <PageHeader
           title="Customers"
           description="Search, filter, and inspect individual customer ledgers and expected 90-day spend forecasts."
@@ -121,18 +121,18 @@ export function CustomersDirectoryView() {
             </div>
           }
         />
-      </motion.div>
+      </m.div>
 
-      <motion.section variants={itemVariants} aria-label="Customer Directory Metrics">
+      <m.section variants={itemVariants} aria-label="Customer Directory Metrics">
         <CustomerKpiCards
           kpis={globalKpis}
           filteredCount={totalItems}
           isFiltered={hasActiveFilters}
           currency={currency}
         />
-      </motion.section>
+      </m.section>
 
-      <motion.section variants={itemVariants} aria-label="Customer Directory Filters">
+      <m.section variants={itemVariants} aria-label="Customer Directory Filters">
         <CustomerFilterBar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -145,10 +145,10 @@ export function CustomersDirectoryView() {
           totalFiltered={totalItems}
           totalAll={globalKpis.totalCustomers}
         />
-      </motion.section>
+      </m.section>
 
       {error && (
-        <motion.div
+        <m.div
           variants={itemVariants}
           className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive flex items-center justify-between gap-3"
           role="alert"
@@ -157,10 +157,10 @@ export function CustomersDirectoryView() {
           <Button variant="outline" size="sm" onClick={() => void refresh()}>
             Retry
           </Button>
-        </motion.div>
+        </m.div>
       )}
 
-      <motion.section
+      <m.section
         variants={itemVariants}
         aria-label="Customer Directory Table"
         className="space-y-3"
@@ -225,14 +225,14 @@ export function CustomersDirectoryView() {
             onPageSizeChange={setPageSize}
           />
         )}
-      </motion.section>
+      </m.section>
 
       <CustomerQuickInspectDrawer
         customer={previewCustomer}
         currency={currency}
         onClose={() => setPreviewCustomer(null)}
       />
-    </motion.div>
+    </m.div>
   )
 }
 

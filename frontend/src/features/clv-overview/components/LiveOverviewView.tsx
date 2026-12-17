@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { motion, useReducedMotion } from 'motion/react'
+import { m, useReducedMotion } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { analyticsService } from '@/services/analytics'
@@ -146,18 +146,18 @@ export function LiveOverviewView() {
   const itemVariants = getItemVariants(shouldReduceMotion)
 
   return (
-    <motion.div
+    <m.div
       variants={containerVariants}
       initial="hidden"
       animate="show"
       className="space-y-6 min-w-0"
     >
-      <motion.div variants={itemVariants}>
+      <m.div variants={itemVariants}>
         <PageHeader
           title="Overview"
           description="Expected 90-day net-revenue forecasts, top customer expectations, and holdout baseline benchmarks."
         />
-      </motion.div>
+      </m.div>
 
       {error && (
         <div
@@ -168,12 +168,12 @@ export function LiveOverviewView() {
         </div>
       )}
 
-      <motion.div variants={itemVariants}>
+      <m.div variants={itemVariants}>
         <FirstTimeGuideCard />
-      </motion.div>
+      </m.div>
 
       {/* Clear Typographic Two-Tier Portfolio Hierarchy */}
-      <motion.div
+      <m.div
         variants={itemVariants}
         className="rounded-xl border border-border bg-card shadow-xs overflow-hidden"
       >
@@ -244,10 +244,10 @@ export function LiveOverviewView() {
             </span>
           </div>
         </div>
-      </motion.div>
+      </m.div>
 
       {/* Primary Visual Visualizations: Real Top Predicted Accounts + Holdout Evaluation */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 xl:grid-cols-2 gap-6 min-w-0">
+      <m.div variants={itemVariants} className="grid grid-cols-1 xl:grid-cols-2 gap-6 min-w-0">
         {topCustomers.length > 0 && (
           <Suspense fallback={<LoadingState message="Loading forecast chart…" className="h-64" />}>
             <LiveTopForecastsChart customers={topCustomers} currency={currency} />
@@ -266,10 +266,10 @@ export function LiveOverviewView() {
             />
           </Suspense>
         )}
-      </motion.div>
+      </m.div>
 
       {/* Concise Model Governance & Evaluation Link Row */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <m.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <Card className="lg:col-span-7 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
             <h2 className="text-sm font-medium text-foreground">Active Model Run</h2>
@@ -353,7 +353,7 @@ export function LiveOverviewView() {
             </Link>
           </div>
         </Card>
-      </motion.div>
+      </m.div>
 
       {/* Source Segments Table (Rendered Only When Source Populates Segment Data) */}
       {segmentHealth.length > 0 && (
@@ -401,6 +401,6 @@ export function LiveOverviewView() {
           </Table>
         </Card>
       )}
-    </motion.div>
+    </m.div>
   )
 }

@@ -17,59 +17,81 @@ export function FloatingScrollIndicator({ containerRef, className }: FloatingScr
     const getScrollTarget = () => containerRef?.current ?? null
 
     let rafId = 0
+    let scrollableState = false
+    let cachedMaxScroll = 0
+    let cachedMaxTravel = 0
+    let cachedThumbHeight = 28
 
-    const syncIndicator = () => {
+    const syncPosition = () => {
       rafId = 0
-      const target = getScrollTarget()
+      if (!scrollableState || !thumbRef.current || cachedMaxScroll <= 0) return
 
+      const target = getScrollTarget()
       const scrollTop = target ? target.scrollTop : window.scrollY
+      const progress = Math.min(1, Math.max(0, scrollTop / cachedMaxScroll))
+      const offsetY = progress * cachedMaxTravel
+      thumbRef.current.style.transform = `translate3d(0, ${offsetY.toFixed(1)}px, 0)`
+    }
+
+    const measureMetrics = () => {
+      const target = getScrollTarget()
       const clientHeight = target ? target.clientHeight : window.innerHeight
       const scrollHeight = target
         ? target.scrollHeight
         : Math.max(document.documentElement.scrollHeight, document.body.scrollHeight)
 
       const maxScroll = Math.max(0, scrollHeight - clientHeight)
-      const scrollable = maxScroll > 8
-      setIsScrollable(scrollable)
+      const nextScrollable = maxScroll > 8
+      cachedMaxScroll = maxScroll
 
-      if (!scrollable || !trackRef.current || !thumbRef.current) return
+      if (nextScrollable !== scrollableState) {
+        scrollableState = nextScrollable
+        setIsScrollable(nextScrollable)
+      }
+
+      if (!nextScrollable || !trackRef.current || !thumbRef.current) return
 
       const trackHeight = trackRef.current.clientHeight
       if (trackHeight <= 0) return
 
       const visibleRatio = Math.min(1, Math.max(0.08, clientHeight / scrollHeight))
-      const thumbHeight = Math.round(Math.min(54, Math.max(24, trackHeight * visibleRatio)))
-      const maxTravel = Math.max(0, trackHeight - thumbHeight)
-      const progress = Math.min(1, Math.max(0, scrollTop / maxScroll))
-      const offsetY = progress * maxTravel
+      const nextThumbHeight = Math.round(Math.min(54, Math.max(24, trackHeight * visibleRatio)))
+      cachedMaxTravel = Math.max(0, trackHeight - nextThumbHeight)
 
-      thumbRef.current.style.height = `${thumbHeight}px`
-      thumbRef.current.style.transform = `translate3d(0, ${offsetY.toFixed(1)}px, 0)`
+      if (nextThumbHeight !== cachedThumbHeight) {
+        cachedThumbHeight = nextThumbHeight
+        thumbRef.current.style.height = `${nextThumbHeight}px`
+      }
+
+      syncPosition()
     }
 
     const scheduleSync = () => {
       if (!rafId) {
-        rafId = window.requestAnimationFrame(syncIndicator)
+        rafId = window.requestAnimationFrame(syncPosition)
       }
     }
 
-    syncIndicator()
+    measureMetrics()
+    // Re-measure one frame later if container mounted lazily
+    const mountMeasureId = window.requestAnimationFrame(measureMetrics)
 
     const target = getScrollTarget()
     const scrollSource: Window | HTMLElement = target ?? window
     scrollSource.addEventListener('scroll', scheduleSync, { passive: true })
-    window.addEventListener('resize', scheduleSync, { passive: true })
+    window.addEventListener('resize', measureMetrics, { passive: true })
 
     let resizeObserver: ResizeObserver | null = null
     if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(scheduleSync)
+      resizeObserver = new ResizeObserver(measureMetrics)
       resizeObserver.observe(target ?? document.documentElement)
     }
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId)
+      window.cancelAnimationFrame(mountMeasureId)
       scrollSource.removeEventListener('scroll', scheduleSync)
-      window.removeEventListener('resize', scheduleSync)
+      window.removeEventListener('resize', measureMetrics)
       resizeObserver?.disconnect()
     }
   }, [containerRef])
@@ -132,7 +154,7 @@ export function FloatingScrollIndicator({ containerRef, className }: FloatingScr
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
       className={cn(
-        'group pointer-events-none sm:pointer-events-auto fixed right-1 sm:right-2.5 top-1/2 z-40 -translate-y-1/2 select-none touch-none px-1.5 py-2 sm:cursor-grab sm:active:cursor-grabbing',
+        'group pointer-events-none sm:pointer-events-auto fixed right-1 sm:right-2.5 top-1/2 z-[46] -translate-y-1/2 select-none touch-none px-1.5 py-2 sm:cursor-grab sm:active:cursor-grabbing',
         className,
       )}
     >

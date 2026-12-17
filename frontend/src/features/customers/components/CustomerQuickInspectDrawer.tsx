@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { ArrowUpRight, X } from 'lucide-react'
 import { analyticsService } from '@/services/analytics'
 import { Badge } from '@/components/ui/Badge'
@@ -126,12 +126,12 @@ function QuickInspectPanel({
   const segment = detail?.segment ?? customer.segment
 
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: reduceMotion ? 0.01 : DURATION.fast, ease: EASINGS.out }}
-      className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end bg-black/60"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) {
           onClose()
@@ -139,7 +139,7 @@ function QuickInspectPanel({
         }
       }}
     >
-      <motion.div
+      <m.div
         ref={drawerRef}
         role="dialog"
         aria-modal="true"
@@ -275,7 +275,7 @@ function QuickInspectPanel({
             </Link>
           </Button>
         </div>
-      </motion.div>
-    </motion.div>
+      </m.div>
+    </m.div>
   )
 }

@@ -5,12 +5,19 @@ A "snapshot" = what we know about each customer on the cutoff date (features)
 
 Leakage rule: features use ONLY rows with invoice_date < cutoff.
 """
+import importlib.util
+import numpy as np
 import pandas as pd
 
 import config
 
 
 def load_clean_lines(path=None):
+    if path is None and config.CLEAN_LINES_PARQUET.exists() and (
+        importlib.util.find_spec("pyarrow") is not None
+        or importlib.util.find_spec("fastparquet") is not None
+    ):
+        return pd.read_parquet(config.CLEAN_LINES_PARQUET)
     path = path or config.CLEAN_LINES_CSV
     return pd.read_csv(path, parse_dates=["invoice_date"])
 
@@ -26,29 +33,45 @@ def build_snapshot(lines, cutoff, horizon_days=config.HORIZON_DAYS, with_target=
     end = cutoff + pd.Timedelta(days=horizon_days)
 
     hist = lines[lines["invoice_date"] < cutoff]          # <-- the only data features may see
-    sales = hist[~hist["is_cancellation"]]
-    returns = hist[hist["is_cancellation"]]
+    sales_mask = ~hist["is_cancellation"].to_numpy(dtype=bool)
+    sales = hist.iloc[sales_mask]
 
-    g = sales.groupby("customer_id")
+    g = sales.groupby("customer_id", sort=False)
     feat = pd.DataFrame({
         "first_purchase_date": g["invoice_date"].min(),
         "last_purchase_date": g["invoice_date"].max(),
-        "frequency": g["invoice"].nunique(),               # number of orders (invoices)
+        "frequency": sales.drop_duplicates(["customer_id", "invoice"]).groupby("customer_id", sort=False).size(),
         "sales_revenue": g["line_revenue"].sum(),
     })
-    feat["return_revenue"] = returns.groupby("customer_id")["line_revenue"].sum()   # <= 0
-    feat["return_revenue"] = feat["return_revenue"].fillna(0.0)
+
+    dates = hist["invoice_date"].to_numpy()
+    rev = hist["line_revenue"].to_numpy(dtype=np.float64, copy=False)
+    cut_90 = (cutoff - pd.Timedelta(days=90)).to_datetime64()
+    cut_180 = (cutoff - pd.Timedelta(days=180)).to_datetime64()
+
+    rev_df = pd.DataFrame({
+        "customer_id": hist["customer_id"].to_numpy(),
+        "return_revenue": np.where(sales_mask, 0.0, rev),
+        "rev_last_90d": np.where(dates >= cut_90, rev, 0.0),
+        "rev_last_180d": np.where(dates >= cut_180, rev, 0.0),
+    })
+    rev_aligned = rev_df.groupby("customer_id", sort=False).sum().reindex(feat.index, fill_value=0.0)
+
+    feat["return_revenue"] = rev_aligned["return_revenue"]   # <= 0
     feat["net_revenue"] = feat["sales_revenue"] + feat["return_revenue"]
     feat["recency_days"] = (cutoff - feat["last_purchase_date"]).dt.days
     feat["tenure_days"] = (cutoff - feat["first_purchase_date"]).dt.days
     feat["avg_order_value"] = feat["sales_revenue"] / feat["frequency"]
+    feat["rev_last_90d"] = rev_aligned["rev_last_90d"]
+    feat["rev_last_180d"] = rev_aligned["rev_last_180d"]
 
-    for days in (90, 180):
-        recent = hist[hist["invoice_date"] >= cutoff - pd.Timedelta(days=days)]
-        feat[f"rev_last_{days}d"] = recent.groupby("customer_id")["line_revenue"].sum()
-        feat[f"orders_last_{days}d"] = recent[~recent["is_cancellation"]].groupby("customer_id")["invoice"].nunique()
-    for col in ("rev_last_90d", "rev_last_180d", "orders_last_90d", "orders_last_180d"):
-        feat[col] = feat[col].fillna(0)
+    sales_dates = sales["invoice_date"].to_numpy()
+    for days, mask in (
+        (90, sales_dates >= cut_90),
+        (180, sales_dates >= cut_180),
+    ):
+        orders = sales.iloc[mask].drop_duplicates(["customer_id", "invoice"]).groupby("customer_id", sort=False).size()
+        feat[f"orders_last_{days}d"] = orders.reindex(feat.index, fill_value=0)
 
     feat = feat.reset_index()
     feat.insert(1, "cutoff_date", cutoff)

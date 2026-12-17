@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { gsap, DrawSVGPlugin } from '@/lib/motion/gsap'
 import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimation'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { EASINGS, DURATION } from '@/styles/motion'
+import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
 import { cn } from '@/lib/utils'
 
 interface PipelineStage {
@@ -163,7 +164,11 @@ export function LandingClvValueSection() {
               ref={headingRef}
               className="font-display text-[clamp(2.2rem,4.3vw,3.9rem)] font-semibold tracking-[-0.04em] leading-[1.03] text-balance"
             >
-              Three verifiable steps from order CSV to 90-day priorities.
+              Three verifiable steps from order CSV to 90-day{' '}
+              <span className="whitespace-nowrap">
+                priorities
+                <DisplayPeriod />
+              </span>
             </h2>
           </div>
 
@@ -217,7 +222,7 @@ export function LandingClvValueSection() {
                   )}
                 >
                   {isSelected && (
-                    <motion.span
+                    <m.span
                       layoutId="workflow-stage-accent"
                       transition={
                         reduceMotion
@@ -267,7 +272,7 @@ export function LandingClvValueSection() {
           className="rounded-2xl sm:rounded-3xl border border-border-strong bg-surface p-6 sm:p-8"
         >
           <AnimatePresence mode="wait" initial={false}>
-            <motion.div
+            <m.div
               key={activeStage.id}
               initial={reduceMotion ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
@@ -311,7 +316,7 @@ export function LandingClvValueSection() {
                   {activeStage.limitation}
                 </p>
               </div>
-            </motion.div>
+            </m.div>
           </AnimatePresence>
         </div>
       </div>

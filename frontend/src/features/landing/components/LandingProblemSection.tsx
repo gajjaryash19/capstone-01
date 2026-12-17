@@ -3,6 +3,7 @@ import { ArrowDown } from 'lucide-react'
 import { gsap, DrawSVGPlugin } from '@/lib/motion/gsap'
 import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimation'
 import { prefersReducedMotion } from '@/lib/motion/device'
+import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
 import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
 
 interface ComparisonAccount {
@@ -105,7 +106,7 @@ export function LandingProblemSection() {
           return
         }
 
-        gsap.set(cardSteadyRef.current, { opacity: 0.36, y: 18, scale: 0.975 })
+        gsap.set(cardSteadyRef.current, { opacity: 0.72, y: 14, scale: 0.98 })
         gsap.set(highlightRuleRef.current, { scaleX: 0 })
         gsap.set(progressBarRef.current, { scaleX: 0 })
 
@@ -220,7 +221,11 @@ export function LandingProblemSection() {
               ref={headingRef}
               className="font-display text-[clamp(2.1rem,4.1vw,3.75rem)] font-semibold tracking-[-0.04em] leading-[1.04] text-balance"
             >
-              Last quarter&apos;s biggest invoice isn&apos;t tomorrow&apos;s safest revenue.
+              Last quarter&apos;s biggest invoice isn&apos;t tomorrow&apos;s safest{' '}
+              <span className="whitespace-nowrap">
+                revenue
+                <DisplayPeriod />
+              </span>
             </h2>
 
             <p className="text-base leading-[1.7] text-foreground-muted text-pretty">

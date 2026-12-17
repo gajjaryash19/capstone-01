@@ -26,6 +26,7 @@ import { useAuth } from '@/context/AuthContext'
 import type { Theme } from '@/context/theme-types'
 import { useExperienceStore } from '@/experience/store/useExperienceStore'
 import { useTheme } from '@/hooks/useTheme'
+import { useSmoothNavigate } from '@/experience/SceneTransitionContext'
 import { systemService } from '@/services/system'
 
 const ONBOARDING_DISMISSED_KEY = 'vyora_onboarding_dismissed'
@@ -163,6 +164,7 @@ function handleRadioGroupKeyDown<T extends string>(
 
 export function ProfilePage() {
   const navigate = useNavigate()
+  const sceneTransition = useSmoothNavigate()
   const {
     user,
     session,
@@ -314,9 +316,18 @@ export function ProfilePage() {
 
   async function handleSignOut() {
     setIsSigningOut(true)
-    await signOut()
-    setIsSigningOut(false)
-    navigate('/login', { replace: true })
+    if (sceneTransition) {
+      sceneTransition.smoothNavigate('/login', {
+        replace: true,
+        beforeNavigate: async () => {
+          await signOut()
+        },
+      })
+    } else {
+      await signOut()
+      setIsSigningOut(false)
+      navigate('/login', { replace: true })
+    }
   }
 
   function handleToggleGuide() {

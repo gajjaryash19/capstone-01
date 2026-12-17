@@ -3,9 +3,11 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
+import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
 import { Input } from '@/components/ui/Input'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import { useSmoothNavigate } from '@/experience/SceneTransitionContext'
 import { AuthErrorAlert, SupabaseSetupNotice } from '@/features/auth/components/AuthStatusBanners'
 import { PasswordInput } from '@/features/auth/components/PasswordInput'
 import { AuthSuccessCard } from '@/features/auth/components/AuthSuccessCard'
@@ -22,6 +24,7 @@ export function ResetPasswordPage() {
   const { session, isLoading, authError, clearAuthError, updatePassword, signOut, isConfigured } =
     useAuth()
   const navigate = useNavigate()
+  const sceneTransition = useSmoothNavigate()
 
   useEffect(() => {
     return () => {
@@ -52,11 +55,19 @@ export function ResetPasswordPage() {
       if (error) {
         setErrorMsg(error.message)
       } else {
-        await signOut()
         setIsSuccess(true)
         redirectTimerRef.current = window.setTimeout(() => {
-          navigate('/login', { replace: true })
-        }, 2500)
+          if (sceneTransition) {
+            sceneTransition.smoothNavigate('/login', {
+              replace: true,
+              beforeNavigate: async () => {
+                await signOut()
+              },
+            })
+          } else {
+            void signOut().then(() => navigate('/login', { replace: true }))
+          }
+        }, 1200)
       }
     } finally {
       setIsSubmitting(false)
@@ -112,7 +123,11 @@ export function ResetPasswordPage() {
     <div className="space-y-6">
       <div className="space-y-2">
         <h1 className="font-display text-3xl sm:text-[2.15rem] font-semibold tracking-[-0.036em] leading-tight text-foreground">
-          Set new password<span className="text-accent">.</span>
+          Set new{' '}
+          <span className="whitespace-nowrap">
+            password
+            <DisplayPeriod className="text-accent" />
+          </span>
         </h1>
         <p className="text-sm leading-relaxed text-foreground-muted">
           Enter your new password below.

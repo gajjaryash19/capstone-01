@@ -1,22 +1,52 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.routing import APIRoute
 
+from backend.app.api.router import api_router
 from backend.app.core.config import settings
-from backend.app.core.logging import configure_logging, get_logger
 from backend.app.core.exceptions import (
-    handle_unhandled_exception,
     handle_http_exception,
+    handle_unhandled_exception,
     handle_validation_exception,
 )
-from fastapi.exceptions import RequestValidationError
-from backend.app.api.router import api_router
+from backend.app.core.logging import configure_logging, get_logger
 
 configure_logging()
 logger = get_logger(__name__)
+
+_SECURITY_HEADERS = [
+    (b"x-content-type-options", b"nosniff"),
+    (b"x-frame-options", b"DENY"),
+    (b"referrer-policy", b"strict-origin-when-cross-origin"),
+]
+
+
+class SecurityHeadersMiddleware:
+    """Pure ASGI middleware appending standard security headers without response buffering."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                raw_headers = list(message.get("headers", ()))
+                present = {name.lower() for name, _ in raw_headers}
+                for key, value in _SECURITY_HEADERS:
+                    if key not in present:
+                        raw_headers.append((key, value))
+                message = {**message, "headers": raw_headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
 
 
 def custom_generate_unique_id(route: APIRoute) -> str:
@@ -45,7 +75,9 @@ app.add_exception_handler(HTTPException, handle_http_exception)
 app.add_exception_handler(RequestValidationError, handle_validation_exception)
 app.add_exception_handler(Exception, handle_unhandled_exception)
 
-# Middleware
+# Middleware (LIFO: CORSMiddleware runs outermost)
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
@@ -54,18 +86,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
-@app.middleware("http")
-async def add_security_headers(request: Request, call_next):
-    response = await call_next(request)
-    response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers.setdefault("X-Frame-Options", "DENY")
-    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    return response
-
-# Include API router under /api/v1 and root for maximum client compatibility
+# Include API router under /api/v1 and root (hidden from OpenAPI) for client compatibility
 app.include_router(api_router, prefix="/api/v1")
-app.include_router(api_router)
+app.include_router(api_router, include_in_schema=False)
 
 
 @app.get("/")

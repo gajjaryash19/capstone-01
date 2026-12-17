@@ -4,7 +4,6 @@
 @import './fonts.css';
 @import './theme.css';
 @import './animations.css';
-@import 'lenis/dist/lenis.css';
 
 *,
 *::before,
@@ -50,16 +49,9 @@ html.theme-transitioning footer,
 html.theme-transitioning section,
 html.theme-transitioning main,
 html.theme-transitioning nav,
-html.theme-transitioning table,
-html.theme-transitioning th,
-html.theme-transitioning td,
-html.theme-transitioning [role='dialog'],
-html.theme-transitioning [role='region'],
-html.theme-transitioning [class*='bg-'],
-html.theme-transitioning [class*='border-'],
-html.theme-transitioning [class*='text-'] {
-  transition-property: background-color, border-color, color, fill, stroke !important;
-  transition-duration: 240ms !important;
+html.theme-transitioning [role='dialog'] {
+  transition-property: background-color, border-color, color !important;
+  transition-duration: 220ms !important;
   transition-timing-function: var(--ease-out) !important;
 }
 
@@ -71,14 +63,7 @@ html.theme-transitioning [class*='text-'] {
   html.theme-transitioning section,
   html.theme-transitioning main,
   html.theme-transitioning nav,
-  html.theme-transitioning table,
-  html.theme-transitioning th,
-  html.theme-transitioning td,
-  html.theme-transitioning [role='dialog'],
-  html.theme-transitioning [role='region'],
-  html.theme-transitioning [class*='bg-'],
-  html.theme-transitioning [class*='border-'],
-  html.theme-transitioning [class*='text-'] {
+  html.theme-transitioning [role='dialog'] {
     transition-duration: 0.01ms !important;
   }
 }
@@ -90,14 +75,7 @@ html[data-reduced-motion='true'].theme-transitioning footer,
 html[data-reduced-motion='true'].theme-transitioning section,
 html[data-reduced-motion='true'].theme-transitioning main,
 html[data-reduced-motion='true'].theme-transitioning nav,
-html[data-reduced-motion='true'].theme-transitioning table,
-html[data-reduced-motion='true'].theme-transitioning th,
-html[data-reduced-motion='true'].theme-transitioning td,
-html[data-reduced-motion='true'].theme-transitioning [role='dialog'],
-html[data-reduced-motion='true'].theme-transitioning [role='region'],
-html[data-reduced-motion='true'].theme-transitioning [class*='bg-'],
-html[data-reduced-motion='true'].theme-transitioning [class*='border-'],
-html[data-reduced-motion='true'].theme-transitioning [class*='text-'] {
+html[data-reduced-motion='true'].theme-transitioning [role='dialog'] {
   transition-duration: 0.01ms !important;
 }
 

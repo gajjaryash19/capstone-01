@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SimpleTooltip } from '@/components/ui/Tooltip'
-import { VyoraLogo } from '@/components/brand/VyoraLogo'
+import { VyoraStaticLogo } from '@/components/brand/VyoraStaticLogo'
 import { LineSidebar, type LineSidebarItem } from './LineSidebar'
 import { prefetchRoute } from '@/lib/router/prefetch'
 
@@ -59,10 +59,13 @@ export function AppSidebar({
             to="/app"
             onClick={onCloseMobile}
             onPointerEnter={() => prefetchRoute('overview')}
-            className="inline-flex h-14 items-center pl-6 pr-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm hover:opacity-80 transition-opacity shrink-0"
+            className={cn(
+              'inline-flex h-14 items-center pr-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm hover:opacity-80 transition-[padding,opacity] duration-[440ms] ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0',
+              isCompact ? 'pl-[21px]' : 'pl-4',
+            )}
             aria-label="Vyora Overview"
           >
-            <VyoraLogo variant="symbol" size="sm" />
+            <VyoraStaticLogo variant="symbol" size="sm" />
             <span
               className={cn(
                 'font-sans text-[13px] font-semibold uppercase leading-none tracking-[0.24em] text-foreground overflow-hidden whitespace-nowrap transition-[max-width,opacity,transform,margin] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',

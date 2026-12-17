@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
+import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
 import { Input } from '@/components/ui/Input'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { useSmoothNavigate } from '@/experience/SceneTransitionContext'
@@ -103,6 +104,7 @@ export function SignupPage() {
 
       if (error) {
         setErrorMsg(error.message)
+        setIsSubmitting(false)
       } else if (session) {
         if (sceneTransition) {
           sceneTransition.smoothNavigate('/app', { replace: true })
@@ -113,10 +115,12 @@ export function SignupPage() {
         setErrorMsg(
           'An account with this email already exists. Please sign in or reset your password.',
         )
+        setIsSubmitting(false)
       } else {
         setIsSuccess(true)
+        setIsSubmitting(false)
       }
-    } finally {
+    } catch {
       setIsSubmitting(false)
     }
   }
@@ -140,7 +144,11 @@ export function SignupPage() {
     <div className="space-y-4">
       <div className="space-y-1.5">
         <h1 className="font-display text-3xl sm:text-[2rem] font-semibold tracking-[-0.036em] leading-tight text-foreground">
-          Create your account<span className="text-accent">.</span>
+          Create your{' '}
+          <span className="whitespace-nowrap">
+            account
+            <DisplayPeriod className="text-accent" />
+          </span>
         </h1>
         <p className="text-sm leading-relaxed text-foreground-muted">
           Set up workspace access to inspect customer value and 90-day forecasts.

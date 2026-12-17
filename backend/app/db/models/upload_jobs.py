@@ -9,16 +9,15 @@ class UploadJob(Base):
 
     __tablename__ = "upload_jobs"
 
-    job_id = Column(String(64), primary_key=True, index=True)
+    job_id = Column(String(64), primary_key=True)
     owner_id = Column(
         String(64),
         nullable=False,
         default=SYSTEM_OWNER_ID,
         server_default=SYSTEM_OWNER_ID,
-        index=True,
     )
     filename = Column(String(255), nullable=False)
-    status = Column(String(32), nullable=False, default="queued", index=True)
+    status = Column(String(32), nullable=False, default="queued")
     stage = Column(String(64), nullable=False, default="queued")
     currency = Column(String(3), nullable=False, default="GBP")
     horizon_days = Column(Integer, nullable=False, default=90)
@@ -33,4 +32,4 @@ class UploadJob(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     completed_at = Column(DateTime(timezone=True), nullable=True)
 
-    __table_args__ = (Index("ix_upload_jobs_owner_created", "owner_id", "created_at"),)
+    __table_args__ = (Index("ix_upload_jobs_owner_created", "owner_id", created_at.desc()),)

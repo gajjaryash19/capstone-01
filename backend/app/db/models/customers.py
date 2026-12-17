@@ -18,21 +18,19 @@ class Customer(Base):
         nullable=False,
         default=SYSTEM_OWNER_ID,
         server_default=SYSTEM_OWNER_ID,
-        index=True,
     )
     dataset_id = Column(
         String(64),
         nullable=False,
         default=DEFAULT_DATASET_ID,
         server_default=DEFAULT_DATASET_ID,
-        index=True,
     )
-    customer_id = Column(String(64), nullable=False, index=True)
-    country = Column(String(100), nullable=True, index=True)
+    customer_id = Column(String(64), nullable=False)
+    country = Column(String(100), nullable=True)
     name = Column(String(255), nullable=True)
     email = Column(String(255), nullable=True)
     company = Column(String(255), nullable=True)
-    status = Column(String(50), nullable=True, index=True)
+    status = Column(String(50), nullable=True)
     first_purchase_date = Column(Date, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(
@@ -56,5 +54,10 @@ class Customer(Base):
 
     __table_args__ = (
         PrimaryKeyConstraint("owner_id", "dataset_id", "customer_id", name="pk_customers"),
-        Index("ix_customers_owner_dataset", "owner_id", "dataset_id"),
+        Index(
+            "ix_customers_owner_dataset_country",
+            "owner_id",
+            "dataset_id",
+            func.lower(country),
+        ),
     )

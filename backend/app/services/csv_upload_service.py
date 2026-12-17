@@ -1,6 +1,7 @@
 """CSV upload preview, transaction cleaning, and persistence orchestration service."""
 from __future__ import annotations
 
+import csv
 import io
 import json
 import re
@@ -11,7 +12,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from sqlalchemy import func, select
+from sqlalchemy import func, insert, select
 from sqlalchemy.orm import Session
 
 from backend.app.db.models import (
@@ -98,27 +99,71 @@ def _normalize_col_name(col: str) -> str:
     return re.sub(r"[\s\-]+", "_", col.strip().lower())
 
 
-def _read_csv_dataframe(csv_text: str, *, nrows: Optional[int] = None) -> pd.DataFrame:
+def _sniff_csv_delimiter(sample_text: str) -> Optional[str]:
+    snippet = "\n".join(sample_text[:65536].splitlines()[:20])
+    if not snippet.strip():
+        return None
+    try:
+        dialect = csv.Sniffer().sniff(snippet, delimiters=",\t;|")
+        return dialect.delimiter
+    except csv.Error:
+        return None
+
+
+def _count_csv_data_rows(cleaned_text: str) -> int:
+    reader = csv.reader(io.StringIO(cleaned_text))
+    total_non_empty = 0
+    for row in reader:
+        if row:
+            total_non_empty += 1
+    return max(0, total_non_empty - 1)
+
+
+def _read_csv_dataframe(
+    csv_text: str,
+    *,
+    nrows: Optional[int] = None,
+    usecols: Optional[List[str]] = None,
+) -> pd.DataFrame:
     cleaned_text = csv_text.lstrip("\ufeff")
     if not cleaned_text.strip():
         raise ValueError("Uploaded CSV file is empty.")
 
-    try:
-        df = pd.read_csv(
-            io.StringIO(cleaned_text),
-            sep=None,
-            engine="python",
-            nrows=nrows,
-            dtype=str,
-            keep_default_na=True,
-        )
-    except Exception:
-        df = pd.read_csv(
-            io.StringIO(cleaned_text),
-            nrows=nrows,
-            dtype=str,
-            keep_default_na=True,
-        )
+    delim = _sniff_csv_delimiter(cleaned_text)
+    df: Optional[pd.DataFrame] = None
+    if delim is not None:
+        try:
+            df = pd.read_csv(
+                io.StringIO(cleaned_text),
+                sep=delim,
+                engine="c",
+                nrows=nrows,
+                usecols=usecols,
+                dtype=str,
+                keep_default_na=True,
+            )
+        except Exception:
+            df = None
+
+    if df is None:
+        try:
+            df = pd.read_csv(
+                io.StringIO(cleaned_text),
+                sep=None,
+                engine="python",
+                nrows=nrows,
+                usecols=usecols,
+                dtype=str,
+                keep_default_na=True,
+            )
+        except Exception:
+            df = pd.read_csv(
+                io.StringIO(cleaned_text),
+                nrows=nrows,
+                usecols=usecols,
+                dtype=str,
+                keep_default_na=True,
+            )
 
     df.columns = [str(col).strip() for col in df.columns]
     if len(df.columns) == 0:
@@ -178,19 +223,23 @@ def suggest_column_mapping(columns: List[str]) -> SuggestedCsvMapping:
 
 
 def preview_csv(filename: str, csv_text: str) -> CsvPreviewResponse:
-    """Parse an uploaded CSV and return columns, sample rows, and suggested mappings."""
-    df_all = _read_csv_dataframe(csv_text)
-    columns = list(df_all.columns)
-    sample_df = df_all.head(5)
+    """Parse an uploaded CSV sample and return columns, sample rows, and suggested mappings."""
+    cleaned_text = csv_text.lstrip("\ufeff")
+    if not cleaned_text.strip():
+        raise ValueError("Uploaded CSV file is empty.")
+
+    sample_df = _read_csv_dataframe(cleaned_text, nrows=5)
+    columns = list(sample_df.columns)
     sample_rows: List[Dict[str, Optional[str]]] = [
         {str(k): (None if pd.isna(v) else str(v)) for k, v in row.items()}
         for row in sample_df.to_dict(orient="records")
     ]
+    total_rows = _count_csv_data_rows(cleaned_text)
 
     return CsvPreviewResponse(
         filename=filename,
         columns=columns,
-        totalRows=int(len(df_all)),
+        totalRows=total_rows,
         sampleRows=sample_rows,
         suggestedMapping=suggest_column_mapping(columns),
     )
@@ -305,9 +354,10 @@ def _clean_transactions(
         )
 
     dup_subset = ["customer_id", "invoice", "invoice_date", "line_revenue"]
-    dup_count = int(clean.duplicated(subset=dup_subset, keep="first").sum())
+    dup_mask = clean.duplicated(subset=dup_subset, keep="first")
+    dup_count = int(dup_mask.sum())
     if dup_count > 0:
-        clean = clean.loc[~clean.duplicated(subset=dup_subset, keep="first")].copy()
+        clean = clean.loc[~dup_mask].copy()
 
     clean["is_cancellation"] = (
         clean["invoice"].str.upper().str.startswith("C") | (clean["line_revenue"] < 0)
@@ -395,26 +445,30 @@ def process_csv_upload_job(
             if run_created_at <= latest_created_at:
                 run_created_at = latest_created_at + timedelta(microseconds=1)
 
-        customers_batch: List[Customer] = []
-        metrics_batch: List[CustomerMetric] = []
-        predictions_batch: List[Prediction] = []
+        snap_profile = snap.merge(
+            profile_df.reset_index(),
+            on="customer_id",
+            how="left",
+        )
+        pred_map = pred_series.to_dict()
 
-        for row in snap.to_dict(orient="records"):
-            cid = str(row["customer_id"])
-            prof = profile_df.loc[cid] if cid in profile_df.index else None
-            country = None if prof is None or pd.isna(prof["country"]) else str(prof["country"])
-            cname = None if prof is None or pd.isna(prof["name"]) else str(prof["name"])
-            cemail = None if prof is None or pd.isna(prof["email"]) else str(prof["email"])
-            src_seg = (
-                None if prof is None or pd.isna(prof["source_segment"]) else str(prof["source_segment"])
-            )
+        customer_rows: List[Dict[str, Any]] = []
+        metric_rows: List[Dict[str, Any]] = []
+        prediction_rows: List[Dict[str, Any]] = []
 
-            first_purchase = pd.Timestamp(row["first_purchase_date"]).date()
-            last_purchase = pd.Timestamp(row["last_purchase_date"]).date()
-            recency_days = int(row["recency_days"])
-            frequency = int(row["frequency"])
-            hist_rev = _round_decimal(row["net_revenue"], CENT)
-            aov = _round_decimal(row["avg_order_value"], CENT)
+        for row in snap_profile.itertuples(index=False):
+            cid = str(row.customer_id)
+            country = None if pd.isna(row.country) else str(row.country)
+            cname = None if pd.isna(row.name) else str(row.name)
+            cemail = None if pd.isna(row.email) else str(row.email)
+            src_seg = None if pd.isna(row.source_segment) else str(row.source_segment)
+
+            first_purchase = pd.Timestamp(row.first_purchase_date).date()
+            last_purchase = pd.Timestamp(row.last_purchase_date).date()
+            recency_days = int(row.recency_days)
+            frequency = int(row.frequency)
+            hist_rev = _round_decimal(row.net_revenue, CENT)
+            aov = _round_decimal(row.avg_order_value, CENT)
 
             classification = classify_rfm_customer(
                 recency_days=recency_days,
@@ -422,44 +476,44 @@ def process_csv_upload_job(
                 historical_revenue=hist_rev,
             )
 
-            customers_batch.append(
-                Customer(
-                    owner_id=owner_id,
-                    dataset_id=dataset_id,
-                    customer_id=cid,
-                    country=country,
-                    name=cname,
-                    email=cemail,
-                    first_purchase_date=first_purchase,
-                )
+            customer_rows.append(
+                {
+                    "owner_id": owner_id,
+                    "dataset_id": dataset_id,
+                    "customer_id": cid,
+                    "country": country,
+                    "name": cname,
+                    "email": cemail,
+                    "first_purchase_date": first_purchase,
+                }
             )
-            metrics_batch.append(
-                CustomerMetric(
-                    owner_id=owner_id,
-                    dataset_id=dataset_id,
-                    customer_id=cid,
-                    snapshot_date=cutoff_date,
-                    frequency=frequency,
-                    recency_days=recency_days,
-                    monetary_value=aov,
-                    historical_revenue=hist_rev,
-                    total_orders=frequency,
-                    last_purchase_date=last_purchase,
-                    segment=src_seg or classification.segment,
-                    churn_risk=classification.churn_risk,
-                    churn_probability=classification.churn_probability,
-                    p_active=classification.p_active,
-                )
+            metric_rows.append(
+                {
+                    "owner_id": owner_id,
+                    "dataset_id": dataset_id,
+                    "customer_id": cid,
+                    "snapshot_date": cutoff_date,
+                    "frequency": frequency,
+                    "recency_days": recency_days,
+                    "monetary_value": aov,
+                    "historical_revenue": hist_rev,
+                    "total_orders": frequency,
+                    "last_purchase_date": last_purchase,
+                    "segment": src_seg or classification.segment,
+                    "churn_risk": classification.churn_risk,
+                    "churn_probability": classification.churn_probability,
+                    "p_active": classification.p_active,
+                }
             )
-            pred_val = float(pred_series.get(cid, 0.0))
-            predictions_batch.append(
-                Prediction(
-                    owner_id=owner_id,
-                    dataset_id=dataset_id,
-                    customer_id=cid,
-                    model_run_id=model_run_id,
-                    predicted_90d_revenue=_round_decimal(pred_val, CENT),
-                )
+            pred_val = float(pred_map.get(cid, 0.0))
+            prediction_rows.append(
+                {
+                    "owner_id": owner_id,
+                    "dataset_id": dataset_id,
+                    "customer_id": cid,
+                    "model_run_id": model_run_id,
+                    "predicted_90d_revenue": _round_decimal(pred_val, CENT),
+                }
             )
 
         model_run = ModelRun(
@@ -480,31 +534,36 @@ def process_csv_upload_job(
             created_at=run_created_at,
         )
 
-        eval_batch = [
-            EvaluationMetric(
-                owner_id=owner_id,
-                model_run_id=model_run_id,
-                split_name=rec["split_name"],
-                metric_name=rec["metric_name"],
-                metric_value=_round_decimal(rec["metric_value"], EVAL_PRECISION),
-                sample_count=rec["sample_count"],
-                is_baseline=rec["is_baseline"],
-            )
+        eval_rows = [
+            {
+                "owner_id": owner_id,
+                "model_run_id": model_run_id,
+                "split_name": rec["split_name"],
+                "metric_name": rec["metric_name"],
+                "metric_value": _round_decimal(rec["metric_value"], EVAL_PRECISION),
+                "sample_count": rec["sample_count"],
+                "is_baseline": rec["is_baseline"],
+            }
             for rec in eval_records
         ]
 
         job.stage = "persisting"
-        db.add_all(customers_batch)
         db.add(model_run)
+        chunk_size = 1000
+        for idx in range(0, len(customer_rows), chunk_size):
+            db.execute(insert(Customer), customer_rows[idx : idx + chunk_size])
         db.flush()
-        db.add_all(metrics_batch)
-        db.add_all(predictions_batch)
-        if eval_batch:
-            db.add_all(eval_batch)
+
+        for idx in range(0, len(metric_rows), chunk_size):
+            db.execute(insert(CustomerMetric), metric_rows[idx : idx + chunk_size])
+        for idx in range(0, len(prediction_rows), chunk_size):
+            db.execute(insert(Prediction), prediction_rows[idx : idx + chunk_size])
+        for idx in range(0, len(eval_rows), chunk_size):
+            db.execute(insert(EvaluationMetric), eval_rows[idx : idx + chunk_size])
 
         job.status = "completed"
         job.stage = "completed"
-        job.customers_processed = len(customers_batch)
+        job.customers_processed = len(customer_rows)
         job.model_run_id = model_run_id
         job.cutoff_date = cutoff_date
         job.evaluation_mode = model_meta["evaluation_mode"]

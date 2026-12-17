@@ -29,17 +29,15 @@ class Prediction(Base):
         nullable=False,
         default=SYSTEM_OWNER_ID,
         server_default=SYSTEM_OWNER_ID,
-        index=True,
     )
     dataset_id = Column(
         String(64),
         nullable=False,
         default=DEFAULT_DATASET_ID,
         server_default=DEFAULT_DATASET_ID,
-        index=True,
     )
-    customer_id = Column(String(64), nullable=False, index=True)
-    model_run_id = Column(String(64), nullable=False, index=True)
+    customer_id = Column(String(64), nullable=False)
+    model_run_id = Column(String(64), nullable=False)
 
     # 90-day forward forecasts (decimal-safe)
     predicted_90d_revenue = Column(Numeric(14, 2), nullable=False)
@@ -76,6 +74,13 @@ class Prediction(Base):
             "model_run_id",
             name="uq_predictions_owner_customer_model_run",
         ),
-        Index("ix_predictions_customer_model", "owner_id", "customer_id", "model_run_id"),
-        Index("ix_predictions_revenue", "predicted_90d_revenue"),
+        Index("ix_predictions_owner_model_run", "owner_id", "model_run_id"),
+        Index(
+            "ix_predictions_scope_run_rev_cust",
+            "owner_id",
+            "dataset_id",
+            "model_run_id",
+            predicted_90d_revenue.desc(),
+            "customer_id",
+        ),
     )

@@ -7,7 +7,7 @@
  */
 
 import { useLayoutEffect, useEffect, useRef, type RefObject } from 'react'
-import { gsap, SplitText } from './gsap'
+import { gsap } from './gsap'
 import { prefersReducedMotion } from './device'
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
@@ -48,13 +48,13 @@ export function useGsapAnimation(
 }
 
 /**
- * Masked editorial display headline reveal using GSAP SplitText line masking.
- * Returns a cleanup hook (call inside gsap.context cleanup or automatically reverted by ctx.revert()).
+ * Masked editorial display headline reveal using compositor transforms & clip-path.
+ * Avoids synchronous SplitText DOM wrapping / line measurement reflow at mount.
  */
 export function revealClipHeading(
   elements: gsap.DOMTarget,
   vars: gsap.TweenVars = {},
-): gsap.core.Tween | SplitText {
+): gsap.core.Tween {
   const isReduced = prefersReducedMotion()
 
   if (isReduced) {
@@ -64,33 +64,6 @@ export function revealClipHeading(
       clipPath: 'inset(0% 0% 0% 0%)',
       clearProps: 'all',
     })
-  }
-
-  try {
-    const split = SplitText.create(elements as gsap.DOMTarget, {
-      type: 'lines,words',
-      mask: 'lines',
-    })
-
-    if (split.words && split.words.length > 0) {
-      gsap.from(split.words, {
-        yPercent: 112,
-        opacity: 0,
-        duration: (vars.duration as number) ?? 0.78,
-        ease: (vars.ease as string) ?? 'vyoraExpo',
-        stagger: (vars.stagger as number) ?? 0.032,
-        clearProps: 'transform,opacity',
-        scrollTrigger: vars.scrollTrigger,
-        onComplete: () => {
-          split.revert()
-          if (typeof vars.onComplete === 'function') vars.onComplete()
-        },
-      })
-      return split
-    }
-    split.revert()
-  } catch {
-    // Fallback cleanly to clip-path reveal when DOM spans/test environment disallow SplitText measurement
   }
 
   return gsap.fromTo(

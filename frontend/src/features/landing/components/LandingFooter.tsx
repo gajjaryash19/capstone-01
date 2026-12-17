@@ -7,7 +7,7 @@ import { isTouchOrMobileDevice, prefersReducedMotion } from '@/lib/motion/device
 import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
 import { useAuth } from '@/context/AuthContext'
 import { prefetchRoute } from '@/lib/router/prefetch'
-import { VyoraLogo } from '@/components/brand/VyoraLogo'
+import { VyoraStaticLogo } from '@/components/brand/VyoraStaticLogo'
 
 const GITHUB_REPO_URL = 'https://github.com/gajjaryash19/capstone-01'
 
@@ -42,6 +42,7 @@ export function LandingFooter() {
   const columnsRef = useRef<HTMLDivElement>(null)
   const signatureRef = useRef<HTMLDivElement>(null)
   const signatureSvgRef = useRef<SVGSVGElement>(null)
+  const spotlightGradRef = useRef<SVGRadialGradientElement>(null)
   const bottomBarRef = useRef<HTMLDivElement>(null)
   const horizonLineRef = useRef<HTMLDivElement>(null)
   const { scrollTo } = useSmoothScroll()
@@ -184,20 +185,32 @@ export function LandingFooter() {
 
     const xTo = gsap.quickTo(cta, 'x', { duration: 0.35, ease: 'power3.out' })
     const yTo = gsap.quickTo(cta, 'y', { duration: 0.35, ease: 'power3.out' })
+    let centerX = 0
+    let centerY = 0
+
+    const cacheRect = () => {
+      const rect = cta.getBoundingClientRect()
+      centerX = rect.left + rect.width / 2
+      centerY = rect.top + rect.height / 2
+    }
 
     const onMove = (e: MouseEvent) => {
-      const rect = cta.getBoundingClientRect()
-      xTo((e.clientX - (rect.left + rect.width / 2)) * 0.16)
-      yTo((e.clientY - (rect.top + rect.height / 2)) * 0.2)
+      if (!centerX && !centerY) cacheRect()
+      xTo((e.clientX - centerX) * 0.16)
+      yTo((e.clientY - centerY) * 0.2)
     }
     const onLeave = () => {
+      centerX = 0
+      centerY = 0
       xTo(0)
       yTo(0)
     }
 
-    cta.addEventListener('mousemove', onMove)
+    cta.addEventListener('mouseenter', cacheRect, { passive: true })
+    cta.addEventListener('mousemove', onMove, { passive: true })
     cta.addEventListener('mouseleave', onLeave)
     return () => {
+      cta.removeEventListener('mouseenter', cacheRect)
       cta.removeEventListener('mousemove', onMove)
       cta.removeEventListener('mouseleave', onLeave)
     }
@@ -205,16 +218,14 @@ export function LandingFooter() {
 
   useEffect(() => {
     const footerEl = footerRef.current
-    const svgEl = signatureSvgRef.current
-    if (!footerEl || !svgEl) return
+    const gradEl = spotlightGradRef.current
+    if (!footerEl || !gradEl) return
 
-    const applyMaskGlow = (pctX: number) => {
-      const gradient = `radial-gradient(46% 135% at ${pctX.toFixed(2)}% 78%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.48) 54%, rgba(0,0,0,0.2) 100%)`
-      svgEl.style.maskImage = gradient
-      svgEl.style.webkitMaskImage = gradient
+    const applySpotlightX = (pctX: number) => {
+      gradEl.setAttribute('cx', `${pctX.toFixed(2)}%`)
     }
 
-    applyMaskGlow(50)
+    applySpotlightX(50)
 
     if (prefersReducedMotion() || isTouchOrMobileDevice()) return
 
@@ -222,10 +233,18 @@ export function LandingFooter() {
     let targetX = 50
     let currentX = 50
     let isRunning = false
+    let cachedLeft = 0
+    let cachedWidth = 0
+
+    const cacheFooterRect = () => {
+      const rect = footerEl.getBoundingClientRect()
+      cachedLeft = rect.left
+      cachedWidth = rect.width
+    }
 
     const tick = () => {
       currentX += (targetX - currentX) * 0.1
-      applyMaskGlow(currentX)
+      applySpotlightX(currentX)
       if (Math.abs(targetX - currentX) < 0.08) {
         isRunning = false
         rafId = 0
@@ -242,22 +261,27 @@ export function LandingFooter() {
     }
 
     const handlePointerMove = (e: PointerEvent) => {
-      const rect = footerEl.getBoundingClientRect()
-      if (rect.width <= 0) return
-      targetX = Math.max(8, Math.min(92, ((e.clientX - rect.left) / rect.width) * 100))
+      if (cachedWidth <= 0) cacheFooterRect()
+      if (cachedWidth <= 0) return
+      targetX = Math.max(8, Math.min(92, ((e.clientX - cachedLeft) / cachedWidth) * 100))
       startLoop()
     }
 
     const handlePointerLeave = () => {
+      cachedWidth = 0
       targetX = 50
       startLoop()
     }
 
+    footerEl.addEventListener('pointerenter', cacheFooterRect, { passive: true })
     footerEl.addEventListener('pointermove', handlePointerMove, { passive: true })
     footerEl.addEventListener('pointerleave', handlePointerLeave)
+    window.addEventListener('resize', cacheFooterRect, { passive: true })
     return () => {
+      footerEl.removeEventListener('pointerenter', cacheFooterRect)
       footerEl.removeEventListener('pointermove', handlePointerMove)
       footerEl.removeEventListener('pointerleave', handlePointerLeave)
+      window.removeEventListener('resize', cacheFooterRect)
       if (rafId) window.cancelAnimationFrame(rafId)
     }
   }, [])
@@ -271,7 +295,7 @@ export function LandingFooter() {
     <footer
       ref={footerRef}
       id="footer"
-      className="relative z-[70] min-h-[96svh] flex flex-col justify-between overflow-hidden border-t border-border bg-surface text-foreground-muted"
+      className="relative z-[42] min-h-[96svh] flex flex-col justify-between overflow-hidden border-t border-border bg-surface text-foreground-muted"
     >
       <div
         ref={footerInnerRef}
@@ -346,7 +370,7 @@ export function LandingFooter() {
                 className="inline-flex items-center transition-opacity hover:opacity-80 outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm py-0.5"
                 aria-label="Vyora Home"
               >
-                <VyoraLogo variant="primary" size="lg" />
+                <VyoraStaticLogo variant="primary" size="lg" />
               </Link>
 
               <p className="max-w-md text-base font-normal tracking-[-0.015em] leading-[1.55] text-foreground-muted">
@@ -464,11 +488,25 @@ export function LandingFooter() {
                 role="presentation"
                 className="w-full h-auto overflow-visible"
               >
+                <defs>
+                  <radialGradient
+                    ref={spotlightGradRef}
+                    id="vyora-footer-spotlight"
+                    cx="50%"
+                    cy="78%"
+                    r="52%"
+                  >
+                    <stop offset="0%" stopColor="var(--accent)" stopOpacity="1" />
+                    <stop offset="54%" stopColor="var(--accent)" stopOpacity="0.48" />
+                    <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.2" />
+                  </radialGradient>
+                </defs>
                 <text
                   x="500"
                   y="196"
                   textAnchor="middle"
-                  className="fill-accent font-display font-semibold uppercase"
+                  fill="url(#vyora-footer-spotlight)"
+                  className="font-display font-semibold uppercase"
                   style={{ fontSize: '238px', letterSpacing: '-0.045em' }}
                 >
                   VYORA

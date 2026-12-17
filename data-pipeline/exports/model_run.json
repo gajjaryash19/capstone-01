@@ -22,7 +22,7 @@
     "test": 5253,
     "prediction": 5852
   },
-  "generated_on": "2026-12-04",
+  "generated_on": "2026-12-16",
   "evaluation_summary": {
     "validation_RandomForestRegressor": {
       "mae": 272.58844223015006,
@@ -42,6 +42,13 @@
       "mae": 351.70778179733514,
       "rmse": 954.1733828313517,
       "bias": 183.42573927972603,
+      "zero_spend_share": 0.6627954360228199,
+      "n_customers": 4908
+    },
+    "validation_baseline_zero": {
+      "mae": 331.44306642216793,
+      "rmse": 2044.797378284215,
+      "bias": -330.6241340668297,
       "zero_spend_share": 0.6627954360228199,
       "n_customers": 4908
     },
@@ -65,8 +72,20 @@
       "bias": -35.71536133397726,
       "zero_spend_share": 0.5610127546164096,
       "n_customers": 5253
+    },
+    "test_baseline_zero": {
+      "mae": 516.6712526175519,
+      "rmse": 3120.0924813439647,
+      "bias": -515.5931600989911,
+      "zero_spend_share": 0.5610127546164096,
+      "n_customers": 5253
     }
   },
+  "evaluation_baselines": [
+    "baseline_prev90",
+    "baseline_rate",
+    "baseline_zero"
+  ],
   "limitations": [
     "Revenue proxy for the next 90 days, not lifetime profit (no cost data).",
     "Customers who first buy after the cutoff are not predicted (cold start).",
