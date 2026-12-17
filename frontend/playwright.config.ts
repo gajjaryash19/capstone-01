@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import { defineConfig } from '@playwright/test'
 
 const systemChromePath = '/usr/bin/google-chrome'
-const hasSystemChrome = fs.existsSync(systemChromePath)
+const hasSystemChrome = !process.env.CI && fs.existsSync(systemChromePath)
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 4173)
 const baseURL = `http://127.0.0.1:${port}`
 
