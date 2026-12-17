@@ -134,8 +134,15 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             {isAuthSwitchable ? (
               <nav
                 aria-label="Authentication mode"
-                className="inline-flex items-center rounded-full border border-border bg-surface p-1 gap-1"
+                className="relative grid grid-cols-2 rounded-full border border-border bg-surface p-1"
               >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-foreground shadow-xs transition-transform duration-180 ease-[cubic-bezier(0.23,1,0.32,1)]',
+                    location.pathname === '/signup' ? 'translate-x-full' : 'translate-x-0',
+                  )}
+                />
                 {[
                   { to: '/login', label: 'Sign in', key: 'login' as const },
                   { to: '/signup', label: 'Create account', key: 'signup' as const },
@@ -147,22 +154,10 @@ export function AuthLayout({ children }: AuthLayoutProps) {
                       to={tab.to}
                       onPointerEnter={() => prefetchRoute(tab.key)}
                       className={cn(
-                        'relative rounded-full px-4 py-1.5 text-xs font-medium transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                        'relative rounded-full px-4 py-1.5 text-center text-xs font-medium whitespace-nowrap transition-colors duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                         active ? 'text-background' : 'text-foreground-muted hover:text-foreground',
                       )}
                     >
-                      {active && (
-                        <m.span
-                          layoutId="auth-mode-pill"
-                          transition={
-                            shouldReduceMotion
-                              ? { duration: 0 }
-                              : { type: 'spring', stiffness: 420, damping: 34 }
-                          }
-                          aria-hidden="true"
-                          className="absolute inset-0 rounded-full bg-foreground shadow-xs"
-                        />
-                      )}
                       <span className="relative z-10">{tab.label}</span>
                     </Link>
                   )
@@ -197,8 +192,15 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           {isAuthSwitchable && (
             <nav
               aria-label="Mobile authentication mode"
-              className="grid lg:hidden grid-cols-2 rounded-full border border-border bg-surface p-1 gap-1"
+              className="relative grid lg:hidden grid-cols-2 rounded-full border border-border bg-surface p-1"
             >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-foreground shadow-xs transition-transform duration-180 ease-[cubic-bezier(0.23,1,0.32,1)]',
+                  location.pathname === '/signup' ? 'translate-x-full' : 'translate-x-0',
+                )}
+              />
               {[
                 { to: '/login', label: 'Sign in', key: 'login' as const },
                 { to: '/signup', label: 'Create account', key: 'signup' as const },
@@ -210,22 +212,10 @@ export function AuthLayout({ children }: AuthLayoutProps) {
                     to={tab.to}
                     onPointerEnter={() => prefetchRoute(tab.key)}
                     className={cn(
-                      'relative rounded-full py-2 text-center text-xs font-medium transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                      'relative rounded-full py-2 text-center text-xs font-medium transition-colors duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                       active ? 'text-background' : 'text-foreground-muted hover:text-foreground',
                     )}
                   >
-                    {active && (
-                      <m.span
-                        layoutId="auth-mode-pill-mobile"
-                        transition={
-                          shouldReduceMotion
-                            ? { duration: 0 }
-                            : { type: 'spring', stiffness: 420, damping: 34 }
-                        }
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-full bg-foreground shadow-xs"
-                      />
-                    )}
                     <span className="relative z-10">{tab.label}</span>
                   </Link>
                 )

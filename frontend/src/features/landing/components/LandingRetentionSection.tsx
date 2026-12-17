@@ -1,13 +1,11 @@
 import { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { ArrowRight, Plus } from 'lucide-react'
 import { gsap, ScrollTrigger } from '@/lib/motion/gsap'
 import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimation'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { useAuth } from '@/context/AuthContext'
 import { prefetchRoute } from '@/lib/router/prefetch'
-import { EASINGS, DURATION } from '@/styles/motion'
 import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
 import { cn } from '@/lib/utils'
 
@@ -101,7 +99,6 @@ export function LandingRetentionSection() {
   const tickerTrackRef = useRef<HTMLDivElement>(null)
   const faqHeadingRef = useRef<HTMLHeadingElement>(null)
   const [openFaqId, setOpenFaqId] = useState<string>(FAQ_ITEMS[0].id)
-  const reduceMotion = useReducedMotion()
   const { user } = useAuth()
 
   useGsapAnimation(
@@ -250,7 +247,7 @@ export function LandingRetentionSection() {
               onFocus={handlePrefetch}
               className="group inline-flex h-11 items-center gap-2.5 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.97] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span>{user ? 'Open Workspace' : 'Start with Vyora'}</span>
+              <span>{user ? 'Open Workspace' : 'Try Vyora'}</span>
               <ArrowRight
                 className="h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:translate-x-0.5"
                 aria-hidden="true"
@@ -386,27 +383,21 @@ export function LandingRetentionSection() {
                       </span>
                     </button>
 
-                    <AnimatePresence initial={false}>
-                      {isOpen && (
-                        <m.div
-                          id={`faq-panel-${item.id}`}
-                          role="region"
-                          aria-labelledby={`faq-trigger-${item.id}`}
-                          initial={reduceMotion ? false : { height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
-                          transition={{
-                            duration: reduceMotion ? 0 : DURATION.fast,
-                            ease: EASINGS.out,
-                          }}
-                          className="overflow-hidden"
-                        >
-                          <div className="pl-9 sm:pl-10 pb-6 pr-6 text-sm leading-[1.7] text-foreground-muted max-w-2xl">
-                            {item.answer}
-                          </div>
-                        </m.div>
-                      )}
-                    </AnimatePresence>
+                    <div
+                      id={`faq-panel-${item.id}`}
+                      role="region"
+                      aria-labelledby={`faq-trigger-${item.id}`}
+                      aria-hidden={!isOpen}
+                      className="vyora-collapse"
+                      data-open={isOpen ? 'true' : 'false'}
+                      inert={!isOpen || undefined}
+                    >
+                      <div className="vyora-collapse-inner">
+                        <div className="pl-9 sm:pl-10 pb-6 pr-6 text-sm leading-[1.7] text-foreground-muted max-w-2xl">
+                          {item.answer}
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 )
               })}

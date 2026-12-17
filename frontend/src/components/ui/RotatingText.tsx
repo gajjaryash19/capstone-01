@@ -119,7 +119,6 @@ const withFilter = (state: TargetAndTransition, filter: string): TargetAndTransi
   filter,
 })
 
-const LAYOUT_SPRING: Transition = { type: 'spring', damping: 25, stiffness: 300 }
 const WIDTH_SPRING: Transition = { type: 'spring', damping: 34, stiffness: 320 }
 const FLIP_STYLE: CSSProperties = {
   transformOrigin: '50% 50% -0.45em',
@@ -407,7 +406,6 @@ export const RotatingText = forwardRef<RotatingTextRef, RotatingTextProps>((prop
       <m.span
         key={activeIndex}
         className={cn(splitBy === 'lines' ? 'text-rotate-lines' : 'text-rotate')}
-        layout={!highlight}
         aria-hidden="true"
       >
         {elements.map((wordObj, wordIndex, array) => {
@@ -457,8 +455,6 @@ export const RotatingText = forwardRef<RotatingTextRef, RotatingTextProps>((prop
         style={blockStyle}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
-        layout={!highlight}
-        transition={transition ?? LAYOUT_SPRING}
       >
         <span className="text-rotate-sr-only">{texts[activeIndex]}</span>
         {highlight ? (

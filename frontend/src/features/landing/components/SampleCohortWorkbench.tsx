@@ -1,9 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { buildSampleOrdersCsv } from '@/features/data-upload/sample/sampleOrdersCsv'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
-import { EASINGS, DURATION } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 
 type SegmentFilter = 'all' | 'fast' | 'steady' | 'returns'
@@ -154,7 +152,6 @@ export function SampleCohortWorkbench() {
   const [cutoffDay, setCutoffDay] = useState<CutoffDay>(220)
   const [segment, setSegment] = useState<SegmentFilter>('all')
   const [expandedId, setExpandedId] = useState<string>('CUST-036')
-  const reduceMotion = useReducedMotion()
 
   const orders = useMemo(() => parseSampleOrders(), [])
   const buyers = useMemo(() => summarizeAtCutoff(orders, cutoffDay), [orders, cutoffDay])
@@ -212,7 +209,7 @@ export function SampleCohortWorkbench() {
           <div
             role="group"
             aria-label="Cutoff day split"
-            className="inline-flex items-center rounded-full border border-border bg-background p-1"
+            className="inline-flex items-center rounded-full border border-border bg-background p-1 gap-0.5"
           >
             {CUTOFF_OPTIONS.map((day) => {
               const active = cutoffDay === day
@@ -223,25 +220,13 @@ export function SampleCohortWorkbench() {
                   onClick={() => setCutoffDay(day)}
                   aria-pressed={active}
                   className={cn(
-                    'relative rounded-full px-3.5 py-1.5 font-mono text-[11px] tabular-nums transition-colors duration-150 active:scale-[0.97] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                    'rounded-full border px-3.5 py-1.5 font-mono text-[11px] tabular-nums transition-[background-color,border-color,color,box-shadow,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                     active
-                      ? 'text-foreground font-medium'
-                      : 'text-foreground-muted hover-fine:hover:text-foreground',
+                      ? 'border-border-strong bg-surface-hover text-foreground font-medium shadow-xs'
+                      : 'border-transparent text-foreground-muted hover-fine:hover:text-foreground',
                   )}
                 >
-                  {active && (
-                    <m.span
-                      layoutId="sandbox-cutoff-pill"
-                      transition={
-                        reduceMotion
-                          ? { duration: 0 }
-                          : { type: 'spring', stiffness: 440, damping: 34 }
-                      }
-                      aria-hidden="true"
-                      className="absolute inset-0 rounded-full border border-border-strong bg-surface-hover shadow-xs"
-                    />
-                  )}
-                  <span className="relative z-10">T0 Day {day}</span>
+                  T0 Day {day}
                 </button>
               )
             })}
@@ -265,25 +250,13 @@ export function SampleCohortWorkbench() {
                 onClick={() => setSegment(opt.id)}
                 aria-pressed={active}
                 className={cn(
-                  'relative rounded-full border px-3 py-1.5 text-xs font-medium transition-colors duration-150 active:scale-[0.97] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  'rounded-full border px-3 py-1.5 text-xs font-medium transition-[background-color,border-color,color,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                   active
-                    ? 'border-accent/55 text-accent'
+                    ? 'border-accent/55 bg-accent-muted text-accent'
                     : 'border-border bg-surface text-foreground-muted hover-fine:hover:border-border-strong hover-fine:hover:text-foreground',
                 )}
               >
-                {active && (
-                  <m.span
-                    layoutId="sandbox-filter-pill"
-                    transition={
-                      reduceMotion
-                        ? { duration: 0 }
-                        : { type: 'spring', stiffness: 440, damping: 34 }
-                    }
-                    aria-hidden="true"
-                    className="absolute inset-0 rounded-full bg-accent-muted"
-                  />
-                )}
-                <span className="relative z-10">{opt.label}</span>
+                {opt.label}
               </button>
             )
           })}
@@ -355,7 +328,6 @@ export function SampleCohortWorkbench() {
                   buyer={buyer}
                   isExpanded={isExpanded}
                   cutoffDay={cutoffDay}
-                  reduceMotion={Boolean(reduceMotion)}
                   onToggle={() => setExpandedId(isExpanded ? '' : buyer.customerId)}
                 />
               )
@@ -371,13 +343,11 @@ function FragmentRow({
   buyer,
   isExpanded,
   cutoffDay,
-  reduceMotion,
   onToggle,
 }: {
   buyer: SampleBuyerSummary
   isExpanded: boolean
   cutoffDay: CutoffDay
-  reduceMotion: boolean
   onToggle: () => void
 }) {
   return (
@@ -425,49 +395,45 @@ function FragmentRow({
           </button>
         </td>
       </tr>
-      <AnimatePresence initial={false}>
-        {isExpanded && (
-          <tr className="bg-background/70">
-            <td colSpan={6} className="p-0">
-              <m.div
-                initial={reduceMotion ? false : { height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
-                transition={{
-                  duration: reduceMotion ? 0 : DURATION.fast,
-                  ease: EASINGS.out,
-                }}
-                className="overflow-hidden"
-              >
-                <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 px-5 py-3.5 sm:px-7 font-mono text-xs tabular-nums">
-                  <div>
-                    <dt className="text-foreground-subtle">Pre-T0 Orders (&le;Day {cutoffDay})</dt>
-                    <dd className="mt-0.5 font-medium text-foreground">{buyer.preOrders}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-foreground-subtle">Gross Orders</dt>
-                    <dd className="mt-0.5 font-medium text-foreground">
-                      {formatCurrency(buyer.grossSpend)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-foreground-subtle">Credit Returns</dt>
-                    <dd className="mt-0.5 font-medium text-warning">
-                      {formatCurrency(buyer.returnsTotal)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-foreground-subtle">Signed Net Pre-T0</dt>
-                    <dd className="mt-0.5 font-medium text-foreground">
-                      {formatCurrency(buyer.netPreSpend)}
-                    </dd>
-                  </div>
-                </dl>
-              </m.div>
-            </td>
-          </tr>
-        )}
-      </AnimatePresence>
+      <tr
+        aria-hidden={!isExpanded}
+        className={cn('bg-background/70 !border-t-0', !isExpanded && 'pointer-events-none')}
+      >
+        <td colSpan={6} className="p-0 border-0">
+          <div
+            className="vyora-collapse"
+            data-open={isExpanded ? 'true' : 'false'}
+            inert={!isExpanded || undefined}
+          >
+            <div className="vyora-collapse-inner">
+              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 px-5 py-3.5 sm:px-7 font-mono text-xs tabular-nums border-t border-border/75">
+                <div>
+                  <dt className="text-foreground-subtle">Pre-T0 Orders (&le;Day {cutoffDay})</dt>
+                  <dd className="mt-0.5 font-medium text-foreground">{buyer.preOrders}</dd>
+                </div>
+                <div>
+                  <dt className="text-foreground-subtle">Gross Orders</dt>
+                  <dd className="mt-0.5 font-medium text-foreground">
+                    {formatCurrency(buyer.grossSpend)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-foreground-subtle">Credit Returns</dt>
+                  <dd className="mt-0.5 font-medium text-warning">
+                    {formatCurrency(buyer.returnsTotal)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-foreground-subtle">Signed Net Pre-T0</dt>
+                  <dd className="mt-0.5 font-medium text-foreground">
+                    {formatCurrency(buyer.netPreSpend)}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </td>
+      </tr>
     </>
   )
 }

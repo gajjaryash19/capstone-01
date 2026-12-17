@@ -45,6 +45,13 @@ export function LandingPage() {
 
   return (
     <SmoothScrollProvider enabled={true}>
+      <link
+        rel="preload"
+        href="/fonts/bricolage-grotesque-latin.woff2"
+        as="font"
+        type="font/woff2"
+        crossOrigin="anonymous"
+      />
       <div className="min-h-screen bg-background text-foreground">
         <VyoraLoader onReveal={handleReveal} />
         <LandingView isRevealed={isRevealed} />

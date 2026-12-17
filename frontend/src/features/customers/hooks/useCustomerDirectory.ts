@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { downloadCsvReport } from '@/lib/csv'
@@ -44,6 +44,15 @@ function fromApiRecord(customer: CustomerSummaryResponse, currency: string): Cus
 export function useCustomerDirectory() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [exportSuccess, setExportSuccess] = useState(false)
+  const exportTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (exportTimerRef.current !== null) {
+        window.clearTimeout(exportTimerRef.current)
+      }
+    }
+  }, [])
 
   const searchQuery = searchParams.get('q') || ''
 
@@ -255,7 +264,13 @@ export function useCustomerDirectory() {
     })
 
     setExportSuccess(true)
-    setTimeout(() => setExportSuccess(false), 2500)
+    if (exportTimerRef.current !== null) {
+      window.clearTimeout(exportTimerRef.current)
+    }
+    exportTimerRef.current = window.setTimeout(() => {
+      exportTimerRef.current = null
+      setExportSuccess(false)
+    }, 2500)
   }, [apiItems, currency])
 
   const apiGlobalKpis = useMemo(

@@ -347,7 +347,7 @@ export function LandingFooter() {
                 onFocus={prefetchTarget}
                 className="group relative inline-flex h-12 items-center gap-2.5 rounded-full bg-primary px-6 sm:px-7 text-sm font-medium text-primary-foreground transition-colors duration-200 hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.98] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span>{user ? 'Open Workspace' : 'Start with Vyora'}</span>
+                <span>{user ? 'Open Workspace' : 'Try Vyora'}</span>
                 <ArrowRight
                   className="h-4 w-4 transition-transform duration-200 hover-fine:group-hover:translate-x-0.5"
                   aria-hidden="true"

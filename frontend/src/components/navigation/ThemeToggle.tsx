@@ -47,15 +47,25 @@ export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProp
   }
 
   if (variant === 'segmented') {
+    const activeIndex = Math.max(
+      0,
+      SEGMENT_OPTIONS.findIndex((option) => option.value === theme),
+    )
+
     return (
       <div
         role="radiogroup"
         aria-label="Theme preference"
         className={cn(
-          'inline-flex items-center rounded-full border border-border bg-background/80 p-0.5 select-none',
+          'relative inline-grid grid-cols-3 items-center rounded-full border border-border bg-background/80 p-0.5 select-none',
           className,
         )}
       >
+        <span
+          aria-hidden="true"
+          style={{ transform: `translateX(${activeIndex * 100}%)` }}
+          className="pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc((100%-4px)/3)] rounded-full bg-primary-light border border-border-strong shadow-xs transition-transform duration-180 ease-[cubic-bezier(0.23,1,0.32,1)]"
+        />
         {SEGMENT_OPTIONS.map((option, index) => {
           const Icon = option.icon
           const isSelected = theme === option.value
@@ -73,23 +83,12 @@ export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProp
               onClick={() => setTheme(option.value)}
               onKeyDown={(event) => handleSegmentKeyDown(event, index)}
               className={cn(
-                'relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                'relative inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                 isSelected
                   ? 'text-foreground'
                   : 'text-foreground-muted hover-fine:hover:text-foreground',
               )}
             >
-              {isSelected && (
-                <m.span
-                  layoutId="vyora-theme-pill"
-                  transition={{
-                    duration: shouldReduceMotion ? 0.01 : DURATION.fast,
-                    ease: EASINGS.out,
-                  }}
-                  className="absolute inset-0 rounded-full bg-primary-light border border-border-strong shadow-xs"
-                  aria-hidden="true"
-                />
-              )}
               <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="relative z-10">{option.label}</span>
             </button>

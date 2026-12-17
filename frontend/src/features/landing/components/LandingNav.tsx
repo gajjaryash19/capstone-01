@@ -304,15 +304,15 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
               onPointerEnter={() => (user ? prefetchApp() : prefetchAuth())}
               onFocus={() => (user ? prefetchApp() : prefetchAuth())}
               onClick={() => setMenuOpen(false)}
-              aria-label={user ? 'Open Workspace' : 'Start with Vyora'}
+              aria-label={user ? 'Open Workspace' : 'Try Vyora'}
               className={cn(
                 'pointer-events-auto group inline-flex h-9 sm:h-10 items-center gap-2 sm:gap-2.5 rounded-full bg-primary px-3 sm:px-5 text-[11px] font-medium uppercase tracking-[0.06em] text-primary-foreground shadow-xs transition-[background-color,color,transform] duration-200 hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.98] whitespace-nowrap outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                 isHidden && !menuOpen && 'pointer-events-none',
               )}
             >
-              <span className="sm:hidden">{user ? 'App' : 'Start'}</span>
+              <span className="sm:hidden">{user ? 'App' : 'Try'}</span>
               <span className="hidden sm:inline">
-                {user ? 'Open Workspace' : 'Start with Vyora'}
+                {user ? 'Open Workspace' : 'Try Vyora'}
               </span>
               <span
                 aria-hidden="true"

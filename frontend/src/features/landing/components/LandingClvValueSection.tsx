@@ -221,18 +221,13 @@ export function LandingClvValueSection() {
                       : 'border-border bg-surface hover-fine:hover:-translate-y-0.5 hover-fine:hover:border-border-strong hover-fine:hover:bg-surface-hover',
                   )}
                 >
-                  {isSelected && (
-                    <m.span
-                      layoutId="workflow-stage-accent"
-                      transition={
-                        reduceMotion
-                          ? { duration: 0 }
-                          : { type: 'spring', stiffness: 420, damping: 34 }
-                      }
-                      aria-hidden="true"
-                      className="absolute inset-x-0 top-0 h-[2px] bg-accent"
-                    />
-                  )}
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'absolute inset-x-0 top-0 h-[2px] origin-left bg-accent transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
+                      isSelected ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0',
+                    )}
+                  />
 
                   <div className="flex items-center justify-between gap-2 pb-4 border-b border-border/80">
                     <span

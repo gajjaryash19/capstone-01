@@ -11,23 +11,16 @@ import { prefetchWorkspaceRoutes } from '@/lib/router/prefetch'
 
 export function AppLayout() {
   const [collapsed, setCollapsed] = useState(false)
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const [drawerPathname, setDrawerPathname] = useState<string | null>(null)
   const location = useLocation()
-  const [prevPathname, setPrevPathname] = useState(location.pathname)
+  const mobileOpen = drawerPathname === location.pathname
   const mainRef = useRef<HTMLElement>(null)
   const drawerRef = useRef<HTMLDivElement>(null)
   const mobileTriggerRef = useRef<HTMLButtonElement>(null)
   const shouldReduceMotion = useReducedMotion()
 
-  if (location.pathname !== prevPathname) {
-    setPrevPathname(location.pathname)
-    if (mobileOpen) {
-      setMobileOpen(false)
-    }
-  }
-
   const closeMobileDrawer = useCallback((restoreFocus = false) => {
-    setMobileOpen(false)
+    setDrawerPathname(null)
     if (restoreFocus) {
       requestAnimationFrame(() => {
         mobileTriggerRef.current?.focus()
@@ -168,13 +161,15 @@ export function AppLayout() {
           mobileOpen={mobileOpen}
           mobileTriggerRef={mobileTriggerRef}
           onToggleCollapse={() => setCollapsed((prev) => !prev)}
-          onToggleMobile={() => setMobileOpen((prev) => !prev)}
+          onToggleMobile={() =>
+            setDrawerPathname((prev) => (prev === location.pathname ? null : location.pathname))
+          }
         />
         <main
           id="workspace-main"
           tabIndex={-1}
           ref={mainRef}
-          className="vyora-scrollbar-hidden relative flex-1 overflow-y-auto overflow-x-hidden bg-background p-4 sm:p-6 lg:p-8 scroll-smooth focus-visible:outline-2 focus-visible:outline-ring"
+          className="vyora-scrollbar-hidden relative flex-1 overflow-y-auto overflow-x-hidden bg-background p-4 sm:p-6 lg:p-8 focus-visible:outline-2 focus-visible:outline-ring"
         >
           <FloatingScrollIndicator containerRef={mainRef} className="top-[calc(50%+1.75rem)]" />
           <AnimatePresence mode="wait" initial={false}>

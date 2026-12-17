@@ -9,7 +9,6 @@ import {
 } from 'react'
 import type { To } from 'react-router-dom'
 import { useNavigate } from 'react-router-dom'
-import { gsap } from '@/lib/motion/gsap'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { preloadRouteForPath } from '@/lib/router/prefetch'
 import { VyoraCurtainChrome } from '@/components/brand/VyoraCurtainChrome'
@@ -35,6 +34,40 @@ interface PendingNavRequest {
   to: To
   options?: SceneNavigateOptions
   destPath: string
+}
+
+const EASE_CURTAIN = 'cubic-bezier(0.76, 0, 0.24, 1)'
+const EASE_EDITORIAL = 'cubic-bezier(0.22, 0.61, 0.36, 1)'
+const EASE_OUT_QUAD = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)'
+
+const easeOutQuadFn = (t: number) => 1 - (1 - t) * (1 - t)
+const easeOutExpoFn = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t))
+
+interface ElementPose {
+  yPercent?: number
+  yPx?: number
+  opacity?: number
+}
+
+function setElementPose(el: HTMLElement | null, pose: ElementPose) {
+  if (!el) return
+  if (pose.yPercent !== undefined) {
+    el.style.transform = `translate3d(0, ${pose.yPercent}%, 0)`
+  } else if (pose.yPx !== undefined) {
+    el.style.transform = `translate3d(0, ${pose.yPx}px, 0)`
+  }
+  if (pose.opacity !== undefined) {
+    el.style.opacity = String(pose.opacity)
+  }
+}
+
+function applyKeyframeToElement(el: HTMLElement, frame: Keyframe) {
+  if (frame.transform !== undefined) {
+    el.style.transform = String(frame.transform)
+  }
+  if (frame.opacity !== undefined) {
+    el.style.opacity = String(frame.opacity)
+  }
 }
 
 const waitTwoFrames = (): Promise<void> =>
@@ -64,8 +97,8 @@ function splitRouterOptions(options?: SceneNavigateOptions) {
 
 /**
  * Continuous cross-scene transition veil built on the identical VyoraCurtainChrome
- * signature as VyoraLoader. Coordinates every navigation, auth guard redirect, sign-out,
- * and Back/Forward history swap through one uniform cover -> settle -> velvet-lift choreography.
+ * signature as VyoraLoader. Uses native WAAPI + requestAnimationFrame so GSAP/Lenis
+ * remain strictly isolated to the public landing route bundle.
  */
 export const SceneTransitionCurtain = forwardRef<
   SceneTransitionCurtainHandle,
@@ -89,8 +122,10 @@ export const SceneTransitionCurtain = forwardRef<
   const counterRef = useRef<HTMLDivElement>(null)
   const percentTextRef = useRef<HTMLSpanElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
-  const coverTimelineRef = useRef<gsap.core.Timeline | null>(null)
-  const revealTimelineRef = useRef<gsap.core.Timeline | null>(null)
+
+  const activeAnimationsRef = useRef<Animation[]>([])
+  const activeTimersRef = useRef<number[]>([])
+  const progressRafRef = useRef<number | null>(null)
 
   const [curtainPhase, setCurtainPhase] = useState<'idle' | 'covering' | 'holding' | 'revealing'>(
     'idle',
@@ -114,6 +149,92 @@ export const SceneTransitionCurtain = forwardRef<
       barRef.current.style.transform = `scaleX(${(clamped / 100).toFixed(4)})`
     }
   }, [])
+
+  const stopActiveMotion = useCallback(() => {
+    for (const anim of activeAnimationsRef.current.splice(0)) {
+      anim.onfinish = null
+      try {
+        anim.cancel()
+      } catch {
+        // Ignore already-finished animations
+      }
+    }
+    for (const timerId of activeTimersRef.current.splice(0)) {
+      window.clearTimeout(timerId)
+    }
+    if (progressRafRef.current !== null) {
+      cancelAnimationFrame(progressRafRef.current)
+      progressRafRef.current = null
+    }
+  }, [])
+
+  const startProgressTween = useCallback(
+    (from: number, to: number, durationMs: number, easeFn: (t: number) => number) => {
+      if (progressRafRef.current !== null) {
+        cancelAnimationFrame(progressRafRef.current)
+        progressRafRef.current = null
+      }
+      if (durationMs <= 0 || from === to) {
+        syncProgressDom(to)
+        return
+      }
+      const startTime = performance.now()
+      const step = (now: number) => {
+        const elapsed = now - startTime
+        const t = Math.min(1, Math.max(0, elapsed / durationMs))
+        syncProgressDom(from + (to - from) * easeFn(t))
+        if (t < 1) {
+          progressRafRef.current = requestAnimationFrame(step)
+        } else {
+          progressRafRef.current = null
+        }
+      }
+      progressRafRef.current = requestAnimationFrame(step)
+    },
+    [syncProgressDom],
+  )
+
+  const animateNode = useCallback(
+    (
+      el: HTMLElement | null,
+      keyframes: Keyframe[],
+      options: { durationMs: number; delayMs?: number; easing: string },
+      isCancelled: () => boolean,
+      onFinish?: () => void,
+    ) => {
+      if (!el) return
+      const lastFrame = keyframes[keyframes.length - 1] ?? {}
+      const totalMs = options.durationMs + (options.delayMs ?? 0)
+
+      if (typeof el.animate === 'function') {
+        const anim = el.animate(keyframes, {
+          duration: options.durationMs,
+          delay: options.delayMs ?? 0,
+          easing: options.easing,
+          fill: 'both',
+        })
+        anim.onfinish = () => {
+          if (isCancelled()) return
+          applyKeyframeToElement(el, lastFrame)
+          try {
+            anim.cancel()
+          } catch {
+            // Safe ignore
+          }
+          onFinish?.()
+        }
+        activeAnimationsRef.current.push(anim)
+      } else {
+        const timerId = window.setTimeout(() => {
+          if (isCancelled()) return
+          applyKeyframeToElement(el, lastFrame)
+          onFinish?.()
+        }, totalMs)
+        activeTimersRef.current.push(timerId)
+      }
+    },
+    [],
+  )
 
   const waitForActiveHolds = useCallback((): Promise<void> => {
     if (activeHoldsRef.current.size === 0) {
@@ -205,8 +326,7 @@ export const SceneTransitionCurtain = forwardRef<
         }
 
         wasClosedBeforeCoverRef.current = curtainPhaseRef.current === 'revealing'
-        coverTimelineRef.current?.kill()
-        revealTimelineRef.current?.kill()
+        stopActiveMotion()
         revealEntryModeRef.current = 'from-cover'
         setCustomStatus(null)
         preloadPromiseRef.current = preloadRouteForPath(destPath)
@@ -222,7 +342,7 @@ export const SceneTransitionCurtain = forwardRef<
           setCustomStatus(statusText)
         }
         if (curtainPhaseRef.current === 'idle' || curtainPhaseRef.current === 'revealing') {
-          revealTimelineRef.current?.kill()
+          stopActiveMotion()
           revealEntryModeRef.current = 'from-cover'
           setCurtainPhase('holding')
           setTransitionRun((n) => n + 1)
@@ -249,7 +369,7 @@ export const SceneTransitionCurtain = forwardRef<
         }
       },
     }),
-    [awaitSettledDestination, navigate, notifyHoldWaiters, pathname],
+    [awaitSettledDestination, navigate, notifyHoldWaiters, pathname, stopActiveMotion],
   )
 
   // Unintercepted cross-scene history navigation (Back/Forward buttons or external router jumps)
@@ -296,6 +416,7 @@ export const SceneTransitionCurtain = forwardRef<
     if (curtainPhase === 'idle' || !curtain) return
 
     let cancelled = false
+    const isCancelled = () => cancelled
     const contentLayer =
       typeof document !== 'undefined'
         ? document.querySelector<HTMLElement>('[data-experience-layer="content"]')
@@ -305,32 +426,30 @@ export const SceneTransitionCurtain = forwardRef<
       topMetaRef.current,
       metaRef.current,
       counterRef.current,
-    ].filter(Boolean)
+    ].filter((node): node is HTMLDivElement => Boolean(node))
 
-    coverTimelineRef.current?.kill()
-    revealTimelineRef.current?.kill()
+    stopActiveMotion()
 
     if (curtainPhase === 'holding') {
-      const progressTweenTarget = progressStateRef.current
-      if (progressTweenTarget.value < 15) {
+      if (progressStateRef.current.value < 15) {
         syncProgressDom(18)
       }
-      gsap.set(curtain, { yPercent: 0, opacity: 1 })
-      gsap.set(interiorNodes, { opacity: 1, y: 0 })
-      const holdProgressTween = gsap.to(progressTweenTarget, {
-        value: Math.max(progressTweenTarget.value, 78),
-        duration: 0.9,
-        ease: 'power2.out',
-        onUpdate: () => {
-          if (!cancelled) syncProgressDom(progressTweenTarget.value)
-        },
-      })
+      setElementPose(curtain, { yPercent: 0, opacity: 1 })
+      for (const node of interiorNodes) {
+        setElementPose(node, { yPx: 0, opacity: 1 })
+      }
+      startProgressTween(
+        progressStateRef.current.value,
+        Math.max(progressStateRef.current.value, 78),
+        900,
+        easeOutQuadFn,
+      )
       if (contentLayer) {
-        gsap.set(contentLayer, { opacity: 0.35 })
+        contentLayer.style.opacity = '0.35'
       }
       return () => {
         cancelled = true
-        holdProgressTween.kill()
+        stopActiveMotion()
       }
     }
 
@@ -359,16 +478,23 @@ export const SceneTransitionCurtain = forwardRef<
 
       if (!wasClosedBeforeCoverRef.current) {
         syncProgressDom(0)
-        gsap.set(curtain, { yPercent: 100, opacity: 1 })
-        gsap.set([brandRef.current, topMetaRef.current], { opacity: 0, y: -8 })
-        gsap.set([metaRef.current, counterRef.current], { opacity: 0, y: 10 })
+        setElementPose(curtain, { yPercent: 100, opacity: 1 })
+        setElementPose(brandRef.current, { opacity: 0, yPx: -8 })
+        setElementPose(topMetaRef.current, { opacity: 0, yPx: -8 })
+        setElementPose(metaRef.current, { opacity: 0, yPx: 10 })
+        setElementPose(counterRef.current, { opacity: 0, yPx: 10 })
       } else {
         wasClosedBeforeCoverRef.current = false
-        gsap.set(curtain, { opacity: 1 })
+        curtain.style.opacity = '1'
       }
 
-      const tl = gsap.timeline({
-        onComplete: () => {
+      const startY = curtain.style.transform || 'translate3d(0, 100%, 0)'
+      animateNode(
+        curtain,
+        [{ transform: startY }, { transform: 'translate3d(0, 0%, 0)' }],
+        { durationMs: 480, easing: EASE_CURTAIN },
+        isCancelled,
+        () => {
           void (async () => {
             const pending = pendingNavRef.current
             pendingNavRef.current = null
@@ -392,172 +518,140 @@ export const SceneTransitionCurtain = forwardRef<
             setCurtainPhase((current) => (current === 'covering' ? 'revealing' : current))
           })()
         },
+      )
+
+      startProgressTween(progressStateRef.current.value, 76, 480, easeOutQuadFn)
+
+      if (contentLayer) {
+        const currentOpacity = contentLayer.style.opacity || '1'
+        animateNode(
+          contentLayer,
+          [{ opacity: currentOpacity }, { opacity: '0.3' }],
+          { durationMs: 360, easing: EASE_EDITORIAL },
+          isCancelled,
+        )
+      }
+
+      interiorNodes.forEach((node, idx) => {
+        const fromTransform = node.style.transform || 'translate3d(0, 0px, 0)'
+        animateNode(
+          node,
+          [
+            { opacity: node.style.opacity || '0', transform: fromTransform },
+            { opacity: '1', transform: 'translate3d(0, 0px, 0)' },
+          ],
+          { durationMs: 340, delayMs: 100 + idx * 40, easing: EASE_EDITORIAL },
+          isCancelled,
+        )
       })
 
-      const progressObj = progressStateRef.current
-      tl.to(
-        curtain,
-        {
-          yPercent: 0,
-          duration: 0.48,
-          ease: 'vyoraCurtain',
-        },
-        0,
-      )
-      tl.to(
-        progressObj,
-        {
-          value: 76,
-          duration: 0.48,
-          ease: 'power2.out',
-          onUpdate: () => {
-            if (!cancelled) syncProgressDom(progressObj.value)
-          },
-        },
-        0,
-      )
-      if (contentLayer) {
-        tl.to(
-          contentLayer,
-          {
-            opacity: 0.3,
-            duration: 0.36,
-            ease: 'vyoraEditorial',
-          },
-          0,
-        )
-      }
-      if (interiorNodes.length > 0) {
-        tl.to(
-          interiorNodes,
-          {
-            opacity: 1,
-            y: 0,
-            stagger: 0.04,
-            duration: 0.34,
-            ease: 'vyoraEditorial',
-          },
-          0.1,
-        )
-      }
-
-      coverTimelineRef.current = tl
       return () => {
         cancelled = true
-        tl.kill()
+        stopActiveMotion()
       }
     }
 
     if (curtainPhase === 'revealing') {
       if (prefersReducedMotion()) {
-        if (contentLayer) gsap.set(contentLayer, { clearProps: 'opacity' })
-        gsap.set(curtain, { yPercent: 0, opacity: 1 })
-        const tween = gsap.to(curtain, {
-          opacity: 0,
-          duration: 0.16,
-          ease: 'power2.out',
-          onComplete: () => setCurtainPhase('idle'),
-        })
+        if (contentLayer) contentLayer.style.opacity = ''
+        setElementPose(curtain, { yPercent: 0, opacity: 1 })
+        animateNode(
+          curtain,
+          [{ opacity: '1' }, { opacity: '0' }],
+          { durationMs: 160, easing: EASE_OUT_QUAD },
+          isCancelled,
+          () => setCurtainPhase('idle'),
+        )
         return () => {
           cancelled = true
-          tween.kill()
+          stopActiveMotion()
         }
       }
 
-      const progressObj = progressStateRef.current
-      if (revealEntryModeRef.current === 'from-external') {
+      const isExternal = revealEntryModeRef.current === 'from-external'
+      if (isExternal) {
         syncProgressDom(64)
-        gsap.set(curtain, { yPercent: 0, opacity: 0 })
-        gsap.set(interiorNodes, { opacity: 1, y: 0 })
+        setElementPose(curtain, { yPercent: 0, opacity: 0 })
       } else {
-        gsap.set(curtain, { yPercent: 0, opacity: 1 })
-        gsap.set(interiorNodes, { opacity: 1, y: 0 })
+        setElementPose(curtain, { yPercent: 0, opacity: 1 })
+      }
+      for (const node of interiorNodes) {
+        setElementPose(node, { yPx: 0, opacity: 1 })
       }
 
       if (contentLayer) {
-        gsap.set(contentLayer, { opacity: 0.65 })
+        contentLayer.style.opacity = '0.65'
       }
 
-      const tl = gsap.timeline({
-        onComplete: () => {
-          if (contentLayer) gsap.set(contentLayer, { clearProps: 'opacity' })
+      const liftStartMs = isExternal ? 240 : 120
+      if (isExternal) {
+        animateNode(
+          curtain,
+          [{ opacity: '0' }, { opacity: '1' }],
+          { durationMs: 140, easing: EASE_OUT_QUAD },
+          isCancelled,
+        )
+      }
+
+      startProgressTween(progressStateRef.current.value, 100, liftStartMs + 120, easeOutExpoFn)
+
+      interiorNodes.forEach((node) => {
+        animateNode(
+          node,
+          [
+            { opacity: '1', transform: 'translate3d(0, 0px, 0)' },
+            { opacity: '0', transform: 'translate3d(0, -10px, 0)' },
+          ],
+          {
+            durationMs: 260,
+            delayMs: Math.max(0, liftStartMs - 40),
+            easing: EASE_EDITORIAL,
+          },
+          isCancelled,
+        )
+      })
+
+      animateNode(
+        curtain,
+        [{ transform: 'translate3d(0, 0%, 0)' }, { transform: 'translate3d(0, -102%, 0)' }],
+        { durationMs: 680, delayMs: liftStartMs, easing: EASE_CURTAIN },
+        isCancelled,
+        () => {
+          if (contentLayer) contentLayer.style.opacity = ''
           syncProgressDom(0)
           setCustomStatus(null)
           setCurtainPhase('idle')
         },
-      })
-
-      let liftStart = 0.12
-      if (revealEntryModeRef.current === 'from-external') {
-        tl.to(
-          curtain,
-          {
-            opacity: 1,
-            duration: 0.14,
-            ease: 'power2.out',
-          },
-          0,
-        )
-        liftStart = 0.24
-      }
-
-      tl.to(
-        progressObj,
-        {
-          value: 100,
-          duration: liftStart + 0.12,
-          ease: 'vyoraExpo',
-          onUpdate: () => {
-            if (!cancelled) syncProgressDom(progressObj.value)
-          },
-        },
-        0,
-      )
-
-      if (interiorNodes.length > 0) {
-        tl.to(
-          interiorNodes,
-          {
-            opacity: 0,
-            y: -10,
-            duration: 0.26,
-            ease: 'vyoraEditorial',
-          },
-          liftStart - 0.04,
-        )
-      }
-
-      tl.to(
-        curtain,
-        {
-          yPercent: -102,
-          duration: 0.68,
-          ease: 'vyoraCurtain',
-        },
-        liftStart,
       )
 
       if (contentLayer) {
-        tl.to(
+        animateNode(
           contentLayer,
-          {
-            opacity: 1,
-            duration: 0.5,
-            ease: 'vyoraEditorial',
-            clearProps: 'opacity',
+          [{ opacity: '0.65' }, { opacity: '1' }],
+          { durationMs: 500, delayMs: liftStartMs + 140, easing: EASE_EDITORIAL },
+          isCancelled,
+          () => {
+            if (contentLayer) contentLayer.style.opacity = ''
           },
-          liftStart + 0.14,
         )
       }
 
-      revealTimelineRef.current = tl
       return () => {
         cancelled = true
-        if (contentLayer) gsap.set(contentLayer, { clearProps: 'opacity' })
-        tl.kill()
+        if (contentLayer) contentLayer.style.opacity = ''
+        stopActiveMotion()
       }
     }
-  }, [awaitSettledDestination, curtainPhase, navigate, syncProgressDom, transitionRun])
+  }, [
+    animateNode,
+    awaitSettledDestination,
+    curtainPhase,
+    navigate,
+    startProgressTween,
+    stopActiveMotion,
+    syncProgressDom,
+    transitionRun,
+  ])
 
   if (curtainPhase === 'idle') {
     return null
