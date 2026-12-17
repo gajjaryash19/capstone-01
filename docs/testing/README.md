@@ -1,5 +1,16 @@
 # Backend Testing and Database Verification
 
+## Frontend Vitest verification
+
+Run the complete frontend unit and component suite from the repository root:
+
+```powershell
+npm test
+```
+
+The latest execution details and coverage summary are recorded in
+[vitest-test-report.md](./vitest-test-report.md).
+
 Run commands from the repository root unless specified otherwise.
 
 ## Install backend dependencies
