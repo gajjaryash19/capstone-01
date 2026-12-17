@@ -1,8 +1,14 @@
 .text-rotate {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   white-space: pre-wrap;
   position: relative;
+}
+
+.text-rotate > .text-rotate {
+  justify-content: inherit;
+  min-height: 1.15em;
 }
 
 .text-rotate-sr-only {

@@ -426,12 +426,35 @@ npm run check:size
 node scripts/check_bundle_size.mjs
 ```
 
-#### 3. Lighthouse CI (Phase 6)
-Runs headless Lighthouse audits against `/` and `/login` with automated assertions against performance budgets:
+#### 3. Lighthouse CI (Phase 6 / Phase 7 Hardened)
+Runs headless Lighthouse audits against `/` and `/login` with error-level assertions on `categories:performance >= 0.80`, `categories:accessibility >= 0.95`, `total-blocking-time <= 250 ms`, and `cumulative-layout-shift <= 0.05`:
 ```bash
 cd frontend
 npm run lhci
 ```
+
+---
+
+## Phase 7 — Final Hardening, Bundle Preload Gates & Verification Addendum
+
+Following completion of the UX/Motion transformation (Phases 1–7 of `PLAN.md`):
+
+### 1. Structural & Entry Bundle Gains
+- **WAAPI Route Transition Curtain:** Refactored `SceneTransitionCurtain.tsx` off GSAP/Lenis to Web Animations API + `requestAnimationFrame`, removing all `<link rel="modulepreload">` entries for `vendor-gsap-lenis-*`, `vendor-recharts-*`, and `DotGrid-*` from `dist/index.html`.
+- **Entry Chunk Size:** **35.77 kB gzip** (`36,627 B` gzip-9 in `check_bundle_size.mjs`; `111.44 kB raw / 36.91 kB gzip` in Vite build), down **-83.8%** from Phase 0 baseline (`221.18 kB gzip`).
+- **Staged Below-the-Fold Landing Hydration:** Lazy-split `LandingProblemSection`, `LandingClvValueSection`, `LandingProductShowcase`, `LandingRetentionSection`, and `LandingFooter` inside `LandingView.tsx` using React `startTransition` concurrent stages with flush-on-scroll triggers (`LandingPage` chunk reduced from `113.40 kB` to `57.47 kB` raw / `18.95 kB` gzip).
+- **Static Asset & Paint Deferrals:** Compressed `frontend/public/icon-512.png` from **118,122 B** to **24,047 B** (`-79.6%`, indexed 256-color `PLTE`+`tRNS` PNG) and added `.vyora-below-fold` (`content-visibility: auto; contain-intrinsic-size: auto 480px`) on non-pinned below-the-fold tables and record grids.
+- **Hardened `scripts/check_bundle_size.mjs`:** Fails with exit code 1 if entry chunk exceeds `82.32 kB` gzip, `DotGrid` exceeds `25.00 kB`, `vendor-recharts` exceeds `150.00 kB`, `vendor-gsap-lenis` exceeds `75.00 kB`, `dist/index.html` emits `<link rel="modulepreload">` for GSAP/Recharts/DotGrid, or `icon-512.png` exceeds `35.00 kB`.
+
+### 2. Verified Post-Transformation Mobile Lighthouse CI (`lhci autorun`, Median of 3 Runs)
+
+| Route | Performance | Accessibility | Best Practices | FCP | Speed Index | LCP | TBT | CLS | Transfer |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **`/` (Landing)** | **83** | **100** | **100** | **909 ms** | **2,415 ms** | **4,353 ms** | **142 ms** | **0.000** | **450 kB** |
+| **`/login` (Auth)** | **86** | **100** | **100** | **910 ms** | **1,675 ms** | **4,279 ms** | **9 ms** | **0.000** | **405 kB** |
+
+- Mobile `total-blocking-time` on `/` dropped from **569 ms** (`786 ms` peak commit) down to **142 ms** (**-75.0%**), clearing the tightened `<= 250 ms` CI error threshold alongside `/login` (`9 ms` TBT).
+- Verified responsive horizontal overflow (`scrollWidth <= innerWidth + 1`), dark/light theme parity, keyboard `Tab`/`Escape` navigation, `prefers-reduced-motion: reduce`, and in-app `data-reduced-motion="true"` toggles across `375px`, `768px`, `720px` (200% zoom), `1366×768`, and `1440×900` viewports in Playwright.
 
 #### 4. Standalone Mobile Lighthouse Audits
 To reproduce the simulated mobile throttling audits against `vite preview`:

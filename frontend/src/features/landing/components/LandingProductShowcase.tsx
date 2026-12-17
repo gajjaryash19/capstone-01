@@ -191,8 +191,11 @@ export function LandingProductShowcase() {
           <SampleCohortWorkbench />
         </div>
 
-        {/* Concise Workspace Modules Strip */}
-        <div ref={modulesRef} className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2">
+        {/* Unified Hairline-Divided Workspace Index Strip */}
+        <div
+          ref={modulesRef}
+          className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border rounded-2xl border border-border bg-background overflow-hidden"
+        >
           {WORKSPACE_MODULES.map((mod) => {
             const target = user ? mod.routeHref : '/login'
             return (
@@ -201,7 +204,7 @@ export function LandingProductShowcase() {
                 to={target}
                 onPointerEnter={() => handlePrefetch(mod.prefetchKey)}
                 onFocus={() => handlePrefetch(mod.prefetchKey)}
-                className="group flex flex-col justify-between gap-5 rounded-2xl border border-border bg-background p-6 transition-[transform,border-color,background-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:-translate-y-0.5 hover-fine:hover:border-accent/50 hover-fine:hover:bg-surface-elevated active:scale-[0.985] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="group relative flex flex-col justify-between gap-5 p-6 sm:p-7 transition-[background-color,color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:bg-surface-elevated active:scale-[0.99] outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">

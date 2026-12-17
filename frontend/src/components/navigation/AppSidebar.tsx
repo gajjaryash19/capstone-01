@@ -47,12 +47,13 @@ export function AppSidebar({
 
   return (
     <aside
+      style={{ contain: 'layout style' }}
       className={cn(
-        'flex h-full flex-col border-r border-border bg-surface transition-[width] duration-[440ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width] overflow-hidden select-none',
+        'flex h-full flex-col border-r border-border bg-surface transition-[width] duration-180 ease-[cubic-bezier(0.32,0.72,0,1)] overflow-hidden select-none',
         isCompact ? 'w-16' : 'w-60',
       )}
     >
-      {/* Unified Brand Identity Header — emblem stays anchored at x=32px while wordmark glides */}
+      {/* Unified Brand Identity Header — emblem stays anchored at x=32px */}
       <div className="flex h-14 items-center justify-between border-b border-border overflow-hidden shrink-0">
         <SimpleTooltip content="Vyora Overview" side="right" disabled={!isCompact}>
           <NavLink
@@ -60,7 +61,7 @@ export function AppSidebar({
             onClick={onCloseMobile}
             onPointerEnter={() => prefetchRoute('overview')}
             className={cn(
-              'inline-flex h-14 items-center pr-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm hover:opacity-80 transition-[padding,opacity] duration-[440ms] ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0',
+              'inline-flex h-14 items-center pr-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm hover:opacity-80 transition-opacity duration-150 shrink-0',
               isCompact ? 'pl-[21px]' : 'pl-4',
             )}
             aria-label="Vyora Overview"
@@ -68,10 +69,10 @@ export function AppSidebar({
             <VyoraStaticLogo variant="symbol" size="sm" />
             <span
               className={cn(
-                'font-sans text-[13px] font-semibold uppercase leading-none tracking-[0.24em] text-foreground overflow-hidden whitespace-nowrap transition-[max-width,opacity,transform,margin] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+                'font-sans text-[13px] font-semibold uppercase leading-none tracking-[0.24em] text-foreground whitespace-nowrap transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]',
                 isCompact
-                  ? 'max-w-0 opacity-0 -translate-x-2 ml-0'
-                  : 'max-w-[120px] opacity-100 translate-x-0 ml-2.5',
+                  ? 'w-0 overflow-hidden opacity-0 -translate-x-1 ml-0'
+                  : 'opacity-100 translate-x-0 ml-2.5',
               )}
               aria-hidden={isCompact || undefined}
             >
@@ -89,8 +90,8 @@ export function AppSidebar({
               aria-hidden={isCompact || undefined}
               tabIndex={isCompact ? -1 : undefined}
               className={cn(
-                'rounded-md p-1.5 mr-3 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-[opacity,transform,background-color,color] duration-[300ms] ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer shrink-0',
-                isCompact ? 'opacity-0 scale-90 pointer-events-none' : 'opacity-100 scale-100',
+                'rounded-md p-1.5 mr-3 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-[opacity,background-color,color] duration-150 cursor-pointer shrink-0',
+                isCompact ? 'opacity-0 pointer-events-none' : 'opacity-100',
               )}
             >
               <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
@@ -112,16 +113,13 @@ export function AppSidebar({
 
       {/* Navigation Groups */}
       <div
-        className={cn(
-          'flex-1 overflow-y-auto overflow-x-hidden py-4 transition-[padding] duration-[440ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
-          isCompact ? 'px-3' : 'px-4',
-        )}
+        className={cn('flex-1 overflow-y-auto overflow-x-hidden py-4', isCompact ? 'px-3' : 'px-4')}
       >
         <div>
           <div
             className={cn(
-              'px-1 text-xs font-medium text-foreground-subtle overflow-hidden whitespace-nowrap transition-[max-height,opacity,margin] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
-              isCompact ? 'max-h-0 opacity-0 mb-0' : 'max-h-6 opacity-100 mb-2',
+              'px-1 text-xs font-medium text-foreground-subtle whitespace-nowrap transition-opacity duration-150',
+              isCompact ? 'h-0 overflow-hidden opacity-0 mb-0' : 'opacity-100 mb-2',
             )}
             aria-hidden={isCompact || undefined}
           >

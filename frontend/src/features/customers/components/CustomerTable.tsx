@@ -249,7 +249,7 @@ function CustomerTableComponent({
             Customer directory with predicted 90-day revenue, historical net revenue, order counts,
             and retention risk
           </caption>
-          <TableHeader className="sticky top-0 z-10 bg-surface-elevated/95 backdrop-blur-xs">
+          <TableHeader className="sticky top-0 z-10 bg-surface-elevated border-b border-border-strong">
             <TableRow className="hover:bg-transparent">
               {renderSortableHeader('name', 'Customer')}
               <TableHead scope="col" className="px-3 h-10 text-left">

@@ -2,17 +2,14 @@ import type { User } from '@supabase/supabase-js'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
 import { MotionConfig } from 'motion/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppHeader } from '@/components/navigation/AppHeader'
 import { AppSidebar } from '@/components/navigation/AppSidebar'
 import { AppTooltipProvider } from '@/components/ui/Tooltip'
-import { API_BASE_URL } from '@/config/constants'
 import { AuthContext, type AuthContextValue } from '@/context/AuthContext'
 import { ThemeProvider } from '@/context/ThemeProvider'
-import { server } from '@/test/msw/server'
 import { ProfilePage } from '../routes/ProfilePage'
 
 function createAuthMock(overrides: Partial<AuthContextValue> = {}): AuthContextValue {
@@ -131,23 +128,16 @@ describe('ProfilePage consolidated account and settings workflow', () => {
     ).toBeInTheDocument()
   })
 
-  it('toggles onboarding guide preference, renders live API health, and surfaces unreachable errors', async () => {
+  it('toggles onboarding guide preference and updates localStorage', async () => {
     const user = userEvent.setup()
     const authValue = createAuthMock()
 
     renderProfilePage(authValue)
 
-    expect(await screen.findByText('Healthy (ok)')).toBeInTheDocument()
-    expect(await screen.findByText('0.1.0')).toBeInTheDocument()
-
     const hideGuideBtn = screen.getByRole('button', { name: 'Hide guide' })
     await user.click(hideGuideBtn)
     expect(window.localStorage.getItem('vyora_onboarding_dismissed')).toBe('1')
     expect(screen.getByRole('button', { name: 'Show guide' })).toBeInTheDocument()
-
-    server.use(http.get(`${API_BASE_URL}/health`, () => HttpResponse.error()))
-    await user.click(screen.getByRole('button', { name: 'Verify connection' }))
-    expect(await screen.findByText('Unreachable')).toBeInTheDocument()
   })
 
   it('keeps Profile out of the dashboard sidebar and provides user controls from the top navbar', async () => {

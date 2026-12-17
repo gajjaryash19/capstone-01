@@ -4,7 +4,6 @@ import { ArrowRight } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
-import { Input } from '@/components/ui/Input'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { useSmoothNavigate } from '@/experience/SceneTransitionContext'
@@ -16,6 +15,7 @@ export function ResetPasswordPage() {
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [isSuccess, setIsSuccess] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -90,22 +90,29 @@ export function ResetPasswordPage() {
   if (isConfigured && !session) {
     return (
       <div className="space-y-6">
-        <div className="space-y-1.5">
-          <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-foreground">
-            Reset Link Invalid
+        <div className="space-y-2">
+          <h1 className="font-display text-3xl sm:text-[2.15rem] font-semibold tracking-[-0.036em] leading-tight text-foreground">
+            Reset link{' '}
+            <span className="whitespace-nowrap">
+              invalid
+              <DisplayPeriod className="text-accent" />
+            </span>
           </h1>
-          <p className="text-xs sm:text-[13px] text-foreground-muted">
+          <p className="text-sm leading-relaxed text-foreground-muted">
             {authError ||
               'Your password reset link is invalid or has expired. Please request a new one.'}
           </p>
         </div>
         <div className="space-y-3">
-          <Button asChild className="w-full h-10 text-xs font-medium">
+          <Button
+            asChild
+            className="w-full h-12 rounded-full bg-foreground text-background hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground px-6 text-sm font-medium transition-colors"
+          >
             <Link to="/forgot-password" onPointerEnter={() => prefetchRoute('forgotPassword')}>
               Request New Reset Link
             </Link>
           </Button>
-          <div className="pt-3 border-t border-border/70 text-center text-xs text-foreground-muted">
+          <div className="pt-4 border-t border-border/70 text-center text-xs text-foreground-muted">
             <Link
               to="/login"
               onPointerEnter={() => prefetchRoute('login')}
@@ -163,15 +170,15 @@ export function ResetPasswordPage() {
           >
             Confirm new password
           </label>
-          <Input
+          <PasswordInput
             id="reset-confirm-password"
-            type={showPassword ? 'text' : 'password'}
+            name="confirmPassword"
             value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
+            onChange={setConfirmPassword}
+            showPassword={showConfirmPassword}
+            onToggleShowPassword={() => setShowConfirmPassword((prev) => !prev)}
             placeholder="Repeat your password"
             autoComplete="new-password"
-            required
-            className="h-12 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
           />
         </div>
 

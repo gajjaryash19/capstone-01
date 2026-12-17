@@ -37,9 +37,9 @@ export function CsvDropzone({
           const dropped = e.dataTransfer.files?.[0]
           if (dropped) onSelectFile(dropped)
         }}
-        className={`flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-10 text-center transition-colors ${
+        className={`flex min-h-[160px] flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-10 text-center transition-colors duration-150 ${
           isDragging
-            ? 'border-accent bg-accent/5'
+            ? 'border-accent bg-accent-muted/40'
             : 'border-border-strong bg-surface-elevated/30 hover:border-accent/60'
         }`}
       >

@@ -20,7 +20,7 @@ export const VYORA_LAYOUT_STYLES: Record<VyoraLogoSize, { gap: string; text: str
 
 export const VYORA_TONE_INK: Record<VyoraLogoTone, { ink: string; accent: string }> = {
   auto: { ink: 'text-foreground', accent: 'text-accent' },
-  dark: { ink: 'text-[#f4f5f7]', accent: 'text-[#a4b7ff]' },
-  light: { ink: 'text-[#111318]', accent: 'text-[#4460d6]' },
+  dark: { ink: 'text-[#fafafa]', accent: 'text-[#a4b7ff]' },
+  light: { ink: 'text-[#09090b]', accent: 'text-[#3350c4]' },
   monochrome: { ink: 'text-current', accent: 'text-current' },
 }

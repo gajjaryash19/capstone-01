@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { m, useReducedMotion } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { analyticsService } from '@/services/analytics'
@@ -24,7 +23,6 @@ import { FirstTimeGuideCard } from '@/components/feedback/FirstTimeGuideCard'
 import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import { formatCurrency, formatDate, formatNumber, formatPercent } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
-import { getItemVariants, getStaggerContainer } from '@/styles/motion'
 
 const LiveEvaluationComparisonChart = lazy(() =>
   import('./LiveEvaluationComparisonChart').then((m) => ({
@@ -39,8 +37,6 @@ const LiveTopForecastsChart = lazy(() =>
 )
 
 export function LiveOverviewView() {
-  const shouldReduceMotion = useReducedMotion()
-
   const summaryQuery = useQuery({
     queryKey: ['analytics', 'summary'],
     queryFn: () => analyticsService.getSummary(),
@@ -142,22 +138,19 @@ export function LiveOverviewView() {
 
   const comparison = evaluation?.comparison ?? []
   const segmentHealth = summary?.segmentHealth ?? []
-  const containerVariants = getStaggerContainer(shouldReduceMotion, 0.04)
-  const itemVariants = getItemVariants(shouldReduceMotion)
+  const tierDistribution = summary?.tierDistribution ?? []
+  const hasTierShares = tierDistribution.some(
+    (t) => t.revenueShare !== null || t.customerShare !== null,
+  )
 
   return (
-    <m.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="show"
-      className="space-y-6 min-w-0"
-    >
-      <m.div variants={itemVariants}>
+    <div className="space-y-6 min-w-0">
+      <div>
         <PageHeader
           title="Overview"
           description="Expected 90-day net-revenue forecasts, top customer expectations, and holdout baseline benchmarks."
         />
-      </m.div>
+      </div>
 
       {error && (
         <div
@@ -168,15 +161,12 @@ export function LiveOverviewView() {
         </div>
       )}
 
-      <m.div variants={itemVariants}>
+      <div>
         <FirstTimeGuideCard />
-      </m.div>
+      </div>
 
       {/* Clear Typographic Two-Tier Portfolio Hierarchy */}
-      <m.div
-        variants={itemVariants}
-        className="rounded-xl border border-border bg-card shadow-xs overflow-hidden"
-      >
+      <div className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
         <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border">
           <div className="p-5 sm:p-6 space-y-2">
             <div className="text-xs font-medium text-accent">
@@ -244,10 +234,68 @@ export function LiveOverviewView() {
             </span>
           </div>
         </div>
-      </m.div>
+      </div>
+
+      {/* Cohort Value Share Strip (Derived directly from real /api/v1/summary tierDistribution) */}
+      {hasTierShares && (
+        <Card className="p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-medium text-foreground">Cohort Value Share</h2>
+              <p className="text-xs text-foreground-muted mt-0.5">
+                Revenue concentration versus buyer count share across active customer cohorts.
+              </p>
+            </div>
+            <Link
+              to="/app/segments"
+              onPointerEnter={() => prefetchRoute('segments')}
+              className="group inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:text-foreground transition-colors"
+            >
+              <span>Inspect Segments</span>
+              <ArrowRight
+                className="h-3.5 w-3.5 transition-transform hover-fine:group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {tierDistribution.map((tier) => {
+              const revShare = Math.min(100, Math.max(0, tier.revenueShare ?? 0))
+              const custShare = Math.min(100, Math.max(0, tier.customerShare ?? 0))
+              return (
+                <Link
+                  key={tier.tier}
+                  to={`/app/customers?segment=${encodeURIComponent(tier.label)}`}
+                  onPointerEnter={() => prefetchRoute('customers')}
+                  className="group rounded-lg border border-border bg-surface-elevated/35 p-3.5 space-y-2 transition-colors hover-fine:hover:border-accent/50 hover-fine:hover:bg-surface-hover/50 outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-medium text-foreground truncate">{tier.label}</span>
+                    <span className="font-mono text-foreground-subtle tabular-nums shrink-0">
+                      {formatNumber(tier.customerCount)} buyers
+                    </span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="h-1.5 w-full rounded-full bg-surface-hover overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-accent transition-[width] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]"
+                        style={{ width: `${revShare}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between font-mono text-[11px] tabular-nums text-foreground-muted">
+                      <span>Rev {formatPercent(tier.revenueShare)}</span>
+                      <span>Pop {formatPercent(custShare)}</span>
+                    </div>
+                  </div>
+                </Link>
+              )
+            })}
+          </div>
+        </Card>
+      )}
 
       {/* Primary Visual Visualizations: Real Top Predicted Accounts + Holdout Evaluation */}
-      <m.div variants={itemVariants} className="grid grid-cols-1 xl:grid-cols-2 gap-6 min-w-0">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 min-w-0">
         {topCustomers.length > 0 && (
           <Suspense fallback={<LoadingState message="Loading forecast chart…" className="h-64" />}>
             <LiveTopForecastsChart customers={topCustomers} currency={currency} />
@@ -266,10 +314,10 @@ export function LiveOverviewView() {
             />
           </Suspense>
         )}
-      </m.div>
+      </div>
 
       {/* Concise Model Governance & Evaluation Link Row */}
-      <m.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <Card className="lg:col-span-7 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
             <h2 className="text-sm font-medium text-foreground">Active Model Run</h2>
@@ -353,11 +401,11 @@ export function LiveOverviewView() {
             </Link>
           </div>
         </Card>
-      </m.div>
+      </div>
 
       {/* Source Segments Table (Rendered Only When Source Populates Segment Data) */}
       {segmentHealth.length > 0 && (
-        <Card className="overflow-hidden">
+        <Card className="vyora-below-fold overflow-hidden">
           <div className="border-b border-border p-4 sm:p-5 flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-medium text-foreground">Source Segment Breakdown</h2>
@@ -387,8 +435,20 @@ export function LiveOverviewView() {
             </TableHeader>
             <TableBody>
               {segmentHealth.map((seg) => (
-                <TableRow key={seg.id}>
-                  <TableCell className="font-medium text-foreground">{seg.name}</TableCell>
+                <TableRow
+                  key={seg.id}
+                  className="transition-colors hover-fine:hover:bg-surface-hover/65"
+                >
+                  <TableCell className="font-medium text-foreground">
+                    <Link
+                      to={`/app/customers?segment=${encodeURIComponent(seg.name)}`}
+                      onPointerEnter={() => prefetchRoute('customers')}
+                      className="inline-flex items-center gap-1.5 text-foreground hover:text-accent transition-colors underline-offset-4 hover:underline outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
+                    >
+                      <span>{seg.name}</span>
+                      <ArrowRight className="h-3 w-3 text-foreground-subtle" aria-hidden="true" />
+                    </Link>
+                  </TableCell>
                   <TableCell className="text-right font-mono tabular-nums text-foreground">
                     {formatNumber(seg.customerCount)}
                   </TableCell>
@@ -401,6 +461,6 @@ export function LiveOverviewView() {
           </Table>
         </Card>
       )}
-    </m.div>
+    </div>
   )
 }

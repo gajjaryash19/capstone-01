@@ -28,6 +28,7 @@ interface LiveTopForecastsChartProps {
 interface AccountChartPoint {
   id: string
   label: string
+  fullName: string
   predicted90d: number
   historicalRevenue: number
   totalOrders: number | null
@@ -47,7 +48,7 @@ function ForecastAccountTooltip({ active, payload, currency }: TooltipProps) {
   return (
     <div className="rounded-md border border-border bg-popover p-3 text-xs text-popover-foreground shadow-sm min-w-[210px]">
       <div className="border-b border-border/80 pb-1.5 mb-2 font-medium text-foreground">
-        {point.label}
+        {point.fullName}
       </div>
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-4">
@@ -86,13 +87,22 @@ function LiveTopForecastsChartComponent({ customers, currency }: LiveTopForecast
       customers
         .filter((c) => c.predictedClv !== null)
         .slice(0, 8)
-        .map((c) => ({
-          id: c.id,
-          label: c.name ? `${c.name.slice(0, 12)}` : `ID ${c.id}`,
-          predicted90d: c.predictedClv ?? 0,
-          historicalRevenue: c.historicalRevenue ?? 0,
-          totalOrders: c.totalOrders,
-        })),
+        .map((c) => {
+          const fullName = c.name?.trim() || `ID ${c.id}`
+          const label = c.name
+            ? c.name.length > 12
+              ? `${c.name.slice(0, 11)}…`
+              : c.name
+            : `ID ${c.id}`
+          return {
+            id: c.id,
+            label,
+            fullName,
+            predicted90d: c.predictedClv ?? 0,
+            historicalRevenue: c.historicalRevenue ?? 0,
+            totalOrders: c.totalOrders,
+          }
+        }),
     [customers],
   )
 

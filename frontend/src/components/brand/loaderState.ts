@@ -1,4 +1,4 @@
-import { prefersReducedMotion } from '@/lib/motion/device'
+import { isTouchOrMobileDevice, prefersReducedMotion } from '@/lib/motion/device'
 
 export const LOADER_SESSION_KEY = 'vyora_has_loaded_session'
 
@@ -34,6 +34,8 @@ export function shouldRenderInitialLoader(force = false): boolean {
   if (force) return true
   if (typeof window === 'undefined') return false
   if (prefersReducedMotion()) return false
+  // Bypass full-viewport loader occlusion on touch/mobile screens to preserve mobile LCP
+  if (isTouchOrMobileDevice() || window.innerWidth < 768) return false
 
   try {
     return !sessionStorage.getItem(LOADER_SESSION_KEY)

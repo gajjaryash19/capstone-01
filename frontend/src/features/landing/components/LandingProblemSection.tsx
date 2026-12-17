@@ -1,10 +1,54 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { ArrowDown } from 'lucide-react'
 import { gsap, DrawSVGPlugin } from '@/lib/motion/gsap'
 import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimation'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
 import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
+
+interface CubicSegment {
+  p0: [number, number]
+  p1: [number, number]
+  p2: [number, number]
+  p3: [number, number]
+}
+
+const OUTLIER_SEGMENTS: CubicSegment[] = [
+  { p0: [12, 96], p1: [60, 88], p2: [108, 16], p3: [150, 22] },
+  { p0: [150, 22], p1: [192, 28], p2: [224, 72], p3: [260, 80] },
+  { p0: [260, 80], p1: [340, 92], p2: [424, 98], p3: [508, 100] },
+]
+
+const STEADY_SEGMENTS: CubicSegment[] = [
+  { p0: [12, 100], p1: [96, 88], p2: [178, 72], p3: [260, 56] },
+  { p0: [260, 56], p1: [344, 40], p2: [426, 24], p3: [508, 14] },
+]
+
+const OUTLIER_PATH_D =
+  'M 12 96 C 60 88, 108 16, 150 22 C 192 28, 224 72, 260 80 C 340 92, 424 98, 508 100'
+const OUTLIER_AREA_D = `${OUTLIER_PATH_D} L 508 108 L 12 108 Z`
+const STEADY_PATH_D = 'M 12 100 C 96 88, 178 72, 260 56 C 344 40, 426 24, 508 14'
+const STEADY_AREA_D = `${STEADY_PATH_D} L 508 108 L 12 108 Z`
+
+function evaluateCubic(a: number, b: number, c: number, d: number, t: number): number {
+  const mt = 1 - t
+  return mt * mt * mt * a + 3 * mt * mt * t * b + 3 * mt * t * t * c + t * t * t * d
+}
+
+function sampleTrajectoryY(segments: CubicSegment[], xTarget: number): number {
+  const seg =
+    segments.find((item) => xTarget >= item.p0[0] && xTarget <= item.p3[0]) ??
+    segments[segments.length - 1]
+  let low = 0
+  let high = 1
+  for (let i = 0; i < 8; i += 1) {
+    const mid = (low + high) / 2
+    const midX = evaluateCubic(seg.p0[0], seg.p1[0], seg.p2[0], seg.p3[0], mid)
+    if (midX < xTarget) low = mid
+    else high = mid
+  }
+  return evaluateCubic(seg.p0[1], seg.p1[1], seg.p2[1], seg.p3[1], (low + high) / 2)
+}
 
 interface ComparisonAccount {
   tag: string
@@ -57,6 +101,7 @@ export function LandingProblemSection() {
   const curveOutlierRef = useRef<SVGPathElement>(null)
   const curveSteadyRef = useRef<SVGPathElement>(null)
   const phaseLabelRef = useRef<HTMLSpanElement>(null)
+  const [scrubX, setScrubX] = useState<number | null>(null)
   const { scrollTo } = useSmoothScroll()
 
   useGsapAnimation(
@@ -95,8 +140,7 @@ export function LandingProblemSection() {
         )
       })
 
-      // Signature 2: Desktop Pinned Forensic Scrub Timeline
-      mm.add('(min-width: 1024px)', () => {
+      const setupComparisonTimeline = (isPinned: boolean) => {
         if (
           !cardOutlierRef.current ||
           !cardSteadyRef.current ||
@@ -118,34 +162,46 @@ export function LandingProblemSection() {
         }
 
         const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top top',
-            end: '+=95%',
-            pin: true,
-            scrub: 0.65,
-            anticipatePin: 1,
-            onUpdate: (self) => {
-              if (!phaseLabelRef.current) return
-              if (self.progress < 0.3) {
-                phaseLabelRef.current.textContent = '01 · Naive Gross Ranking'
-              } else if (self.progress < 0.72) {
-                phaseLabelRef.current.textContent = '02 · Strip Returns & Recency'
-              } else {
-                phaseLabelRef.current.textContent = '03 · 90-Day Forward Shift'
+          scrollTrigger: isPinned
+            ? {
+                trigger: sectionRef.current,
+                start: 'top top',
+                end: '+=95%',
+                pin: true,
+                scrub: 0.65,
+                anticipatePin: 1,
+                onUpdate: (self) => {
+                  if (!phaseLabelRef.current) return
+                  if (self.progress < 0.3) {
+                    phaseLabelRef.current.textContent = '01 · Naive Gross Ranking'
+                  } else if (self.progress < 0.72) {
+                    phaseLabelRef.current.textContent = '02 · Strip Returns & Recency'
+                  } else {
+                    phaseLabelRef.current.textContent = '03 · 90-Day Forward Shift'
+                  }
+                },
               }
-            },
-          },
+            : {
+                trigger: ledgerRef.current ?? sectionRef.current,
+                start: 'top 78%',
+                end: 'bottom 45%',
+                scrub: 0.65,
+                onUpdate: (self) => {
+                  if (!phaseLabelRef.current) return
+                  if (self.progress < 0.3) {
+                    phaseLabelRef.current.textContent = '01 · Naive Gross Ranking'
+                  } else if (self.progress < 0.72) {
+                    phaseLabelRef.current.textContent = '02 · Strip Returns & Recency'
+                  } else {
+                    phaseLabelRef.current.textContent = '03 · 90-Day Forward Shift'
+                  }
+                },
+              },
         })
 
-        // Advance top ledger timeline rule smoothly across full pin duration
         tl.to(progressBarRef.current, { scaleX: 1, ease: 'none', duration: 1 }, 0)
-
-        // Reveal future projection curves inside the comparison graph via DrawSVG
         tl.to(curveOutlierRef.current, { drawSVG: '100%', duration: 0.45, ease: 'none' }, 0.12)
         tl.to(curveSteadyRef.current, { drawSVG: '100%', duration: 0.45, ease: 'none' }, 0.24)
-
-        // Shift focus dynamically from Outlier #1 spike -> Steady Repeat Buyer #2
         tl.to(cardOutlierRef.current, { opacity: 0.64, scale: 0.985, duration: 0.35 }, 0.32)
         tl.to(
           cardSteadyRef.current,
@@ -154,7 +210,6 @@ export function LandingProblemSection() {
         )
         tl.to(highlightRuleRef.current, { scaleX: 1, duration: 0.35, ease: 'vyoraExpo' }, 0.42)
 
-        // Scramble-decode forward forecast readouts near cutoff lock
         const steadyForecast = cardSteadyRef.current.querySelector('[data-forecast-val]')
         const outlierForecast = cardOutlierRef.current.querySelector('[data-forecast-val]')
         if (steadyForecast && outlierForecast) {
@@ -175,7 +230,11 @@ export function LandingProblemSection() {
             0.56,
           )
         }
-      })
+      }
+
+      // Signature 2: Desktop Pinned Forensic Scrub only when tall enough not to clip cards
+      mm.add('(min-width: 1024px) and (min-height: 760px)', () => setupComparisonTimeline(true))
+      mm.add('(min-width: 1024px) and (max-height: 759px)', () => setupComparisonTimeline(false))
 
       // Compact Mobile/Tablet clean scroll entrance without trapping pins
       mm.add('(max-width: 1023px)', () => {
@@ -282,47 +341,178 @@ export function LandingProblemSection() {
                 </span>
               </div>
 
-              {/* DrawSVG 90-Day Trajectory Curves */}
-              <div className="rounded-xl border border-border bg-surface px-4 py-3">
-                <div className="flex items-center justify-between font-mono text-[10px] text-foreground-subtle mb-1">
-                  <span>Pre-Cutoff History</span>
-                  <span>Cutoff T0 Split</span>
-                  <span>Next 90d Trajectory</span>
-                </div>
-                <svg
-                  viewBox="0 0 520 74"
-                  className="w-full h-14 overflow-visible"
-                  aria-hidden="true"
-                >
-                  <line
-                    x1="260"
-                    y1="4"
-                    x2="260"
-                    y2="70"
-                    className="stroke-border-strong"
-                    strokeWidth="1"
-                    strokeDasharray="3 3"
-                  />
-                  {/* Outlier Spike flattening downward post-cutoff */}
-                  <path
-                    ref={curveOutlierRef}
-                    d="M 12 62 C 70 58, 120 12, 165 18 C 205 24, 232 48, 260 52 C 330 58, 420 62, 508 64"
-                    fill="none"
-                    className="stroke-foreground-subtle/65"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                  {/* Steady Compounding Buyer climbing steadily past cutoff */}
-                  <path
-                    ref={curveSteadyRef}
-                    d="M 12 64 C 85 56, 170 46, 260 36 C 345 27, 425 18, 508 10"
-                    fill="none"
-                    className="stroke-accent"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
+              {/* DrawSVG 90-Day Trajectory Curves with pointer scrubber */}
+              {(() => {
+                const activeX = scrubX ?? null
+                const dayOffset =
+                  activeX === null ? null : Math.round(((activeX - 12) / 496) * 180 - 90)
+                const outlierY =
+                  activeX === null ? null : sampleTrajectoryY(OUTLIER_SEGMENTS, activeX)
+                const steadyY =
+                  activeX === null ? null : sampleTrajectoryY(STEADY_SEGMENTS, activeX)
+                const outlierIndex =
+                  outlierY === null ? null : Math.max(0, Math.round(((108 - outlierY) / 96) * 100))
+                const steadyIndex =
+                  steadyY === null ? null : Math.max(0, Math.round(((108 - steadyY) / 96) * 100))
+                const dayLabel =
+                  dayOffset === null
+                    ? null
+                    : dayOffset === 0
+                      ? 'Cutoff T0'
+                      : dayOffset < 0
+                        ? `T0${dayOffset}d`
+                        : `T0+${dayOffset}d`
+
+                return (
+                  <div
+                    className="rounded-xl border border-border bg-surface px-4 py-3.5 cursor-crosshair select-none"
+                    onPointerMove={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect()
+                      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))
+                      setScrubX(12 + ratio * 496)
+                    }}
+                    onPointerLeave={() => setScrubX(null)}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-foreground-subtle mb-2 tabular-nums">
+                      {dayLabel ? (
+                        <>
+                          <span className="text-foreground font-medium">{dayLabel}</span>
+                          <div className="flex items-center gap-3">
+                            <span>Outlier idx: {outlierIndex}</span>
+                            <span className="text-accent font-medium">
+                              Steady idx: {steadyIndex}
+                            </span>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <span>Pre-Cutoff History</span>
+                          <span>Cutoff T0 Split</span>
+                          <span>Next 90d Trajectory</span>
+                        </>
+                      )}
+                    </div>
+
+                    <svg
+                      viewBox="0 0 520 128"
+                      className="w-full h-32 overflow-visible"
+                      aria-hidden="true"
+                    >
+                      {/* Subtle horizontal grid hairlines */}
+                      <line
+                        x1="12"
+                        y1="30"
+                        x2="508"
+                        y2="30"
+                        className="stroke-border"
+                        strokeWidth="1"
+                        strokeOpacity="0.45"
+                      />
+                      <line
+                        x1="12"
+                        y1="69"
+                        x2="508"
+                        y2="69"
+                        className="stroke-border"
+                        strokeWidth="1"
+                        strokeOpacity="0.45"
+                      />
+                      <line
+                        x1="12"
+                        y1="108"
+                        x2="508"
+                        y2="108"
+                        className="stroke-border-strong"
+                        strokeWidth="1"
+                      />
+
+                      {/* Subtle area fills underneath trajectory paths */}
+                      <path d={OUTLIER_AREA_D} className="fill-foreground-subtle/6" stroke="none" />
+                      <path d={STEADY_AREA_D} className="fill-accent/10" stroke="none" />
+
+                      {/* Vertical T0 cutoff split line */}
+                      <line
+                        x1="260"
+                        y1="8"
+                        x2="260"
+                        y2="108"
+                        className="stroke-border-strong"
+                        strokeWidth="1"
+                        strokeDasharray="3 3"
+                      />
+
+                      {/* Outlier Spike flattening downward post-cutoff */}
+                      <path
+                        ref={curveOutlierRef}
+                        d={OUTLIER_PATH_D}
+                        fill="none"
+                        className="stroke-foreground-subtle/65"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                      />
+
+                      {/* Steady Compounding Buyer climbing steadily past cutoff */}
+                      <path
+                        ref={curveSteadyRef}
+                        d={STEADY_PATH_D}
+                        fill="none"
+                        className="stroke-accent"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                      />
+
+                      {/* Interactive hover scrubber line & trajectory points */}
+                      {activeX !== null && outlierY !== null && steadyY !== null && (
+                        <>
+                          <line
+                            x1={activeX}
+                            y1="8"
+                            x2={activeX}
+                            y2="108"
+                            className="stroke-foreground/35"
+                            strokeWidth="1"
+                          />
+                          <circle
+                            cx={activeX}
+                            cy={outlierY}
+                            r="3.5"
+                            className="fill-surface stroke-foreground-subtle"
+                            strokeWidth="2"
+                          />
+                          <circle
+                            cx={activeX}
+                            cy={steadyY}
+                            r="4"
+                            className="fill-accent stroke-surface"
+                            strokeWidth="2"
+                          />
+                        </>
+                      )}
+
+                      {/* Axis baseline ticks (-90d, T0, +90d) */}
+                      <text x="12" y="123" className="fill-foreground-subtle font-mono text-[10px]">
+                        -90d
+                      </text>
+                      <text
+                        x="260"
+                        y="123"
+                        textAnchor="middle"
+                        className="fill-foreground-muted font-mono text-[10px] font-medium"
+                      >
+                        T0
+                      </text>
+                      <text
+                        x="508"
+                        y="123"
+                        textAnchor="end"
+                        className="fill-foreground-subtle font-mono text-[10px]"
+                      >
+                        +90d
+                      </text>
+                    </svg>
+                  </div>
+                )
+              })()}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {COMPARISON_ACCOUNTS.map((acct) => (

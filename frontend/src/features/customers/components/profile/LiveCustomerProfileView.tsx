@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
-import { m, useReducedMotion } from 'motion/react'
+import { useLocation, useParams, useNavigate } from 'react-router-dom'
+import { useReducedMotion } from 'motion/react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
 import {
@@ -31,7 +31,7 @@ import {
   formatNumber,
   formatPercent,
 } from '@/lib/formatters'
-import { getChartAnimationProps, getItemVariants, getStaggerContainer } from '@/styles/motion'
+import { getChartAnimationProps } from '@/styles/motion'
 
 interface MetricBarDatum {
   metric: string
@@ -63,6 +63,9 @@ function AccountComparisonTooltip({
 export function LiveCustomerProfileView() {
   const { customerId } = useParams<{ customerId: string }>()
   const navigate = useNavigate()
+  const location = useLocation()
+  const fromSearch = (location.state as { fromSearch?: string } | null)?.fromSearch ?? ''
+  const backToCustomersHref = `/app/customers${fromSearch}`
   const shouldReduceMotion = useReducedMotion()
   const chartHex = useChartTheme()
 
@@ -110,7 +113,7 @@ export function LiveCustomerProfileView() {
           title="Customer record unavailable"
           description={`Requested customer ID: ${customerId}`}
           actions={
-            <Button variant="outline" size="sm" onClick={() => navigate('/app/customers')}>
+            <Button variant="outline" size="sm" onClick={() => navigate(backToCustomersHref)}>
               <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
               Back to Customers
             </Button>
@@ -158,18 +161,11 @@ export function LiveCustomerProfileView() {
     ],
   ]
 
-  const containerVariants = getStaggerContainer(shouldReduceMotion, 0.04)
-  const itemVariants = getItemVariants(shouldReduceMotion)
   const chartMotion = getChartAnimationProps(shouldReduceMotion)
 
   return (
-    <m.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="show"
-      className="space-y-6 min-w-0"
-    >
-      <m.div variants={itemVariants}>
+    <div className="space-y-6 min-w-0">
+      <div>
         <PageHeader
           title={customer.name ?? `Customer ${customer.id}`}
           description={`Ledger record ${customer.id}. Monetary totals represent signed net spend in ${currency}.`}
@@ -177,20 +173,17 @@ export function LiveCustomerProfileView() {
           actions={
             <div className="flex items-center gap-3">
               <KnownLimitationsLink />
-              <Button variant="outline" size="sm" onClick={() => navigate('/app/customers')}>
+              <Button variant="outline" size="sm" onClick={() => navigate(backToCustomersHref)}>
                 <ArrowLeft className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
                 All Customers
               </Button>
             </div>
           }
         />
-      </m.div>
+      </div>
 
       {/* Unified Segmented KPI Strip */}
-      <m.div
-        variants={itemVariants}
-        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden"
-      >
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden">
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="text-xs font-medium text-accent">
             <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
@@ -241,10 +234,10 @@ export function LiveCustomerProfileView() {
             Last purchase: {formatDate(customer.lastPurchaseDate)}
           </div>
         </div>
-      </m.div>
+      </div>
 
       {/* Real Measured Comparison Chart & Model Prediction Spec */}
-      <m.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
         <Card className="lg:col-span-7 p-5 space-y-4 min-w-0">
           <div className="space-y-1 border-b border-border/70 pb-3">
             <h2 className="text-sm font-medium text-foreground">Value Profile Comparison</h2>
@@ -253,6 +246,47 @@ export function LiveCustomerProfileView() {
               horizon in {currency}.
             </p>
           </div>
+
+          {chartSeries.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg border border-border bg-surface-elevated/40 text-xs">
+              <div className="px-3 py-2 space-y-0.5 min-w-0">
+                <div className="text-[11px] text-foreground-subtle truncate">90d / Hist. Ratio</div>
+                <div className="font-mono font-medium tabular-nums text-accent">
+                  {customer.historicalRevenue !== null &&
+                  customer.historicalRevenue > 0 &&
+                  customer.prediction
+                    ? formatPercent(
+                        (customer.prediction.predicted90dRevenue / customer.historicalRevenue) *
+                          100,
+                      )
+                    : '—'}
+                </div>
+              </div>
+              <div className="px-3 py-2 space-y-0.5 min-w-0">
+                <div className="text-[11px] text-foreground-subtle truncate">AOV Share of Net</div>
+                <div className="font-mono font-medium tabular-nums text-foreground">
+                  {customer.historicalRevenue !== null &&
+                  customer.historicalRevenue > 0 &&
+                  customer.averageOrderValue !== null
+                    ? formatPercent((customer.averageOrderValue / customer.historicalRevenue) * 100)
+                    : '—'}
+                </div>
+              </div>
+              <div className="px-3 py-2 space-y-0.5 min-w-0">
+                <div className="text-[11px] text-foreground-subtle truncate">
+                  Horizon vs Hist. Delta
+                </div>
+                <div className="font-mono font-medium tabular-nums text-foreground">
+                  {customer.historicalRevenue !== null && customer.prediction
+                    ? formatCurrency(
+                        customer.prediction.predicted90dRevenue - customer.historicalRevenue,
+                        currency,
+                      )
+                    : '—'}
+                </div>
+              </div>
+            </div>
+          )}
 
           {chartSeries.length > 0 ? (
             <div
@@ -359,10 +393,10 @@ export function LiveCustomerProfileView() {
             </p>
           )}
         </Card>
-      </m.div>
+      </div>
 
       {/* Structured Ledger Attributes */}
-      <Card className="p-5 space-y-4">
+      <Card className="vyora-below-fold p-5 space-y-4">
         <div className="border-b border-border/70 pb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-medium text-foreground">
@@ -375,6 +409,45 @@ export function LiveCustomerProfileView() {
           <Badge variant="neutral">Rule-based risk score</Badge>
         </div>
 
+        {/* Rule-Based Activity & Risk Visual Gauge */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border border-border bg-surface-elevated/35 p-4 text-xs">
+          {[
+            {
+              label: 'P(Active) Signal (rule-based)',
+              ratio: customer.rfm?.pActive ?? null,
+              barClass: 'bg-accent',
+            },
+            {
+              label: 'Churn Risk Score (rule-based)',
+              ratio: customer.churnProbability ?? null,
+              barClass: customer.churnRisk === 'high' ? 'bg-destructive' : 'bg-warning',
+            },
+          ].map((signal) => {
+            const pct =
+              signal.ratio !== null && Number.isFinite(signal.ratio)
+                ? Math.min(100, Math.max(0, signal.ratio * 100))
+                : null
+            return (
+              <div key={signal.label} className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-foreground-muted">{signal.label}</span>
+                  <span className="font-mono font-medium tabular-nums text-foreground">
+                    {pct !== null ? formatPercent(pct) : 'Not scored'}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-surface-hover overflow-hidden">
+                  {pct !== null && (
+                    <div
+                      className={`h-full rounded-full ${signal.barClass} transition-[width] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+
         <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 text-xs">
           {profileRows.map(([label, value]) => (
             <div key={label} className="min-w-0">
@@ -384,6 +457,6 @@ export function LiveCustomerProfileView() {
           ))}
         </dl>
       </Card>
-    </m.div>
+    </div>
   )
 }

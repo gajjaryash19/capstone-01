@@ -179,7 +179,7 @@ export function LandingClvValueSection() {
         </div>
 
         <div className="space-y-4">
-          {/* Scrubbed DrawSVG Connecting Vector Rail */}
+          {/* Scrubbed DrawSVG Connecting Vector Rail + Active Stepper Anchor */}
           <div className="hidden md:block px-8" aria-hidden="true">
             <svg viewBox="0 0 1200 18" className="w-full h-4 overflow-visible">
               <line x1="0" y1="9" x2="1200" y2="9" className="stroke-border" strokeWidth="1" />
@@ -190,16 +190,42 @@ export function LandingClvValueSection() {
                 className="stroke-accent"
                 strokeWidth="1.75"
               />
-              <circle cx="0" cy="9" r="3" className="fill-accent" />
-              <circle cx="600" cy="9" r="3" className="fill-accent" />
-              <circle cx="1200" cy="9" r="3" className="fill-accent" />
+              {PIPELINE_STAGES.map((stage, idx) => {
+                const cx = idx * 600
+                const isNodeActive = stage.id === activeStage.id
+                return (
+                  <g key={stage.id}>
+                    {isNodeActive && (
+                      <circle
+                        cx={cx}
+                        cy="9"
+                        r="6.5"
+                        fill="none"
+                        className="stroke-accent/45"
+                        strokeWidth="1.5"
+                      />
+                    )}
+                    <circle
+                      cx={cx}
+                      cy="9"
+                      r={isNodeActive ? '3.5' : '3'}
+                      className={
+                        isNodeActive
+                          ? 'fill-accent transition-[fill,r] duration-200'
+                          : 'fill-surface stroke-border-strong transition-[fill,stroke] duration-200'
+                      }
+                      strokeWidth={isNodeActive ? 0 : 1.5}
+                    />
+                  </g>
+                )
+              })}
             </svg>
           </div>
 
-          {/* Interactive Stage Selector Cards */}
+          {/* Unified Architectural Hairline Stepper Ledger */}
           <div
             ref={cardsRef}
-            className="grid grid-cols-1 md:grid-cols-3 gap-4"
+            className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border rounded-2xl border border-border-strong bg-surface overflow-hidden"
             role="tablist"
             aria-label="Pipeline stages"
           >
@@ -215,24 +241,19 @@ export function LandingClvValueSection() {
                   aria-controls={`stage-panel-${stage.id}`}
                   onClick={() => setActiveId(stage.id)}
                   className={cn(
-                    'group relative overflow-hidden rounded-2xl border p-6 text-left transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.985] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                    'group relative overflow-hidden p-6 text-left transition-[background-color,color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
                     isSelected
-                      ? 'border-accent/55 bg-surface-elevated'
-                      : 'border-border bg-surface hover-fine:hover:-translate-y-0.5 hover-fine:hover:border-border-strong hover-fine:hover:bg-surface-hover',
+                      ? 'bg-surface-elevated'
+                      : 'bg-surface hover-fine:hover:bg-surface-hover',
                   )}
                 >
-                  {isSelected && (
-                    <m.span
-                      layoutId="workflow-stage-accent"
-                      transition={
-                        reduceMotion
-                          ? { duration: 0 }
-                          : { type: 'spring', stiffness: 420, damping: 34 }
-                      }
-                      aria-hidden="true"
-                      className="absolute inset-x-0 top-0 h-[2px] bg-accent"
-                    />
-                  )}
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'absolute inset-x-0 top-0 h-[2px] origin-left bg-accent transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
+                      isSelected ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0',
+                    )}
+                  />
 
                   <div className="flex items-center justify-between gap-2 pb-4 border-b border-border/80">
                     <span

@@ -11,9 +11,28 @@ import { clientEnv } from '@/config/env'
 
 const { supabaseUrl, supabaseClientKey, isSupabaseConfigured } = clientEnv
 
+export const AUTH_STORAGE_KEY = 'vyora_auth_token'
+export const LEGACY_AUTH_STORAGE_KEY = 'valora_auth_token'
+
 export { isSupabaseConfigured }
 
 let clientPromise: Promise<SupabaseClient> | null = null
+
+function migrateLegacyAuthStorage() {
+  if (typeof window === 'undefined') return
+  try {
+    const existing = window.localStorage.getItem(AUTH_STORAGE_KEY)
+    const legacy = window.localStorage.getItem(LEGACY_AUTH_STORAGE_KEY)
+    if (!existing && legacy) {
+      window.localStorage.setItem(AUTH_STORAGE_KEY, legacy)
+    }
+    if (legacy) {
+      window.localStorage.removeItem(LEGACY_AUTH_STORAGE_KEY)
+    }
+  } catch {
+    // Ignore storage access errors in restricted contexts
+  }
+}
 
 /**
  * Returns the singleton Supabase client instance, loaded asynchronously on demand.
@@ -23,6 +42,7 @@ export async function getSupabase(): Promise<SupabaseClient | null> {
     return null
   }
   if (!clientPromise) {
+    migrateLegacyAuthStorage()
     clientPromise = import('@supabase/supabase-js')
       .then(({ createClient }) =>
         createClient(supabaseUrl, supabaseClientKey, {
@@ -31,7 +51,7 @@ export async function getSupabase(): Promise<SupabaseClient | null> {
             autoRefreshToken: true,
             detectSessionInUrl: true,
             flowType: 'pkce',
-            storageKey: 'valora_auth_token',
+            storageKey: AUTH_STORAGE_KEY,
           },
         }),
       )

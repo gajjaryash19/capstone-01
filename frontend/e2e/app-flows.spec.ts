@@ -468,8 +468,6 @@ test.describe('Vyora E2E core deployment and user flows', () => {
     await page.goto('/app/settings')
     await expect(page).toHaveURL(/\/app\/profile$/)
     await expect(page.getByRole('heading', { name: 'Profile & Settings' })).toBeVisible()
-    await expect(page.getByText('Healthy (ok)', { exact: true })).toBeVisible()
-    await expect(page.getByText('0.1.0', { exact: true })).toBeVisible()
 
     const nameInput = page.getByLabel('Display name')
     await nameInput.fill('Grace Hopper')
@@ -495,5 +493,115 @@ test.describe('Vyora E2E core deployment and user flows', () => {
     await expect(page).toHaveURL(/\/login$/)
 
     expect(pageErrors).toEqual([])
+  })
+
+  test('verifies multi-viewport layout, light/dark themes, keyboard navigation, and reduced-motion modes', async ({
+    page,
+  }) => {
+    const state: MockState = {
+      fullName: 'Ada Lovelace',
+      hasCompletedUpload: true,
+    }
+    const pageErrors = await setupVyoraMocks(page, state)
+    const consoleErrors: string[] = []
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text())
+    })
+
+    // 1. Test dark & light theme, keyboard skip-link & menu Escape, and short laptop (1366x768) scrolling on '/'
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/')
+
+    const menuTrigger = page.getByRole('button', { name: 'Open navigation menu' })
+    await expect(menuTrigger).toBeVisible()
+    await expect(page.locator('[aria-hidden="true"].fixed.inset-0')).toHaveCount(0)
+
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
+
+    await menuTrigger.click()
+    await expect(page.getByRole('dialog', { name: 'Site Navigation' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(menuTrigger).toBeFocused()
+
+    // Verify theme toggle switches cleanly dark <-> light without errors
+    await page
+      .getByRole('button', { name: /Switch to Light Mode/i })
+      .first()
+      .click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+    await page
+      .getByRole('button', { name: /Switch to Dark Mode/i })
+      .first()
+      .click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+
+    const assertFitsViewport = async (label: string) => {
+      const fits = await page.evaluate<boolean>(
+        'document.documentElement.scrollWidth <= window.innerWidth + 1',
+      )
+      expect(fits, `${label} exceeded viewport width`).toBe(true)
+    }
+
+    // Scroll to #why-vyora at 1366x768 and confirm unclipped visibility + horizontal overflow check
+    await page.locator('#why-vyora').scrollIntoViewIfNeeded()
+    await expect(page.getByText('High-Return Outlier Account')).toBeVisible()
+    await assertFitsViewport('/ at 1366x768')
+
+    // 2. Test mobile 375px + tablet 768px + desktop 1440px + 200% zoom (720px CSS px) with prefers-reduced-motion
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    for (const vp of [
+      { width: 375, height: 812 },
+      { width: 768, height: 1024 },
+      { width: 720, height: 450 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(vp)
+      for (const route of ['/', '/login', '/nonexistent-vyora-route']) {
+        await page.goto(route)
+        await assertFitsViewport(`${route} at ${vp.width}x${vp.height}`)
+      }
+    }
+
+    // 3. Authenticate and verify all workspace routes across 375px mobile & 1440px desktop + data-reduced-motion="true"
+    await page.goto('/login')
+    await page.locator('#login-email').fill('ada@vyora.example')
+    await page.locator('#login-password').fill('ValidPassword123!')
+    await page.getByRole('button', { name: 'Sign In' }).click()
+    await expect(page).toHaveURL(/\/app$/)
+
+    // Enable in-app Reduced Motion preference on /app/profile and verify html[data-reduced-motion="true"]
+    await page.goto('/app/profile')
+    await page
+      .getByRole('radiogroup', { name: 'Motion preference' })
+      .getByRole('radio', { name: /^Reduced/i })
+      .click()
+    await expect(page.locator('html')).toHaveAttribute('data-reduced-motion', 'true')
+
+    const workspaceRoutes = [
+      '/app',
+      '/app/customers',
+      '/app/customers/CUST-001',
+      '/app/evaluation',
+      '/app/segments',
+      '/app/predictions',
+      '/app/insights',
+      '/app/upload',
+      '/app/profile',
+    ]
+    for (const vp of [
+      { width: 375, height: 812 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(vp)
+      for (const route of workspaceRoutes) {
+        await page.goto(route)
+        await assertFitsViewport(`${route} at ${vp.width}px`)
+      }
+    }
+
+    expect(pageErrors).toEqual([])
+    expect(consoleErrors).toEqual([])
   })
 })

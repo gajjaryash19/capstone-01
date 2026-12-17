@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 
 export interface LandingHeroProps {
   isRevealed?: boolean
+  onFieldReady?: () => void
 }
 
 const HERO_ROTATING_TEXTS = [
@@ -22,7 +23,7 @@ const HERO_ROTATING_TEXTS = [
   'every cohort.',
 ] as const
 
-export function LandingHero({ isRevealed = true }: LandingHeroProps) {
+export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProps) {
   const containerRef = useRef<HTMLElement>(null)
   const contentLayerRef = useRef<HTMLDivElement>(null)
   const headlineIntroRef = useRef<HTMLSpanElement>(null)
@@ -165,6 +166,15 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
         pastTop = nextPastTop
         setHasScrolledPastTop(nextPastTop)
       }
+      const nextSection = document.getElementById('why-vyora')
+      if (nextSection) {
+        // Keep the sticky WebGL canvas paused through Acts 1-4 and the footer once covered.
+        const nextCovered = nextSection.getBoundingClientRect().top <= 4
+        if (nextCovered !== heroCovered) {
+          heroCovered = nextCovered
+          setIsHeroCovered(nextCovered)
+        }
+      }
     }
 
     const onScroll = () => {
@@ -175,29 +185,12 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
 
     syncTopState()
     window.addEventListener('scroll', onScroll, { passive: true })
-
-    const nextSection = document.getElementById('why-vyora')
-    const observer =
-      nextSection && typeof IntersectionObserver !== 'undefined'
-        ? new IntersectionObserver(
-            ([entry]) => {
-              const nextCovered = Boolean(
-                entry && entry.boundingClientRect.top <= 4 && entry.isIntersecting,
-              )
-              if (nextCovered !== heroCovered) {
-                heroCovered = nextCovered
-                setIsHeroCovered(nextCovered)
-              }
-            },
-            { threshold: [0, 0.25, 0.5, 1], rootMargin: '-4px 0px -92% 0px' },
-          )
-        : null
-    if (nextSection && observer) observer.observe(nextSection)
+    window.addEventListener('resize', onScroll, { passive: true })
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId)
       window.removeEventListener('scroll', onScroll)
-      observer?.disconnect()
+      window.removeEventListener('resize', onScroll)
     }
   }, [])
 
@@ -221,9 +214,13 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
       xTo((e.clientX - centerX) * 0.16)
       yTo((e.clientY - centerY) * 0.2)
     }
-    const onLeave = () => {
+    const invalidateRect = () => {
       centerX = 0
       centerY = 0
+    }
+
+    const onLeave = () => {
+      invalidateRect()
       xTo(0)
       yTo(0)
     }
@@ -231,10 +228,14 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
     cta.addEventListener('mouseenter', cacheRect, { passive: true })
     cta.addEventListener('mousemove', onMove, { passive: true })
     cta.addEventListener('mouseleave', onLeave)
+    window.addEventListener('scroll', invalidateRect, { passive: true })
+    window.addEventListener('resize', invalidateRect, { passive: true })
     return () => {
       cta.removeEventListener('mouseenter', cacheRect)
       cta.removeEventListener('mousemove', onMove)
       cta.removeEventListener('mouseleave', onLeave)
+      window.removeEventListener('scroll', invalidateRect)
+      window.removeEventListener('resize', invalidateRect)
     }
   }, [])
 
@@ -283,6 +284,7 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
           dpr={1.5}
           intro={!reducedMotion}
           paused={!isRevealed || isHeroCovered}
+          onReady={onFieldReady}
         />
       </div>
 
@@ -290,6 +292,9 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
       <div ref={contentLayerRef} className="relative z-10 w-full will-change-transform">
         <div className="mx-auto w-full max-w-5xl px-5 sm:px-8 lg:px-12">
           <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
+            <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.16em] text-foreground-subtle">
+              90-Day Signed Net Revenue · Holdout Verified · Credit-Preserving
+            </p>
             <h1 className="font-display text-[clamp(2.85rem,7.4vw,6.35rem)] font-semibold tracking-[-0.045em] leading-[1.01] text-foreground">
               <span className="sr-only">
                 Know the value of every customer, repeat buyers, future orders, and every cohort.
@@ -299,7 +304,7 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
               </span>
               <span
                 ref={rotatingWrapRef}
-                className="mt-1 flex min-h-[1.22em] items-center justify-center"
+                className="mt-1 flex min-h-[1.22em] w-full items-center justify-center overflow-hidden"
                 aria-hidden="true"
               >
                 <RotatingText
@@ -310,7 +315,7 @@ export function LandingHero({ isRevealed = true }: LandingHeroProps) {
                   staggerFrom="first"
                   staggerDuration={0.045}
                   splitLevelClassName="overflow-hidden py-1 -my-1"
-                  mainClassName="justify-center font-display font-semibold tracking-[-0.04em] text-accent"
+                  mainClassName="w-full justify-center font-display font-semibold tracking-[-0.04em] text-accent"
                   rotationInterval={2800}
                   pauseOnHover
                   auto={!reducedMotion && !isHeroCovered}

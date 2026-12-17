@@ -1,55 +1,90 @@
-import { useEffect } from 'react'
+import { lazy, startTransition, Suspense, useEffect, useState } from 'react'
 import { ScrollTrigger } from '@/lib/motion/gsap'
 import { LandingNav } from './components/LandingNav'
 import { LandingHero } from './components/LandingHero'
-import { LandingProblemSection } from './components/LandingProblemSection'
-import { LandingClvValueSection } from './components/LandingClvValueSection'
-import { LandingProductShowcase } from './components/LandingProductShowcase'
-import { LandingRetentionSection } from './components/LandingRetentionSection'
-import { LandingFooter } from './components/LandingFooter'
 import { FloatingScrollIndicator } from '@/components/ui/FloatingScrollIndicator'
+
+const LandingProblemSection = lazy(() =>
+  import('./components/LandingProblemSection').then((m) => ({ default: m.LandingProblemSection })),
+)
+const LandingClvValueSection = lazy(() =>
+  import('./components/LandingClvValueSection').then((m) => ({
+    default: m.LandingClvValueSection,
+  })),
+)
+const LandingProductShowcase = lazy(() =>
+  import('./components/LandingProductShowcase').then((m) => ({
+    default: m.LandingProductShowcase,
+  })),
+)
+const LandingRetentionSection = lazy(() =>
+  import('./components/LandingRetentionSection').then((m) => ({
+    default: m.LandingRetentionSection,
+  })),
+)
+const LandingFooter = lazy(() =>
+  import('./components/LandingFooter').then((m) => ({ default: m.LandingFooter })),
+)
 
 export interface LandingViewProps {
   isRevealed?: boolean
+  onHeroFieldReady?: () => void
 }
 
-export function LandingView({ isRevealed = true }: LandingViewProps) {
+function BelowFoldFallback() {
+  return <div className="min-h-[85svh]" aria-hidden="true" />
+}
+
+export function LandingView({ isRevealed = true, onHeroFieldReady }: LandingViewProps) {
+  const [mountStage, setMountStage] = useState<number>(0)
+
   useEffect(() => {
     document.title = 'Vyora — 90-Day Customer Spend Intelligence'
     window.scrollTo({ top: 0, behavior: 'instant' })
 
+    // Stage below-the-fold sections using React concurrent transitions so cold Hero paint stays responsive
     let cancelled = false
-    let refreshTimer = 0
-    const scheduleRefresh = (delayMs: number) => {
-      window.clearTimeout(refreshTimer)
-      refreshTimer = window.setTimeout(() => {
-        if (cancelled) return
-        ScrollTrigger.sort()
-        ScrollTrigger.refresh()
-      }, delayMs)
+    const timers: number[] = []
+
+    const advanceStage = (target: number) => {
+      if (cancelled) return
+      startTransition(() => {
+        setMountStage((prev) => Math.max(prev, target))
+      })
     }
 
-    if ('fonts' in document && document.fonts.status !== 'loaded') {
-      void document.fonts.ready.then(() => {
-        if (!cancelled) scheduleRefresh(40)
-      })
-    } else {
-      scheduleRefresh(80)
+    const flushAllStages = () => {
+      advanceStage(3)
     }
+
+    timers.push(window.setTimeout(() => advanceStage(1), 60))
+    timers.push(window.setTimeout(() => advanceStage(2), 180))
+    timers.push(window.setTimeout(() => advanceStage(3), 320))
+
+    window.addEventListener('scroll', flushAllStages, { passive: true, once: true })
+    window.addEventListener('hashchange', flushAllStages, { passive: true, once: true })
 
     return () => {
       cancelled = true
-      window.clearTimeout(refreshTimer)
+      timers.forEach((t) => window.clearTimeout(t))
+      window.removeEventListener('scroll', flushAllStages)
+      window.removeEventListener('hashchange', flushAllStages)
     }
   }, [])
 
   useEffect(() => {
-    if (!isRevealed) return
+    if (mountStage < 3) return
+    let cancelled = false
     const timer = window.setTimeout(() => {
-      ScrollTrigger.refresh(true)
-    }, 80)
-    return () => window.clearTimeout(timer)
-  }, [isRevealed])
+      if (cancelled) return
+      ScrollTrigger.sort()
+      ScrollTrigger.refresh()
+    }, 180)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [mountStage, isRevealed])
 
   return (
     <div className="min-h-screen bg-background text-foreground antialiased selection:bg-accent selection:text-accent-foreground flex flex-col overflow-x-clip">
@@ -68,14 +103,46 @@ export function LandingView({ isRevealed = true }: LandingViewProps) {
         tabIndex={-1}
         className="relative flex-1 focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <LandingHero isRevealed={isRevealed} />
-        <LandingProblemSection />
-        <LandingClvValueSection />
-        <LandingProductShowcase />
-        <LandingRetentionSection />
+        <LandingHero isRevealed={isRevealed} onFieldReady={onHeroFieldReady} />
+
+        {mountStage >= 1 ? (
+          <Suspense fallback={<BelowFoldFallback />}>
+            <LandingProblemSection />
+          </Suspense>
+        ) : (
+          <BelowFoldFallback />
+        )}
+
+        {mountStage >= 1 ? (
+          <Suspense fallback={<BelowFoldFallback />}>
+            <LandingClvValueSection />
+          </Suspense>
+        ) : (
+          <BelowFoldFallback />
+        )}
+
+        {mountStage >= 2 ? (
+          <Suspense fallback={<BelowFoldFallback />}>
+            <LandingProductShowcase />
+          </Suspense>
+        ) : (
+          <BelowFoldFallback />
+        )}
+
+        {mountStage >= 3 ? (
+          <Suspense fallback={<BelowFoldFallback />}>
+            <LandingRetentionSection />
+          </Suspense>
+        ) : (
+          <BelowFoldFallback />
+        )}
       </main>
 
-      <LandingFooter />
+      {mountStage >= 3 && (
+        <Suspense fallback={<BelowFoldFallback />}>
+          <LandingFooter />
+        </Suspense>
+      )}
     </div>
   )
 }

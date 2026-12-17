@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { m, useReducedMotion } from 'motion/react'
+import { useReducedMotion } from 'motion/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowUp,
@@ -51,7 +51,7 @@ import { useDebounce } from '@/hooks/useDebounce'
 import { downloadCsvReport } from '@/lib/csv'
 import { formatCompactAxisTick, formatCurrency, formatDate, formatNumber } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
-import { getChartAnimationProps, getItemVariants, getStaggerContainer } from '@/styles/motion'
+import { getChartAnimationProps } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 
 type PredictionSortKey = 'predictedClv' | 'historicalRevenue' | 'totalOrders' | 'lastPurchaseDate'
@@ -59,6 +59,7 @@ type PredictionSortKey = 'predictedClv' | 'historicalRevenue' | 'totalOrders' | 
 interface PageChartPoint {
   id: string
   label: string
+  fullName: string
   predicted90d: number
   historicalNet: number
 }
@@ -77,7 +78,7 @@ function PredictionBarTooltip({
   if (!pt) return null
   return (
     <div className="rounded-md border border-border bg-popover p-2.5 text-xs text-popover-foreground shadow-sm">
-      <div className="font-medium text-foreground mb-1">{pt.label}</div>
+      <div className="font-medium text-foreground mb-1">{pt.fullName}</div>
       <div className="flex items-center justify-between gap-4">
         <span className="text-foreground-muted">Predicted 90d</span>
         <span className="font-mono font-semibold text-accent">
@@ -203,12 +204,21 @@ export function LivePredictionsView() {
       items
         .filter((c) => c.predictedClv !== null)
         .slice(0, 10)
-        .map((c) => ({
-          id: c.id,
-          label: c.name ? c.name.slice(0, 12) : `ID ${c.id}`,
-          predicted90d: c.predictedClv ?? 0,
-          historicalNet: c.historicalRevenue ?? 0,
-        })),
+        .map((c) => {
+          const fullName = c.name?.trim() || `ID ${c.id}`
+          const label = c.name
+            ? c.name.length > 12
+              ? `${c.name.slice(0, 11)}…`
+              : c.name
+            : `ID ${c.id}`
+          return {
+            id: c.id,
+            label,
+            fullName,
+            predicted90d: c.predictedClv ?? 0,
+            historicalNet: c.historicalRevenue ?? 0,
+          }
+        }),
     [items],
   )
 
@@ -309,18 +319,11 @@ export function LivePredictionsView() {
     )
   }
 
-  const containerVariants = getStaggerContainer(shouldReduceMotion, 0.04)
-  const itemVariants = getItemVariants(shouldReduceMotion)
   const chartMotion = getChartAnimationProps(shouldReduceMotion)
 
   return (
-    <m.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="show"
-      className="space-y-6 min-w-0"
-    >
-      <m.div variants={itemVariants}>
+    <div className="space-y-6 min-w-0">
+      <div>
         <PageHeader
           title="Predictions"
           description="90-day signed net-revenue forecasts per customer account (tested on held-out later orders)."
@@ -352,7 +355,7 @@ export function LivePredictionsView() {
             </Button>
           }
         />
-      </m.div>
+      </div>
 
       {activeError && (
         <div
@@ -367,10 +370,7 @@ export function LivePredictionsView() {
       )}
 
       {/* Portfolio Prediction Totals Strip */}
-      <m.div
-        variants={itemVariants}
-        className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden"
-      >
+      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden">
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="text-xs font-medium text-accent">
             <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
@@ -411,7 +411,7 @@ export function LivePredictionsView() {
             {formatNumber(summary?.modelMetadata?.horizonDays ?? 90)} days
           </div>
         </div>
-      </m.div>
+      </div>
 
       {/* Interactive Recharts Chart of Current Page Accounts */}
       {chartData.length > 0 && (
@@ -533,7 +533,7 @@ export function LivePredictionsView() {
 
         <div className="overflow-x-auto max-h-[68vh] overflow-y-auto">
           <Table aria-label="Customer 90-day revenue predictions">
-            <TableHeader className="sticky top-0 z-10 bg-surface-elevated/95 backdrop-blur-xs">
+            <TableHeader className="sticky top-0 z-10 bg-surface-elevated border-b border-border-strong">
               <TableRow className="hover:bg-transparent">
                 <TableHead>
                   <span className="text-xs font-medium text-foreground-subtle">Customer</span>
@@ -583,7 +583,31 @@ export function LivePredictionsView() {
                         </div>
                       </TableCell>
                       <TableCell className="text-right font-mono font-medium tabular-nums text-accent">
-                        {formatCurrency(row.predictedClv, currency)}
+                        <div>{formatCurrency(row.predictedClv, currency)}</div>
+                        {row.predictedClv !== null &&
+                          row.historicalRevenue !== null &&
+                          row.historicalRevenue > 0 && (
+                            <div className="mt-1 inline-flex items-center justify-end gap-1.5 font-mono text-[10px] font-normal text-foreground-muted">
+                              <span
+                                aria-hidden="true"
+                                className="inline-block h-1 w-10 rounded-full bg-surface-hover overflow-hidden"
+                              >
+                                <span
+                                  className="block h-full rounded-full bg-accent"
+                                  style={{
+                                    width: `${Math.min(
+                                      100,
+                                      Math.max(4, (row.predictedClv / row.historicalRevenue) * 100),
+                                    )}%`,
+                                  }}
+                                />
+                              </span>
+                              <span>
+                                {Math.round((row.predictedClv / row.historicalRevenue) * 100)}% of
+                                hist.
+                              </span>
+                            </div>
+                          )}
                       </TableCell>
                       <TableCell className="text-right font-mono tabular-nums text-foreground">
                         {formatCurrency(row.historicalRevenue, currency)}
@@ -648,6 +672,6 @@ export function LivePredictionsView() {
           onPageSizeChange={handlePageSizeChange}
         />
       )}
-    </m.div>
+    </div>
   )
 }

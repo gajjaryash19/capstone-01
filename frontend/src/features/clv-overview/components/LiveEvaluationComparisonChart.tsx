@@ -182,17 +182,25 @@ function LiveEvaluationComparisonChartComponent({
         <div className="flex items-center gap-2 shrink-0">
           {hasValidationSplit && validationChartData.length > 0 ? (
             <div
-              className="inline-flex items-center rounded-md border border-border bg-surface p-0.5 text-[11px]"
+              className="relative grid grid-cols-2 items-center rounded-full border border-border bg-surface p-0.5 text-[11px]"
               role="group"
               aria-label="Evaluation split selector"
             >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-foreground shadow-xs transition-transform duration-160 ease-[cubic-bezier(0.23,1,0.32,1)]',
+                  activeSplit === 'validation' ? 'translate-x-full' : 'translate-x-0',
+                )}
+              />
               <button
                 type="button"
                 onClick={() => setSelectedSplit('test')}
+                aria-pressed={activeSplit === 'test'}
                 className={cn(
-                  'rounded-sm px-2.5 py-1 font-mono text-[11px] transition-colors cursor-pointer',
+                  'relative z-10 rounded-full px-3 py-1 font-mono text-[11px] transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                   activeSplit === 'test'
-                    ? 'bg-foreground text-background font-medium'
+                    ? 'text-background font-medium'
                     : 'text-foreground-muted hover:text-foreground',
                 )}
               >
@@ -201,10 +209,11 @@ function LiveEvaluationComparisonChartComponent({
               <button
                 type="button"
                 onClick={() => setSelectedSplit('validation')}
+                aria-pressed={activeSplit === 'validation'}
                 className={cn(
-                  'rounded-sm px-2.5 py-1 font-mono text-[11px] transition-colors cursor-pointer',
+                  'relative z-10 rounded-full px-3 py-1 font-mono text-[11px] transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                   activeSplit === 'validation'
-                    ? 'bg-foreground text-background font-medium'
+                    ? 'text-background font-medium'
                     : 'text-foreground-muted hover:text-foreground',
                 )}
               >
@@ -219,7 +228,28 @@ function LiveEvaluationComparisonChartComponent({
         </div>
       </CardHeader>
 
-      <CardContent className="pt-5 min-w-0">
+      <CardContent className="pt-4 min-w-0 space-y-4">
+        {chartData.some((d) => d.improvementPct !== null) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {chartData
+              .filter((d) => d.improvementPct !== null)
+              .map((d) => {
+                const delta = d.improvementPct ?? 0
+                const better = delta >= 0
+                return (
+                  <Badge
+                    key={`${d.metric}-${d.baselineName}`}
+                    variant={better ? 'accent' : 'warning'}
+                    className="font-mono text-[11px] tabular-nums"
+                  >
+                    {d.metric}{' '}
+                    {better ? `-${delta.toFixed(1)}%` : `+${Math.abs(delta).toFixed(1)}%`} vs{' '}
+                    {d.baselineName.replace('baseline_', '')}
+                  </Badge>
+                )
+              })}
+          </div>
+        )}
         <div
           className="h-64 sm:h-72 w-full min-w-0"
           role="img"

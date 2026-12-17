@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card'
 import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import { formatDate, formatNumber } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import { cn } from '@/lib/utils'
 import { UploadQualityBreakdown } from './UploadQualityBreakdown'
 
 const STAGE_LABELS: Record<string, string> = {
@@ -19,7 +20,23 @@ const STAGE_LABELS: Record<string, string> = {
   failed: 'Analysis failed',
 }
 
+const PIPELINE_STAGES = [
+  { id: 'queued', label: '01 Queued' },
+  { id: 'cleaning', label: '02 Cleaning' },
+  { id: 'modeling', label: '03 Modeling' },
+  { id: 'scoring', label: '04 Scoring' },
+  { id: 'persisting', label: '05 Saving' },
+] as const
+
 export function UploadJobStatusCard({ job }: { job: UploadJobResponse }) {
+  const stageIdx = PIPELINE_STAGES.findIndex((s) => s.id === job.stage)
+  const completedStages =
+    job.status === 'completed' ? PIPELINE_STAGES.length : stageIdx >= 0 ? stageIdx : 0
+  const progressPct =
+    job.status === 'completed'
+      ? 100
+      : Math.max(12, Math.round(((completedStages + 1) / PIPELINE_STAGES.length) * 100))
+
   return (
     <Card className="p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -52,6 +69,46 @@ export function UploadJobStatusCard({ job }: { job: UploadJobResponse }) {
         >
           {job.status}
         </Badge>
+      </div>
+
+      {/* Real 5-Stage Pipeline Progress Tracker */}
+      <div className="space-y-2 pt-1">
+        <div className="h-1.5 w-full rounded-full bg-surface-hover overflow-hidden">
+          <div
+            className={cn(
+              'h-full rounded-full transition-[width] duration-220 ease-[cubic-bezier(0.23,1,0.32,1)]',
+              job.status === 'failed'
+                ? 'bg-destructive'
+                : job.status === 'completed'
+                  ? 'bg-success'
+                  : 'bg-accent',
+            )}
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 font-mono text-[10px]">
+          {PIPELINE_STAGES.map((stage, idx) => {
+            const isDone = job.status === 'completed' || (stageIdx > idx && job.status !== 'failed')
+            const isCurrent = stageIdx === idx && job.status !== 'completed'
+            return (
+              <div
+                key={stage.id}
+                className={cn(
+                  'rounded-md border px-2 py-1 text-center truncate transition-colors',
+                  isDone
+                    ? 'border-accent/40 bg-accent-muted/45 text-foreground'
+                    : isCurrent
+                      ? job.status === 'failed'
+                        ? 'border-destructive/50 bg-destructive/10 text-destructive font-medium'
+                        : 'border-accent bg-surface-elevated text-accent font-medium'
+                      : 'border-border/70 bg-surface-elevated/25 text-foreground-subtle',
+                )}
+              >
+                {stage.label}
+              </div>
+            )
+          })}
+        </div>
       </div>
 
       {job.status === 'failed' && job.errorMessage && (

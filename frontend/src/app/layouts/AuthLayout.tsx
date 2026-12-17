@@ -1,13 +1,11 @@
 import { useEffect, useState, lazy, Suspense, type ReactNode } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import { m, AnimatePresence, useReducedMotion } from 'motion/react'
 import { ThemeToggle } from '@/components/navigation/ThemeToggle'
 import { useTheme } from '@/hooks/useTheme'
-import { VyoraStaticLogo } from '@/components/brand/VyoraStaticLogo'
+import { VyoraStaticLogo, VyoraStaticSymbol } from '@/components/brand/VyoraStaticLogo'
 import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
 import { prefetchRoute } from '@/lib/router/prefetch'
-import { EASINGS, DURATION } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 
 const LazyVyoraDotMark = lazy(() =>
@@ -22,7 +20,6 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ children }: AuthLayoutProps) {
   const location = useLocation()
-  const shouldReduceMotion = useReducedMotion()
   const { resolvedTheme } = useTheme()
   const isLightMode = resolvedTheme === 'light'
   const [isDesktopPanel, setIsDesktopPanel] = useState<boolean>(() =>
@@ -134,8 +131,15 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             {isAuthSwitchable ? (
               <nav
                 aria-label="Authentication mode"
-                className="inline-flex items-center rounded-full border border-border bg-surface p-1 gap-1"
+                className="relative grid grid-cols-2 rounded-full border border-border bg-surface p-1"
               >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-foreground shadow-xs transition-transform duration-180 ease-[cubic-bezier(0.23,1,0.32,1)]',
+                    location.pathname === '/signup' ? 'translate-x-full' : 'translate-x-0',
+                  )}
+                />
                 {[
                   { to: '/login', label: 'Sign in', key: 'login' as const },
                   { to: '/signup', label: 'Create account', key: 'signup' as const },
@@ -147,22 +151,10 @@ export function AuthLayout({ children }: AuthLayoutProps) {
                       to={tab.to}
                       onPointerEnter={() => prefetchRoute(tab.key)}
                       className={cn(
-                        'relative rounded-full px-4 py-1.5 text-xs font-medium transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                        'relative rounded-full px-4 py-1.5 text-center text-xs font-medium whitespace-nowrap transition-colors duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                         active ? 'text-background' : 'text-foreground-muted hover:text-foreground',
                       )}
                     >
-                      {active && (
-                        <m.span
-                          layoutId="auth-mode-pill"
-                          transition={
-                            shouldReduceMotion
-                              ? { duration: 0 }
-                              : { type: 'spring', stiffness: 420, damping: 34 }
-                          }
-                          aria-hidden="true"
-                          className="absolute inset-0 rounded-full bg-foreground shadow-xs"
-                        />
-                      )}
                       <span className="relative z-10">{tab.label}</span>
                     </Link>
                   )
@@ -194,11 +186,23 @@ export function AuthLayout({ children }: AuthLayoutProps) {
 
         {/* Centered Bespoke Form Surface (Unboxed Editorial Hierarchy) */}
         <div className="my-auto py-4 sm:py-6 w-full max-w-[420px] mx-auto space-y-5">
+          <div className="flex lg:hidden items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground-subtle">
+            <VyoraStaticSymbol size="xs" tone="monochrome" className="text-accent" />
+            <span>Customer Revenue Intelligence</span>
+          </div>
+
           {isAuthSwitchable && (
             <nav
               aria-label="Mobile authentication mode"
-              className="grid lg:hidden grid-cols-2 rounded-full border border-border bg-surface p-1 gap-1"
+              className="relative grid lg:hidden grid-cols-2 rounded-full border border-border bg-surface p-1"
             >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-foreground shadow-xs transition-transform duration-180 ease-[cubic-bezier(0.23,1,0.32,1)]',
+                  location.pathname === '/signup' ? 'translate-x-full' : 'translate-x-0',
+                )}
+              />
               {[
                 { to: '/login', label: 'Sign in', key: 'login' as const },
                 { to: '/signup', label: 'Create account', key: 'signup' as const },
@@ -210,22 +214,10 @@ export function AuthLayout({ children }: AuthLayoutProps) {
                     to={tab.to}
                     onPointerEnter={() => prefetchRoute(tab.key)}
                     className={cn(
-                      'relative rounded-full py-2 text-center text-xs font-medium transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                      'relative rounded-full py-2 text-center text-xs font-medium transition-colors duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                       active ? 'text-background' : 'text-foreground-muted hover:text-foreground',
                     )}
                   >
-                    {active && (
-                      <m.span
-                        layoutId="auth-mode-pill-mobile"
-                        transition={
-                          shouldReduceMotion
-                            ? { duration: 0 }
-                            : { type: 'spring', stiffness: 420, damping: 34 }
-                        }
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-full bg-foreground shadow-xs"
-                      />
-                    )}
                     <span className="relative z-10">{tab.label}</span>
                   </Link>
                 )
@@ -233,20 +225,9 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             </nav>
           )}
 
-          <AnimatePresence mode="wait" initial={false}>
-            <m.div
-              key={location.pathname}
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
-              transition={{
-                duration: shouldReduceMotion ? 0.01 : DURATION.normal,
-                ease: EASINGS.out,
-              }}
-            >
-              {children}
-            </m.div>
-          </AnimatePresence>
+          <div key={location.pathname} className="animate-auth-enter">
+            {children ?? <Outlet />}
+          </div>
         </div>
 
         {/* Footer Strip */}
