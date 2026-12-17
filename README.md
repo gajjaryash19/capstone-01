@@ -1,14 +1,14 @@
-# Vyora — Customer Lifetime Value Intelligence Platform
+# Vyora — Customer Revenue Forecasting & Analytics
 
-> **Repository:** `capstone-01` | **Focus:** Historical customer intelligence, retention diagnostics, out-of-time model evaluation, dynamic CSV modeling, and 90-day signed net-revenue forecasts backed by PostgreSQL + FastAPI.
+> **Repository:** `capstone-01` | **Focus:** Historical customer analytics, rule-based RFM segmentation and churn indicators, model evaluation, and signed 90-day net-revenue forecasts in GBP (a revenue proxy, not profit or lifetime customer value).
 
 ---
 
 ## 1. Overview & Narrative Architecture
 
-Vyora unifies a narrative editorial homepage (`/`) with a dark-first analytical workspace (`/app`) built around transparent, real-data Customer Lifetime Value analysis:
+Vyora unifies a narrative editorial homepage (`/`) with a dark-first analytical workspace (`/app`) built around transparent customer analytics and a fixed-horizon revenue forecast:
 
-- **Homepage (`/`):** Preloader curtain veil, interactive WebGL2 dot-matrix field and kinetic typographic hero, and five progressive storytelling acts explaining *why customer value matters*, *what lifetime value reveals*, *how businesses understand customer behavior*, *how analytics supports decisions*, and *how Vyora delivers these capabilities*.
+- **Homepage (`/`):** Preloader curtain veil, interactive WebGL2 dot-matrix field and kinetic typographic hero, and five progressive storytelling acts explaining *why customer behavior matters*, *how future spend can be estimated*, *how businesses understand customer behavior*, *how analytics supports decisions*, and *how Vyora delivers these capabilities*.
 - **Analytics Workspace (`/app`):** Collapsible navigation shell hosting Overview Analytics (`/app`), Customer Intelligence (`/app/customers`), Customer Profile Detail (`/app/customers/:id`), Model Evaluation (`/app/evaluation`), 90-Day Revenue Predictions (`/app/predictions`), Source Segments (`/app/segments`), Insights (`/app/insights`), CSV Upload & Training (`/app/upload`), and Settings (`/app/settings`).
 - **Authentication (`/login`, `/signup`, `/forgot-password`, `/reset-password`):** Supabase Auth with email/password and Google OAuth, enforcing protected route gates on `/app/*`.
 
@@ -24,7 +24,7 @@ capstone-01/
 │   │   ├── cli/                 # Operational CLIs (import_pipeline, score_segments, seed, verify_supabase)
 │   │   ├── core/                # Pydantic settings, structured logging, exception handlers
 │   │   ├── db/                  # SQLAlchemy engine/session, ORM models, shared query helpers
-│   │   ├── ml/                  # Dynamic RFM snapshot builder & RandomForest CLV trainer
+│   │   ├── ml/                  # Dynamic RFM snapshot builder & RandomForest revenue trainer
 │   │   ├── schemas/             # Pydantic request/response contracts
 │   │   └── services/            # Domain services (summary, evaluation, customer, csv_upload, importer, segmentation, insights)
 │   ├── migrations/              # Alembic schema migrations
@@ -135,5 +135,7 @@ See [docs/setup.md](docs/setup.md), [backend/README.md](backend/README.md), [fro
 ## 6. Strict Data Integrity Guarantees
 
 - Monetary metrics report signed net revenue in the configured currency (default `GBP`), preserving cancellations and returns.
+- The 90-day forecast is a revenue proxy, not profit or customer lifetime value. Success means a reproducible, leakage-free evaluation with honest baseline comparisons, not beating every baseline on every split.
+- Churn indicators and RFM segments are rule-based where available; they are not trained AI classifications. Missing values remain explicitly unavailable.
 - Missing optional columns (`churnRisk`, `pActive`, `segment`) render explicit null indicators (`—` / `Not scored`) rather than invented numbers.
 - Modules without connected backend outputs (`/app/insights`, or `/app/segments` when `segmentHealth` is empty) render structured empty states instead of placeholder records.
