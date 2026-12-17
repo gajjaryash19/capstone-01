@@ -218,6 +218,10 @@ export function useCustomerDirectory() {
 
   const apiSummary = summaryQuery.data
   const currency = apiSummary?.currency ?? 'GBP'
+  const availableSegments = useMemo(
+    () => (apiSummary?.segmentHealth ?? []).map((seg) => seg.name).filter(Boolean),
+    [apiSummary],
+  )
 
   const apiItems = useMemo(
     () => customerQuery.data?.items.map((item) => fromApiRecord(item, currency)) ?? [],
@@ -303,6 +307,7 @@ export function useCustomerDirectory() {
     startIndex: liveTotal === 0 ? 0 : (livePage - 1) * livePageSize + 1,
     endIndex: Math.min(livePage * livePageSize, liveTotal),
     globalKpis: apiGlobalKpis,
+    availableSegments,
     currency,
 
     searchQuery,

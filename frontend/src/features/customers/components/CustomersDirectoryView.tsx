@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Download, Check } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -18,6 +18,7 @@ import type { CustomerListItem } from '@/features/customers/types'
 
 export function CustomersDirectoryView() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [previewCustomer, setPreviewCustomer] = useState<CustomerListItem | null>(null)
   const {
     customers,
@@ -28,6 +29,7 @@ export function CustomersDirectoryView() {
     startIndex,
     endIndex,
     globalKpis,
+    availableSegments,
     currency,
     searchQuery,
     segmentFilter,
@@ -52,9 +54,11 @@ export function CustomersDirectoryView() {
 
   const handleSelectCustomer = useCallback(
     (customer: CustomerListItem) => {
-      navigate(`/app/customers/${encodeURIComponent(customer.id)}`)
+      navigate(`/app/customers/${encodeURIComponent(customer.id)}`, {
+        state: location.search ? { fromSearch: location.search } : undefined,
+      })
     },
-    [navigate],
+    [location.search, navigate],
   )
 
   if (isInitialLoading) {
@@ -127,6 +131,7 @@ export function CustomersDirectoryView() {
           onSearchChange={setSearchQuery}
           segmentFilter={segmentFilter}
           onSegmentChange={setSegmentFilter}
+          availableSegments={availableSegments}
           churnRiskFilter={churnRiskFilter}
           onChurnRiskChange={setChurnRiskFilter}
           onResetFilters={resetFilters}
@@ -193,7 +198,11 @@ export function CustomersDirectoryView() {
               )}
             </div>
           ) : (
-            <CustomerCardList customers={customers} onSelectCustomer={handleSelectCustomer} />
+            <CustomerCardList
+              customers={customers}
+              onSelectCustomer={handleSelectCustomer}
+              onPreviewCustomer={setPreviewCustomer}
+            />
           )}
         </div>
 
@@ -214,6 +223,7 @@ export function CustomersDirectoryView() {
       <CustomerQuickInspectDrawer
         customer={previewCustomer}
         currency={currency}
+        fromSearch={location.search}
         onClose={() => setPreviewCustomer(null)}
       />
     </div>

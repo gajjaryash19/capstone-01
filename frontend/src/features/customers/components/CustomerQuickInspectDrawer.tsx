@@ -27,6 +27,7 @@ export interface QuickInspectTarget {
 export interface CustomerQuickInspectDrawerProps {
   customer: QuickInspectTarget | null
   currency: string
+  fromSearch?: string
   onClose: () => void
 }
 
@@ -40,6 +41,7 @@ function getRiskVariant(risk: string | null) {
 export function CustomerQuickInspectDrawer({
   customer,
   currency,
+  fromSearch,
   onClose,
 }: CustomerQuickInspectDrawerProps) {
   const reduceMotion = Boolean(useReducedMotion())
@@ -51,6 +53,7 @@ export function CustomerQuickInspectDrawer({
           key={customer.id}
           customer={customer}
           currency={currency}
+          fromSearch={fromSearch}
           reduceMotion={reduceMotion}
           onClose={onClose}
         />
@@ -62,11 +65,13 @@ export function CustomerQuickInspectDrawer({
 function QuickInspectPanel({
   customer,
   currency,
+  fromSearch,
   reduceMotion,
   onClose,
 }: {
   customer: QuickInspectTarget
   currency: string
+  fromSearch?: string
   reduceMotion: boolean
   onClose: () => void
 }) {
@@ -269,7 +274,11 @@ function QuickInspectPanel({
             Close
           </Button>
           <Button asChild size="sm">
-            <Link to={profileHref} onPointerEnter={() => prefetchRoute('customerProfile')}>
+            <Link
+              to={profileHref}
+              state={fromSearch ? { fromSearch } : undefined}
+              onPointerEnter={() => prefetchRoute('customerProfile')}
+            >
               <span>Open Full Profile</span>
               <ArrowUpRight className="ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
             </Link>

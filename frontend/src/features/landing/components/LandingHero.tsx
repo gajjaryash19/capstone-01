@@ -159,8 +159,6 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
     let heroCovered = false
     let pastTop = false
 
-    const nextSection = document.getElementById('why-vyora')
-
     const syncTopState = () => {
       rafId = 0
       const nextPastTop = window.scrollY > 48
@@ -168,6 +166,7 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
         pastTop = nextPastTop
         setHasScrolledPastTop(nextPastTop)
       }
+      const nextSection = document.getElementById('why-vyora')
       if (nextSection) {
         // Keep the sticky WebGL canvas paused through Acts 1-4 and the footer once covered.
         const nextCovered = nextSection.getBoundingClientRect().top <= 4

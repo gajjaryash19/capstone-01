@@ -18,7 +18,19 @@ import {
   TableRow,
   TableCell,
 } from '@/components/ui/Table'
-import { formatDate, formatNumber } from '@/lib/formatters'
+import { formatCurrency, formatDate, formatNumber, formatPercent } from '@/lib/formatters'
+
+function isDimensionlessRatioMetric(metricName: string): boolean {
+  const lower = metricName.toLowerCase()
+  return lower.includes('share') || lower.includes('rate')
+}
+
+function formatEvaluationMetricValue(metricName: string, value: number, currency: string): string {
+  if (isDimensionlessRatioMetric(metricName)) {
+    return formatPercent(value * 100)
+  }
+  return formatCurrency(value, currency)
+}
 
 const LiveEvaluationComparisonChart = lazy(() =>
   import('@/features/clv-overview/components/LiveEvaluationComparisonChart').then((m) => ({
@@ -263,7 +275,7 @@ export function LiveEvaluationView() {
       </div>
 
       {/* Complete Verified Split Breakdown Table */}
-      <Card className="overflow-hidden">
+      <Card className="vyora-below-fold overflow-hidden">
         <div className="border-b border-border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-medium text-foreground">Verified Split Metrics Ledger</h2>
@@ -279,7 +291,7 @@ export function LiveEvaluationView() {
             <TableRow className="hover:bg-transparent">
               <TableHead>Split</TableHead>
               <TableHead>Metric Identifier</TableHead>
-              <TableHead className="text-right">Value ({currency})</TableHead>
+              <TableHead className="text-right">Measured Value</TableHead>
               <TableHead className="text-right">Holdout Samples</TableHead>
               <TableHead>
                 <GlossaryTerm termKey="baseline" label="Role" />
@@ -293,10 +305,17 @@ export function LiveEvaluationView() {
                   {row.split}
                 </TableCell>
                 <TableCell className="font-mono text-xs text-foreground-muted">
-                  {row.metricName}
+                  <div className="flex items-center gap-2">
+                    <span>{row.metricName}</span>
+                    {isDimensionlessRatioMetric(row.metricName) && (
+                      <Badge variant="neutral" className="text-[10px] px-1.5 py-0 font-mono">
+                        %
+                      </Badge>
+                    )}
+                  </div>
                 </TableCell>
                 <TableCell className="text-right font-mono tabular-nums font-medium text-foreground">
-                  {row.metricValue.toLocaleString()}
+                  {formatEvaluationMetricValue(row.metricName, row.metricValue, currency)}
                 </TableCell>
                 <TableCell className="text-right font-mono tabular-nums text-foreground-muted">
                   {formatNumber(row.sampleCount)}

@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Plus } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { formatCurrency, formatDate, formatNumber } from '@/lib/formatters'
 import { prefetchCustomerProfile } from '@/lib/router/workspacePrefetch'
@@ -9,6 +9,7 @@ import type { CustomerListItem } from '../types'
 interface CustomerCardListProps {
   customers: CustomerListItem[]
   onSelectCustomer: (customer: CustomerListItem) => void
+  onPreviewCustomer?: (customer: CustomerListItem) => void
 }
 
 function getMobileRiskBadge(risk: string | null) {
@@ -41,7 +42,11 @@ function getMobileRiskBadge(risk: string | null) {
   }
 }
 
-function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCardListProps) {
+function CustomerCardListComponent({
+  customers,
+  onSelectCustomer,
+  onPreviewCustomer,
+}: CustomerCardListProps) {
   const queryClient = useQueryClient()
 
   return (
@@ -126,9 +131,31 @@ function CustomerCardListComponent({ customers, onSelectCustomer }: CustomerCard
                 {customer.segment ?? 'No segment'}
               </span>
 
-              <div className="flex items-center gap-1 text-[11px] text-foreground font-medium">
-                <span>Inspect Profile</span>
-                <ChevronRight className="h-3.5 w-3.5 text-foreground-muted" aria-hidden="true" />
+              <div className="flex items-center gap-2">
+                {onPreviewCustomer && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onPreviewCustomer(customer)
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.stopPropagation()
+                      }
+                    }}
+                    aria-label={`Quick inspect ${displayName}`}
+                    className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-surface-elevated px-2.5 text-[11px] font-medium text-foreground-muted transition-colors hover:border-border-strong hover:text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Plus className="h-3 w-3 text-accent" aria-hidden="true" />
+                    <span>Quick inspect</span>
+                  </button>
+                )}
+
+                <div className="flex items-center gap-1 text-[11px] text-foreground font-medium">
+                  <span>Inspect Profile</span>
+                  <ChevronRight className="h-3.5 w-3.5 text-foreground-muted" aria-hidden="true" />
+                </div>
               </div>
             </div>
           </div>

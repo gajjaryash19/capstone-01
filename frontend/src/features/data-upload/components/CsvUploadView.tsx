@@ -7,8 +7,10 @@ import {
   type CsvPreviewResponse,
   type UploadJobResponse,
 } from '@/services/uploads'
+import { Check } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Badge } from '@/components/ui/Badge'
+import { cn } from '@/lib/utils'
 import { FirstTimeGuideCard } from '@/components/feedback/FirstTimeGuideCard'
 import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import { CsvDropzone } from './CsvDropzone'
@@ -170,6 +172,14 @@ export function CsvUploadView() {
     }
   }
 
+  const stepIndex = activeJob ? (activeJob.status === 'completed' ? 3 : 2) : preview ? 1 : 0
+
+  const pipelineSteps = [
+    { step: '01', label: 'Select / Sample CSV' },
+    { step: '02', label: 'Map & Validate Columns' },
+    { step: '03', label: 'Train & Explore' },
+  ] as const
+
   return (
     <div className="space-y-6 max-w-5xl">
       <PageHeader
@@ -182,6 +192,49 @@ export function CsvUploadView() {
         }
         actions={<KnownLimitationsLink />}
       />
+
+      {/* 3-Step Pipeline Header */}
+      <ol
+        aria-label="Upload workflow stages"
+        className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden"
+      >
+        {pipelineSteps.map((item, idx) => {
+          const isComplete = idx < stepIndex || (idx === 2 && activeJob?.status === 'completed')
+          const isActive = idx === stepIndex && !(idx === 2 && activeJob?.status === 'completed')
+          return (
+            <li
+              key={item.step}
+              className={cn(
+                'flex items-center justify-between gap-2 px-4 py-3 text-xs transition-colors',
+                isActive
+                  ? 'bg-surface-elevated/60 text-foreground font-medium'
+                  : 'text-foreground-muted',
+              )}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span
+                  className={cn(
+                    'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px]',
+                    isComplete
+                      ? 'bg-accent text-accent-foreground'
+                      : isActive
+                        ? 'border border-accent text-accent'
+                        : 'border border-border text-foreground-subtle',
+                  )}
+                >
+                  {isComplete ? <Check className="h-3 w-3" aria-hidden="true" /> : item.step}
+                </span>
+                <span className="truncate">{item.label}</span>
+              </div>
+              {isActive && (
+                <span className="font-mono text-[10px] uppercase tracking-wider text-accent shrink-0">
+                  Active
+                </span>
+              )}
+            </li>
+          )
+        })}
+      </ol>
 
       {!preview && jobsQuery.data?.length === 0 && <FirstTimeGuideCard showActions={false} />}
 

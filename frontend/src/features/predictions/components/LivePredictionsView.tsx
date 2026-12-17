@@ -59,6 +59,7 @@ type PredictionSortKey = 'predictedClv' | 'historicalRevenue' | 'totalOrders' | 
 interface PageChartPoint {
   id: string
   label: string
+  fullName: string
   predicted90d: number
   historicalNet: number
 }
@@ -77,7 +78,7 @@ function PredictionBarTooltip({
   if (!pt) return null
   return (
     <div className="rounded-md border border-border bg-popover p-2.5 text-xs text-popover-foreground shadow-sm">
-      <div className="font-medium text-foreground mb-1">{pt.label}</div>
+      <div className="font-medium text-foreground mb-1">{pt.fullName}</div>
       <div className="flex items-center justify-between gap-4">
         <span className="text-foreground-muted">Predicted 90d</span>
         <span className="font-mono font-semibold text-accent">
@@ -203,12 +204,21 @@ export function LivePredictionsView() {
       items
         .filter((c) => c.predictedClv !== null)
         .slice(0, 10)
-        .map((c) => ({
-          id: c.id,
-          label: c.name ? c.name.slice(0, 12) : `ID ${c.id}`,
-          predicted90d: c.predictedClv ?? 0,
-          historicalNet: c.historicalRevenue ?? 0,
-        })),
+        .map((c) => {
+          const fullName = c.name?.trim() || `ID ${c.id}`
+          const label = c.name
+            ? c.name.length > 12
+              ? `${c.name.slice(0, 11)}…`
+              : c.name
+            : `ID ${c.id}`
+          return {
+            id: c.id,
+            label,
+            fullName,
+            predicted90d: c.predictedClv ?? 0,
+            historicalNet: c.historicalRevenue ?? 0,
+          }
+        }),
     [items],
   )
 
@@ -573,7 +583,31 @@ export function LivePredictionsView() {
                         </div>
                       </TableCell>
                       <TableCell className="text-right font-mono font-medium tabular-nums text-accent">
-                        {formatCurrency(row.predictedClv, currency)}
+                        <div>{formatCurrency(row.predictedClv, currency)}</div>
+                        {row.predictedClv !== null &&
+                          row.historicalRevenue !== null &&
+                          row.historicalRevenue > 0 && (
+                            <div className="mt-1 inline-flex items-center justify-end gap-1.5 font-mono text-[10px] font-normal text-foreground-muted">
+                              <span
+                                aria-hidden="true"
+                                className="inline-block h-1 w-10 rounded-full bg-surface-hover overflow-hidden"
+                              >
+                                <span
+                                  className="block h-full rounded-full bg-accent"
+                                  style={{
+                                    width: `${Math.min(
+                                      100,
+                                      Math.max(4, (row.predictedClv / row.historicalRevenue) * 100),
+                                    )}%`,
+                                  }}
+                                />
+                              </span>
+                              <span>
+                                {Math.round((row.predictedClv / row.historicalRevenue) * 100)}% of
+                                hist.
+                              </span>
+                            </div>
+                          )}
                       </TableCell>
                       <TableCell className="text-right font-mono tabular-nums text-foreground">
                         {formatCurrency(row.historicalRevenue, currency)}

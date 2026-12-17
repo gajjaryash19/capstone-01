@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import type { User } from '@supabase/supabase-js'
 import {
-  Activity,
   BookOpen,
   Check,
   Copy,
@@ -11,7 +9,6 @@ import {
   Mail,
   Monitor,
   Moon,
-  RefreshCw,
   SlidersHorizontal,
   Sun,
   User as UserIcon,
@@ -27,7 +24,6 @@ import type { Theme } from '@/context/theme-types'
 import { useExperienceStore } from '@/experience/store/useExperienceStore'
 import { useTheme } from '@/hooks/useTheme'
 import { useSmoothNavigate } from '@/experience/SceneTransitionContext'
-import { systemService } from '@/services/system'
 
 const ONBOARDING_DISMISSED_KEY = 'vyora_onboarding_dismissed'
 
@@ -212,18 +208,6 @@ export function ProfilePage() {
   const [copiedId, setCopiedId] = useState(false)
   const [guideDismissed, setGuideDismissed] = useState<boolean>(() => readGuideDismissed())
 
-  const healthQuery = useQuery({
-    queryKey: ['system-health'],
-    queryFn: systemService.getHealth,
-    retry: false,
-  })
-
-  const systemInfoQuery = useQuery({
-    queryKey: ['system-info'],
-    queryFn: systemService.getSystemInfo,
-    retry: false,
-  })
-
   const initials = getInitials(accountName)
   const isNameDirty = displayNameInput.trim().length > 0 && displayNameInput.trim() !== accountName
   const activeSessionExpiry = session?.expires_at
@@ -334,11 +318,6 @@ export function ProfilePage() {
     const nextDismissed = !guideDismissed
     writeGuideDismissed(nextDismissed)
     setGuideDismissed(nextDismissed)
-  }
-
-  function handleRetryDiagnostics() {
-    void healthQuery.refetch()
-    void systemInfoQuery.refetch()
   }
 
   return (
@@ -748,73 +727,6 @@ export function ProfilePage() {
                 {guideDismissed ? 'Show guide' : 'Hide guide'}
               </Button>
             </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <Activity className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                <CardTitle>API Connectivity</CardTitle>
-              </div>
-              <CardDescription>
-                Live health status and version telemetry from the Vyora inference service.
-              </CardDescription>
-            </div>
-            <Badge
-              variant={
-                healthQuery.isError
-                  ? 'destructive'
-                  : healthQuery.data?.status === 'ok'
-                    ? 'success'
-                    : 'secondary'
-              }
-              dot
-            >
-              {healthQuery.isPending
-                ? 'Checking'
-                : healthQuery.isError
-                  ? 'Unreachable'
-                  : `Healthy (${healthQuery.data?.status ?? 'ok'})`}
-            </Badge>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
-              <div className="space-y-1">
-                <dt className="text-muted-foreground">Service name</dt>
-                <dd className="font-medium text-foreground">
-                  {systemInfoQuery.data?.app_name ?? 'Vyora API'}
-                </dd>
-              </div>
-              <div className="space-y-1">
-                <dt className="text-muted-foreground">API version</dt>
-                <dd className="font-mono tabular-nums text-foreground">
-                  {systemInfoQuery.data?.version ?? (healthQuery.isPending ? 'Checking…' : '—')}
-                </dd>
-              </div>
-            </dl>
-
-            {healthQuery.isError && (
-              <p role="alert" className="text-xs text-destructive">
-                {healthQuery.error instanceof Error
-                  ? healthQuery.error.message
-                  : 'Unable to reach the Vyora API service.'}
-              </p>
-            )}
-
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 gap-2"
-              loading={healthQuery.isFetching || systemInfoQuery.isFetching}
-              onClick={handleRetryDiagnostics}
-            >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Verify connection</span>
-            </Button>
           </CardContent>
         </Card>
       </div>

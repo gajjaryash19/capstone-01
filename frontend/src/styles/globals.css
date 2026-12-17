@@ -96,6 +96,12 @@ html[data-reduced-motion='true'].theme-transitioning [role='dialog'] {
   font-feature-settings: 'tnum';
 }
 
+/* Defer layout and raster work for heavy below-the-fold non-pinned ledgers */
+.vyora-below-fold {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+
 /* Suppress native browser search clear button when components render custom clear triggers */
 input[type='search']::-webkit-search-cancel-button,
 input[type='search']::-webkit-search-decoration {

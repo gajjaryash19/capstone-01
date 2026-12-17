@@ -1,4 +1,4 @@
-import { memo, useState, useEffect } from 'react'
+import { memo, useState, useEffect, useMemo } from 'react'
 import { Search, X, RotateCcw, Filter } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -11,6 +11,7 @@ interface CustomerFilterBarProps {
   onSearchChange: (query: string) => void
   segmentFilter: CustomerSegmentFilter
   onSegmentChange: (segment: CustomerSegmentFilter) => void
+  availableSegments?: string[]
   churnRiskFilter: ChurnRiskFilter
   onChurnRiskChange: (risk: ChurnRiskFilter) => void
   onResetFilters: () => void
@@ -18,6 +19,15 @@ interface CustomerFilterBarProps {
   totalFiltered: number | null
   totalAll: number | null
 }
+
+const DEFAULT_SEGMENTS = [
+  'Champions',
+  'Loyal',
+  'Promising',
+  'Needs Attention',
+  'At Risk',
+  'Dormant',
+]
 
 const riskOptions: { label: string; value: ChurnRiskFilter }[] = [
   { label: 'All Risk Levels', value: 'all' },
@@ -31,6 +41,7 @@ function CustomerFilterBarComponent({
   onSearchChange,
   segmentFilter,
   onSegmentChange,
+  availableSegments = [],
   churnRiskFilter,
   onChurnRiskChange,
   onResetFilters,
@@ -41,18 +52,10 @@ function CustomerFilterBarComponent({
   const [localQuery, setLocalQuery] = useState(searchQuery)
   const [prevSearchQuery, setPrevSearchQuery] = useState(searchQuery)
   const debouncedQuery = useDebounce(localQuery, 150)
-  const [localSegment, setLocalSegment] = useState(segmentFilter === 'all' ? '' : segmentFilter)
-  const [prevSegmentFilter, setPrevSegmentFilter] = useState(segmentFilter)
-  const debouncedSegment = useDebounce(localSegment, 150)
 
   if (searchQuery !== prevSearchQuery) {
     setPrevSearchQuery(searchQuery)
     setLocalQuery(searchQuery)
-  }
-
-  if (segmentFilter !== prevSegmentFilter) {
-    setPrevSegmentFilter(segmentFilter)
-    setLocalSegment(segmentFilter === 'all' ? '' : segmentFilter)
   }
 
   useEffect(() => {
@@ -61,13 +64,14 @@ function CustomerFilterBarComponent({
     }
   }, [debouncedQuery, localQuery, searchQuery, onSearchChange])
 
-  useEffect(() => {
-    if (debouncedSegment !== localSegment) return
-    const value = debouncedSegment.trim()
-    if (value !== segmentFilter && (value || segmentFilter !== 'all')) {
-      onSegmentChange(value || 'all')
+  const segmentOptions = useMemo(() => {
+    const base = availableSegments.length > 0 ? availableSegments : DEFAULT_SEGMENTS
+    const unique = Array.from(new Set(base))
+    if (segmentFilter !== 'all' && !unique.includes(segmentFilter)) {
+      unique.unshift(segmentFilter)
     }
-  }, [debouncedSegment, localSegment, segmentFilter, onSegmentChange])
+    return unique
+  }, [availableSegments, segmentFilter])
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 sm:p-4 shadow-xs min-w-0">
@@ -126,38 +130,30 @@ function CustomerFilterBarComponent({
         </div>
       </div>
 
-      {/* Bottom Row: Filter Selectors */}
+      {/* Bottom Row: Dynamic Cohort & Risk Selectors */}
       <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-border/60">
         <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground mr-1 shrink-0">
           <Filter className="h-3 w-3" aria-hidden="true" />
           <span>Filters:</span>
         </span>
 
-        <div className="relative flex items-center w-full sm:w-44">
-          <Input
+        <div className="flex items-center w-full sm:w-auto">
+          <select
             id="segment-filter"
-            name="segment-filter"
-            autoComplete="off"
-            spellCheck={false}
             aria-label="Filter by segment"
-            value={localSegment}
-            onChange={(event) => setLocalSegment(event.target.value)}
-            placeholder="Segment…"
-            className="h-9 w-full pr-8 text-xs"
-          />
-          {localSegment && (
-            <button
-              type="button"
-              onClick={() => {
-                setLocalSegment('')
-                onSegmentChange('all')
-              }}
-              aria-label="Clear segment filter"
-              className="absolute right-1 min-h-[28px] min-w-[28px] flex items-center justify-center rounded-xs text-muted-foreground hover-fine:hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <X className="h-3 w-3" aria-hidden="true" />
-            </button>
-          )}
+            value={segmentFilter}
+            onChange={(event) => onSegmentChange(event.target.value as CustomerSegmentFilter)}
+            className="h-9 w-full sm:w-auto rounded-md border border-border bg-surface-elevated/60 px-2.5 py-1 text-xs text-foreground shadow-2xs hover:border-border-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+          >
+            <option value="all" className="bg-popover text-popover-foreground">
+              All Segments
+            </option>
+            {segmentOptions.map((seg) => (
+              <option key={seg} value={seg} className="bg-popover text-popover-foreground">
+                {seg}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="flex items-center w-full sm:w-auto">

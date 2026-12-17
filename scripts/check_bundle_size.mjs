@@ -137,5 +137,53 @@ verifyLazyChunk({
   required: true,
 });
 
+// Budget 4: Lazy GSAP & Lenis Chunk (never preloaded on initial entry HTML)
+verifyLazyChunk({
+  prefix: 'vendor-gsap-lenis-',
+  label: 'GSAP & Lenis',
+  maxGzipKb: 75.0,
+  required: true,
+});
+
+// Verify dist/index.html does not emit <link rel="modulepreload"> for GSAP, Recharts, or DotGrid
+const distDir = path.dirname(assetsDir);
+const indexHtmlPath = path.join(distDir, 'index.html');
+if (!fs.existsSync(indexHtmlPath)) {
+  console.error(`\n❌ Error: Could not locate dist/index.html at ${indexHtmlPath}.`);
+  failed = true;
+} else {
+  const indexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
+  const preloadTags = indexHtml.match(/<link[^>]+rel=["']modulepreload["'][^>]*>/gi) ?? [];
+  console.log('-'.repeat(70));
+  for (const prefix of ['vendor-gsap-lenis-', 'vendor-recharts-', 'DotGrid-']) {
+    const leaked = preloadTags.some((tag) => tag.includes(prefix));
+    if (leaked) {
+      console.error(`❌ PRELOAD VIOLATION: dist/index.html emits <link rel="modulepreload"> for ${prefix}*!`);
+      failed = true;
+    } else {
+      console.log(`✅ Preload Guard:    PASSED (no entry modulepreload for ${prefix}*)`);
+    }
+  }
+}
+
+// Budget 5: Optimized 512px PWA icon (< 35 kB)
+const publicIconCandidates = [
+  path.resolve(__dirname, '../frontend/public/icon-512.png'),
+  path.resolve(process.cwd(), 'public/icon-512.png'),
+];
+const iconPath = publicIconCandidates.find((p) => fs.existsSync(p));
+if (iconPath) {
+  const iconBytes = fs.statSync(iconPath).size;
+  const maxIconBytes = 35 * 1024;
+  console.log('-'.repeat(70));
+  console.log(`PWA Icon 512px Size: ${iconBytes.toLocaleString()} bytes (${(iconBytes / 1024).toFixed(2)} kB)`);
+  if (iconBytes > maxIconBytes) {
+    console.error(`❌ ICON BUDGET FAILED: icon-512.png exceeds 35.00 kB (${maxIconBytes.toLocaleString()} bytes)!`);
+    failed = true;
+  } else {
+    console.log('✅ PWA Icon Check:   PASSED (< 35.00 kB)');
+  }
+}
+
 console.log('='.repeat(70));
 process.exit(failed ? 1 : 0);

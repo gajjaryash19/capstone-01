@@ -134,16 +134,35 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
           )
         : null
 
-    if (sectionObserver) {
+    const observedIds = new Set<string>()
+    const observeSections = () => {
+      if (!sectionObserver) return true
       for (const item of navLinks) {
+        if (observedIds.has(item.href)) continue
         const el = document.querySelector(item.href)
-        if (el) sectionObserver.observe(el)
+        if (el) {
+          sectionObserver.observe(el)
+          observedIds.add(item.href)
+        }
       }
+      return observedIds.size >= navLinks.length
+    }
+
+    let domObserver: MutationObserver | null = null
+    if (sectionObserver && !observeSections() && typeof MutationObserver !== 'undefined') {
+      domObserver = new MutationObserver(() => {
+        if (observeSections()) {
+          domObserver?.disconnect()
+          domObserver = null
+        }
+      })
+      domObserver.observe(document.body, { childList: true, subtree: true })
     }
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId)
       window.removeEventListener('scroll', onScroll)
+      domObserver?.disconnect()
       sectionObserver?.disconnect()
     }
   }, [])

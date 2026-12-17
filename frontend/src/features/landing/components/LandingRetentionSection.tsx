@@ -342,7 +342,7 @@ export function LandingRetentionSection() {
               </p>
             </div>
 
-            <div className="lg:col-span-7 divide-y divide-border border-t border-b border-border">
+            <div className="vyora-below-fold lg:col-span-7 divide-y divide-border border-t border-b border-border">
               {FAQ_ITEMS.map((item, idx) => {
                 const isOpen = openFaqId === item.id
                 return (

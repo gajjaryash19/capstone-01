@@ -35,6 +35,11 @@ export function ColumnMappingForm({
   onAnalyze,
 }: ColumnMappingFormProps) {
   const columns = preview.columns
+  const requiredFields =
+    mapping.amountMode === 'line_total'
+      ? [mapping.customerId, mapping.invoiceDate, mapping.amountColumn]
+      : [mapping.customerId, mapping.invoiceDate, mapping.quantityColumn, mapping.unitPriceColumn]
+  const mappedRequiredCount = requiredFields.filter(Boolean).length
 
   const renderSelect = (
     id: string,
@@ -52,7 +57,7 @@ export function ColumnMappingForm({
         value={value ?? ''}
         required={required}
         onChange={(e) => onChange(e.target.value || null)}
-        className="w-full h-9 rounded-md border border-border bg-surface-elevated/60 px-2.5 text-xs text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="w-full h-10 rounded-md border border-border bg-surface-elevated/60 px-2.5 text-xs text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
       >
         <option value="" className="bg-popover text-popover-foreground">
           {required ? 'Select column…' : 'None (optional)'}
@@ -76,9 +81,14 @@ export function ColumnMappingForm({
             Verify the fields below before running the model.
           </p>
         </div>
-        <Badge variant="neutral" className="font-mono text-[11px]">
-          {preview.filename}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={canAnalyze ? 'success' : 'warning'} className="font-mono text-[11px]">
+            Required Mapped: {mappedRequiredCount}/{requiredFields.length}
+          </Badge>
+          <Badge variant="neutral" className="font-mono text-[11px]">
+            {preview.filename}
+          </Badge>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -111,7 +121,7 @@ export function ColumnMappingForm({
                 amountMode: e.target.value as CsvColumnMapping['amountMode'],
               }))
             }
-            className="w-full h-9 rounded-md border border-border bg-surface-elevated/60 px-2.5 text-xs text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="w-full h-10 rounded-md border border-border bg-surface-elevated/60 px-2.5 text-xs text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             <option value="line_total" className="bg-popover text-popover-foreground">
               Single Amount / Total Column
@@ -155,7 +165,7 @@ export function ColumnMappingForm({
             id="map-currency"
             value={currency}
             onChange={(e) => onChangeCurrency(e.target.value)}
-            className="w-full h-9 rounded-md border border-border bg-surface-elevated/60 px-2.5 text-xs text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="w-full h-10 rounded-md border border-border bg-surface-elevated/60 px-2.5 text-xs text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             <option value="GBP" className="bg-popover text-popover-foreground">
               GBP (£)

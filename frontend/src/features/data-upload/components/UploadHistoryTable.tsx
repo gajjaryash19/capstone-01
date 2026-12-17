@@ -20,7 +20,7 @@ export function UploadHistoryTable({ jobs }: { jobs: UploadJobResponse[] }) {
   const [expandedJobId, setExpandedJobId] = useState<string | null>(null)
 
   return (
-    <Card className="overflow-hidden">
+    <Card className="vyora-below-fold overflow-hidden">
       <div className="border-b border-border p-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-medium text-foreground">Recent Upload History</h2>
