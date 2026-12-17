@@ -24,7 +24,7 @@ export function AuthSuccessCard({ title, description }: AuthSuccessCardProps) {
         </p>
       </div>
       <div className="pt-2">
-        <Button asChild variant="outline" className="w-full h-11 rounded-xl text-xs font-medium">
+        <Button asChild variant="outline" className="w-full h-11 rounded-full text-xs font-medium">
           <Link to="/login" onPointerEnter={() => prefetchRoute('login')}>
             Back to Sign In
           </Link>

@@ -291,8 +291,19 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
             />
           </Link>
 
-          {/* Right: Circular Theme Toggle + Primary CTA Pill + Animated MENU Pill + 3-Card Dropdown */}
+          {/* Right: Chapter Progress + Theme Toggle + Primary CTA + MENU Pill */}
           <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <span
+              aria-hidden="true"
+              className="hidden md:inline-flex h-9 sm:h-10 items-center gap-2 rounded-full border border-border bg-surface/90 px-3.5 font-mono text-[11px] tabular-nums text-foreground-muted"
+            >
+              <span className="text-accent">
+                0{Math.max(1, navLinks.findIndex((item) => item.href === activeHref) + 1)}
+              </span>
+              <span className="text-border-strong">/</span>
+              <span>0{navLinks.length}</span>
+            </span>
+
             <div
               className={cn('pointer-events-auto', isHidden && !menuOpen && 'pointer-events-none')}
             >
@@ -377,7 +388,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                   ref={menuPanelRef}
                   role="dialog"
                   aria-label="Site Navigation"
-                  className="pointer-events-auto absolute right-0 top-[calc(100%+0.625rem)] z-50 flex w-[min(calc(100vw-2rem),304px)] origin-top-right flex-col gap-2.5"
+                  className="pointer-events-auto absolute right-0 top-[calc(100%+0.625rem)] z-50 flex w-[calc(100vw-2rem)] sm:w-[320px] max-w-[360px] origin-top-right flex-col gap-2.5"
                 >
                   {/* Card 1: Section Links with Active Accent Indicator */}
                   <m.nav
@@ -385,6 +396,16 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                     {...cardMotion(0)}
                     className="rounded-2xl border border-border-strong bg-surface-elevated p-2.5 text-foreground shadow-popover"
                   >
+                    <div
+                      aria-hidden="true"
+                      className="mb-1.5 flex items-center justify-between border-b border-border/70 px-3.5 pb-2 pt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-foreground-subtle"
+                    >
+                      <span>Chapters</span>
+                      <span className="tabular-nums text-foreground-muted">
+                        0{Math.max(1, navLinks.findIndex((item) => item.href === activeHref) + 1)} /
+                        0{navLinks.length}
+                      </span>
+                    </div>
                     <ul className="flex flex-col gap-0.5">
                       {navLinks.map((link, idx) => {
                         const isActive = activeHref === link.href
@@ -396,14 +417,20 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                               onClick={(e) => handleNavClick(e, link.href)}
                               aria-current={isActive ? 'location' : undefined}
                               className={cn(
-                                'group flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[13px] font-medium uppercase tracking-[0.06em] transition-colors duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                                'group flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-[13px] font-medium uppercase tracking-[0.06em] transition-colors duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                                 isActive
                                   ? 'bg-surface-hover text-foreground'
                                   : 'text-foreground-muted hover:bg-surface-hover/65 hover:text-foreground',
                               )}
                             >
-                              <span className="transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none group-hover:translate-x-1">
-                                {link.label}
+                              <span className="flex items-center gap-2.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none group-hover:translate-x-1">
+                                <span
+                                  aria-hidden="true"
+                                  className="font-mono text-[10px] text-foreground-subtle tabular-nums"
+                                >
+                                  0{idx + 1}
+                                </span>
+                                <span>{link.label}</span>
                               </span>
                               <span
                                 aria-hidden="true"

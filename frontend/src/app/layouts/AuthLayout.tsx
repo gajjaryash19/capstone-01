@@ -1,13 +1,11 @@
 import { useEffect, useState, lazy, Suspense, type ReactNode } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import { m, AnimatePresence, useReducedMotion } from 'motion/react'
 import { ThemeToggle } from '@/components/navigation/ThemeToggle'
 import { useTheme } from '@/hooks/useTheme'
-import { VyoraStaticLogo } from '@/components/brand/VyoraStaticLogo'
+import { VyoraStaticLogo, VyoraStaticSymbol } from '@/components/brand/VyoraStaticLogo'
 import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
 import { prefetchRoute } from '@/lib/router/prefetch'
-import { EASINGS, DURATION } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 
 const LazyVyoraDotMark = lazy(() =>
@@ -22,7 +20,6 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ children }: AuthLayoutProps) {
   const location = useLocation()
-  const shouldReduceMotion = useReducedMotion()
   const { resolvedTheme } = useTheme()
   const isLightMode = resolvedTheme === 'light'
   const [isDesktopPanel, setIsDesktopPanel] = useState<boolean>(() =>
@@ -189,6 +186,11 @@ export function AuthLayout({ children }: AuthLayoutProps) {
 
         {/* Centered Bespoke Form Surface (Unboxed Editorial Hierarchy) */}
         <div className="my-auto py-4 sm:py-6 w-full max-w-[420px] mx-auto space-y-5">
+          <div className="flex lg:hidden items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground-subtle">
+            <VyoraStaticSymbol size="xs" tone="monochrome" className="text-accent" />
+            <span>Customer Revenue Intelligence</span>
+          </div>
+
           {isAuthSwitchable && (
             <nav
               aria-label="Mobile authentication mode"
@@ -223,20 +225,9 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             </nav>
           )}
 
-          <AnimatePresence mode="wait" initial={false}>
-            <m.div
-              key={location.pathname}
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
-              transition={{
-                duration: shouldReduceMotion ? 0.01 : DURATION.normal,
-                ease: EASINGS.out,
-              }}
-            >
-              {children}
-            </m.div>
-          </AnimatePresence>
+          <div key={location.pathname} className="animate-auth-enter">
+            {children ?? <Outlet />}
+          </div>
         </div>
 
         {/* Footer Strip */}

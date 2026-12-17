@@ -129,9 +129,9 @@ const EFFECTS: Record<RotatingTextEffect, (up: boolean) => EffectPreset> = {
   slide: (up) => ({
     initial: { y: up ? '100%' : '-100%', opacity: 0 },
     animate: { y: 0, opacity: 1 },
-    exit: { y: up ? '-120%' : '120%', opacity: 0 },
-    transition: { type: 'spring', damping: 26, stiffness: 360 },
-    exitTransition: { type: 'tween', duration: 0.18, ease: [0.4, 0, 1, 1] },
+    exit: { y: up ? '-105%' : '105%', opacity: 0 },
+    transition: { type: 'tween', duration: 0.42, ease: [0.16, 1, 0.3, 1] },
+    exitTransition: { type: 'tween', duration: 0.2, ease: [0.4, 0, 1, 1] },
   }),
   flip: (up) => ({
     initial: { rotateX: up ? -90 : 90, opacity: 0, transformPerspective: 480 },

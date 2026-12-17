@@ -45,7 +45,7 @@ export function ProtectedRoute() {
   return <Outlet />
 }
 
-export function PublicAuthRoute({ children }: { children: React.ReactNode }) {
+export function PublicAuthRoute({ children }: { children?: React.ReactNode }) {
   const { user, isLoading } = useAuth()
   const location = useLocation()
   const sceneTransition = useSmoothNavigate()
@@ -73,7 +73,7 @@ export function PublicAuthRoute({ children }: { children: React.ReactNode }) {
     return <SceneRedirect to={destination} replace statusText="Entering workspace" />
   }
 
-  return <>{children}</>
+  return <>{children ?? <Outlet />}</>
 }
 
 export function AuthCallbackRoute() {

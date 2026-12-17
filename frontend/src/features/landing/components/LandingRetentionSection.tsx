@@ -221,16 +221,16 @@ export function LandingRetentionSection() {
       aria-label="Retention decisions and common questions"
       className="relative z-40 scroll-mt-24 border-t border-border bg-background text-foreground"
     >
-      {/* Retention Action Framework */}
-      <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 pt-24 pb-20 sm:pt-28 sm:pb-24 space-y-12 sm:space-y-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-          <div className="lg:col-span-7 space-y-4">
+      {/* Retention Action Framework — Asymmetric Sticky Left / Numbered Ledger Right */}
+      <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 pt-24 pb-20 sm:pt-28 sm:pb-24">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+          <div className="lg:col-span-5 lg:sticky lg:top-28 lg:self-start space-y-6">
             <div className="font-mono text-xs uppercase tracking-[0.14em] text-foreground-subtle">
               04 · Retention Priorities
             </div>
             <h2
               ref={headingRef}
-              className="font-display text-[clamp(2.2rem,4.3vw,3.9rem)] font-semibold tracking-[-0.04em] leading-[1.03] text-balance"
+              className="font-display text-[clamp(2.2rem,4.1vw,3.7rem)] font-semibold tracking-[-0.04em] leading-[1.03] text-balance"
             >
               Know which buyers to protect, win back, or{' '}
               <span className="whitespace-nowrap">
@@ -238,55 +238,62 @@ export function LandingRetentionSection() {
                 <DisplayPeriod />
               </span>
             </h2>
+            <p className="max-w-md text-sm sm:text-base leading-[1.68] text-foreground-muted text-pretty">
+              Signed 90-day projections sort active accounts from dormant outliers so retention
+              offers reach buyers still in cycle.
+            </p>
+            <div>
+              <Link
+                to={targetHref}
+                onPointerEnter={handlePrefetch}
+                onFocus={handlePrefetch}
+                className="group inline-flex h-11 items-center gap-2.5 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.97] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span>{user ? 'Open Workspace' : 'Try Vyora'}</span>
+                <ArrowRight
+                  className="h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </Link>
+            </div>
           </div>
 
-          <div className="lg:col-span-5 flex lg:justify-end">
-            <Link
-              to={targetHref}
-              onPointerEnter={handlePrefetch}
-              onFocus={handlePrefetch}
-              className="group inline-flex h-11 items-center gap-2.5 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.97] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span>{user ? 'Open Workspace' : 'Try Vyora'}</span>
-              <ArrowRight
-                className="h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </Link>
-          </div>
-        </div>
+          <div
+            ref={tiersRef}
+            className="lg:col-span-7 divide-y divide-border border-t border-b border-border"
+          >
+            {DECISION_TIERS.map((tier, idx) => (
+              <div
+                key={tier.id}
+                className="group relative py-6 sm:py-7 pl-4 sm:pl-5 pr-2 transition-colors duration-200 hover-fine:hover:bg-surface/65"
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-y-4 left-0 w-[2px] origin-top scale-y-0 bg-accent transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:scale-y-100"
+                />
 
-        <div ref={tiersRef} className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {DECISION_TIERS.map((tier, idx) => (
-            <div
-              key={tier.id}
-              className="group relative overflow-hidden flex flex-col justify-between gap-6 rounded-2xl border border-border bg-surface p-6 sm:p-7 transition-[transform,border-color,background-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:-translate-y-0.5 hover-fine:hover:border-border-strong hover-fine:hover:bg-surface-elevated"
-            >
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-[2px] origin-left scale-x-0 bg-accent transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:scale-x-100"
-              />
-
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-border/80">
+                <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-2.5">
+                  <div className="flex items-baseline gap-3">
+                    <span className="font-mono text-xs text-foreground-subtle tabular-nums">
+                      0{idx + 1}
+                    </span>
+                    <h3 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
+                      {tier.title}
+                    </h3>
+                  </div>
                   <span className="font-mono text-xs text-accent">{tier.cadence}</span>
-                  <span className="font-mono text-xs text-foreground-subtle tabular-nums">
-                    0{idx + 1}
-                  </span>
                 </div>
-                <h3 className="font-display text-xl font-semibold tracking-tight text-foreground">
-                  {tier.title}
-                </h3>
-                <p className="text-xs sm:text-sm leading-relaxed text-foreground-muted text-pretty">
+
+                <p className="text-sm leading-relaxed text-foreground-muted text-pretty sm:pl-7">
                   {tier.summary}
                 </p>
-              </div>
 
-              <div className="font-mono text-[11px] text-foreground-subtle border-t border-border/70 pt-3">
-                {tier.action}
+                <div className="mt-3 pt-2.5 border-t border-border/60 sm:ml-7 font-mono text-[11px] text-foreground-subtle">
+                  {tier.action}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
 

@@ -199,9 +199,12 @@ export function LandingFooter() {
       xTo((e.clientX - centerX) * 0.16)
       yTo((e.clientY - centerY) * 0.2)
     }
-    const onLeave = () => {
+    const invalidateRect = () => {
       centerX = 0
       centerY = 0
+    }
+    const onLeave = () => {
+      invalidateRect()
       xTo(0)
       yTo(0)
     }
@@ -209,10 +212,14 @@ export function LandingFooter() {
     cta.addEventListener('mouseenter', cacheRect, { passive: true })
     cta.addEventListener('mousemove', onMove, { passive: true })
     cta.addEventListener('mouseleave', onLeave)
+    window.addEventListener('scroll', invalidateRect, { passive: true })
+    window.addEventListener('resize', invalidateRect, { passive: true })
     return () => {
       cta.removeEventListener('mouseenter', cacheRect)
       cta.removeEventListener('mousemove', onMove)
       cta.removeEventListener('mouseleave', onLeave)
+      window.removeEventListener('scroll', invalidateRect)
+      window.removeEventListener('resize', invalidateRect)
     }
   }, [])
 
@@ -295,7 +302,7 @@ export function LandingFooter() {
     <footer
       ref={footerRef}
       id="footer"
-      className="relative z-[42] min-h-[96svh] flex flex-col justify-between overflow-hidden border-t border-border bg-surface text-foreground-muted"
+      className="relative z-[42] min-h-[76svh] flex flex-col justify-between overflow-hidden border-t border-border bg-surface text-foreground-muted"
     >
       <div
         ref={footerInnerRef}
@@ -451,18 +458,12 @@ export function LandingFooter() {
                 </li>
                 <li>
                   <Link
-                    to="/login"
-                    onPointerEnter={() => {
-                      prefetchRoute('authLayout')
-                      prefetchRoute('login')
-                    }}
-                    onFocus={() => {
-                      prefetchRoute('authLayout')
-                      prefetchRoute('login')
-                    }}
+                    to={targetHref}
+                    onPointerEnter={prefetchTarget}
+                    onFocus={prefetchTarget}
                     className={navLinkClass}
                   >
-                    <span>Sign in</span>
+                    <span>{user ? 'Open Workspace' : 'Sign in'}</span>
                     <ArrowRight
                       className="h-3.5 w-3.5 text-foreground-subtle transition-[color,transform] duration-200 group-hover:text-accent group-hover:translate-x-0.5"
                       aria-hidden="true"
@@ -501,6 +502,15 @@ export function LandingFooter() {
                     <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.2" />
                   </radialGradient>
                 </defs>
+                {/* Architectural frame registration crosshairs */}
+                <g className="stroke-border-strong" strokeWidth="1" opacity="0.55">
+                  <line x1="0" y1="0" x2="18" y2="0" />
+                  <line x1="0" y1="0" x2="0" y2="18" />
+                  <line x1="1000" y1="0" x2="982" y2="0" />
+                  <line x1="1000" y1="0" x2="1000" y2="18" />
+                  <line x1="500" y1="0" x2="500" y2="10" />
+                  <line x1="500" y1="215" x2="500" y2="225" />
+                </g>
                 <text
                   x="500"
                   y="196"

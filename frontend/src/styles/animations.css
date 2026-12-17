@@ -55,6 +55,21 @@
   animation: vyoraWorkspaceEnter 160ms var(--ease-out) both;
 }
 
+@keyframes vyoraAuthEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-auth-enter {
+  animation: vyoraAuthEnter 150ms var(--ease-out) both;
+}
+
 @keyframes vyoraLookupEnter {
   from {
     opacity: 0.35;
