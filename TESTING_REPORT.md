@@ -1,0 +1,104 @@
+# White-Box QA and Bug-Fixing Report
+
+**Project:** Vyora / Capstone frontend  
+**Role:** Senior QA Engineer, white-box tester, and bug-fixing specialist  
+**Session date:** 18 December 2026  
+**Test framework:** Vitest 5.1.2, Testing Library, jsdom, MSW 3.0.10
+
+## Previous work before this session
+
+- Established the Vitest configuration and shared jsdom/MSW setup.
+- Added the root `npm test` and `npm run test:watch` commands.
+- Added the earlier frontend QA report in `docs/testing/vitest-test-report.md`.
+- Verified the earlier baseline of 16 test files and 49 passing tests.
+- Fixed the CI MSW option compatibility issue through the existing QA branch workflow.
+
+## Work completed in this session
+
+- Inspected the existing branch, remote, merge state, staged changes, and test inventory.
+- Completed the pending Git merge without discarding staged project work.
+- Added the Vitest V8 coverage provider so coverage reports can run locally and in CI.
+- Added white-box tests for:
+  - utility class merging;
+  - upload-quality normalization and boundary values;
+  - reduced-motion storage fallback and precedence;
+  - touch/mobile and system motion detection;
+  - debounce timing and cancellation;
+  - analytics, system, and upload service request construction;
+  - route-prefetch network policy and duplicate suppression;
+  - feedback, loading, empty, and authentication notice components;
+  - API error payloads, missing sessions, plain-text truncation, and timeout behavior.
+- Fixed reduced-motion fallback when the new storage key is invalid but the legacy key is valid.
+- Fixed API abort handling across Node/jsdom `DOMException` implementations.
+- Fixed TypeScript typing in the route-loader test mock.
+- Added `frontend/coverage/` to Git and ESLint ignores.
+
+## Test results
+
+| Metric | Before this session | Final |
+| --- | ---: | ---: |
+| Test files | 19 | 24 |
+| Tests | 61 | 79 |
+| Passed | 61 | 79 |
+| Failed | 0 | 0 |
+| Statement coverage | 60.16% | 60.77% |
+| Branch coverage | 49.84% | 50.99% |
+| Function coverage | 57.33% | 58.39% |
+| Line coverage | 62.84% | 63.40% |
+
+The final command was:
+
+```powershell
+npm test -- --coverage --reporter=dot
+```
+
+Final result: **24 test files passed and 79 tests passed in 23.61 seconds**.
+
+## Additional verification
+
+- `npm run build` — passed; TypeScript and Vite production build completed successfully.
+- `npm run lint` — passed with no errors.
+- Focused regression suites — passed after each bug fix.
+- GitHub pushes — successful to the `vitest-qa-report` branch.
+
+## Bugs discovered and fixed
+
+### 1. Invalid reduced-motion preference blocked legacy fallback
+
+**Cause:** The new storage key was selected whenever it was non-empty, even when its value was invalid.  
+**Fix:** Check the new and legacy keys in order and return the first valid preference.  
+**File:** `frontend/src/experience/a11y/reducedMotionUtils.ts`
+
+### 2. Aborted API requests leaked a raw AbortError
+
+**Cause:** Node fetch and jsdom can provide different `DOMException` constructors, so `instanceof DOMException` was not portable.  
+**Fix:** Recognize both DOM exceptions and errors whose name is `AbortError`, then normalize them to `ApiError` status 408 with code `TIMEOUT`.  
+**File:** `frontend/src/lib/api-client.ts`
+
+### 3. Test-only route mock failed TypeScript build
+
+**Cause:** The dynamic import mock returned an incomplete module shape and then a DOM element instead of a React element.  
+**Fix:** Return typed named/default exports using `React.createElement`.  
+**File:** `frontend/src/lib/router/__tests__/prefetch.test.ts`
+
+## Commits created in this session
+
+| Timestamp (IST) | Commit | Message | Push |
+| --- | --- | --- | --- |
+| 2026-12-18 06:22:23 | `45babfe` | `merge: integrate latest main with project updates` | QA branch |
+| 2026-12-18 10:37:36 | `ec85ff5` | `test: cover utility boundaries and motion fallback` | QA branch |
+| 2026-12-18 10:38:04 | `41fe3ac` | `test: cover debounce timing behavior` | QA branch |
+| 2026-12-18 10:39:04 | `e68b155` | `test: cover service request contracts` | QA branch |
+| 2026-12-18 10:39:23 | `11b4908` | `chore: ignore generated coverage output` | QA branch |
+| 2026-12-18 10:41:32 | `fed313b` | `test: cover route prefetch policy` | QA branch |
+| 2026-12-18 11:11:35 | `1e81cd0` | `test: cover feedback state components` | QA branch |
+| 2026-12-18 11:14:52 | `8fc8ca2` | `fix: normalize cross-runtime request aborts` | QA branch |
+| 2026-12-18 11:16:46 | `36ff6d5` | `test: fix route loader mock typing` | QA branch |
+
+This report is the tenth session commit and records the final verification state.
+
+## Remaining issues
+
+- Overall coverage is below the requested 80% target. The largest remaining gaps are chart-heavy views, navigation flows, route pages, Supabase initialization, and route prefetch branches.
+- jsdom reports expected non-failing notices for canvas/WebGL and `window.scrollTo()` behavior.
+- Playwright E2E and backend pytest remain separate verification layers and were not counted in the Vitest metrics above.
