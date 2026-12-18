@@ -37,15 +37,21 @@ jobs:
       - name: Install backend and data pipeline dependencies
         run: pip install -r backend/requirements-dev.txt -r data-pipeline/requirements.txt
 
+      - name: Run secret scanner
+        run: python scripts/check_secrets.py
+
+      - name: Check OpenAPI snapshot sync
+        run: python scripts/check_openapi.py
+
       - name: Run database migrations
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clv_test
         run: python -m alembic upgrade head
 
-      - name: Run backend tests
+      - name: Run backend and pipeline tests with coverage gate
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clv_test
-        run: python -m pytest
+        run: python -m pytest --cov=backend --cov=clv_core --cov-report=term-missing --cov-fail-under=75
 
   frontend-checks:
     runs-on: ubuntu-latest
@@ -74,8 +80,8 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
-      - name: Run unit and component tests
-        run: npm test
+      - name: Run unit and component tests with coverage
+        run: npx vitest run --coverage --coverage.thresholds.lines=65
 
       - name: Build frontend
         run: npm run build
@@ -101,3 +107,15 @@ jobs:
         env:
            LHCI_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run lhci
+
+  docker-build-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Build backend and frontend Docker images
+        run: |
+          docker build -f backend/Dockerfile -t vyora-backend:ci .
+          docker build -f frontend/Dockerfile -t vyora-frontend:ci frontend
+          docker images vyora-backend:ci vyora-frontend:ci --format "{{.Repository}}:{{.Tag}} -> {{.Size}}"

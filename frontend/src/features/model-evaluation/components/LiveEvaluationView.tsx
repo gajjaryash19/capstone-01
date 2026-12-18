@@ -40,6 +40,12 @@ const LiveEvaluationComparisonChart = lazy(() =>
   })),
 )
 
+const EvaluationDiagnosticsSection = lazy(() =>
+  import('./EvaluationDiagnosticsSection').then((m) => ({
+    default: m.EvaluationDiagnosticsSection,
+  })),
+)
+
 const METRIC_GLOSSARY = [
   {
     term: 'MAE (Average Miss in Money)',
@@ -71,6 +77,11 @@ export function LiveEvaluationView() {
       ? ['analytics', 'model-evaluation', datasetId]
       : ['analytics', 'model-evaluation'],
     queryFn: () => analyticsService.getModelEvaluation(datasetId),
+  })
+
+  const runsQuery = useQuery({
+    queryKey: datasetId ? ['analytics', 'model-runs', datasetId] : ['analytics', 'model-runs'],
+    queryFn: () => analyticsService.getModelRuns(datasetId),
   })
 
   const evaluation = evaluationQuery.data
@@ -238,6 +249,15 @@ export function LiveEvaluationView() {
           />
         </Suspense>
       </div>
+
+      {/* Gains / Lift, Rank Correlation, Bootstrap Significance, Classifier Check & Run History */}
+      <Suspense fallback={<LoadingState message="Loading evaluation diagnostics…" className="h-48" />}>
+        <EvaluationDiagnosticsSection
+          diagnostics={evaluation.diagnostics}
+          runs={runsQuery.data?.runs ?? []}
+          currency={currency}
+        />
+      </Suspense>
 
       {/* Plain-Language Metric Explanations & Observed Limitations */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

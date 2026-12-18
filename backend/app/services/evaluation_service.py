@@ -1,15 +1,18 @@
-"""Model evaluation metrics and baseline comparison service."""
+"""Model evaluation metrics, diagnostics, and run history service."""
 from collections import defaultdict
-from typing import Optional
+import json
+from typing import Any, Optional
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.app.db.models import EvaluationMetric, SYSTEM_OWNER_ID
-from backend.app.db.queries import resolve_workspace_with_run
+from backend.app.db.models import EvaluationMetric, ModelRun, SYSTEM_OWNER_ID
+from backend.app.db.queries import resolve_workspace_scope, resolve_workspace_with_run
 from backend.app.schemas.model_evaluation import (
     MetricComparison,
     ModelEvaluationResponse,
+    ModelRunHistoryItem,
+    ModelRunHistoryResponse,
     SplitMetric,
 )
 
@@ -96,6 +99,15 @@ def get_latest_model_evaluation(
                 )
             )
 
+    diagnostics: Optional[dict[str, Any]] = None
+    if getattr(latest_run, "diagnostics_json", None):
+        try:
+            parsed_diag = json.loads(latest_run.diagnostics_json)
+            if isinstance(parsed_diag, dict):
+                diagnostics = parsed_diag
+        except json.JSONDecodeError:
+            diagnostics = None
+
     return ModelEvaluationResponse(
         modelRunId=latest_run.model_run_id,
         modelName=latest_run.model_name,
@@ -108,6 +120,58 @@ def get_latest_model_evaluation(
         currency=latest_run.currency,
         trainingCohortSize=latest_run.training_cohort_size or 0,
         status=latest_run.status,
+        seed=getattr(latest_run, "seed", None),
+        dataHash=getattr(latest_run, "data_hash", None),
+        artifactHash=getattr(latest_run, "artifact_hash", None),
+        artifactSizeBytes=getattr(latest_run, "artifact_size_bytes", None),
         splits=dict(splits),
         comparison=comparisons,
+        diagnostics=diagnostics,
     )
+
+
+def list_model_run_history(
+    db: Session,
+    *,
+    user_id: str = SYSTEM_OWNER_ID,
+    dataset_id: Optional[str] = None,
+    limit: int = 20,
+) -> ModelRunHistoryResponse:
+    """Return saved model run history and provenance for comparison."""
+    if dataset_id is not None:
+        owner_id, resolved_dataset_id = resolve_workspace_scope(db, user_id, dataset_id=dataset_id)
+        stmt = (
+            select(ModelRun)
+            .where(ModelRun.owner_id == owner_id, ModelRun.dataset_id == resolved_dataset_id)
+            .order_by(ModelRun.created_at.desc())
+            .limit(limit)
+        )
+    else:
+        stmt = (
+            select(ModelRun)
+            .where(ModelRun.owner_id.in_([user_id, SYSTEM_OWNER_ID]))
+            .order_by(ModelRun.created_at.desc())
+            .limit(limit)
+        )
+
+    runs = list(db.scalars(stmt).all())
+    items = [
+        ModelRunHistoryItem(
+            modelRunId=r.model_run_id,
+            datasetId=r.dataset_id,
+            modelName=r.model_name,
+            version=r.version,
+            cutoffDate=r.cutoff_date.isoformat(),
+            horizonDays=r.horizon_days,
+            currency=r.currency,
+            trainingCohortSize=r.training_cohort_size or 0,
+            status=r.status,
+            seed=getattr(r, "seed", None),
+            dataHash=getattr(r, "data_hash", None),
+            artifactHash=getattr(r, "artifact_hash", None),
+            artifactSizeBytes=getattr(r, "artifact_size_bytes", None),
+            createdAt=r.created_at.isoformat(),
+        )
+        for r in runs
+    ]
+    return ModelRunHistoryResponse(runs=items)

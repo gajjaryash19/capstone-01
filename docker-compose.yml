@@ -59,16 +59,43 @@ services:
       DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-vyora}}
       ENVIRONMENT: ${ENVIRONMENT:-production}
       CORS_ORIGINS: ${DOCKER_CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173,http://127.0.0.1:5173}
+      ALLOW_LOCAL_CORS: ${ALLOW_LOCAL_CORS:-true}
+      ENABLE_API_DOCS: ${ENABLE_API_DOCS:-false}
+      USE_EXTERNAL_WORKER: ${USE_EXTERNAL_WORKER:-true}
       SUPABASE_URL: ${SUPABASE_URL:-${VITE_SUPABASE_URL:-}}
       SUPABASE_KEY: ${SUPABASE_KEY:-${VITE_SUPABASE_PUBLISHABLE_KEY:-${VITE_SUPABASE_ANON_KEY:-}}}
       SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-}
       SUPABASE_JWT_AUDIENCE: ${SUPABASE_JWT_AUDIENCE:-authenticated}
+    volumes:
+      - vyora_artifacts:/app/data/model_artifacts
     healthcheck:
       test: ["CMD", "python", "-c", "import http.client; conn = http.client.HTTPConnection('127.0.0.1', 8000, timeout=3); conn.request('GET', '/health'); res = conn.getresponse(); raise SystemExit(0 if res.status == 200 else 1)"]
       interval: 10s
       timeout: 5s
       start_period: 10s
       retries: 5
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "-m", "backend.app.worker"]
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-vyora}}
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      MODEL_ARTIFACTS_DIR: /app/data/model_artifacts
+    volumes:
+      - vyora_artifacts:/app/data/model_artifacts
+    healthcheck:
+      test: ["CMD", "python", "-c", "from sqlalchemy import text; from backend.app.db.session import SessionLocal; s = SessionLocal(); s.execute(text('SELECT 1')); s.close()"]
+      interval: 20s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
 
   web:
     build:
@@ -89,3 +116,4 @@ services:
 
 volumes:
   vyora_pgdata:
+  vyora_artifacts:

@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -12,6 +12,7 @@ class WorkspaceDatasetItem(BaseModel):
     dateMin: Optional[str] = None
     dateMax: Optional[str] = None
     status: str = "ready"
+    retrainSchedule: str = "manual"
     customerCount: int = 0
     modelRunId: Optional[str] = None
     isDemo: bool = False
@@ -30,6 +31,7 @@ class DatasetUpdateRequest(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=255)
     currency: Optional[str] = Field(None, min_length=3, max_length=3, pattern="^[A-Za-z]{3}$")
     horizonDays: Optional[int] = Field(None, ge=30, le=365)
+    retrainSchedule: Optional[Literal["manual", "weekly", "monthly"]] = None
 
 
 class ActionCustomerItem(BaseModel):
@@ -53,3 +55,41 @@ class ActionCenterResponse(BaseModel):
     bestGoingQuiet: List[ActionCustomerItem] = Field(default_factory=list)
     likelyToBuySoon: List[ActionCustomerItem] = Field(default_factory=list)
     sleepingCustomers: List[ActionCustomerItem] = Field(default_factory=list)
+
+
+class AuditLogItem(BaseModel):
+    id: str
+    action: str
+    resourceType: str
+    resourceId: Optional[str] = None
+    resourceName: Optional[str] = None
+    details: Optional[Dict[str, Any]] = None
+    createdAt: str
+
+
+class AuditLogListResponse(BaseModel):
+    events: List[AuditLogItem] = Field(default_factory=list)
+
+
+class WorkspaceDeleteResponse(BaseModel):
+    status: str = "deleted"
+    datasetsDeleted: int = 0
+    uploadJobsDeleted: int = 0
+    customersDeleted: int = 0
+
+
+class WorkspaceMemberInviteRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=255)
+    role: Literal["viewer", "editor"] = "editor"
+
+
+class WorkspaceMemberItem(BaseModel):
+    id: str
+    memberEmail: str
+    role: str
+    status: str
+    createdAt: str
+
+
+class WorkspaceMemberListResponse(BaseModel):
+    members: List[WorkspaceMemberItem] = Field(default_factory=list)

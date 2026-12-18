@@ -4,8 +4,8 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
+from backend.app.api.deps import get_tenant_db
 from backend.app.core.auth import AuthenticatedUser, get_current_user
-from backend.app.db.session import get_db
 from backend.app.schemas.customer import CustomerDetail, CustomerSummary
 from backend.app.schemas.errors import StandardErrorResponse
 from backend.app.schemas.pagination import PaginatedResponse
@@ -43,7 +43,7 @@ def list_customers(
     ] = Query("predictedClv", description="Sort field name"),
     dir: Literal["asc", "desc"] = Query("desc", description="Sort direction"),
     current_user: AuthenticatedUser = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_tenant_db),
 ):
     """Paginated, searchable, and filterable customer analytics directory."""
     return list_customers_paginated(
@@ -70,7 +70,7 @@ def get_customer_detail(
     customer_id: str,
     datasetId: Optional[str] = Query(None, description="Optional dataset scope override"),
     current_user: AuthenticatedUser = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_tenant_db),
 ):
     """Retrieve full customer details, historical RFM metrics, and batch 90-day predictions."""
     return get_customer_detail_record(

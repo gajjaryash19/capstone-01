@@ -44,6 +44,8 @@ class Dataset(Base):
     date_min = Column(Date, nullable=True)
     date_max = Column(Date, nullable=True)
     status = Column(String(32), nullable=False, default="ready", server_default="ready")
+    retrain_schedule = Column(String(16), nullable=False, default="manual", server_default="manual")
+    next_retrain_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(
         DateTime(timezone=True),

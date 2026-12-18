@@ -1,6 +1,7 @@
 """Shared transaction cleaning and pre-training CSV validation rules."""
 from __future__ import annotations
 
+import re
 from typing import Any, Dict, List, Literal, Mapping, Optional, Tuple
 
 import numpy as np
@@ -219,6 +220,8 @@ def _prepare_csv_workframe(
         "customerNameColumn",
         "customerEmailColumn",
         "segmentColumn",
+        "currencyColumn",
+        "productColumn",
     ):
         opt_col = _mapping_field(mapping, opt_key)
         if opt_col:
@@ -273,6 +276,7 @@ def _prepare_csv_workframe(
         ("name", "customerNameColumn", 255),
         ("email", "customerEmailColumn", 255),
         ("source_segment", "segmentColumn", 50),
+        ("product_name", "productColumn", 255),
     ):
         src_col = _mapping_field(mapping, map_key)
         if src_col:
@@ -342,6 +346,78 @@ def clean_csv_transactions(
         "date_max": clean["invoice_date"].max().date().isoformat(),
     }
     return clean, notes
+
+
+_CURRENCY_HEADER_ALIASES = frozenset(
+    {"currency", "currency_code", "curr", "ccy", "iso_currency", "order_currency"}
+)
+_CURRENCY_SYMBOLS: Dict[str, str] = {
+    "£": "GBP",
+    "$": "USD",
+    "€": "EUR",
+    "¥": "JPY",
+    "₹": "INR",
+}
+
+
+def _detect_currency_mix(
+    df_raw: pd.DataFrame,
+    mapping: Any,
+    raw_amt_col: Optional[str],
+) -> Optional[Dict[str, str]]:
+    """Detect mixed currencies in an explicit/inferred currency column or amount symbols."""
+    currency_col = _mapping_field(mapping, "currencyColumn")
+    if not currency_col:
+        for col in df_raw.columns:
+            norm = re.sub(r"[\s\-]+", "_", str(col).strip().lower())
+            if norm in _CURRENCY_HEADER_ALIASES:
+                currency_col = col
+                break
+
+    if currency_col and currency_col in df_raw.columns:
+        raw_vals = df_raw[currency_col].dropna().astype(str).str.strip().str.upper()
+        codes = [
+            val
+            for val in dict.fromkeys(raw_vals.tolist())
+            if val not in {"", "NAN", "NONE", "NULL", "N/A", "NA"}
+        ]
+        if len(codes) > 1:
+            preview = ", ".join(codes[:5])
+            suffix = "…" if len(codes) > 5 else ""
+            return {
+                "status": "warn",
+                "metric": f"{len(codes)} currencies ({', '.join(codes[:3])}{'…' if len(codes) > 3 else ''})",
+                "message": (
+                    f"Mixed currencies detected in '{currency_col}' ({preview}{suffix}). "
+                    "Amounts are not automatically converted — split or convert currencies before training."
+                ),
+            }
+        if len(codes) == 1:
+            return {
+                "status": "pass",
+                "metric": f"Single ({codes[0]})",
+                "message": f"All rows in '{currency_col}' use {codes[0]}.",
+            }
+
+    if raw_amt_col and raw_amt_col in df_raw.columns:
+        sample_series = df_raw[raw_amt_col].dropna().astype(str)
+        joined = "\n".join(sample_series.tolist())
+        found_symbols = [
+            f"{sym} ({code})"
+            for sym, code in _CURRENCY_SYMBOLS.items()
+            if sym in joined
+        ]
+        if len(found_symbols) > 1:
+            return {
+                "status": "warn",
+                "metric": f"{len(found_symbols)} currency symbols",
+                "message": (
+                    f"Mixed currency symbols detected in '{raw_amt_col}' ({', '.join(found_symbols)}). "
+                    "Amounts are not automatically converted — verify all rows share one currency."
+                ),
+            }
+
+    return None
 
 
 def validate_csv_transactions(
@@ -548,6 +624,18 @@ def validate_csv_transactions(
             ),
         }
     )
+
+    currency_mix = _detect_currency_mix(df_raw, mapping, raw_amt_col)
+    if currency_mix is not None:
+        checks.append(
+            {
+                "key": "currency_mix",
+                "label": "Currency consistency",
+                "status": currency_mix["status"],
+                "metric": currency_mix["metric"],
+                "message": currency_mix["message"],
+            }
+        )
 
     statuses = {check["status"] for check in checks}
     verdict = "fail" if "fail" in statuses else ("warn" if "warn" in statuses else "pass")

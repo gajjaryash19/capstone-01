@@ -370,7 +370,7 @@ def run(generated_on):
     o, s = evaluate("test", test, preds)
     overall += o; segments += s
     gains_rows += decile_gains("test", test, preds)
-    gains_rows += rolling_gains
+    gains_rows.extend(rolling_gains.to_dict(orient="records"))
 
     # 3) production: fit on every labelled cutoff, predict the future snapshot
     final_cutoff = last_date.normalize() + pd.Timedelta(days=1)

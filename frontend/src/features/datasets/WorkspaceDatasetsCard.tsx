@@ -31,6 +31,11 @@ function EditableDatasetRow({
   const [name, setName] = useState(dataset.name)
   const [currency, setCurrency] = useState(dataset.currency)
   const [horizonDays, setHorizonDays] = useState(String(dataset.horizonDays))
+  const [retrainSchedule, setRetrainSchedule] = useState<'manual' | 'weekly' | 'monthly'>(
+    dataset.retrainSchedule === 'weekly' || dataset.retrainSchedule === 'monthly'
+      ? dataset.retrainSchedule
+      : 'manual',
+  )
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -41,6 +46,7 @@ function EditableDatasetRow({
         name: name.trim() || dataset.name,
         currency,
         horizonDays: Math.min(365, Math.max(30, Number.parseInt(horizonDays, 10) || 90)),
+        retrainSchedule,
       }),
     onSuccess: () => {
       setErrorMsg(null)
@@ -102,7 +108,7 @@ function EditableDatasetRow({
 
       {dataset.isEditable ? (
         <div className="space-y-3 border-t border-border/70 pt-3">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <label className="space-y-1 block">
               <span className="text-[11px] font-medium text-foreground-subtle">Dataset Name</span>
               <Input
@@ -152,6 +158,25 @@ function EditableDatasetRow({
                 className="h-9 text-xs bg-background border-border"
                 aria-label={`Forecast horizon days for ${dataset.name}`}
               />
+            </label>
+
+            <label className="space-y-1 block">
+              <span className="text-[11px] font-medium text-foreground-subtle">
+                Auto-Retrain Cadence
+              </span>
+              <select
+                value={retrainSchedule}
+                onChange={(e) => {
+                  setRetrainSchedule(e.target.value as 'manual' | 'weekly' | 'monthly')
+                  setFeedback(null)
+                }}
+                aria-label={`Auto-retrain schedule for ${dataset.name}`}
+                className="w-full h-9 rounded-md border border-border bg-background px-2.5 text-xs text-foreground"
+              >
+                <option value="manual">Manual only</option>
+                <option value="weekly">Weekly refresh</option>
+                <option value="monthly">Monthly refresh</option>
+              </select>
             </label>
           </div>
 

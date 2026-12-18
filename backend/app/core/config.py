@@ -1,4 +1,6 @@
-from pydantic import AliasChoices, Field, field_validator
+from urllib.parse import urlparse
+
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,6 +10,20 @@ class Settings(BaseSettings):
     app_description: str = "API for customer lifetime value prediction and customer analytics"
 
     cors_origins: str = "http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:4173"
+    allow_local_cors: bool = False
+    enable_api_docs: bool | None = None
+
+    upload_rate_limit_max_requests: int = Field(default=5, ge=1, le=100)
+    upload_rate_limit_window_seconds: int = Field(default=60, ge=5, le=3600)
+    upload_max_concurrent_jobs: int = Field(default=2, ge=1, le=20)
+    preview_rate_limit_max_requests: int = Field(default=30, ge=1, le=300)
+    preview_rate_limit_window_seconds: int = Field(default=60, ge=5, le=3600)
+    use_external_worker: bool = False
+    worker_poll_interval_seconds: float = Field(default=1.5, ge=0.2, le=30.0)
+    model_artifacts_dir: str = "data/model_artifacts"
+    summary_cache_ttl_seconds: int = Field(default=30, ge=0, le=600)
+    sentry_dsn: str | None = Field(default=None, repr=False)
+    sentry_traces_sample_rate: float = Field(default=0.1, ge=0.0, le=1.0)
 
     # Configure DATABASE_URL in the environment or root .env file.
     database_url: str = Field(min_length=1, repr=False)
@@ -51,6 +67,39 @@ class Settings(BaseSettings):
     @property
     def allowed_origins(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment.strip().lower() in {"production", "prod"}
+
+    @property
+    def api_docs_enabled(self) -> bool:
+        if self.enable_api_docs is not None:
+            return self.enable_api_docs
+        return not self.is_production
+
+    @model_validator(mode="after")
+    def validate_production_cors(self) -> "Settings":
+        if not self.is_production:
+            return self
+        origins = self.allowed_origins
+        if not origins:
+            raise ValueError("CORS_ORIGINS must specify at least one explicit origin in production.")
+        for origin in origins:
+            if "*" in origin:
+                raise ValueError("Wildcard '*' CORS origins are not allowed in production.")
+            if not self.allow_local_cors:
+                parsed = urlparse(origin)
+                host = (parsed.hostname or "").lower()
+                if parsed.scheme != "https":
+                    raise ValueError(
+                        f"Production CORS origin '{origin}' must use HTTPS (or set ALLOW_LOCAL_CORS=true for local Docker testing)."
+                    )
+                if host in {"localhost", "127.0.0.1", "0.0.0.0"}:
+                    raise ValueError(
+                        f"Localhost CORS origin '{origin}' is not allowed in production."
+                    )
+        return self
 
     @property
     def supabase_issuer(self) -> str | None:

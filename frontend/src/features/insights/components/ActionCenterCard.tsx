@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Check, Download, Sparkles, Clock } from 'lucide-react'
+import { AlertTriangle, Check, Download, Mail, Sparkles, Clock } from 'lucide-react'
 import { analyticsService, type ActionCustomerItem } from '@/services/analytics'
 import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
 import { Button } from '@/components/ui/Button'
@@ -49,6 +49,8 @@ export function ActionCenterCard() {
   const datasetId = useActiveDatasetId()
   const [selectedQueue, setSelectedQueue] = useState<QueueKey>('bestGoingQuiet')
   const [exported, setExported] = useState(false)
+  const [emailExported, setEmailExported] = useState(false)
+  const [winBackRate, setWinBackRate] = useState(15)
 
   const actionsQuery = useQuery({
     queryKey: datasetId ? ['analytics', 'actions', datasetId] : ['analytics', 'actions'],
@@ -101,6 +103,45 @@ export function ActionCenterCard() {
     window.setTimeout(() => setExported(false), 2000)
   }
 
+  const handleExportEmailCampaign = () => {
+    if (activeRows.length === 0) return
+    downloadCsvReport({
+      title: `Vyora Email Campaign List - ${activeMeta.label}`,
+      filenamePrefix: `email-campaign-${selectedQueue.toLowerCase()}`,
+      summaryComment: `Formatted for Mailchimp / Klaviyo import (${activeRows.length} contacts)`,
+      headers: [
+        'Customer ID',
+        'Full Name',
+        'Country',
+        'Segment',
+        'Risk Tier',
+        `Expected 90d Value (${currency})`,
+        'Campaign Tag',
+      ],
+      rows: activeRows.map((row) => [
+        row.customerId,
+        row.name ?? `Customer ${row.customerId}`,
+        row.country,
+        row.segment,
+        row.churnRisk,
+        row.predictedClv,
+        `vyora_${selectedQueue}`,
+      ]),
+    })
+    setEmailExported(true)
+    window.setTimeout(() => setEmailExported(false), 2000)
+  }
+
+  const sleepingPool = data?.sleepingCustomers ?? []
+  const quietPool = data?.bestGoingQuiet ?? []
+  const winBackPool = sleepingPool.length > 0 ? sleepingPool : quietPool
+  const winBackBaselineValue = winBackPool.reduce(
+    (sum, item) => sum + (item.predictedClv ?? item.historicalRevenue * 0.25),
+    0,
+  )
+  const simulatedRecoveredSales = (winBackBaselineValue * winBackRate) / 100
+  const simulatedCustomersSaved = Math.round((winBackPool.length * winBackRate) / 100)
+
   return (
     <Card className="p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -114,25 +155,46 @@ export function ActionCenterCard() {
             rules.
           </p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleExportQueue}
-          disabled={activeRows.length === 0}
-        >
-          {exported ? (
-            <>
-              <Check className="mr-1.5 h-3.5 w-3.5 text-success" aria-hidden="true" />
-              Exported
-            </>
-          ) : (
-            <>
-              <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-              Export Queue CSV
-            </>
-          )}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleExportEmailCampaign}
+            disabled={activeRows.length === 0}
+          >
+            {emailExported ? (
+              <>
+                <Check className="mr-1.5 h-3.5 w-3.5 text-success" aria-hidden="true" />
+                Email CSV Ready
+              </>
+            ) : (
+              <>
+                <Mail className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                Email Tool Export
+              </>
+            )}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleExportQueue}
+            disabled={activeRows.length === 0}
+          >
+            {exported ? (
+              <>
+                <Check className="mr-1.5 h-3.5 w-3.5 text-success" aria-hidden="true" />
+                Exported
+              </>
+            ) : (
+              <>
+                <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                Export Queue CSV
+              </>
+            )}
+          </Button>
+        </div>
       </div>
 
       <div
@@ -227,6 +289,44 @@ export function ActionCenterCard() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {winBackPool.length > 0 && (
+        <div className="rounded-lg border border-border/80 bg-surface-elevated/35 p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-xs font-medium text-foreground">
+                What-If Win-Back Simulator
+              </h3>
+              <p className="text-[11px] text-foreground-muted">
+                Estimate recovered 90-day sales if you win back {winBackRate}% of{' '}
+                {sleepingPool.length > 0 ? 'sleeping' : 'going-quiet'} customers (
+                {formatNumber(winBackPool.length)} queued).
+              </p>
+            </div>
+            <div className="text-right font-mono">
+              <div className="text-sm font-semibold text-accent tabular-nums">
+                +{formatCurrency(simulatedRecoveredSales, currency)}
+              </div>
+              <div className="text-[11px] text-foreground-subtle tabular-nums">
+                ~{formatNumber(simulatedCustomersSaved)} customers reactivated
+              </div>
+            </div>
+          </div>
+          <label className="flex items-center gap-3 text-xs">
+            <span className="text-foreground-muted shrink-0">Win-back rate: {winBackRate}%</span>
+            <input
+              type="range"
+              min={5}
+              max={60}
+              step={5}
+              value={winBackRate}
+              onChange={(e) => setWinBackRate(Number(e.target.value))}
+              aria-label="Simulated win-back percentage"
+              className="w-full accent-accent cursor-pointer"
+            />
+          </label>
         </div>
       )}
     </Card>

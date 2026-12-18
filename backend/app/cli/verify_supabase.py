@@ -66,6 +66,9 @@ def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = Fals
         "datasets",
         "upload_jobs",
         "validation_reports",
+        "audit_logs",
+        "column_mapping_presets",
+        "workspace_members",
     ]
     missing_tables = [t for t in required_tables if t not in existing_tables]
 
@@ -87,6 +90,20 @@ def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = Fals
             print("  [!] Tables not found. Run 'python -m alembic upgrade head' or run this CLI with --migrate")
     else:
         print(f"  [+] All {len(required_tables)} schema tables exist.")
+
+    with engine.connect() as conn:
+        rls_rows = conn.execute(
+            text(
+                "SELECT tablename, rowsecurity FROM pg_tables "
+                "WHERE schemaname = current_schema() AND tablename = ANY(:tables)"
+            ),
+            {"tables": required_tables},
+        ).all()
+    rls_disabled = sorted(row.tablename for row in rls_rows if not row.rowsecurity)
+    if rls_disabled:
+        print(f"  [!] Row-Level Security (RLS) disabled on: {', '.join(rls_disabled)}")
+    else:
+        print(f"  [+] Row-Level Security (RLS) enabled on all {len(rls_rows)} tenant tables.")
 
     missing_tables = [table for table in required_tables if table not in existing_tables]
     if missing_tables:

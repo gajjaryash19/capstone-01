@@ -190,4 +190,157 @@ describe('CsvUploadView and upload job status components', () => {
       screen.getByText('No valid rows remained after cleaning missing customer IDs.'),
     ).toBeInTheDocument()
   })
+
+  it('recalls saved column mapping preferences and warns on mixed currencies', async () => {
+    const user = userEvent.setup()
+
+    server.use(
+      http.get(`${API_BASE_URL}/api/v1/uploads`, () => HttpResponse.json([])),
+      http.post(`${API_BASE_URL}/api/v1/uploads/preview`, () =>
+        HttpResponse.json({
+          filename: 'monthly.csv',
+          columns: ['buyer_ref', 'tx_dt', 'gross_amt', 'curr'],
+          totalRows: 12,
+          sampleRows: [
+            { buyer_ref: 'B-1', tx_dt: '13/04/2025', gross_amt: '10,50', curr: 'GBP' },
+            { buyer_ref: 'B-2', tx_dt: '14/04/2025', gross_amt: '20,00', curr: 'USD' },
+          ],
+          suggestedMapping: {
+            customerId: 'buyer_ref',
+            invoiceDate: 'tx_dt',
+            invoiceId: null,
+            amountMode: 'line_total',
+            amountColumn: 'gross_amt',
+            quantityColumn: null,
+            unitPriceColumn: null,
+            countryColumn: null,
+            customerNameColumn: null,
+            customerEmailColumn: null,
+            segmentColumn: null,
+            currencyColumn: 'curr',
+          },
+          savedPreferences: {
+            mapping: {
+              customerId: 'buyer_ref',
+              invoiceDate: 'tx_dt',
+              invoiceId: null,
+              amountMode: 'line_total',
+              amountColumn: 'gross_amt',
+              quantityColumn: null,
+              unitPriceColumn: null,
+              countryColumn: null,
+              customerNameColumn: null,
+              customerEmailColumn: null,
+              segmentColumn: null,
+              currencyColumn: 'curr',
+            },
+            currency: 'EUR',
+            dateFormat: 'day_first',
+            decimalSeparator: ',',
+            source: 'exact_headers',
+          },
+          validationReport: {
+            verdict: 'warn',
+            cleanRows: 12,
+            rawRows: 12,
+            customerCount: 2,
+            checks: [
+              {
+                key: 'currency_mix',
+                label: 'Currency consistency',
+                status: 'warn',
+                metric: '2 currencies (GBP, USD)',
+                message:
+                  "Mixed currencies detected in 'curr' (GBP, USD). Amounts are not automatically converted — split or convert currencies before training.",
+              },
+            ],
+            dateSamples: [{ raw: '13/04/2025', parsed: '2025-04-13' }],
+            amountSamples: [{ raw: '10,50', parsed: '10.50' }],
+          },
+        }),
+      ),
+    )
+
+    renderUploadView()
+
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement
+    const csvContent =
+      'buyer_ref,tx_dt,gross_amt,curr\nB-1,13/04/2025,"10,50",GBP\nB-2,14/04/2025,"20,00",USD\n'
+    const csvFile = new File([csvContent], 'monthly.csv', { type: 'text/csv' })
+    Object.defineProperty(csvFile, 'text', { value: async () => csvContent })
+
+    await user.upload(fileInput, csvFile)
+
+    expect(await screen.findByText('Remembered previous mapping')).toBeInTheDocument()
+    expect(screen.getByLabelText('Currency')).toHaveValue('EUR')
+    expect(screen.getByLabelText('Date Format')).toHaveValue('day_first')
+    expect(screen.getByLabelText('Number Decimal Format')).toHaveValue(',')
+    expect(screen.getByText('Currency consistency')).toBeInTheDocument()
+    expect(screen.getByText(/Mixed currencies detected in 'curr' \(GBP, USD\)/)).toBeInTheDocument()
+
+    const submitBtn = screen.getByRole('button', { name: /Analyze & Train Model/i })
+    expect(submitBtn).toBeDisabled()
+
+    await user.click(screen.getByRole('checkbox'))
+    expect(submitBtn).toBeEnabled()
+  })
+
+  it('supports cancel, retry, and drift alerts on UploadJobStatusCard', async () => {
+    const user = userEvent.setup()
+    const onCancel = vi.fn()
+    const onRetry = vi.fn()
+
+    const { rerender } = render(
+      <MemoryRouter>
+        <UploadJobStatusCard
+          job={{
+            ...mockCompletedJob,
+            status: 'processing',
+            stage: 'training',
+            canCancel: true,
+          }}
+          onCancel={onCancel}
+          onRetry={onRetry}
+        />
+      </MemoryRouter>,
+    )
+
+    await user.click(screen.getByRole('button', { name: /Cancel/i }))
+    expect(onCancel).toHaveBeenCalledWith(mockCompletedJob.jobId)
+
+    rerender(
+      <MemoryRouter>
+        <UploadJobStatusCard
+          job={{
+            ...mockCompletedJob,
+            status: 'failed',
+            stage: 'failed',
+            canRetry: true,
+            errorMessage: 'Temporary timeout',
+            driftSummary: {
+              comparedRunId: 'run-prev',
+              comparedDatasetId: 'ds-prev',
+              hasDrift: true,
+              alerts: [
+                {
+                  metric: 'mean_aov',
+                  label: 'Average order value',
+                  previousValue: 50,
+                  currentValue: 110,
+                  relativeShiftPct: 120,
+                  message: 'Average order value increased by 120% compared with your previous upload.',
+                },
+              ],
+            },
+          }}
+          onCancel={onCancel}
+          onRetry={onRetry}
+        />
+      </MemoryRouter>,
+    )
+
+    await user.click(screen.getByRole('button', { name: /Retry/i }))
+    expect(onRetry).toHaveBeenCalledWith(mockCompletedJob.jobId)
+    expect(screen.getByText(/Store Habit Shift Detected/i)).toBeInTheDocument()
+  })
 })
