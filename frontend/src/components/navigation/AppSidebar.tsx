@@ -62,7 +62,7 @@ export function AppSidebar({
             onPointerEnter={() => prefetchRoute('overview')}
             className={cn(
               'inline-flex h-14 items-center pr-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm hover:opacity-80 transition-opacity duration-150 shrink-0',
-              isCompact ? 'pl-[21px]' : 'pl-4',
+              isCompact ? 'pl-5.25' : 'pl-4',
             )}
             aria-label="Vyora Overview"
           >
@@ -104,7 +104,7 @@ export function AppSidebar({
             type="button"
             onClick={onCloseMobile}
             aria-label="Close navigation"
-            className="rounded-md p-2 min-h-[36px] min-w-[36px] flex items-center justify-center mr-2 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
+            className="rounded-md p-2 min-h-9 min-w-9 flex items-center justify-center mr-2 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

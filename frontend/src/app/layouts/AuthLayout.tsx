@@ -185,7 +185,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         </div>
 
         {/* Centered Bespoke Form Surface (Unboxed Editorial Hierarchy) */}
-        <div className="my-auto py-4 sm:py-6 w-full max-w-[420px] mx-auto space-y-5">
+        <div className="my-auto py-4 sm:py-6 w-full max-w-105 mx-auto space-y-5">
           <div className="flex lg:hidden items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground-subtle">
             <VyoraStaticSymbol size="xs" tone="monochrome" className="text-accent" />
             <span>Customer Revenue Intelligence</span>

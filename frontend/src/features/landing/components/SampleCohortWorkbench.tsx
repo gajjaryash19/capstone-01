@@ -447,7 +447,7 @@ function FragmentRow({
         </td>
       </tr>
       {isExpanded && (
-        <tr className="bg-background/70 !border-t-0">
+        <tr className="bg-background/70 border-t-0!">
           <td colSpan={6} className="p-0 border-0">
             <div className="animate-disclosure-enter">
               <div className="min-h-0 overflow-hidden">

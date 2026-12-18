@@ -265,7 +265,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
               requestAnimationFrame(() => menuTriggerRef.current?.focus())
             }}
             aria-hidden="true"
-            className="fixed inset-0 z-[49] bg-black/45"
+            className="fixed inset-0 z-49 bg-black/45"
           />
         )}
       </AnimatePresence>
@@ -282,7 +282,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
             : 'translate-y-0 opacity-100',
         )}
       >
-        <div className="mx-auto flex w-full max-w-[1400px] items-center justify-between gap-2">
+        <div className="mx-auto flex w-full max-w-350 items-center justify-between gap-2">
           {/* Left: Only Borderless Logo */}
           <Link
             to="/"
@@ -357,7 +357,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                   aria-hidden="true"
                   className={cn(
                     'col-start-1 row-start-1 flex h-[1.25em] items-center transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                    menuOpen ? '-translate-y-[125%] opacity-0' : 'translate-y-0 opacity-100',
+                    menuOpen ? 'translate-y-[-125%] opacity-0' : 'translate-y-0 opacity-100',
                   )}
                 >
                   MENU
@@ -382,7 +382,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                     'absolute h-[1.5px] w-3.5 rounded-full bg-current transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
                     menuOpen
                       ? 'translate-y-0 rotate-45'
-                      : '-translate-y-[2.5px] hover-fine:group-hover:w-3',
+                      : 'translate-y-[-2.5px] hover-fine:group-hover:w-3',
                   )}
                 />
                 <span
@@ -402,7 +402,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                   ref={menuPanelRef}
                   role="dialog"
                   aria-label="Site Navigation"
-                  className="pointer-events-auto absolute right-0 top-[calc(100%+0.625rem)] z-50 flex w-[calc(100vw-2rem)] sm:w-[320px] max-w-[360px] origin-top-right flex-col gap-2.5"
+                  className="pointer-events-auto absolute right-0 top-[calc(100%+0.625rem)] z-50 flex w-[calc(100vw-2rem)] sm:w-[320px] max-w-90 origin-top-right flex-col gap-2.5"
                 >
                   {/* Card 1: Section Links with Active Accent Indicator */}
                   <m.nav

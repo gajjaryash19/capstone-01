@@ -314,7 +314,7 @@ export function VyoraLoader({
       percentTextRef={percentTextRef}
       progressBarRef={progressBarRef}
       statusText={statusLabel}
-      zIndexClass="z-[9999] pointer-events-auto"
+      zIndexClass="z-9999 pointer-events-auto"
       ariaLabel="Loading Vyora"
     />
   )

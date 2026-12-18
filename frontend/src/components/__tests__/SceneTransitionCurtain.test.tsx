@@ -130,7 +130,7 @@ describe('SceneTransitionCurtain, VyoraLoader & Dropdown polish', () => {
 
     const item = screen.getByRole('menuitem', { name: 'Homepage' })
     expect(item.className).toContain('focus:bg-primary-light/85')
-    expect(item.className).toContain('data-[highlighted]:bg-primary-light/85')
+    expect(item.className).toContain('data-highlighted:bg-primary-light/85')
     expect(item.className).not.toContain('focus:bg-accent')
   })
 })

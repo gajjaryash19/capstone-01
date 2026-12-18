@@ -154,13 +154,13 @@ export function FloatingScrollIndicator({ containerRef, className }: FloatingScr
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
       className={cn(
-        'group pointer-events-none sm:pointer-events-auto fixed right-1 sm:right-2.5 top-1/2 z-[46] -translate-y-1/2 select-none touch-none px-1.5 py-2 sm:cursor-grab sm:active:cursor-grabbing',
+        'group pointer-events-none sm:pointer-events-auto fixed right-1 sm:right-2.5 top-1/2 z-46 -translate-y-1/2 select-none touch-none px-1.5 py-2 sm:cursor-grab sm:active:cursor-grabbing',
         className,
       )}
     >
       <div
         ref={trackRef}
-        className="relative h-[108px] w-[4px] sm:h-[164px] sm:w-[6px] rounded-full bg-foreground/15 transition-[width,background-color] duration-200 sm:group-hover:w-[7px]"
+        className="relative h-27 w-1 sm:h-41 sm:w-1.5 rounded-full bg-foreground/15 transition-[width,background-color] duration-200 sm:group-hover:w-1.75"
       >
         <div
           ref={thumbRef}

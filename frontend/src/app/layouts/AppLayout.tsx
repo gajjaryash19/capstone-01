@@ -172,7 +172,7 @@ export function AppLayout() {
           className="vyora-scrollbar-hidden relative flex-1 overflow-y-auto overflow-x-hidden bg-background p-4 sm:p-6 lg:p-8 focus-visible:outline-2 focus-visible:outline-ring"
         >
           <FloatingScrollIndicator containerRef={mainRef} className="top-[calc(50%+1.75rem)]" />
-          <div key={location.pathname} className="mx-auto max-w-[1440px] animate-workspace-enter">
+          <div key={location.pathname} className="mx-auto max-w-360 animate-workspace-enter">
             <ErrorBoundary>
               <Suspense fallback={<LoadingState message="Loading module…" className="h-64" />}>
                 <Outlet />
