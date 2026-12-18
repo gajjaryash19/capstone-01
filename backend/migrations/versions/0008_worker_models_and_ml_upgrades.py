@@ -1,6 +1,6 @@
 """Add worker job state, saved model artifact provenance, ML diagnostics, and workspace members.
 
-Revision ID: 0008_worker_models_and_ml_upgrades
+Revision ID: 0008_worker_ml_upgrades
 Revises: 0007_rls_audit_and_mappings
 """
 from typing import Sequence, Union
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 from backend.app.db.rls import _apply_table_policies
 
-revision: str = "0008_worker_models_and_ml_upgrades"
+revision: str = "0008_worker_ml_upgrades"
 down_revision: Union[str, None] = "0007_rls_audit_and_mappings"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
