@@ -167,9 +167,10 @@ def test_postgres_rls_enforces_database_level_isolation(isolated_auth_db):
         conn.execute(text("INSERT INTO workspaces (id, owner_id, name) VALUES ('user-b', 'user-b', 'B')"))
         conn.execute(
             text(
-                "INSERT INTO upload_jobs (job_id, owner_id, filename, status, stage) "
-                "VALUES ('job-a', 'user-a', 'a.csv', 'completed', 'completed'), "
-                "('job-b', 'user-b', 'b.csv', 'completed', 'completed')"
+                "INSERT INTO upload_jobs "
+                "(job_id, owner_id, filename, status, stage, currency, horizon_days) "
+                "VALUES ('job-a', 'user-a', 'a.csv', 'completed', 'completed', 'GBP', 90), "
+                "('job-b', 'user-b', 'b.csv', 'completed', 'completed', 'GBP', 90)"
             )
         )
         db.commit()
@@ -207,8 +208,9 @@ def test_postgres_rls_enforces_database_level_isolation(isolated_auth_db):
         with pytest.raises(Exception):
             conn.execute(
                 text(
-                    "INSERT INTO upload_jobs (job_id, owner_id, filename, status, stage) "
-                    "VALUES ('job-forged', 'user-b', 'evil.csv', 'queued', 'queued')"
+                    "INSERT INTO upload_jobs "
+                    "(job_id, owner_id, filename, status, stage, currency, horizon_days) "
+                    "VALUES ('job-forged', 'user-b', 'evil.csv', 'queued', 'queued', 'GBP', 90)"
                 )
             )
         db.rollback()
