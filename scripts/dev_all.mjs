@@ -9,6 +9,7 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const FRONTEND_DIR = path.join(ROOT_DIR, 'frontend');
 const VENV_DIR = path.join(ROOT_DIR, '.venv');
 const isWin = process.platform === 'win32';
+const NPM_CMD = isWin ? 'npm.cmd' : 'npm';
 
 const mode = process.argv[2] === 'preview' ? 'preview' : 'dev';
 
@@ -47,7 +48,7 @@ function ensureFrontendDeps() {
   const nodeModules = path.join(FRONTEND_DIR, 'node_modules');
   if (!fs.existsSync(nodeModules)) {
     log('setup', 'Installing frontend dependencies...');
-    runSync('npm', ['--prefix', 'frontend', 'install']);
+    runSync(NPM_CMD, ['--prefix', 'frontend', 'install']);
   }
 }
 
@@ -110,7 +111,7 @@ async function main() {
     ]);
 
     log('frontend', `Starting frontend (${mode})...`);
-    const frontend = spawnService('frontend', 'npm', ['--prefix', 'frontend', 'run', mode]);
+    const frontend = spawnService('frontend', NPM_CMD, ['--prefix', 'frontend', 'run', mode]);
 
     const shutdown = () => {
       log('setup', 'Shutting down backend and frontend...');
