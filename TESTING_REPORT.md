@@ -5,6 +5,8 @@
 **Session date:** 18 December 2026  
 **Test framework:** Vitest 5.1.2, Testing Library, jsdom, MSW 3.0.10
 
+**Session duration:** The execution environment did not expose a reliable monotonic session timer, so an exact duration is not claimed. All commit timestamps below are the actual system timestamps recorded by Git.
+
 ## Previous work before this session
 
 - Established the Vitest configuration and shared jsdom/MSW setup.
