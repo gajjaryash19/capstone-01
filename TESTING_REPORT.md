@@ -70,6 +70,8 @@ The current coverage denominator includes additional application modules discove
 - `npm run build` — passed after correcting new test mock typings.
 - `npm run lint` — passed.
 - `npm run test:e2e -- --list` — passed discovery; 3 Playwright tests are available but were not executed against a deployed environment.
+- Data pipeline pytest — passed: 20 tests passed in 9.99 seconds using the project `.venv` (Python 3.14.6).
+- Backend pytest — not runnable because no backend test files are present in this checkout.
 
 ## Bugs discovered and fixed
 
