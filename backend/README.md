@@ -12,11 +12,11 @@ backend/app/
 ├── cli/                       # import_pipeline, score_segments, seed, verify_supabase
 ├── core/                      # Pydantic Settings, logging setup, exception handlers
 ├── db/
-│   ├── models/                # SQLAlchemy ORM models (customers, metrics, runs, predictions, eval, upload_jobs)
+│   ├── models/                # SQLAlchemy ORM models (workspaces, datasets, validation_reports, customers, metrics, runs, predictions, eval, upload_jobs)
 │   ├── queries.py             # Shared latest-run and latest-snapshot query builders
 │   └── session.py             # Engine, SessionLocal, get_db dependency
 ├── ml/
-│   └── clv_trainer.py         # RFM feature snapshots, naive baselines, and RandomForestRegressor trainer
+│   └── clv_trainer.py         # Wrapper around shared clv_core RFM snapshots, naive baselines, and RandomForestRegressor trainer
 ├── schemas/                   # Pydantic request/response contracts
 └── services/                  # Business logic (customer, summary, evaluation, csv_upload, importer, segmentation, insights)
 ```
@@ -75,7 +75,11 @@ The API is mounted at both the root and `/api/v1`:
 | `GET /api/v1/customers` | Paginated, searchable, filterable customer analytics |
 | `GET /api/v1/customers/{customer_id}` | Customer detail, RFM metrics, and 90-day prediction |
 | `GET /api/v1/model/evaluation` | Stored split metrics and measured MAE/RMSE baseline comparisons |
-| `POST /api/v1/uploads/preview` | Inspect CSV headers, sample rows, and suggested column mappings |
+| `GET /api/v1/datasets` | List workspace datasets (`Demo` + user uploads) and active dataset ID |
+| `PATCH /api/v1/datasets/{dataset_id}` | Update editable dataset name, currency, or forecast horizon |
+| `DELETE /api/v1/datasets/{dataset_id}` | Permanently delete a user-owned dataset and scoped rows |
+| `GET /api/v1/actions` | Prioritized follow-up queues (`Best going quiet`, `Likely to buy soon`, `Sleeping`) |
+| `POST /api/v1/uploads/preview` | Inspect CSV headers, date/decimal formatting, sample rows, and pre-flight validation |
 | `POST /api/v1/uploads/analyze` | Queue CSV cleaning, RandomForest CLV training, RFM scoring, and DB persistence |
 | `GET /api/v1/uploads` | List recent CSV upload jobs |
 | `GET /api/v1/uploads/{job_id}` | Poll status and summary metrics for an upload job |

@@ -1,9 +1,11 @@
 import { http, HttpResponse } from 'msw'
 import { API_BASE_URL } from '@/config/constants'
 import type {
+  ActionCenterResponse,
   CustomerDetailResponse,
   CustomerSummaryResponse,
   DashboardSummaryResponse,
+  DatasetListResponse,
   ModelEvaluationResponse,
   PaginatedResponse,
 } from '@/services/analytics'
@@ -198,11 +200,81 @@ export const mockCompletedJob: UploadJobResponse = {
   completedAt: '2025-11-01T09:30:05Z',
 }
 
+export const mockDatasetsResponse: DatasetListResponse = {
+  workspaceName: 'My Store Workspace',
+  activeDatasetId: 'demo-uci-retail-v1',
+  activeOwnerId: 'system',
+  datasets: [
+    {
+      datasetId: 'demo-uci-retail-v1',
+      ownerId: 'system',
+      name: 'Demo: Online Retail II (Reference)',
+      sourceFilename: 'online_retail_II.xlsx',
+      currency: 'GBP',
+      horizonDays: 90,
+      dateMin: '2009-12-01',
+      dateMax: '2011-12-10',
+      status: 'ready',
+      customerCount: 2,
+      modelRunId: 'csv_job123_2025-11-26',
+      isDemo: true,
+      isEditable: false,
+      createdAt: '2025-11-27T10:00:00Z',
+    },
+  ],
+}
+
+export const mockActionsResponse: ActionCenterResponse = {
+  datasetId: 'demo-uci-retail-v1',
+  currency: 'GBP',
+  cutoffDate: '2025-11-26',
+  bestGoingQuiet: [
+    {
+      customerId: 'CUST-002',
+      name: 'Grace Hopper',
+      country: 'United States',
+      segment: 'Loyal Customers',
+      churnRisk: 'moderate',
+      recencyDays: 42,
+      totalOrders: 2,
+      historicalRevenue: 150,
+      predictedClv: 110,
+      pActive: 0.66,
+      reason: 'Ordered 2 times before (GBP 150.00), now quiet for 42 days.',
+    },
+  ],
+  likelyToBuySoon: [
+    {
+      customerId: 'CUST-001',
+      name: 'Ada Lovelace',
+      country: 'United Kingdom',
+      segment: 'Champions',
+      churnRisk: 'low',
+      recencyDays: 6,
+      totalOrders: 4,
+      historicalRevenue: 300,
+      predictedClv: 210,
+      pActive: 0.88,
+      reason: 'Bought 4 times recently (last 6 days ago); strong 90-day outlook.',
+    },
+  ],
+  sleepingCustomers: [],
+}
+
 export const defaultHandlers = [
   http.get(`${API_BASE_URL}/health`, () => HttpResponse.json({ status: 'ok' })),
   http.get(`${API_BASE_URL}/api/v1/system`, () =>
     HttpResponse.json({ app_name: 'Vyora', version: '0.1.0', status: 'ok' }),
   ),
+  http.get(`${API_BASE_URL}/api/v1/datasets`, () => HttpResponse.json(mockDatasetsResponse)),
+  http.patch(`${API_BASE_URL}/api/v1/datasets/:datasetId`, () =>
+    HttpResponse.json(mockDatasetsResponse.datasets[0]),
+  ),
+  http.delete(
+    `${API_BASE_URL}/api/v1/datasets/:datasetId`,
+    () => new HttpResponse(null, { status: 204 }),
+  ),
+  http.get(`${API_BASE_URL}/api/v1/actions`, () => HttpResponse.json(mockActionsResponse)),
   http.get(`${API_BASE_URL}/api/v1/summary`, () => HttpResponse.json(mockSummaryResponse)),
   http.get(`${API_BASE_URL}/api/v1/customers`, () => {
     const payload: PaginatedResponse<CustomerSummaryResponse> = {

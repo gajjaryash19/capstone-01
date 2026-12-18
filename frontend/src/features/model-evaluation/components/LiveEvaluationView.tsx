@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { analyticsService } from '@/services/analytics'
+import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
+import { ConfidenceQualityBadges } from '@/features/datasets/ConfidenceQualityBadges'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
 import { GlossaryTerm } from '@/components/ui/GlossaryTerm'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -63,9 +65,12 @@ const DEFAULT_SCOPE_LIMITATIONS = [
 ] as const
 
 export function LiveEvaluationView() {
+  const datasetId = useActiveDatasetId()
   const evaluationQuery = useQuery({
-    queryKey: ['analytics', 'model-evaluation'],
-    queryFn: () => analyticsService.getModelEvaluation(),
+    queryKey: datasetId
+      ? ['analytics', 'model-evaluation', datasetId]
+      : ['analytics', 'model-evaluation'],
+    queryFn: () => analyticsService.getModelEvaluation(datasetId),
   })
 
   const evaluation = evaluationQuery.data
@@ -155,6 +160,11 @@ export function LiveEvaluationView() {
               {evaluation.status}
             </Badge>
           }
+        />
+        <ConfidenceQualityBadges
+          totalCustomers={evaluation.trainingCohortSize}
+          evaluationStatus={evaluation.status}
+          className="mt-2"
         />
       </div>
 

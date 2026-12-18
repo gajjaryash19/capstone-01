@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { ArrowUpRight, X } from 'lucide-react'
 import { analyticsService } from '@/services/analytics'
-import { Badge } from '@/components/ui/Badge'
+import { CustomerRiskBadge } from './CustomerRiskBadge'
 import { Button } from '@/components/ui/Button'
 import { formatCurrency, formatDate, formatNumber, formatPercent } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
@@ -29,13 +29,6 @@ export interface CustomerQuickInspectDrawerProps {
   currency: string
   fromSearch?: string
   onClose: () => void
-}
-
-function getRiskVariant(risk: string | null) {
-  if (risk === 'low') return 'success' as const
-  if (risk === 'moderate') return 'warning' as const
-  if (risk === 'high') return 'destructive' as const
-  return 'neutral' as const
 }
 
 export function CustomerQuickInspectDrawer({
@@ -217,9 +210,7 @@ function QuickInspectPanel({
                 Pre-Cutoff Signals
               </span>
               {risk ? (
-                <Badge variant={getRiskVariant(risk)} dot className="capitalize">
-                  {risk} risk
-                </Badge>
+                <CustomerRiskBadge risk={risk} format="lowercase" />
               ) : (
                 <span className="font-mono text-[11px] text-foreground-subtle">Risk —</span>
               )}

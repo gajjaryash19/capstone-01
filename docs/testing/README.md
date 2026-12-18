@@ -8,18 +8,17 @@ Run the complete frontend unit and component suite from the repository root:
 npm test
 ```
 
-The latest execution details and coverage summary are recorded in
-[vitest-test-report.md](./vitest-test-report.md).
+Run from the repository root with coverage if desired (`npm --prefix frontend test` or `npx --prefix frontend vitest run --coverage`).
 
 Run commands from the repository root unless specified otherwise.
 
 ## Install backend dependencies
 
 ```powershell
-python -m pip install -r backend\requirements.txt
+python -m pip install -r backend\requirements-dev.txt -r data-pipeline\requirements.txt
 ```
 
-The requirements pin pytest, AnyIO, and Starlette together, and install `httpx2` for
+The development requirements include `backend\requirements.txt` plus `pytest` and `httpx2` for
 Starlette's test client. If the test client reports a dependency deprecation warning,
 verify the active environment matches these requirements (`python -m pip check`) before
 changing project dependencies.

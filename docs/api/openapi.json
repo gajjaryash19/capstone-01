@@ -71,6 +71,241 @@
         }
       }
     },
+    "/api/v1/datasets": {
+      "get": {
+        "tags": [
+          "Datasets & Actions"
+        ],
+        "summary": "List Datasets",
+        "description": "List user-owned datasets plus the shared demo baseline.",
+        "operationId": "datasets_&_actions_list_datasets_api_v1_datasets",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}": {
+      "patch": {
+        "tags": [
+          "Datasets & Actions"
+        ],
+        "summary": "Update Dataset",
+        "description": "Update name, currency, or horizon on a user-owned dataset.",
+        "operationId": "datasets_&_actions_update_dataset_api_v1_datasets_dataset_id",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasetUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceDatasetItem"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Datasets & Actions"
+        ],
+        "summary": "Delete Dataset",
+        "description": "Delete a user-owned dataset and all derived analytics records.",
+        "operationId": "datasets_&_actions_delete_dataset_api_v1_datasets_dataset_id",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/actions": {
+      "get": {
+        "tags": [
+          "Datasets & Actions"
+        ],
+        "summary": "Get Action Center",
+        "description": "Return rule-based customer action queues for outreach, retention, and win-back.",
+        "operationId": "datasets_&_actions_get_action_center_api_v1_actions",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional dataset scope override",
+              "title": "Datasetid"
+            },
+            "description": "Optional dataset scope override"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "description": "Max customers per action queue",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Max customers per action queue"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionCenterResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dashboard/summary": {
       "get": {
         "tags": [
@@ -79,6 +314,11 @@
         "summary": "Get Dashboard Summary",
         "description": "Return latest portfolio KPIs, segment breakdowns, insights, and model metadata.",
         "operationId": "summary_get_dashboard_summary_api_v1_dashboard_summary",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "horizon",
@@ -104,6 +344,24 @@
               "title": "Segment"
             },
             "description": "Optional source-provided segment filter"
+          },
+          {
+            "name": "datasetId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional dataset scope override",
+              "title": "Datasetid"
+            },
+            "description": "Optional dataset scope override"
           }
         ],
         "responses": {
@@ -138,6 +396,11 @@
         "summary": "Get Dashboard Summary",
         "description": "Return latest portfolio KPIs, segment breakdowns, insights, and model metadata.",
         "operationId": "summary_get_dashboard_summary_api_v1_summary",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "horizon",
@@ -163,6 +426,24 @@
               "title": "Segment"
             },
             "description": "Optional source-provided segment filter"
+          },
+          {
+            "name": "datasetId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional dataset scope override",
+              "title": "Datasetid"
+            },
+            "description": "Optional dataset scope override"
           }
         ],
         "responses": {
@@ -197,6 +478,11 @@
         "summary": "List Customers",
         "description": "Paginated, searchable, and filterable customer analytics directory.",
         "operationId": "customers_list_customers_api_v1_customers",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "page",
@@ -302,6 +588,24 @@
               "title": "Country"
             },
             "description": "Filter by country"
+          },
+          {
+            "name": "datasetId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional dataset scope override",
+              "title": "Datasetid"
+            },
+            "description": "Optional dataset scope override"
           },
           {
             "name": "sort",
@@ -374,6 +678,11 @@
         "summary": "Get Customer Detail",
         "description": "Retrieve full customer details, historical RFM metrics, and batch 90-day predictions.",
         "operationId": "customers_get_customer_detail_api_v1_customers_customer_id",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "customer_id",
@@ -383,6 +692,24 @@
               "type": "string",
               "title": "Customer Id"
             }
+          },
+          {
+            "name": "datasetId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional dataset scope override",
+              "title": "Datasetid"
+            },
+            "description": "Optional dataset scope override"
           }
         ],
         "responses": {
@@ -427,6 +754,31 @@
         "summary": "Get Model Evaluation",
         "description": "Return holdout split metrics and MAE/RMSE baseline comparisons for the latest run.",
         "operationId": "model_evaluation_get_model_evaluation_api_v1_model_evaluation",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional dataset scope override",
+              "title": "Datasetid"
+            },
+            "description": "Optional dataset scope override"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -434,6 +786,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelEvaluationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -449,6 +811,31 @@
         "summary": "Get Model Evaluation",
         "description": "Return holdout split metrics and MAE/RMSE baseline comparisons for the latest run.",
         "operationId": "model_evaluation_get_model_evaluation_api_v1_model-evaluation",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional dataset scope override",
+              "title": "Datasetid"
+            },
+            "description": "Optional dataset scope override"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -456,6 +843,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelEvaluationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -469,7 +866,7 @@
           "Dataset Uploads"
         ],
         "summary": "Preview Uploaded Csv",
-        "description": "Inspect uploaded CSV headers, sample rows, and suggest column mappings.",
+        "description": "Inspect uploaded CSV headers, sample rows, mappings, and pre-training validation checks.",
         "operationId": "dataset_uploads_preview_uploaded_csv_api_v1_uploads_preview",
         "requestBody": {
           "content": {
@@ -502,7 +899,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/uploads/analyze": {
@@ -511,7 +913,7 @@
           "Dataset Uploads"
         ],
         "summary": "Analyze Uploaded Csv",
-        "description": "Queue asynchronous cleaning, dynamic CLV modeling, and RFM scoring for an uploaded CSV.",
+        "description": "Queue asynchronous validation, cleaning, dynamic CLV modeling, and RFM scoring.",
         "operationId": "dataset_uploads_analyze_uploaded_csv_api_v1_uploads_analyze",
         "requestBody": {
           "content": {
@@ -544,7 +946,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/uploads": {
@@ -570,7 +977,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/uploads/{job_id}": {
@@ -581,616 +993,11 @@
         "summary": "Get Upload Job",
         "description": "Retrieve the current status and metrics of a CSV upload job.",
         "operationId": "dataset_uploads_get_upload_job_api_v1_uploads_job_id",
-        "parameters": [
+        "security": [
           {
-            "name": "job_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Job Id"
-            }
+            "HTTPBearer": []
           }
         ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UploadJobResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/health": {
-      "get": {
-        "tags": [
-          "Health"
-        ],
-        "summary": "Health Check",
-        "description": "Health check endpoint reporting basic service status.\nNo secrets or credentials exposed.",
-        "operationId": "health_health_check_health",
-        "parameters": [
-          {
-            "name": "detailed",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "description": "Include detailed component health",
-              "default": false,
-              "title": "Detailed"
-            },
-            "description": "Include detailed component health"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/system": {
-      "get": {
-        "tags": [
-          "System"
-        ],
-        "summary": "System Info",
-        "operationId": "system_system_info_system",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SystemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/dashboard/summary": {
-      "get": {
-        "tags": [
-          "Summary"
-        ],
-        "summary": "Get Dashboard Summary",
-        "description": "Return latest portfolio KPIs, segment breakdowns, insights, and model metadata.",
-        "operationId": "summary_get_dashboard_summary_dashboard_summary",
-        "parameters": [
-          {
-            "name": "horizon",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "const": "90d",
-              "type": "string",
-              "description": "Supported forecast horizon",
-              "default": "90d",
-              "title": "Horizon"
-            },
-            "description": "Supported forecast horizon"
-          },
-          {
-            "name": "segment",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "description": "Optional source-provided segment filter",
-              "default": "all",
-              "title": "Segment"
-            },
-            "description": "Optional source-provided segment filter"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DashboardSummaryResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/summary": {
-      "get": {
-        "tags": [
-          "Summary"
-        ],
-        "summary": "Get Dashboard Summary",
-        "description": "Return latest portfolio KPIs, segment breakdowns, insights, and model metadata.",
-        "operationId": "summary_get_dashboard_summary_summary",
-        "parameters": [
-          {
-            "name": "horizon",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "const": "90d",
-              "type": "string",
-              "description": "Supported forecast horizon",
-              "default": "90d",
-              "title": "Horizon"
-            },
-            "description": "Supported forecast horizon"
-          },
-          {
-            "name": "segment",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "description": "Optional source-provided segment filter",
-              "default": "all",
-              "title": "Segment"
-            },
-            "description": "Optional source-provided segment filter"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DashboardSummaryResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/customers": {
-      "get": {
-        "tags": [
-          "Customers"
-        ],
-        "summary": "List Customers",
-        "description": "Paginated, searchable, and filterable customer analytics directory.",
-        "operationId": "customers_list_customers_customers",
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 100000,
-              "minimum": 1,
-              "description": "1-based page index",
-              "default": 1,
-              "title": "Page"
-            },
-            "description": "1-based page index"
-          },
-          {
-            "name": "pageSize",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 100,
-              "minimum": 1,
-              "description": "Records per page, max 100",
-              "default": 10,
-              "title": "Pagesize"
-            },
-            "description": "Records per page, max 100"
-          },
-          {
-            "name": "q",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 100
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Search name, email, company, or customer_id",
-              "title": "Q"
-            },
-            "description": "Search name, email, company, or customer_id"
-          },
-          {
-            "name": "segment",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 50
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Filter by source-provided segment",
-              "title": "Segment"
-            },
-            "description": "Filter by source-provided segment"
-          },
-          {
-            "name": "churnRisk",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 20
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Filter by calculated churn risk",
-              "title": "Churnrisk"
-            },
-            "description": "Filter by calculated churn risk"
-          },
-          {
-            "name": "country",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 100
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Filter by country",
-              "title": "Country"
-            },
-            "description": "Filter by country"
-          },
-          {
-            "name": "sort",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "enum": [
-                "id",
-                "name",
-                "historicalRevenue",
-                "totalOrders",
-                "averageOrderValue",
-                "lastPurchaseDate",
-                "churnRisk",
-                "predictedClv"
-              ],
-              "type": "string",
-              "description": "Sort field name",
-              "default": "predictedClv",
-              "title": "Sort"
-            },
-            "description": "Sort field name"
-          },
-          {
-            "name": "dir",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "enum": [
-                "asc",
-                "desc"
-              ],
-              "type": "string",
-              "description": "Sort direction",
-              "default": "desc",
-              "title": "Dir"
-            },
-            "description": "Sort direction"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaginatedResponse_CustomerSummary_"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/customers/{customer_id}": {
-      "get": {
-        "tags": [
-          "Customers"
-        ],
-        "summary": "Get Customer Detail",
-        "description": "Retrieve full customer details, historical RFM metrics, and batch 90-day predictions.",
-        "operationId": "customers_get_customer_detail_customers_customer_id",
-        "parameters": [
-          {
-            "name": "customer_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Customer Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CustomerDetail"
-                }
-              }
-            }
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StandardErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/model/evaluation": {
-      "get": {
-        "tags": [
-          "Model Evaluation"
-        ],
-        "summary": "Get Model Evaluation",
-        "description": "Return holdout split metrics and MAE/RMSE baseline comparisons for the latest run.",
-        "operationId": "model_evaluation_get_model_evaluation_model_evaluation",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ModelEvaluationResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/model-evaluation": {
-      "get": {
-        "tags": [
-          "Model Evaluation"
-        ],
-        "summary": "Get Model Evaluation",
-        "description": "Return holdout split metrics and MAE/RMSE baseline comparisons for the latest run.",
-        "operationId": "model_evaluation_get_model_evaluation_model-evaluation",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ModelEvaluationResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/uploads/preview": {
-      "post": {
-        "tags": [
-          "Dataset Uploads"
-        ],
-        "summary": "Preview Uploaded Csv",
-        "description": "Inspect uploaded CSV headers, sample rows, and suggest column mappings.",
-        "operationId": "dataset_uploads_preview_uploaded_csv_uploads_preview",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CsvPreviewRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CsvPreviewResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/uploads/analyze": {
-      "post": {
-        "tags": [
-          "Dataset Uploads"
-        ],
-        "summary": "Analyze Uploaded Csv",
-        "description": "Queue asynchronous cleaning, dynamic CLV modeling, and RFM scoring for an uploaded CSV.",
-        "operationId": "dataset_uploads_analyze_uploaded_csv_uploads_analyze",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CsvAnalyzeRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UploadJobResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/uploads": {
-      "get": {
-        "tags": [
-          "Dataset Uploads"
-        ],
-        "summary": "List Upload Jobs",
-        "description": "List recent CSV upload and training jobs.",
-        "operationId": "dataset_uploads_list_upload_jobs_uploads",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/UploadJobResponse"
-                  },
-                  "type": "array",
-                  "title": "Response Dataset Uploads List Upload Jobs Uploads"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/uploads/{job_id}": {
-      "get": {
-        "tags": [
-          "Dataset Uploads"
-        ],
-        "summary": "Get Upload Job",
-        "description": "Retrieve the current status and metrics of a CSV upload job.",
-        "operationId": "dataset_uploads_get_upload_job_uploads_job_id",
         "parameters": [
           {
             "name": "job_id",
@@ -1245,6 +1052,155 @@
   },
   "components": {
     "schemas": {
+      "ActionCenterResponse": {
+        "properties": {
+          "datasetId": {
+            "type": "string",
+            "title": "Datasetid"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": "GBP"
+          },
+          "cutoffDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoffdate"
+          },
+          "bestGoingQuiet": {
+            "items": {
+              "$ref": "#/components/schemas/ActionCustomerItem"
+            },
+            "type": "array",
+            "title": "Bestgoingquiet"
+          },
+          "likelyToBuySoon": {
+            "items": {
+              "$ref": "#/components/schemas/ActionCustomerItem"
+            },
+            "type": "array",
+            "title": "Likelytobuysoon"
+          },
+          "sleepingCustomers": {
+            "items": {
+              "$ref": "#/components/schemas/ActionCustomerItem"
+            },
+            "type": "array",
+            "title": "Sleepingcustomers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "datasetId"
+        ],
+        "title": "ActionCenterResponse"
+      },
+      "ActionCustomerItem": {
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "title": "Customerid"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "segment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment"
+          },
+          "churnRisk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Churnrisk"
+          },
+          "recencyDays": {
+            "type": "integer",
+            "title": "Recencydays"
+          },
+          "totalOrders": {
+            "type": "integer",
+            "title": "Totalorders"
+          },
+          "historicalRevenue": {
+            "type": "number",
+            "title": "Historicalrevenue"
+          },
+          "predictedClv": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predictedclv"
+          },
+          "pActive": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pactive"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customerId",
+          "recencyDays",
+          "totalOrders",
+          "historicalRevenue",
+          "reason"
+        ],
+        "title": "ActionCustomerItem"
+      },
       "ActionableInsightItem": {
         "properties": {
           "id": {
@@ -1314,6 +1270,7 @@
             "type": "string",
             "maxLength": 3,
             "minLength": 3,
+            "pattern": "^[A-Za-z]{3}$",
             "title": "Currency",
             "default": "GBP"
           },
@@ -1323,6 +1280,38 @@
             "minimum": 30.0,
             "title": "Horizondays",
             "default": 90
+          },
+          "dateFormat": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "day_first",
+              "month_first"
+            ],
+            "title": "Dateformat",
+            "default": "auto"
+          },
+          "decimalSeparator": {
+            "type": "string",
+            "enum": [
+              ".",
+              ","
+            ],
+            "title": "Decimalseparator",
+            "default": "."
+          },
+          "datasetName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datasetname"
           }
         },
         "type": "object",
@@ -1473,6 +1462,42 @@
             "maxLength": 26000000,
             "minLength": 1,
             "title": "Csvtext"
+          },
+          "mapping": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CsvColumnMapping"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dateFormat": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "day_first",
+              "month_first"
+            ],
+            "title": "Dateformat",
+            "default": "auto"
+          },
+          "decimalSeparator": {
+            "type": "string",
+            "enum": [
+              ".",
+              ","
+            ],
+            "title": "Decimalseparator",
+            "default": "."
+          },
+          "horizonDays": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 30.0,
+            "title": "Horizondays",
+            "default": 90
           }
         },
         "type": "object",
@@ -1518,6 +1543,16 @@
           },
           "suggestedMapping": {
             "$ref": "#/components/schemas/SuggestedCsvMapping"
+          },
+          "validationReport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValidationReportResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2181,6 +2216,82 @@
           "totalCustomers"
         ],
         "title": "DashboardSummaryResponse"
+      },
+      "DatasetListResponse": {
+        "properties": {
+          "workspaceName": {
+            "type": "string",
+            "title": "Workspacename"
+          },
+          "activeDatasetId": {
+            "type": "string",
+            "title": "Activedatasetid"
+          },
+          "activeOwnerId": {
+            "type": "string",
+            "title": "Activeownerid"
+          },
+          "datasets": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceDatasetItem"
+            },
+            "type": "array",
+            "title": "Datasets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workspaceName",
+          "activeDatasetId",
+          "activeOwnerId"
+        ],
+        "title": "DatasetListResponse"
+      },
+      "DatasetUpdateRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3,
+                "pattern": "^[A-Za-z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "horizonDays": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 365.0,
+                "minimum": 30.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Horizondays"
+          }
+        },
+        "type": "object",
+        "title": "DatasetUpdateRequest"
       },
       "ErrorDetail": {
         "properties": {
@@ -2975,6 +3086,17 @@
             "type": "string",
             "title": "Jobid"
           },
+          "datasetId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datasetid"
+          },
           "filename": {
             "type": "string",
             "title": "Filename"
@@ -3073,6 +3195,16 @@
             ],
             "title": "Summarynotes"
           },
+          "validationReport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValidationReportResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "errorMessage": {
             "anyOf": [
               {
@@ -3111,6 +3243,44 @@
           "createdAt"
         ],
         "title": "UploadJobResponse"
+      },
+      "ValidationCheckItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "warn",
+              "fail"
+            ],
+            "title": "Status"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "status",
+          "metric",
+          "message"
+        ],
+        "title": "ValidationCheckItem"
       },
       "ValidationError": {
         "properties": {
@@ -3151,6 +3321,202 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "ValidationReportResponse": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "warn",
+              "fail"
+            ],
+            "title": "Verdict"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationCheckItem"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "dateSamples": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationSamplePair"
+            },
+            "type": "array",
+            "title": "Datesamples"
+          },
+          "amountSamples": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationSamplePair"
+            },
+            "type": "array",
+            "title": "Amountsamples"
+          },
+          "cleanRows": {
+            "type": "integer",
+            "title": "Cleanrows",
+            "default": 0
+          },
+          "rawRows": {
+            "type": "integer",
+            "title": "Rawrows",
+            "default": 0
+          },
+          "customerCount": {
+            "type": "integer",
+            "title": "Customercount",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "verdict"
+        ],
+        "title": "ValidationReportResponse"
+      },
+      "ValidationSamplePair": {
+        "properties": {
+          "raw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw"
+          },
+          "parsed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parsed"
+          }
+        },
+        "type": "object",
+        "title": "ValidationSamplePair"
+      },
+      "WorkspaceDatasetItem": {
+        "properties": {
+          "datasetId": {
+            "type": "string",
+            "title": "Datasetid"
+          },
+          "ownerId": {
+            "type": "string",
+            "title": "Ownerid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sourceFilename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcefilename"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": "GBP"
+          },
+          "horizonDays": {
+            "type": "integer",
+            "title": "Horizondays",
+            "default": 90
+          },
+          "dateMin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datemin"
+          },
+          "dateMax": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datemax"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "ready"
+          },
+          "customerCount": {
+            "type": "integer",
+            "title": "Customercount",
+            "default": 0
+          },
+          "modelRunId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelrunid"
+          },
+          "isDemo": {
+            "type": "boolean",
+            "title": "Isdemo",
+            "default": false
+          },
+          "isEditable": {
+            "type": "boolean",
+            "title": "Iseditable",
+            "default": false
+          },
+          "createdAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "datasetId",
+          "ownerId",
+          "name"
+        ],
+        "title": "WorkspaceDatasetItem"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
       }
     }
   }

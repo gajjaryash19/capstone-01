@@ -24,11 +24,11 @@ def _round_optional(value: Optional[object], digits: int) -> Optional[float]:
 
 
 def _build_customer_summary_fields(
-    cust: Customer,
-    metric: Optional[CustomerMetric],
-    pred: Optional[Prediction],
+    cust: Any,
+    metric: Any = None,
+    pred: Any = None,
 ) -> dict:
-    """Map joined ORM entities into CustomerSummary field values."""
+    """Map joined ORM entities or projected SQL rows into CustomerSummary field values."""
     return {
         "id": cust.customer_id,
         "name": cust.name,
@@ -52,31 +52,11 @@ def _build_customer_summary_fields(
     }
 
 
-def _row_to_summary_fields(row: Any) -> dict:
-    """Map projected customer directory row into CustomerSummary fields."""
-    return {
-        "id": row.customer_id,
-        "name": row.name,
-        "email": row.email,
-        "company": row.company,
-        "country": row.country,
-        "segment": row.segment,
-        "status": row.status,
-        "predictedClv": _round_optional(row.predicted_90d_revenue, 2),
-        "historicalRevenue": _round_optional(row.historical_revenue, 2),
-        "totalOrders": row.total_orders,
-        "averageOrderValue": _round_optional(row.monetary_value, 2),
-        "lastPurchaseDate": row.last_purchase_date.isoformat() if row.last_purchase_date else None,
-        "joinedDate": row.first_purchase_date.isoformat() if row.first_purchase_date else None,
-        "churnRisk": row.churn_risk,
-        "churnProbability": _round_optional(row.churn_probability, 4),
-    }
-
-
 def list_customers_paginated(
     db: Session,
     *,
     user_id: str = SYSTEM_OWNER_ID,
+    dataset_id: Optional[str] = None,
     page: int,
     page_size: int,
     q: Optional[str],
@@ -87,7 +67,11 @@ def list_customers_paginated(
     direction: str,
 ) -> PaginatedResponse[CustomerSummary]:
     """Return a paginated, filtered, and sorted customer analytics directory scoped to the user's workspace."""
-    owner_id, dataset_id, latest_run = resolve_workspace_with_run(db, user_id)
+    owner_id, dataset_id, latest_run = resolve_workspace_with_run(
+        db,
+        user_id,
+        dataset_id=dataset_id,
+    )
     latest_metric_date = latest_customer_metric_date_subquery(owner_id, dataset_id)
 
     pred_join_cond = (
@@ -197,7 +181,7 @@ def list_customers_paginated(
         )
         total = db.scalar(count_subquery) or 0
 
-    items = [CustomerSummary(**_row_to_summary_fields(row)) for row in results]
+    items = [CustomerSummary(**_build_customer_summary_fields(row, row, row)) for row in results]
     total_pages = (total + page_size - 1) // page_size if total > 0 else 0
 
     return PaginatedResponse[CustomerSummary](
@@ -214,9 +198,14 @@ def get_customer_detail_record(
     customer_id: str,
     *,
     user_id: str = SYSTEM_OWNER_ID,
+    dataset_id: Optional[str] = None,
 ) -> CustomerDetail:
     """Retrieve full customer details, latest RFM metrics, and 90-day prediction for the user's workspace."""
-    owner_id, dataset_id, model_run = resolve_workspace_with_run(db, user_id)
+    owner_id, dataset_id, model_run = resolve_workspace_with_run(
+        db,
+        user_id,
+        dataset_id=dataset_id,
+    )
 
     latest_metric_for_customer = (
         select(func.max(CustomerMetric.snapshot_date))

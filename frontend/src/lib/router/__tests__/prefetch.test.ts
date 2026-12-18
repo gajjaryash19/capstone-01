@@ -2,7 +2,6 @@ import { createElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   preloadRouteForPath,
-  prefetchEntryRoutes,
   prefetchRoute,
   prefetchWorkspaceRoutes,
   routeLoaders,
@@ -46,17 +45,12 @@ describe('route prefetch policy', () => {
     loader.mockRestore()
   })
 
-  it('schedules entry and workspace route groups during idle time', () => {
+  it('schedules workspace route group during idle time', () => {
     const idleCallbacks: Array<() => void> = []
     Object.defineProperty(window, 'requestIdleCallback', {
       configurable: true,
       value: (callback: () => void) => idleCallbacks.push(callback),
     })
-    const entryLoaders = ['authLayout', 'login', 'signup'].map((key) =>
-      vi
-        .spyOn(routeLoaders, key as keyof typeof routeLoaders)
-        .mockImplementation(() => Promise.resolve({} as never)),
-    )
     const workspaceLoaders = [
       'overview',
       'customers',
@@ -71,17 +65,14 @@ describe('route prefetch policy', () => {
         .mockImplementation(() => Promise.resolve({} as never)),
     )
 
-    prefetchEntryRoutes()
     prefetchWorkspaceRoutes()
-    expect(idleCallbacks).toHaveLength(2)
+    expect(idleCallbacks).toHaveLength(1)
     idleCallbacks.forEach((callback) => callback())
 
-    expect(entryLoaders.every((loader) => loader).valueOf()).toBeTruthy()
-    entryLoaders.forEach((loader) => expect(loader).toHaveBeenCalledTimes(1))
     workspaceLoaders.forEach((loader) => expect(loader).toHaveBeenCalledTimes(1))
   })
 
-  it('does not schedule grouped prefetches when data saving is enabled', () => {
+  it('does not schedule workspace prefetches when data saving is enabled', () => {
     const idleCallback = vi.fn()
     Object.defineProperty(window, 'requestIdleCallback', {
       configurable: true,
@@ -92,7 +83,6 @@ describe('route prefetch policy', () => {
       value: { saveData: true, effectiveType: '4g' },
     })
 
-    prefetchEntryRoutes()
     prefetchWorkspaceRoutes()
 
     expect(idleCallback).not.toHaveBeenCalled()

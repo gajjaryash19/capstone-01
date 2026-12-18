@@ -8,10 +8,18 @@ import {
   Home,
   SlidersHorizontal,
   BookOpen,
+  Database,
+  ChevronDown,
+  Check,
+  Upload,
 } from 'lucide-react'
 import { useLocation, Link, useNavigate } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { m, AnimatePresence, useReducedMotion } from 'motion/react'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import { analyticsService } from '@/services/analytics'
+import { setActiveDatasetId, useActiveDatasetId } from '@/features/datasets/useActiveDataset'
+import { Badge } from '@/components/ui/Badge'
 import { SimpleTooltip } from '@/components/ui/Tooltip'
 import { ThemeSwitcher } from '@/components/navigation/ThemeToggle'
 import { WorkspaceLookupDialog } from '@/components/navigation/WorkspaceLookupDialog'
@@ -81,6 +89,18 @@ export function AppHeader({
   const sceneTransition = useSmoothNavigate()
   const shouldReduceMotion = useReducedMotion()
   const { user, signOut } = useAuth()
+  const queryClient = useQueryClient()
+  const selectedDatasetId = useActiveDatasetId()
+  const datasetsQuery = useQuery({
+    queryKey: ['datasets', 'list'],
+    queryFn: analyticsService.getDatasets,
+    enabled: Boolean(user),
+    staleTime: 30_000,
+  })
+  const datasets = datasetsQuery.data?.datasets ?? []
+  const currentDatasetId = selectedDatasetId ?? datasetsQuery.data?.activeDatasetId ?? null
+  const activeDataset =
+    datasets.find((d) => d.datasetId === currentDatasetId) ?? datasets[0] ?? null
   const reducedMotionPreference = useExperienceStore((s) => s.reducedMotionPreference)
   const setReducedMotionPreference = useExperienceStore((s) => s.setReducedMotionPreference)
 
@@ -258,8 +278,90 @@ export function AppHeader({
         </nav>
       </div>
 
-      {/* Concise Header Controls: Quick Lookup + Unified User Account Menu */}
+      {/* Concise Header Controls: Dataset Switcher + Quick Lookup + Unified User Account Menu */}
       <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        {user && datasets.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="Switch active dataset"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 sm:px-3 py-1 min-h-[34px] max-w-[165px] sm:max-w-[230px] text-xs text-foreground-muted hover-fine:hover:border-border-strong hover-fine:hover:text-foreground transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Database className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+              <span className="truncate font-medium text-foreground">
+                {activeDataset?.name ?? 'Dataset'}
+              </span>
+              {activeDataset?.currency && (
+                <span className="hidden lg:inline font-mono text-[10px] text-foreground-subtle shrink-0">
+                  {activeDataset.currency}
+                </span>
+              )}
+              <ChevronDown className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
+            </DropdownMenuTrigger>
+
+            <DropdownMenuContent
+              align="end"
+              className="w-80 bg-popover border-border-strong p-2 space-y-1 shadow-popover"
+            >
+              <DropdownMenuLabel className="px-2 py-1 text-[11px] font-medium text-foreground-subtle">
+                Active Store Dataset
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator className="bg-border" />
+              {datasets.map((ds) => {
+                const isSelected = ds.datasetId === activeDataset?.datasetId
+                return (
+                  <DropdownMenuItem
+                    key={ds.datasetId}
+                    onClick={() => {
+                      setActiveDatasetId(ds.datasetId)
+                      void queryClient.invalidateQueries({ queryKey: ['analytics'] })
+                    }}
+                    className="flex items-start justify-between gap-2 px-2.5 py-2 text-xs rounded-sm cursor-pointer"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-medium text-foreground truncate">{ds.name}</span>
+                        <Badge
+                          variant={ds.isDemo ? 'neutral' : 'accent'}
+                          className="text-[10px] py-0 px-1.5"
+                        >
+                          {ds.isDemo ? 'Demo' : 'Uploaded'}
+                        </Badge>
+                      </div>
+                      <div className="font-mono text-[10px] text-foreground-muted">
+                        {ds.currency} · {ds.horizonDays}d · {ds.customerCount.toLocaleString()}{' '}
+                        customers
+                      </div>
+                    </div>
+                    {isSelected && (
+                      <Check
+                        className="h-3.5 w-3.5 shrink-0 text-accent mt-0.5"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </DropdownMenuItem>
+                )
+              })}
+              <DropdownMenuSeparator className="bg-border" />
+              <DropdownMenuItem
+                onClick={() => navigate('/app/upload')}
+                onPointerEnter={() => prefetchRoute('upload')}
+                className="flex items-center gap-2 px-2.5 py-2 text-xs text-foreground rounded-sm cursor-pointer"
+              >
+                <Upload className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                <span>Upload new CSV…</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => navigate('/app/profile#workspace-datasets')}
+                onPointerEnter={() => prefetchRoute('profile')}
+                className="flex items-center gap-2 px-2.5 py-2 text-xs text-foreground-muted rounded-sm cursor-pointer"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Dataset settings &amp; currency</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+
         <SimpleTooltip content="Search customers or jump to a view (/ or Ctrl+K)">
           <button
             ref={lookupTriggerRef}

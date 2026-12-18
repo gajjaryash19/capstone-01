@@ -1,8 +1,14 @@
-import { Sparkles } from 'lucide-react'
-import type { CsvColumnMapping, CsvPreviewResponse } from '@/services/uploads'
+import { RefreshCw, Sparkles } from 'lucide-react'
+import type {
+  CsvColumnMapping,
+  CsvPreviewResponse,
+  DateFormatChoice,
+  DecimalSeparatorChoice,
+} from '@/services/uploads'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
+import { Input } from '@/components/ui/Input'
 import {
   Table,
   TableBody,
@@ -19,8 +25,18 @@ interface ColumnMappingFormProps {
   currency: string
   canAnalyze: boolean
   isSubmitting: boolean
+  dateFormat?: DateFormatChoice
+  decimalSeparator?: DecimalSeparatorChoice
+  datasetName?: string
+  isValidating?: boolean
+  validationBlocked?: boolean
+  validationBlockReason?: string
   onChangeMapping: (updater: (prev: CsvColumnMapping) => CsvColumnMapping) => void
   onChangeCurrency: (currency: string) => void
+  onChangeDateFormat?: (fmt: DateFormatChoice) => void
+  onChangeDecimalSeparator?: (sep: DecimalSeparatorChoice) => void
+  onChangeDatasetName?: (name: string) => void
+  onRevalidate?: () => void
   onAnalyze: () => void
 }
 
@@ -30,8 +46,18 @@ export function ColumnMappingForm({
   currency,
   canAnalyze,
   isSubmitting,
+  dateFormat = 'auto',
+  decimalSeparator = '.',
+  datasetName,
+  isValidating = false,
+  validationBlocked = false,
+  validationBlockReason,
   onChangeMapping,
   onChangeCurrency,
+  onChangeDateFormat,
+  onChangeDecimalSeparator,
+  onChangeDatasetName,
+  onRevalidate,
   onAnalyze,
 }: ColumnMappingFormProps) {
   const columns = preview.columns
@@ -191,6 +217,61 @@ export function ColumnMappingForm({
         {renderSelect('map-segment', 'Segment (optional)', mapping.segmentColumn, (val) =>
           onChangeMapping((m) => ({ ...m, segmentColumn: val })),
         )}
+
+        {onChangeDateFormat && (
+          <label htmlFor="map-date-format" className="space-y-1.5 block">
+            <span className="text-xs font-medium text-foreground">Date Format</span>
+            <select
+              id="map-date-format"
+              value={dateFormat}
+              onChange={(e) => onChangeDateFormat(e.target.value as DateFormatChoice)}
+              className="w-full h-10 rounded-md border border-border bg-surface-elevated/60 px-2.5 text-xs text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+            >
+              <option value="auto" className="bg-popover text-popover-foreground">
+                Auto-detect (YYYY-MM-DD, ISO, or local)
+              </option>
+              <option value="day_first" className="bg-popover text-popover-foreground">
+                Day first (DD/MM/YYYY)
+              </option>
+              <option value="month_first" className="bg-popover text-popover-foreground">
+                Month first (MM/DD/YYYY)
+              </option>
+            </select>
+          </label>
+        )}
+
+        {onChangeDecimalSeparator && (
+          <label htmlFor="map-decimal-sep" className="space-y-1.5 block">
+            <span className="text-xs font-medium text-foreground">Number Decimal Format</span>
+            <select
+              id="map-decimal-sep"
+              value={decimalSeparator}
+              onChange={(e) => onChangeDecimalSeparator(e.target.value as DecimalSeparatorChoice)}
+              className="w-full h-10 rounded-md border border-border bg-surface-elevated/60 px-2.5 text-xs text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+            >
+              <option value="." className="bg-popover text-popover-foreground">
+                Dot (123.45)
+              </option>
+              <option value="," className="bg-popover text-popover-foreground">
+                Comma (123,45)
+              </option>
+            </select>
+          </label>
+        )}
+
+        {onChangeDatasetName && (
+          <label htmlFor="map-dataset-name" className="space-y-1.5 block">
+            <span className="text-xs font-medium text-foreground">Dataset Name (optional)</span>
+            <Input
+              id="map-dataset-name"
+              value={datasetName ?? ''}
+              onChange={(e) => onChangeDatasetName(e.target.value)}
+              placeholder={preview.filename}
+              maxLength={120}
+              className="h-10 text-xs bg-surface-elevated/60 border-border"
+            />
+          </label>
+        )}
       </div>
 
       {preview.sampleRows.length > 0 && (
@@ -230,18 +311,32 @@ export function ColumnMappingForm({
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border/70">
         <p className="text-[11px] text-foreground-muted">
-          Running analysis creates a new isolated snapshot and makes it your active workspace view
-          (earlier uploads stay preserved).
+          {validationBlockReason ||
+            'Running analysis creates a new isolated snapshot and makes it your active workspace view (earlier uploads stay preserved).'}
         </p>
-        <Button
-          type="button"
-          onClick={onAnalyze}
-          disabled={!canAnalyze || isSubmitting}
-          loading={isSubmitting}
-        >
-          <Sparkles className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-          Analyze &amp; Train Model
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {onRevalidate && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onRevalidate}
+              disabled={!canAnalyze || isValidating || isSubmitting}
+              loading={isValidating}
+            >
+              <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+              Re-check Format
+            </Button>
+          )}
+          <Button
+            type="button"
+            onClick={onAnalyze}
+            disabled={!canAnalyze || validationBlocked || isSubmitting}
+            loading={isSubmitting}
+          >
+            <Sparkles className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+            Analyze &amp; Train Model
+          </Button>
+        </div>
       </div>
     </Card>
   )

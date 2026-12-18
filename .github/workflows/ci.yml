@@ -98,4 +98,6 @@ jobs:
           if-no-files-found: ignore
 
       - name: Run Lighthouse CI (Phase 6)
+        env:
+           LHCI_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run lhci

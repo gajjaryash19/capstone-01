@@ -1,6 +1,6 @@
 # Model card: 90-day net-revenue forecast
 
-**Status:** Draft for team review. The source-row policy remains proposed and generated outputs are provisional.
+**Status:** Approved (`m1-cleaning-policy-approved-v1`) for academic & SMB workspace analytics. Checked-in historical UCI figures remain labeled with their original run metadata.
 
 ## Summary
 
@@ -27,7 +27,7 @@ The M2 offline pipeline estimates a customer's signed net revenue during the 90 
 - Target: signed sales and cancellation line revenue during `[cutoff, cutoff + 90 days)`.
 - Features: customer history strictly before the cutoff. Future target-window rows are not features.
 - Customers with no qualifying purchase before the cutoff are outside the prediction population. Eligible customers with no target-window revenue remain in evaluation with a zero target.
-- The cleaning policy is proposed and needs M1/M3 approval. It includes rules for missing customer IDs, cancellation invoices, non-product codes, duplicates, and non-positive prices.
+- The cleaning policy is approved (`m1-cleaning-policy-approved-v1`) and shared via `clv_core/` across the offline pipeline and live backend API. It defines explicit rules for missing customer IDs, cancellation invoices, non-product codes, duplicates, and non-positive prices.
 
 ## Model and evaluation
 
@@ -49,7 +49,7 @@ The M2 offline pipeline estimates a customer's signed net revenue during the 90 
 
 ## Before any wider use
 
-1. Keep the cleaning policy and outputs marked proposed/provisional until M1/M3 approve them.
+1. Keep the checked-in UCI historical outputs clearly distinguished from user-uploaded store datasets.
 2. Rerun from the unchanged local workbook and review all generated reports and exports.
 3. Review the negative-quantity and within-sheet-duplicate sensitivity runs.
 4. Document the intended deployment, data retention, access controls, and deletion behavior before processing any private customer data.

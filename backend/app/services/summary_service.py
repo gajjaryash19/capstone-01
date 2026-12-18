@@ -182,13 +182,15 @@ def build_dashboard_summary(
     db: Session,
     *,
     user_id: str = SYSTEM_OWNER_ID,
+    dataset_id: Optional[str] = None,
     segment: str = "all",
 ) -> DashboardSummaryResponse:
     """Compute portfolio CLV summary metrics, segments, and insights from the user's active workspace."""
     owner_id, dataset_id, latest_run = resolve_workspace_with_run(
         db,
         user_id,
-        horizon_days=90,
+        dataset_id=dataset_id,
+        horizon_days=None,
     )
     if latest_run is not None:
         cutoff_date = latest_run.cutoff_date

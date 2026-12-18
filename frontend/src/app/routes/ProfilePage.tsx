@@ -14,6 +14,7 @@ import {
   User as UserIcon,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { WorkspaceDatasetsCard } from '@/features/datasets/WorkspaceDatasetsCard'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
@@ -730,6 +731,8 @@ export function ProfilePage() {
           </CardContent>
         </Card>
       </div>
+
+      <WorkspaceDatasetsCard />
     </div>
   )
 }

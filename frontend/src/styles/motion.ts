@@ -6,8 +6,6 @@
  * calm and deliberate in storytelling views.
  */
 
-import type { Variants } from 'motion/react'
-
 /** Unified easing vocabulary (3 core curves) */
 export const EASINGS = {
   /** Snappy ease-out for entrances, popovers, and interactive UI feedback */
@@ -45,48 +43,5 @@ export function getChartAnimationProps(shouldReduceMotion: boolean | null | unde
     isAnimationActive: !isReduced,
     animationDuration: isReduced ? 0 : Math.round(DURATION_MS.chart * 0.85),
     animationEasing: 'ease-out' as const,
-  }
-}
-
-/**
- * Generates coordinated parent container variants for staggered children.
- */
-export function getStaggerContainer(
-  shouldReduceMotion: boolean | null | undefined = false,
-  staggerDelay = 0,
-): Variants {
-  const isReduced = Boolean(shouldReduceMotion)
-  return {
-    hidden: {
-      opacity: 0,
-    },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: isReduced ? 0 : staggerDelay,
-        delayChildren: 0,
-      },
-    },
-  }
-}
-
-/**
- * Generates coordinated child item variants.
- */
-export function getItemVariants(shouldReduceMotion: boolean | null | undefined = false): Variants {
-  const isReduced = Boolean(shouldReduceMotion)
-  return {
-    hidden: {
-      opacity: 0,
-      y: isReduced ? 0 : 6,
-    },
-    show: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: isReduced ? 0.01 : DURATION.fast,
-        ease: EASINGS.out,
-      },
-    },
   }
 }

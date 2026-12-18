@@ -10,8 +10,8 @@ import {
   TableRow,
   TableCell,
 } from '@/components/ui/Table'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
+import { CustomerRiskBadge } from './CustomerRiskBadge'
 import { SimpleTooltip } from '@/components/ui/Tooltip'
 import { formatCurrency, formatDate, formatNumber } from '@/lib/formatters'
 import { prefetchCustomerProfile } from '@/lib/router/workspacePrefetch'
@@ -38,32 +38,7 @@ function getRiskCell(risk: string | null) {
       </SimpleTooltip>
     )
   }
-  switch (risk) {
-    case 'low':
-      return (
-        <Badge variant="success" dot className="text-xs">
-          Low
-        </Badge>
-      )
-    case 'moderate':
-      return (
-        <Badge variant="warning" dot className="text-xs">
-          Moderate
-        </Badge>
-      )
-    case 'high':
-      return (
-        <Badge variant="destructive" dot className="text-xs">
-          High
-        </Badge>
-      )
-    default:
-      return (
-        <Badge variant="neutral" dot className="text-xs capitalize">
-          {risk}
-        </Badge>
-      )
-  }
+  return <CustomerRiskBadge risk={risk} className="text-xs" />
 }
 
 function getSegmentCell(segment: string | null) {

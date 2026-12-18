@@ -5,8 +5,12 @@ import {
   uploadsService,
   type CsvColumnMapping,
   type CsvPreviewResponse,
+  type DateFormatChoice,
+  type DecimalSeparatorChoice,
   type UploadJobResponse,
 } from '@/services/uploads'
+import { setActiveDatasetId } from '@/features/datasets/useActiveDataset'
+import { UploadValidationReportCard } from './UploadValidationReportCard'
 import { Check } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Badge } from '@/components/ui/Badge'
@@ -42,6 +46,11 @@ export function CsvUploadView() {
   const [preview, setPreview] = useState<CsvPreviewResponse | null>(null)
   const [mapping, setMapping] = useState<CsvColumnMapping>(emptyMapping)
   const [currency, setCurrency] = useState('GBP')
+  const [dateFormat, setDateFormat] = useState<DateFormatChoice>('auto')
+  const [decimalSeparator, setDecimalSeparator] = useState<DecimalSeparatorChoice>('.')
+  const [datasetName, setDatasetName] = useState('')
+  const [warningsConfirmed, setWarningsConfirmed] = useState(false)
+  const [isValidating, setIsValidating] = useState(false)
   const [isPreviewLoading, setIsPreviewLoading] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -66,16 +75,24 @@ export function CsvUploadView() {
 
   useEffect(() => {
     if (activeJob?.status === 'completed') {
+      if (activeJob.datasetId) {
+        setActiveDatasetId(activeJob.datasetId)
+      }
       void queryClient.invalidateQueries({ queryKey: ['analytics'] })
+      void queryClient.invalidateQueries({ queryKey: ['datasets'] })
       void queryClient.invalidateQueries({ queryKey: ['uploads', 'jobs'] })
     } else if (activeJob?.status === 'failed') {
       void queryClient.invalidateQueries({ queryKey: ['uploads', 'jobs'] })
     }
-  }, [activeJob?.status, queryClient])
+  }, [activeJob?.status, activeJob?.datasetId, queryClient])
 
   const loadCsvPreview = useCallback(async (filename: string, text: string) => {
     setErrorMsg(null)
     setActiveJobId(null)
+    setWarningsConfirmed(false)
+    setDatasetName('')
+    setDateFormat('auto')
+    setDecimalSeparator('.')
     setIsPreviewLoading(true)
     try {
       const res = await uploadsService.previewCsv(filename, text)
@@ -152,8 +169,45 @@ export function CsvUploadView() {
       ? Boolean(mapping.amountColumn)
       : Boolean(mapping.quantityColumn && mapping.unitPriceColumn))
 
+  const runFormatRevalidation = useCallback(
+    async (
+      nextDateFormat: DateFormatChoice,
+      nextDecimalSeparator: DecimalSeparatorChoice,
+      nextMapping: CsvColumnMapping,
+    ) => {
+      if (!preview || !csvText) return
+      setIsValidating(true)
+      setErrorMsg(null)
+      setWarningsConfirmed(false)
+      try {
+        const res = await uploadsService.previewCsv(preview.filename, csvText, {
+          mapping: nextMapping.customerId && nextMapping.invoiceDate ? nextMapping : undefined,
+          dateFormat: nextDateFormat,
+          decimalSeparator: nextDecimalSeparator,
+        })
+        setPreview(res)
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to re-check CSV formatting.')
+      } finally {
+        setIsValidating(false)
+      }
+    },
+    [preview, csvText],
+  )
+
+  const report = preview?.validationReport ?? null
+  const validationBlocked = Boolean(
+    report && (report.verdict === 'fail' || (report.verdict === 'warn' && !warningsConfirmed)),
+  )
+  const validationBlockReason =
+    report?.verdict === 'fail'
+      ? 'Resolve the red validation error in Data Check before starting model training.'
+      : report?.verdict === 'warn' && !warningsConfirmed
+        ? 'Tick the warning confirmation checkbox below to proceed with model training.'
+        : undefined
+
   const handleAnalyze = async () => {
-    if (!preview || !csvText || !canAnalyze) return
+    if (!preview || !csvText || !canAnalyze || validationBlocked) return
     setErrorMsg(null)
     setIsSubmitting(true)
     try {
@@ -163,6 +217,9 @@ export function CsvUploadView() {
         mapping,
         currency,
         horizonDays: 90,
+        dateFormat,
+        decimalSeparator,
+        datasetName: datasetName.trim() || undefined,
       })
       setActiveJobId(job.jobId)
     } catch (err) {
@@ -248,16 +305,41 @@ export function CsvUploadView() {
       />
 
       {preview && (
-        <ColumnMappingForm
-          preview={preview}
-          mapping={mapping}
-          currency={currency}
-          canAnalyze={canAnalyze}
-          isSubmitting={isSubmitting}
-          onChangeMapping={setMapping}
-          onChangeCurrency={setCurrency}
-          onAnalyze={() => void handleAnalyze()}
-        />
+        <>
+          <ColumnMappingForm
+            preview={preview}
+            mapping={mapping}
+            currency={currency}
+            dateFormat={dateFormat}
+            decimalSeparator={decimalSeparator}
+            datasetName={datasetName}
+            canAnalyze={canAnalyze}
+            isValidating={isValidating}
+            validationBlocked={validationBlocked}
+            validationBlockReason={validationBlockReason}
+            isSubmitting={isSubmitting}
+            onChangeMapping={setMapping}
+            onChangeCurrency={setCurrency}
+            onChangeDateFormat={(fmt) => {
+              setDateFormat(fmt)
+              void runFormatRevalidation(fmt, decimalSeparator, mapping)
+            }}
+            onChangeDecimalSeparator={(sep) => {
+              setDecimalSeparator(sep)
+              void runFormatRevalidation(dateFormat, sep, mapping)
+            }}
+            onChangeDatasetName={setDatasetName}
+            onRevalidate={() => void runFormatRevalidation(dateFormat, decimalSeparator, mapping)}
+            onAnalyze={() => void handleAnalyze()}
+          />
+          {report && (
+            <UploadValidationReportCard
+              report={report}
+              warningsConfirmed={warningsConfirmed}
+              onToggleWarningsConfirmed={setWarningsConfirmed}
+            />
+          )}
+        </>
       )}
 
       {activeJob && <UploadJobStatusCard job={activeJob} />}

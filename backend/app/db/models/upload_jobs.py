@@ -16,6 +16,7 @@ class UploadJob(Base):
         default=SYSTEM_OWNER_ID,
         server_default=SYSTEM_OWNER_ID,
     )
+    dataset_id = Column(String(64), nullable=True)
     filename = Column(String(255), nullable=False)
     status = Column(String(32), nullable=False, default="queued")
     stage = Column(String(64), nullable=False, default="queued")
@@ -32,4 +33,7 @@ class UploadJob(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     completed_at = Column(DateTime(timezone=True), nullable=True)
 
-    __table_args__ = (Index("ix_upload_jobs_owner_created", "owner_id", created_at.desc()),)
+    __table_args__ = (
+        Index("ix_upload_jobs_owner_created", "owner_id", created_at.desc()),
+        Index("ix_upload_jobs_owner_dataset", "owner_id", "dataset_id"),
+    )

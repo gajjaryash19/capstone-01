@@ -30,6 +30,7 @@ def list_customers(
     segment: Optional[str] = Query(None, max_length=50, description="Filter by source-provided segment"),
     churnRisk: Optional[str] = Query(None, max_length=20, description="Filter by calculated churn risk"),
     country: Optional[str] = Query(None, max_length=100, description="Filter by country"),
+    datasetId: Optional[str] = Query(None, description="Optional dataset scope override"),
     sort: Literal[
         "id",
         "name",
@@ -56,6 +57,7 @@ def list_customers(
         sort=sort,
         direction=dir,
         user_id=current_user.user_id,
+        dataset_id=datasetId,
     )
 
 
@@ -66,8 +68,14 @@ def list_customers(
 )
 def get_customer_detail(
     customer_id: str,
+    datasetId: Optional[str] = Query(None, description="Optional dataset scope override"),
     current_user: AuthenticatedUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """Retrieve full customer details, historical RFM metrics, and batch 90-day predictions."""
-    return get_customer_detail_record(db, customer_id, user_id=current_user.user_id)
+    return get_customer_detail_record(
+        db,
+        customer_id,
+        user_id=current_user.user_id,
+        dataset_id=datasetId,
+    )

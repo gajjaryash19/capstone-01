@@ -1,5 +1,6 @@
 """Model evaluation metrics and baseline comparison service."""
 from collections import defaultdict
+from typing import Optional
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -17,9 +18,14 @@ def get_latest_model_evaluation(
     db: Session,
     *,
     user_id: str = SYSTEM_OWNER_ID,
+    dataset_id: Optional[str] = None,
 ) -> ModelEvaluationResponse:
     """Return split metrics and MAE/RMSE baseline comparisons for the user's active ModelRun."""
-    owner_id, _dataset_id, latest_run = resolve_workspace_with_run(db, user_id)
+    owner_id, _dataset_id, latest_run = resolve_workspace_with_run(
+        db,
+        user_id,
+        dataset_id=dataset_id,
+    )
     if latest_run is None:
         return ModelEvaluationResponse(
             modelRunId="none",
