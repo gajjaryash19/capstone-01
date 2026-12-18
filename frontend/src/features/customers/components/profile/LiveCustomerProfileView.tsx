@@ -247,7 +247,16 @@ export function LiveCustomerProfileView() {
             <h2 className="text-sm font-medium text-foreground">
               Why this forecast looks like this
             </h2>
-            <Badge variant="neutral">From customer order history</Badge>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {customer.prediction?.insufficientHistory && (
+                <Badge variant="warning">Limited history (&lt;2 orders)</Badge>
+              )}
+              <Badge variant="neutral">
+                {customer.prediction?.drivers && customer.prediction.drivers.length > 0
+                  ? 'Permutation model drivers'
+                  : 'From customer order history'}
+              </Badge>
+            </div>
           </div>
           <p className="text-xs text-foreground-muted leading-relaxed">
             {(() => {
@@ -274,9 +283,46 @@ export function LiveCustomerProfileView() {
               if (hist !== null && hist < 0) {
                 parts.push('Net spend is negative because returns exceeded purchases.')
               }
+              if (customer.prediction?.insufficientHistory) {
+                parts.push('Not enough order history yet — treat forecast as indicative only.')
+              }
               return parts.join(' ')
             })()}
           </p>
+          {customer.prediction?.drivers && customer.prediction.drivers.length > 0 && (
+            <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-border/60">
+              {customer.prediction.drivers.map((driver) => (
+                <li
+                  key={driver.feature}
+                  className="rounded-md border border-border/70 bg-surface-elevated/35 px-2.5 py-2 text-[11px] space-y-0.5"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-medium text-foreground capitalize truncate">
+                      {driver.label}
+                    </span>
+                    <Badge
+                      variant={
+                        driver.direction === 'up'
+                          ? 'success'
+                          : driver.direction === 'down'
+                            ? 'warning'
+                            : 'neutral'
+                      }
+                    >
+                      {driver.direction === 'up'
+                        ? 'Higher'
+                        : driver.direction === 'down'
+                          ? 'Lower'
+                          : 'Median'}
+                    </Badge>
+                  </div>
+                  <div className="font-mono text-foreground-muted tabular-nums">
+                    {formatNumber(driver.value)} (median {formatNumber(driver.cohortMedian)})
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
 
         <Card className="lg:col-span-5 p-4 sm:p-5 space-y-2">

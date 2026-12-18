@@ -1,4 +1,5 @@
 from sqlalchemy import (
+    Boolean,
     Column,
     DateTime,
     ForeignKeyConstraint,
@@ -6,8 +7,10 @@ from sqlalchemy import (
     Integer,
     Numeric,
     String,
+    Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import relationship
 
@@ -44,6 +47,8 @@ class Prediction(Base):
     predicted_orders = Column(Numeric(8, 2), nullable=True)
     confidence_low = Column(Numeric(14, 2), nullable=True)
     confidence_high = Column(Numeric(14, 2), nullable=True)
+    drivers_json = Column(Text, nullable=True)
+    insufficient_history = Column(Boolean, nullable=False, default=False, server_default=text("false"))
 
     generated_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 

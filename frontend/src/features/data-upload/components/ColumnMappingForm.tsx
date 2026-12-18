@@ -1,4 +1,4 @@
-import { RefreshCw, Sparkles } from 'lucide-react'
+import { RefreshCw, RotateCcw, Sparkles } from 'lucide-react'
 import type {
   CsvColumnMapping,
   CsvPreviewResponse,
@@ -31,11 +31,13 @@ interface ColumnMappingFormProps {
   isValidating?: boolean
   validationBlocked?: boolean
   validationBlockReason?: string
+  rememberedMappingSource?: 'exact_headers' | 'matching_columns' | null
   onChangeMapping: (updater: (prev: CsvColumnMapping) => CsvColumnMapping) => void
   onChangeCurrency: (currency: string) => void
   onChangeDateFormat?: (fmt: DateFormatChoice) => void
   onChangeDecimalSeparator?: (sep: DecimalSeparatorChoice) => void
   onChangeDatasetName?: (name: string) => void
+  onResetMapping?: () => void
   onRevalidate?: () => void
   onAnalyze: () => void
 }
@@ -52,11 +54,13 @@ export function ColumnMappingForm({
   isValidating = false,
   validationBlocked = false,
   validationBlockReason,
+  rememberedMappingSource = null,
   onChangeMapping,
   onChangeCurrency,
   onChangeDateFormat,
   onChangeDecimalSeparator,
   onChangeDatasetName,
+  onResetMapping,
   onRevalidate,
   onAnalyze,
 }: ColumnMappingFormProps) {
@@ -108,12 +112,29 @@ export function ColumnMappingForm({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {rememberedMappingSource && (
+            <Badge variant="accent" className="font-mono text-[11px]">
+              Remembered previous mapping
+            </Badge>
+          )}
           <Badge variant={canAnalyze ? 'success' : 'warning'} className="font-mono text-[11px]">
             Required Mapped: {mappedRequiredCount}/{requiredFields.length}
           </Badge>
           <Badge variant="neutral" className="font-mono text-[11px]">
             {preview.filename}
           </Badge>
+          {rememberedMappingSource && onResetMapping && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onResetMapping}
+              className="h-7 px-2 text-[11px] text-foreground-muted"
+            >
+              <RotateCcw className="mr-1 h-3 w-3" aria-hidden="true" />
+              Reset
+            </Button>
+          )}
         </div>
       </div>
 
@@ -216,6 +237,18 @@ export function ColumnMappingForm({
         )}
         {renderSelect('map-segment', 'Segment (optional)', mapping.segmentColumn, (val) =>
           onChangeMapping((m) => ({ ...m, segmentColumn: val })),
+        )}
+        {renderSelect(
+          'map-currency-column',
+          'Currency Column (optional)',
+          mapping.currencyColumn,
+          (val) => onChangeMapping((m) => ({ ...m, currencyColumn: val })),
+        )}
+        {renderSelect(
+          'map-product-column',
+          'Product / SKU Column (optional)',
+          mapping.productColumn ?? null,
+          (val) => onChangeMapping((m) => ({ ...m, productColumn: val })),
         )}
 
         {onChangeDateFormat && (

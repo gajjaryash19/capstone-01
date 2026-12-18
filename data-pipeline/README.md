@@ -7,6 +7,12 @@ The cleaning policy is **approved** (`m1-cleaning-policy-approved-v1`) and share
 ```bash
 pip install -r data-pipeline/requirements.txt
 # 1. put the workbook at data/raw/online_retail_II.xlsx  (never commit it)
+# 2. run everything in one command (cleans, trains, writes data-pipeline/exports/, verifies files):
+python data-pipeline/rerun_local.py
+# Or pass an explicit local workbook path / optional DB dry-run check:
+python data-pipeline/rerun_local.py --input path/to/online_retail_II.xlsx --verify-db-import
+
+# Individual steps are also supported:
 python data-pipeline/clean.py --input data/raw/online_retail_II.xlsx
 python data-pipeline/modeling.py     # writes data-pipeline/exports/
 pytest data-pipeline/tests -q        # unit tests use tiny synthetic data

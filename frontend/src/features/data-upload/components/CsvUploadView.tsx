@@ -36,6 +36,8 @@ const emptyMapping: CsvColumnMapping = {
   customerNameColumn: null,
   customerEmailColumn: null,
   segmentColumn: null,
+  currencyColumn: null,
+  productColumn: null,
 }
 
 export function CsvUploadView() {
@@ -49,6 +51,9 @@ export function CsvUploadView() {
   const [dateFormat, setDateFormat] = useState<DateFormatChoice>('auto')
   const [decimalSeparator, setDecimalSeparator] = useState<DecimalSeparatorChoice>('.')
   const [datasetName, setDatasetName] = useState('')
+  const [rememberedMappingSource, setRememberedMappingSource] = useState<
+    'exact_headers' | 'matching_columns' | null
+  >(null)
   const [warningsConfirmed, setWarningsConfirmed] = useState(false)
   const [isValidating, setIsValidating] = useState(false)
   const [isPreviewLoading, setIsPreviewLoading] = useState(false)
@@ -67,7 +72,7 @@ export function CsvUploadView() {
     enabled: Boolean(activeJobId),
     refetchInterval: (query) => {
       const status = query.state.data?.status
-      return status === 'completed' || status === 'failed' ? false : 1200
+      return status === 'completed' || status === 'failed' || status === 'cancelled' ? false : 1200
     },
   })
 
@@ -81,10 +86,39 @@ export function CsvUploadView() {
       void queryClient.invalidateQueries({ queryKey: ['analytics'] })
       void queryClient.invalidateQueries({ queryKey: ['datasets'] })
       void queryClient.invalidateQueries({ queryKey: ['uploads', 'jobs'] })
-    } else if (activeJob?.status === 'failed') {
+    } else if (activeJob?.status === 'failed' || activeJob?.status === 'cancelled') {
       void queryClient.invalidateQueries({ queryKey: ['uploads', 'jobs'] })
     }
   }, [activeJob?.status, activeJob?.datasetId, queryClient])
+
+  const handleCancelJob = useCallback(
+    async (jobId: string) => {
+      setErrorMsg(null)
+      try {
+        await uploadsService.cancelJob(jobId)
+        void queryClient.invalidateQueries({ queryKey: ['uploads', 'job', jobId] })
+        void queryClient.invalidateQueries({ queryKey: ['uploads', 'jobs'] })
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to cancel upload job.')
+      }
+    },
+    [queryClient],
+  )
+
+  const handleRetryJob = useCallback(
+    async (jobId: string) => {
+      setErrorMsg(null)
+      try {
+        const retried = await uploadsService.retryJob(jobId)
+        setActiveJobId(retried.jobId)
+        void queryClient.invalidateQueries({ queryKey: ['uploads', 'job', jobId] })
+        void queryClient.invalidateQueries({ queryKey: ['uploads', 'jobs'] })
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to retry upload job.')
+      }
+    },
+    [queryClient],
+  )
 
   const loadCsvPreview = useCallback(async (filename: string, text: string) => {
     setErrorMsg(null)
@@ -93,24 +127,39 @@ export function CsvUploadView() {
     setDatasetName('')
     setDateFormat('auto')
     setDecimalSeparator('.')
+    setRememberedMappingSource(null)
     setIsPreviewLoading(true)
     try {
       const res = await uploadsService.previewCsv(filename, text)
       setCsvText(text)
       setPreview(res)
-      setMapping({
-        customerId: res.suggestedMapping.customerId ?? '',
-        invoiceDate: res.suggestedMapping.invoiceDate ?? '',
-        invoiceId: res.suggestedMapping.invoiceId,
-        amountMode: res.suggestedMapping.amountMode,
-        amountColumn: res.suggestedMapping.amountColumn,
-        quantityColumn: res.suggestedMapping.quantityColumn,
-        unitPriceColumn: res.suggestedMapping.unitPriceColumn,
-        countryColumn: res.suggestedMapping.countryColumn,
-        customerNameColumn: res.suggestedMapping.customerNameColumn,
-        customerEmailColumn: res.suggestedMapping.customerEmailColumn,
-        segmentColumn: res.suggestedMapping.segmentColumn,
-      })
+      if (res.savedPreferences) {
+        const saved = res.savedPreferences
+        setMapping({
+          ...saved.mapping,
+          currencyColumn: saved.mapping.currencyColumn ?? null,
+        })
+        setCurrency(saved.currency || 'GBP')
+        setDateFormat(saved.dateFormat || 'auto')
+        setDecimalSeparator(saved.decimalSeparator || '.')
+        setRememberedMappingSource(saved.source)
+      } else {
+        setMapping({
+          customerId: res.suggestedMapping.customerId ?? '',
+          invoiceDate: res.suggestedMapping.invoiceDate ?? '',
+          invoiceId: res.suggestedMapping.invoiceId,
+          amountMode: res.suggestedMapping.amountMode,
+          amountColumn: res.suggestedMapping.amountColumn,
+          quantityColumn: res.suggestedMapping.quantityColumn,
+          unitPriceColumn: res.suggestedMapping.unitPriceColumn,
+          countryColumn: res.suggestedMapping.countryColumn,
+          customerNameColumn: res.suggestedMapping.customerNameColumn,
+          customerEmailColumn: res.suggestedMapping.customerEmailColumn,
+          segmentColumn: res.suggestedMapping.segmentColumn,
+          currencyColumn: res.suggestedMapping.currencyColumn ?? null,
+          productColumn: res.suggestedMapping.productColumn ?? null,
+        })
+      }
     } catch (err) {
       setPreview(null)
       setCsvText(null)
@@ -317,8 +366,12 @@ export function CsvUploadView() {
             isValidating={isValidating}
             validationBlocked={validationBlocked}
             validationBlockReason={validationBlockReason}
+            rememberedMappingSource={rememberedMappingSource}
             isSubmitting={isSubmitting}
-            onChangeMapping={setMapping}
+            onChangeMapping={(updater) => {
+              setRememberedMappingSource(null)
+              setMapping(updater)
+            }}
             onChangeCurrency={setCurrency}
             onChangeDateFormat={(fmt) => {
               setDateFormat(fmt)
@@ -329,6 +382,14 @@ export function CsvUploadView() {
               void runFormatRevalidation(dateFormat, sep, mapping)
             }}
             onChangeDatasetName={setDatasetName}
+            onResetMapping={() => {
+              setRememberedMappingSource(null)
+              setCurrency('GBP')
+              setDateFormat('auto')
+              setDecimalSeparator('.')
+              setMapping(emptyMapping)
+              void runFormatRevalidation('auto', '.', emptyMapping)
+            }}
             onRevalidate={() => void runFormatRevalidation(dateFormat, decimalSeparator, mapping)}
             onAnalyze={() => void handleAnalyze()}
           />
@@ -342,9 +403,21 @@ export function CsvUploadView() {
         </>
       )}
 
-      {activeJob && <UploadJobStatusCard job={activeJob} />}
+      {activeJob && (
+        <UploadJobStatusCard
+          job={activeJob}
+          onCancel={(jobId) => void handleCancelJob(jobId)}
+          onRetry={(jobId) => void handleRetryJob(jobId)}
+        />
+      )}
 
-      {jobsQuery.data && jobsQuery.data.length > 0 && <UploadHistoryTable jobs={jobsQuery.data} />}
+      {jobsQuery.data && jobsQuery.data.length > 0 && (
+        <UploadHistoryTable
+          jobs={jobsQuery.data}
+          onCancel={(jobId) => void handleCancelJob(jobId)}
+          onRetry={(jobId) => void handleRetryJob(jobId)}
+        />
+      )}
     </div>
   )
 }

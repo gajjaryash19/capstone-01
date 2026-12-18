@@ -1,5 +1,13 @@
-from typing import Optional
+from typing import List, Optional
 from pydantic import BaseModel, ConfigDict, Field
+
+
+class ForecastDriverItem(BaseModel):
+    feature: str
+    label: str
+    value: float
+    cohortMedian: float
+    direction: str
 
 
 class CustomerSummary(BaseModel):
@@ -18,6 +26,7 @@ class CustomerSummary(BaseModel):
     joinedDate: Optional[str] = Field(None, description="ISO date YYYY-MM-DD")
     churnRisk: Optional[str] = Field(None, description="Source-provided churn risk, when calculated")
     churnProbability: Optional[float] = Field(None, ge=0.0, le=1.0, description="Estimated churn probability, when calculated")
+    insufficientHistory: bool = False
 
     model_config = ConfigDict(populate_by_name=True, from_attributes=True)
 
@@ -38,6 +47,8 @@ class CustomerPredictionDetails(BaseModel):
     predictedOrders: Optional[float] = None
     confidenceLow: Optional[float] = None
     confidenceHigh: Optional[float] = None
+    drivers: List[ForecastDriverItem] = Field(default_factory=list)
+    insufficientHistory: bool = False
     cutoffDate: str
     horizonDays: int = 90
     generatedAt: str

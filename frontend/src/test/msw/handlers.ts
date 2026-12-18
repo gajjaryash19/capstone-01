@@ -171,6 +171,7 @@ export const mockPreviewResponse: CsvPreviewResponse = {
     customerNameColumn: null,
     customerEmailColumn: null,
     segmentColumn: null,
+    currencyColumn: null,
   },
 }
 
@@ -274,6 +275,15 @@ export const defaultHandlers = [
     `${API_BASE_URL}/api/v1/datasets/:datasetId`,
     () => new HttpResponse(null, { status: 204 }),
   ),
+  http.delete(`${API_BASE_URL}/api/v1/workspace`, () =>
+    HttpResponse.json({
+      status: 'deleted',
+      datasetsDeleted: 0,
+      uploadJobsDeleted: 0,
+      customersDeleted: 0,
+    }),
+  ),
+  http.get(`${API_BASE_URL}/api/v1/audit-logs`, () => HttpResponse.json({ events: [] })),
   http.get(`${API_BASE_URL}/api/v1/actions`, () => HttpResponse.json(mockActionsResponse)),
   http.get(`${API_BASE_URL}/api/v1/summary`, () => HttpResponse.json(mockSummaryResponse)),
   http.get(`${API_BASE_URL}/api/v1/customers`, () => {
@@ -290,6 +300,8 @@ export const defaultHandlers = [
     HttpResponse.json(mockCustomerDetail),
   ),
   http.get(`${API_BASE_URL}/api/v1/model/evaluation`, () => HttpResponse.json(mockModelEvaluation)),
+  http.get(`${API_BASE_URL}/api/v1/model/runs`, () => HttpResponse.json({ runs: [] })),
+  http.get(`${API_BASE_URL}/api/v1/workspace/members`, () => HttpResponse.json({ members: [] })),
   http.get(`${API_BASE_URL}/api/v1/uploads`, () => HttpResponse.json([mockCompletedJob])),
   http.post(`${API_BASE_URL}/api/v1/uploads/preview`, () => HttpResponse.json(mockPreviewResponse)),
   http.post(`${API_BASE_URL}/api/v1/uploads/analyze`, () =>

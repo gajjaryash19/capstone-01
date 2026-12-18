@@ -41,6 +41,8 @@ class CsvColumnMapping(BaseModel):
     customerNameColumn: Optional[str] = Field(None, description="Optional customer name column")
     customerEmailColumn: Optional[str] = Field(None, description="Optional customer email column")
     segmentColumn: Optional[str] = Field(None, description="Optional pre-assigned customer segment column")
+    currencyColumn: Optional[str] = Field(None, description="Optional transaction currency code column")
+    productColumn: Optional[str] = Field(None, description="Optional product SKU or item description column")
 
 
 class SuggestedCsvMapping(BaseModel):
@@ -55,6 +57,16 @@ class SuggestedCsvMapping(BaseModel):
     customerNameColumn: Optional[str] = None
     customerEmailColumn: Optional[str] = None
     segmentColumn: Optional[str] = None
+    currencyColumn: Optional[str] = None
+    productColumn: Optional[str] = None
+
+
+class SavedMappingPreferences(BaseModel):
+    mapping: CsvColumnMapping
+    currency: str = "GBP"
+    dateFormat: DateFormatChoice = "auto"
+    decimalSeparator: DecimalSeparatorChoice = "."
+    source: Literal["exact_headers", "matching_columns"] = "exact_headers"
 
 
 class CsvPreviewRequest(BaseModel):
@@ -72,6 +84,7 @@ class CsvPreviewResponse(BaseModel):
     totalRows: int
     sampleRows: List[Dict[str, Optional[str]]]
     suggestedMapping: SuggestedCsvMapping
+    savedPreferences: Optional[SavedMappingPreferences] = None
     validationReport: Optional[ValidationReportResponse] = None
 
 
@@ -101,7 +114,10 @@ class UploadJobResponse(BaseModel):
     cutoffDate: Optional[str] = None
     evaluationMode: Optional[str] = None
     summaryNotes: Optional[Dict[str, object]] = None
+    driftSummary: Optional[Dict[str, object]] = None
     validationReport: Optional[ValidationReportResponse] = None
     errorMessage: Optional[str] = None
+    canRetry: bool = False
+    canCancel: bool = False
     createdAt: str
     completedAt: Optional[str] = None

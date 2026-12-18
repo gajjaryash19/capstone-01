@@ -11,6 +11,7 @@
     "format:check": "npm --prefix frontend run format:check",
     "preview": "node scripts/dev_all.mjs preview",
     "check:size": "npm --prefix frontend run check:size",
-    "lhci": "npm --prefix frontend run lhci"
+    "lhci": "npm --prefix frontend run lhci",
+    "pipeline:rerun": "python data-pipeline/rerun_local.py"
   }
 }

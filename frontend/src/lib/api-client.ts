@@ -177,7 +177,15 @@ export async function apiClient<T>(endpoint: string, options: ApiRequestOptions 
       throw new ApiError(parsed.message, response.status, parsed.code, parsed.field)
     }
 
-    return (await response.json()) as T
+    if (response.status === 204 || response.status === 205) {
+      return undefined as T
+    }
+
+    const rawText = await response.text()
+    if (!rawText.trim()) {
+      return undefined as T
+    }
+    return JSON.parse(rawText) as T
   } catch (error) {
     if (isAbortError(error)) {
       throw new ApiError('Request timed out while waiting for the backend API.', 408, 'TIMEOUT')

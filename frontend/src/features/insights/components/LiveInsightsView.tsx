@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, AlertTriangle, Package } from 'lucide-react'
 import { analyticsService } from '@/services/analytics'
 import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
 import { ConfidenceQualityBadges } from '@/features/datasets/ConfidenceQualityBadges'
@@ -13,6 +13,7 @@ import { Card } from '@/components/ui/Card'
 import { LiveModuleEmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { LoadingState } from '@/components/feedback/LoadingState'
+import { formatCurrency, formatNumber } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { cn } from '@/lib/utils'
 
@@ -103,7 +104,63 @@ export function LiveInsightsView() {
         showRuleBasedNote
       />
 
+      {summary?.driftSummary?.hasDrift && summary.driftSummary.alerts.length > 0 && (
+        <Card className="p-4 border-warning/40 bg-warning/10 space-y-1.5">
+          <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+            <AlertTriangle className="h-4 w-4 text-warning shrink-0" aria-hidden="true" />
+            <span>Store Habit Drift Alert vs Previous Upload</span>
+          </div>
+          <ul className="space-y-1 text-xs text-foreground-muted list-disc pl-5">
+            {summary.driftSummary.alerts.map((alert) => (
+              <li key={alert.metric}>{alert.message}</li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       <ActionCenterCard />
+
+      {summary?.topProducts &&
+        (summary.topProducts.topSelling.length > 0 || summary.topProducts.highReturn.length > 0) && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {summary.topProducts.topSelling.length > 0 && (
+              <Card className="p-5 space-y-3">
+                <div className="flex items-center gap-2">
+                  <Package className="h-4 w-4 text-accent" aria-hidden="true" />
+                  <h2 className="text-sm font-medium text-foreground">Top-Selling Products</h2>
+                </div>
+                <ul className="divide-y divide-border/60 text-xs">
+                  {summary.topProducts.topSelling.map((prod) => (
+                    <li key={prod.product} className="py-2 flex items-center justify-between gap-2">
+                      <span className="truncate font-medium text-foreground">{prod.product}</span>
+                      <span className="font-mono text-accent shrink-0 tabular-nums">
+                        {formatCurrency(prod.revenue, summary.currency)} ({formatNumber(prod.orders)} orders)
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
+            {summary.topProducts.highReturn.length > 0 && (
+              <Card className="p-5 space-y-3">
+                <div className="flex items-center gap-2">
+                  <Package className="h-4 w-4 text-warning" aria-hidden="true" />
+                  <h2 className="text-sm font-medium text-foreground">Highest-Return Products</h2>
+                </div>
+                <ul className="divide-y divide-border/60 text-xs">
+                  {summary.topProducts.highReturn.map((prod) => (
+                    <li key={prod.product} className="py-2 flex items-center justify-between gap-2">
+                      <span className="truncate font-medium text-foreground">{prod.product}</span>
+                      <span className="font-mono text-warning shrink-0 tabular-nums">
+                        -{formatCurrency(prod.returnAmount, summary.currency)} ({formatNumber(prod.returnLines)} lines)
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
+          </div>
+        )}
 
       {insights.length > 0 ? (
         <>

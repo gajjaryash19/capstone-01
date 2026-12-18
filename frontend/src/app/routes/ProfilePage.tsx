@@ -15,6 +15,11 @@ import {
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { WorkspaceDatasetsCard } from '@/features/datasets/WorkspaceDatasetsCard'
+import {
+  WorkspaceActivityCard,
+  WorkspaceDangerZoneCard,
+  WorkspaceTeamSharingCard,
+} from '@/features/datasets/WorkspaceActivityAndDangerZone'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
@@ -733,6 +738,9 @@ export function ProfilePage() {
       </div>
 
       <WorkspaceDatasetsCard />
+      <WorkspaceTeamSharingCard />
+      <WorkspaceActivityCard />
+      <WorkspaceDangerZoneCard />
     </div>
   )
 }

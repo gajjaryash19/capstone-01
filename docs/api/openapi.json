@@ -235,6 +235,309 @@
         }
       }
     },
+    "/api/v1/workspace": {
+      "delete": {
+        "tags": [
+          "Datasets & Actions"
+        ],
+        "summary": "Delete Workspace",
+        "description": "Permanently delete the user's entire workspace, datasets, upload history, and saved mappings.",
+        "operationId": "datasets_&_actions_delete_workspace_api_v1_workspace",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceDeleteResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/audit-logs": {
+      "get": {
+        "tags": [
+          "Datasets & Actions"
+        ],
+        "summary": "Get Audit Logs",
+        "description": "Return the authenticated user's dataset activity log.",
+        "operationId": "datasets_&_actions_get_audit_logs_api_v1_audit-logs",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Max activity log entries to return",
+              "default": 25,
+              "title": "Limit"
+            },
+            "description": "Max activity log entries to return"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/export/customers.csv": {
+      "get": {
+        "tags": [
+          "Datasets & Actions"
+        ],
+        "summary": "Export Customers Csv",
+        "description": "Download a formula-injection-protected CSV of all customers in a dataset.",
+        "operationId": "datasets_&_actions_export_customers_csv_api_v1_datasets_dataset_id_export_customers.csv",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "segment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Segment"
+            }
+          },
+          {
+            "name": "churnRisk",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Churnrisk"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspace/members": {
+      "get": {
+        "tags": [
+          "Datasets & Actions"
+        ],
+        "summary": "Get Workspace Members",
+        "description": "List collaborators invited to share the user's store workspace.",
+        "operationId": "datasets_&_actions_get_workspace_members_api_v1_workspace_members",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceMemberListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Datasets & Actions"
+        ],
+        "summary": "Add Workspace Member",
+        "description": "Invite a teammate by email to collaborate on the store workspace.",
+        "operationId": "datasets_&_actions_add_workspace_member_api_v1_workspace_members",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceMemberInviteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceMemberItem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/workspace/members/{member_id}": {
+      "delete": {
+        "tags": [
+          "Datasets & Actions"
+        ],
+        "summary": "Delete Workspace Member",
+        "description": "Remove a teammate from the store workspace.",
+        "operationId": "datasets_&_actions_delete_workspace_member_api_v1_workspace_members_member_id",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "member_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Member Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/actions": {
       "get": {
         "tags": [
@@ -860,6 +1163,77 @@
         }
       }
     },
+    "/api/v1/model/runs": {
+      "get": {
+        "tags": [
+          "Model Evaluation"
+        ],
+        "summary": "Get Model Runs",
+        "description": "List saved model training runs with seed, data hash, and artifact provenance.",
+        "operationId": "model_evaluation_get_model_runs_api_v1_model_runs",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional dataset scope filter",
+              "title": "Datasetid"
+            },
+            "description": "Optional dataset scope filter"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Max saved model runs to return",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Max saved model runs to return"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelRunHistoryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/uploads/preview": {
       "post": {
         "tags": [
@@ -885,6 +1259,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CsvPreviewResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
                 }
               }
             }
@@ -932,6 +1316,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UploadJobResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
                 }
               }
             }
@@ -1019,6 +1413,142 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/uploads/{job_id}/cancel": {
+      "post": {
+        "tags": [
+          "Dataset Uploads"
+        ],
+        "summary": "Cancel Upload",
+        "description": "Cancel a queued or active CSV upload job.",
+        "operationId": "dataset_uploads_cancel_upload_api_v1_uploads_job_id_cancel",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadJobResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/uploads/{job_id}/retry": {
+      "post": {
+        "tags": [
+          "Dataset Uploads"
+        ],
+        "summary": "Retry Upload",
+        "description": "Retry a failed or cancelled CSV upload job using its stored CSV payload.",
+        "operationId": "dataset_uploads_retry_upload_api_v1_uploads_job_id_retry",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadJobResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "description": "Validation Error",
@@ -1249,6 +1779,81 @@
         ],
         "title": "ActionableInsightItem"
       },
+      "AuditLogItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "resourceType": {
+            "type": "string",
+            "title": "Resourcetype"
+          },
+          "resourceId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resourceid"
+          },
+          "resourceName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resourcename"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "action",
+          "resourceType",
+          "createdAt"
+        ],
+        "title": "AuditLogItem"
+      },
+      "AuditLogListResponse": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AuditLogItem"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "title": "AuditLogListResponse"
+      },
       "CsvAnalyzeRequest": {
         "properties": {
           "filename": {
@@ -1440,6 +2045,30 @@
             ],
             "title": "Segmentcolumn",
             "description": "Optional pre-assigned customer segment column"
+          },
+          "currencyColumn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currencycolumn",
+            "description": "Optional transaction currency code column"
+          },
+          "productColumn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Productcolumn",
+            "description": "Optional product SKU or item description column"
           }
         },
         "type": "object",
@@ -1543,6 +2172,16 @@
           },
           "suggestedMapping": {
             "$ref": "#/components/schemas/SuggestedCsvMapping"
+          },
+          "savedPreferences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SavedMappingPreferences"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "validationReport": {
             "anyOf": [
@@ -1739,6 +2378,11 @@
             "title": "Churnprobability",
             "description": "Estimated churn probability, when calculated"
           },
+          "insufficientHistory": {
+            "type": "boolean",
+            "title": "Insufficienthistory",
+            "default": false
+          },
           "rfm": {
             "anyOf": [
               {
@@ -1812,6 +2456,18 @@
               }
             ],
             "title": "Confidencehigh"
+          },
+          "drivers": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastDriverItem"
+            },
+            "type": "array",
+            "title": "Drivers"
+          },
+          "insufficientHistory": {
+            "type": "boolean",
+            "title": "Insufficienthistory",
+            "default": false
           },
           "cutoffDate": {
             "type": "string",
@@ -2060,6 +2716,11 @@
             ],
             "title": "Churnprobability",
             "description": "Estimated churn probability, when calculated"
+          },
+          "insufficientHistory": {
+            "type": "boolean",
+            "title": "Insufficienthistory",
+            "default": false
           }
         },
         "type": "object",
@@ -2209,6 +2870,30 @@
                 "type": "null"
               }
             ]
+          },
+          "driftSummary": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driftsummary"
+          },
+          "topProducts": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topproducts"
           }
         },
         "type": "object",
@@ -2288,6 +2973,22 @@
               }
             ],
             "title": "Horizondays"
+          },
+          "retrainSchedule": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "manual",
+                  "weekly",
+                  "monthly"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrainschedule"
           }
         },
         "type": "object",
@@ -2321,6 +3022,39 @@
           "message"
         ],
         "title": "ErrorDetail"
+      },
+      "ForecastDriverItem": {
+        "properties": {
+          "feature": {
+            "type": "string",
+            "title": "Feature"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "cohortMedian": {
+            "type": "number",
+            "title": "Cohortmedian"
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feature",
+          "label",
+          "value",
+          "cohortMedian",
+          "direction"
+        ],
+        "title": "ForecastDriverItem"
       },
       "HTTPValidationError": {
         "properties": {
@@ -2535,6 +3269,50 @@
             "type": "string",
             "title": "Status"
           },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "dataHash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datahash"
+          },
+          "artifactHash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artifacthash"
+          },
+          "artifactSizeBytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artifactsizebytes"
+          },
           "splits": {
             "additionalProperties": {
               "items": {
@@ -2551,6 +3329,18 @@
             },
             "type": "array",
             "title": "Comparison"
+          },
+          "diagnostics": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diagnostics"
           },
           "limitations": {
             "items": {
@@ -2569,6 +3359,121 @@
           "comparison"
         ],
         "title": "ModelEvaluationResponse"
+      },
+      "ModelRunHistoryItem": {
+        "properties": {
+          "modelRunId": {
+            "type": "string",
+            "title": "Modelrunid"
+          },
+          "datasetId": {
+            "type": "string",
+            "title": "Datasetid"
+          },
+          "modelName": {
+            "type": "string",
+            "title": "Modelname"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "cutoffDate": {
+            "type": "string",
+            "title": "Cutoffdate"
+          },
+          "horizonDays": {
+            "type": "integer",
+            "title": "Horizondays"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "trainingCohortSize": {
+            "type": "integer",
+            "title": "Trainingcohortsize"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "dataHash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datahash"
+          },
+          "artifactHash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artifacthash"
+          },
+          "artifactSizeBytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artifactsizebytes"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "modelRunId",
+          "datasetId",
+          "modelName",
+          "version",
+          "cutoffDate",
+          "horizonDays",
+          "currency",
+          "trainingCohortSize",
+          "status",
+          "createdAt"
+        ],
+        "title": "ModelRunHistoryItem"
+      },
+      "ModelRunHistoryResponse": {
+        "properties": {
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/ModelRunHistoryItem"
+            },
+            "type": "array",
+            "title": "Runs"
+          }
+        },
+        "type": "object",
+        "title": "ModelRunHistoryResponse"
       },
       "ModelSummaryMetadata": {
         "properties": {
@@ -2684,6 +3589,51 @@
           "totalPages"
         ],
         "title": "PaginatedResponse[CustomerSummary]"
+      },
+      "SavedMappingPreferences": {
+        "properties": {
+          "mapping": {
+            "$ref": "#/components/schemas/CsvColumnMapping"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": "GBP"
+          },
+          "dateFormat": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "day_first",
+              "month_first"
+            ],
+            "title": "Dateformat",
+            "default": "auto"
+          },
+          "decimalSeparator": {
+            "type": "string",
+            "enum": [
+              ".",
+              ","
+            ],
+            "title": "Decimalseparator",
+            "default": "."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "exact_headers",
+              "matching_columns"
+            ],
+            "title": "Source",
+            "default": "exact_headers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mapping"
+        ],
+        "title": "SavedMappingPreferences"
       },
       "SegmentHealthItem": {
         "properties": {
@@ -2928,6 +3878,28 @@
               }
             ],
             "title": "Segmentcolumn"
+          },
+          "currencyColumn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currencycolumn"
+          },
+          "productColumn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Productcolumn"
           }
         },
         "type": "object",
@@ -3195,6 +4167,18 @@
             ],
             "title": "Summarynotes"
           },
+          "driftSummary": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driftsummary"
+          },
           "validationReport": {
             "anyOf": [
               {
@@ -3215,6 +4199,16 @@
               }
             ],
             "title": "Errormessage"
+          },
+          "canRetry": {
+            "type": "boolean",
+            "title": "Canretry",
+            "default": false
+          },
+          "canCancel": {
+            "type": "boolean",
+            "title": "Cancancel",
+            "default": false
           },
           "createdAt": {
             "type": "string",
@@ -3466,6 +4460,11 @@
             "title": "Status",
             "default": "ready"
           },
+          "retrainSchedule": {
+            "type": "string",
+            "title": "Retrainschedule",
+            "default": "manual"
+          },
           "customerCount": {
             "type": "integer",
             "title": "Customercount",
@@ -3511,6 +4510,102 @@
           "name"
         ],
         "title": "WorkspaceDatasetItem"
+      },
+      "WorkspaceDeleteResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "deleted"
+          },
+          "datasetsDeleted": {
+            "type": "integer",
+            "title": "Datasetsdeleted",
+            "default": 0
+          },
+          "uploadJobsDeleted": {
+            "type": "integer",
+            "title": "Uploadjobsdeleted",
+            "default": 0
+          },
+          "customersDeleted": {
+            "type": "integer",
+            "title": "Customersdeleted",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "WorkspaceDeleteResponse"
+      },
+      "WorkspaceMemberInviteRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "editor"
+            ],
+            "title": "Role",
+            "default": "editor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "WorkspaceMemberInviteRequest"
+      },
+      "WorkspaceMemberItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "memberEmail": {
+            "type": "string",
+            "title": "Memberemail"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "memberEmail",
+          "role",
+          "status",
+          "createdAt"
+        ],
+        "title": "WorkspaceMemberItem"
+      },
+      "WorkspaceMemberListResponse": {
+        "properties": {
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceMemberItem"
+            },
+            "type": "array",
+            "title": "Members"
+          }
+        },
+        "type": "object",
+        "title": "WorkspaceMemberListResponse"
       }
     },
     "securitySchemes": {

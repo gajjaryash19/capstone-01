@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronRight, RotateCcw, XCircle } from 'lucide-react'
 import type { UploadJobResponse } from '@/services/uploads'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -16,7 +16,15 @@ import { formatDate, formatNumber } from '@/lib/formatters'
 import { summarizeUploadQuality } from '../utils/uploadQuality'
 import { UploadQualityBreakdown } from './UploadQualityBreakdown'
 
-export function UploadHistoryTable({ jobs }: { jobs: UploadJobResponse[] }) {
+export function UploadHistoryTable({
+  jobs,
+  onCancel,
+  onRetry,
+}: {
+  jobs: UploadJobResponse[]
+  onCancel?: (jobId: string) => void
+  onRetry?: (jobId: string) => void
+}) {
   const [expandedJobId, setExpandedJobId] = useState<string | null>(null)
 
   return (
@@ -84,21 +92,49 @@ export function UploadHistoryTable({ jobs }: { jobs: UploadJobResponse[] }) {
                     {formatDate(job.createdAt)}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      aria-expanded={isExpanded}
-                      onClick={() => setExpandedJobId(isExpanded ? null : job.jobId)}
-                      className="h-7 px-2 text-xs text-foreground-muted hover:text-foreground"
-                    >
-                      {isExpanded ? (
-                        <ChevronDown className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                      ) : (
-                        <ChevronRight className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                    <div className="inline-flex items-center gap-1">
+                      {onCancel && (job.canCancel ?? (job.status === 'queued' || job.status === 'processing')) && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onCancel(job.jobId)}
+                          className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                          aria-label={`Cancel upload ${job.filename}`}
+                        >
+                          <XCircle className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                          Cancel
+                        </Button>
                       )}
-                      Details
-                    </Button>
+                      {onRetry && (job.canRetry || job.status === 'failed' || job.status === 'cancelled') && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onRetry(job.jobId)}
+                          className="h-7 px-2 text-xs text-accent hover:text-foreground"
+                          aria-label={`Retry upload ${job.filename}`}
+                        >
+                          <RotateCcw className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                          Retry
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        aria-expanded={isExpanded}
+                        onClick={() => setExpandedJobId(isExpanded ? null : job.jobId)}
+                        className="h-7 px-2 text-xs text-foreground-muted hover:text-foreground"
+                      >
+                        {isExpanded ? (
+                          <ChevronDown className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <ChevronRight className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        Details
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
                 {isExpanded && (

@@ -159,6 +159,8 @@ describe('M7 Workspace Dataset Switcher, Validation Report, Action Center, and S
     await user.click(screen.getByRole('button', { name: /Likely to buy soon/i }))
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Export Queue CSV/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Email Tool Export/i })).toBeEnabled()
+    expect(screen.getByText('What-If Win-Back Simulator')).toBeInTheDocument()
   })
 
   it('updates and deletes editable dataset in WorkspaceDatasetsCard', async () => {

@@ -4,9 +4,9 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
+from backend.app.api.deps import get_tenant_db
 from backend.app.core.auth import AuthenticatedUser, get_current_user
 
-from backend.app.db.session import get_db
 from backend.app.schemas.summary import DashboardSummaryResponse
 from backend.app.services.summary_service import build_dashboard_summary
 
@@ -20,7 +20,7 @@ def get_dashboard_summary(
     segment: str = Query("all", description="Optional source-provided segment filter"),
     datasetId: Optional[str] = Query(None, description="Optional dataset scope override"),
     current_user: AuthenticatedUser = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_tenant_db),
 ):
     """Return latest portfolio KPIs, segment breakdowns, insights, and model metadata."""
     _ = horizon

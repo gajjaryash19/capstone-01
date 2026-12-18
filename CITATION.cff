@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+title: "Vyora: Customer Lifetime Value & Retention Intelligence Platform"
+message: "If you use this software or benchmark evaluation, please cite it along with the UCI Online Retail II dataset."
+type: software
+authors:
+  - name: "Vyora Capstone Team"
+version: "1.0.0"
+date-released: "2026-12-18"
+license: "MIT"
+references:
+  - type: data
+    title: "Online Retail II"
+    authors:
+      - family-names: "Chen"
+        given-names: "Daqing"
+    year: 2012
+    doi: "10.24432/C5CG6D"
+    license: "CC-BY-4.0"
+    url: "https://archive.ics.uci.edu/dataset/502/online+retail+ii"

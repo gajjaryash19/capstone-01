@@ -1,15 +1,20 @@
 """Dataset workspace management and Action Center query service."""
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Optional
+import uuid
 
 from fastapi import HTTPException, status
 from sqlalchemy import and_, delete, func, select
 from sqlalchemy.orm import Session
 
+from backend.app.core.cache import invalidate_owner_summary_cache
 from backend.app.db.models import (
     DEFAULT_DATASET_ID,
     SYSTEM_OWNER_ID,
+    AuditLog,
+    ColumnMappingPreset,
     Customer,
     CustomerMetric,
     Dataset,
@@ -19,6 +24,7 @@ from backend.app.db.models import (
     UploadJob,
     ValidationReport,
     Workspace,
+    WorkspaceMember,
 )
 from backend.app.db.queries import resolve_workspace_scope, resolve_workspace_with_run
 from backend.app.schemas.datasets import (
@@ -27,7 +33,13 @@ from backend.app.schemas.datasets import (
     DatasetListResponse,
     DatasetUpdateRequest,
     WorkspaceDatasetItem,
+    WorkspaceDeleteResponse,
+    WorkspaceMemberInviteRequest,
+    WorkspaceMemberItem,
+    WorkspaceMemberListResponse,
 )
+from backend.app.services.audit_service import record_audit_event
+from backend.app.services.model_artifact_service import delete_model_artifact
 
 
 def list_user_datasets(db: Session, *, user_id: str) -> DatasetListResponse:
@@ -85,6 +97,7 @@ def list_user_datasets(db: Session, *, user_id: str) -> DatasetListResponse:
             dateMin=ds.date_min.isoformat() if ds.date_min else None,
             dateMax=ds.date_max.isoformat() if ds.date_max else None,
             status=ds.status,
+            retrainSchedule=getattr(ds, "retrain_schedule", "manual") or "manual",
             customerCount=customer_counts.get(key, 0),
             modelRunId=run.model_run_id if run else None,
             isDemo=is_demo,
@@ -204,12 +217,31 @@ def update_user_dataset(
         )
         db.add(dataset)
 
+    changed_fields: dict[str, object] = {}
     if payload.name is not None:
-        dataset.name = payload.name.strip()
+        cleaned_name = payload.name.strip()
+        if cleaned_name != dataset.name:
+            changed_fields["name"] = cleaned_name
+        dataset.name = cleaned_name
     if payload.currency is not None:
-        dataset.currency = payload.currency.upper()
+        next_currency = payload.currency.upper()
+        if next_currency != dataset.currency:
+            changed_fields["currency"] = next_currency
+        dataset.currency = next_currency
     if payload.horizonDays is not None:
+        if payload.horizonDays != dataset.horizon_days:
+            changed_fields["horizonDays"] = payload.horizonDays
         dataset.horizon_days = payload.horizonDays
+    if payload.retrainSchedule is not None:
+        if payload.retrainSchedule != getattr(dataset, "retrain_schedule", "manual"):
+            changed_fields["retrainSchedule"] = payload.retrainSchedule
+        dataset.retrain_schedule = payload.retrainSchedule
+        if payload.retrainSchedule == "weekly":
+            dataset.next_retrain_at = datetime.now(timezone.utc) + timedelta(days=7)
+        elif payload.retrainSchedule == "monthly":
+            dataset.next_retrain_at = datetime.now(timezone.utc) + timedelta(days=30)
+        else:
+            dataset.next_retrain_at = None
 
     runs = db.scalars(
         select(ModelRun).where(ModelRun.owner_id == user_id, ModelRun.dataset_id == dataset_id)
@@ -229,7 +261,18 @@ def update_user_dataset(
         if payload.horizonDays is not None:
             job.horizon_days = payload.horizonDays
 
+    record_audit_event(
+        db,
+        owner_id=user_id,
+        action="dataset.updated",
+        resource_type="dataset",
+        resource_id=dataset_id,
+        resource_name=dataset.name,
+        details=changed_fields or {"updated": True},
+    )
+
     db.commit()
+    invalidate_owner_summary_cache(user_id)
     db.refresh(dataset)
     listed = list_user_datasets(db, user_id=user_id)
     for item in listed.datasets:
@@ -239,17 +282,21 @@ def update_user_dataset(
 
 
 def delete_user_dataset(db: Session, *, user_id: str, dataset_id: str) -> None:
-    """Atomically remove all rows for a user-owned dataset."""
-    _require_editable_dataset(db, user_id=user_id, dataset_id=dataset_id)
+    """Atomically remove all rows for a user-owned dataset and record an audit event."""
+    dataset = _require_editable_dataset(db, user_id=user_id, dataset_id=dataset_id)
+    dataset_name = dataset.name if dataset is not None else dataset_id
 
-    run_ids = list(
+    run_rows = list(
         db.scalars(
-            select(ModelRun.model_run_id).where(
+            select(ModelRun).where(
                 ModelRun.owner_id == user_id,
                 ModelRun.dataset_id == dataset_id,
             )
         ).all()
     )
+    run_ids = [r.model_run_id for r in run_rows]
+    for r in run_rows:
+        delete_model_artifact(getattr(r, "artifact_path", None))
 
     if run_ids:
         db.execute(
@@ -299,6 +346,188 @@ def delete_user_dataset(db: Session, *, user_id: str, dataset_id: str) -> None:
             Dataset.owner_id == user_id,
             Dataset.dataset_id == dataset_id,
         )
+    )
+    record_audit_event(
+        db,
+        owner_id=user_id,
+        action="dataset.deleted",
+        resource_type="dataset",
+        resource_id=dataset_id,
+        resource_name=dataset_name,
+    )
+    db.commit()
+    invalidate_owner_summary_cache(user_id)
+
+
+def delete_user_workspace(db: Session, *, user_id: str) -> WorkspaceDeleteResponse:
+    """Permanently delete a user's entire workspace, datasets, upload history, and saved mappings."""
+    if user_id == SYSTEM_OWNER_ID:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "error": {
+                    "code": "SYSTEM_WORKSPACE_PROTECTED",
+                    "message": "The shared demo workspace cannot be deleted.",
+                    "field": None,
+                }
+            },
+        )
+
+    datasets_deleted = int(
+        db.scalar(select(func.count()).select_from(Dataset).where(Dataset.owner_id == user_id)) or 0
+    )
+    upload_jobs_deleted = int(
+        db.scalar(select(func.count()).select_from(UploadJob).where(UploadJob.owner_id == user_id))
+        or 0
+    )
+    customers_deleted = int(
+        db.scalar(select(func.count()).select_from(Customer).where(Customer.owner_id == user_id))
+        or 0
+    )
+
+    for run in db.scalars(select(ModelRun).where(ModelRun.owner_id == user_id)).all():
+        delete_model_artifact(getattr(run, "artifact_path", None))
+
+    for model_cls in (
+        EvaluationMetric,
+        ValidationReport,
+        Prediction,
+        CustomerMetric,
+        ModelRun,
+        Customer,
+        UploadJob,
+        Dataset,
+        ColumnMappingPreset,
+        AuditLog,
+        WorkspaceMember,
+        Workspace,
+    ):
+        db.execute(delete(model_cls).where(model_cls.owner_id == user_id))
+
+    db.commit()
+    invalidate_owner_summary_cache(user_id)
+    return WorkspaceDeleteResponse(
+        status="deleted",
+        datasetsDeleted=datasets_deleted,
+        uploadJobsDeleted=upload_jobs_deleted,
+        customersDeleted=customers_deleted,
+    )
+
+
+def list_workspace_members(db: Session, *, user_id: str) -> WorkspaceMemberListResponse:
+    """List collaborators invited to the user's workspace."""
+    rows = list(
+        db.scalars(
+            select(WorkspaceMember)
+            .where(WorkspaceMember.owner_id == user_id)
+            .order_by(WorkspaceMember.created_at.desc())
+        ).all()
+    )
+    return WorkspaceMemberListResponse(
+        members=[
+            WorkspaceMemberItem(
+                id=row.id,
+                memberEmail=row.member_email,
+                role=row.role,
+                status=row.status,
+                createdAt=row.created_at.isoformat(),
+            )
+            for row in rows
+        ]
+    )
+
+
+def invite_workspace_member(
+    db: Session,
+    *,
+    user_id: str,
+    payload: WorkspaceMemberInviteRequest,
+) -> WorkspaceMemberItem:
+    """Invite or update a team collaborator in the user's store workspace."""
+    normalized_email = payload.email.strip().lower()
+    if "@" not in normalized_email or "." not in normalized_email.split("@")[-1]:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={
+                "error": {
+                    "code": "INVALID_EMAIL",
+                    "message": "Please enter a valid teammate email address.",
+                    "field": "email",
+                }
+            },
+        )
+
+    workspace = db.get(Workspace, user_id)
+    if workspace is None:
+        workspace = Workspace(id=user_id, owner_id=user_id, name="My Workspace")
+        db.add(workspace)
+        db.flush()
+
+    existing = db.scalar(
+        select(WorkspaceMember).where(
+            WorkspaceMember.workspace_id == workspace.id,
+            WorkspaceMember.member_email == normalized_email,
+        )
+    )
+    if existing is not None:
+        existing.role = payload.role
+        db.commit()
+        db.refresh(existing)
+        member = existing
+    else:
+        member = WorkspaceMember(
+            id=uuid.uuid4().hex,
+            owner_id=user_id,
+            workspace_id=workspace.id,
+            member_email=normalized_email,
+            role=payload.role,
+            status="invited",
+        )
+        db.add(member)
+        record_audit_event(
+            db,
+            owner_id=user_id,
+            action="workspace.member_invited",
+            resource_type="workspace_member",
+            resource_id=member.id,
+            resource_name=normalized_email,
+            details={"role": payload.role},
+        )
+        db.commit()
+        db.refresh(member)
+
+    return WorkspaceMemberItem(
+        id=member.id,
+        memberEmail=member.member_email,
+        role=member.role,
+        status=member.status,
+        createdAt=member.created_at.isoformat(),
+    )
+
+
+def remove_workspace_member(db: Session, *, user_id: str, member_id: str) -> None:
+    """Revoke a teammate's workspace invitation/membership."""
+    member = db.get(WorkspaceMember, member_id)
+    if member is None or member.owner_id != user_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "error": {
+                    "code": "MEMBER_NOT_FOUND",
+                    "message": "Workspace member was not found.",
+                    "field": "member_id",
+                }
+            },
+        )
+    email = member.member_email
+    db.delete(member)
+    record_audit_event(
+        db,
+        owner_id=user_id,
+        action="workspace.member_removed",
+        resource_type="workspace_member",
+        resource_id=member_id,
+        resource_name=email,
     )
     db.commit()
 

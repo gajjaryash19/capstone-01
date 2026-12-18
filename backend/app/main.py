@@ -1,4 +1,6 @@
 from contextlib import asynccontextmanager
+import re
+import uuid
 
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
@@ -7,22 +9,63 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.routing import APIRoute
 
 from backend.app.api.router import api_router
-from backend.app.core.config import settings
+from backend.app.core.config import Settings, settings
 from backend.app.core.exceptions import (
     handle_http_exception,
     handle_unhandled_exception,
     handle_validation_exception,
 )
-from backend.app.core.logging import configure_logging, get_logger
+from backend.app.core.logging import configure_logging, get_logger, request_id_ctx
+from backend.app.core.observability import init_observability
 
 configure_logging()
 logger = get_logger(__name__)
+
+_SAFE_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._\-]{1,64}$")
 
 _SECURITY_HEADERS = [
     (b"x-content-type-options", b"nosniff"),
     (b"x-frame-options", b"DENY"),
     (b"referrer-policy", b"strict-origin-when-cross-origin"),
 ]
+
+
+class RequestIdMiddleware:
+    """Pure ASGI middleware attaching an X-Request-ID to logs and responses."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        req_id: str | None = None
+        for name, value in scope.get("headers", ()):
+            if name.lower() == b"x-request-id":
+                candidate = value.decode("latin-1").strip()
+                if _SAFE_REQUEST_ID_RE.match(candidate):
+                    req_id = candidate
+                break
+        if req_id is None:
+            req_id = uuid.uuid4().hex[:16]
+
+        token = request_id_ctx.set(req_id)
+
+        async def send_with_request_id(message):
+            if message["type"] == "http.response.start":
+                raw_headers = list(message.get("headers", ()))
+                present = {name.lower() for name, _ in raw_headers}
+                if b"x-request-id" not in present:
+                    raw_headers.append((b"x-request-id", req_id.encode("ascii")))
+                message = {**message, "headers": raw_headers}
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_with_request_id)
+        finally:
+            request_id_ctx.reset(token)
 
 
 class SecurityHeadersMiddleware:
@@ -62,36 +105,49 @@ async def lifespan(app: FastAPI):
     logger.info("Application shutting down: %s", settings.app_name)
 
 
-app = FastAPI(
-    title=settings.app_name,
-    description=settings.app_description,
-    version=settings.app_version,
-    lifespan=lifespan,
-    generate_unique_id_function=custom_generate_unique_id,
-)
+def create_app(app_settings: Settings = settings) -> FastAPI:
+    """Construct and configure the FastAPI application instance."""
+    init_observability(app_settings)
+    docs_enabled = app_settings.api_docs_enabled
+    application = FastAPI(
+        title=app_settings.app_name,
+        description=app_settings.app_description,
+        version=app_settings.app_version,
+        lifespan=lifespan,
+        generate_unique_id_function=custom_generate_unique_id,
+        docs_url="/docs" if docs_enabled else None,
+        redoc_url="/redoc" if docs_enabled else None,
+        openapi_url="/openapi.json" if docs_enabled else None,
+    )
 
-# Exception handlers
-app.add_exception_handler(HTTPException, handle_http_exception)
-app.add_exception_handler(RequestValidationError, handle_validation_exception)
-app.add_exception_handler(Exception, handle_unhandled_exception)
+    # Exception handlers
+    application.add_exception_handler(HTTPException, handle_http_exception)
+    application.add_exception_handler(RequestValidationError, handle_validation_exception)
+    application.add_exception_handler(Exception, handle_unhandled_exception)
 
-# Middleware (LIFO: CORSMiddleware runs outermost)
-app.add_middleware(GZipMiddleware, minimum_size=1024)
-app.add_middleware(SecurityHeadersMiddleware)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.allowed_origins,
-    allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+    # Middleware (LIFO: RequestId -> CORSMiddleware runs outermost)
+    application.add_middleware(GZipMiddleware, minimum_size=1024)
+    application.add_middleware(SecurityHeadersMiddleware)
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=app_settings.allowed_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "Accept", "X-Request-ID"],
+        expose_headers=["X-Request-ID"],
+    )
+    application.add_middleware(RequestIdMiddleware)
 
-# Include API router under /api/v1 and root (hidden from OpenAPI) for client compatibility
-app.include_router(api_router, prefix="/api/v1")
-app.include_router(api_router, include_in_schema=False)
+    # Include API router under /api/v1 and root (hidden from OpenAPI) for client compatibility
+    application.include_router(api_router, prefix="/api/v1")
+    application.include_router(api_router, include_in_schema=False)
+
+    @application.get("/")
+    def root():
+        logger.info("Root endpoint accessed")
+        return {"message": f"{app_settings.app_name} is running"}
+
+    return application
 
 
-@app.get("/")
-def root():
-    logger.info("Root endpoint accessed")
-    return {"message": f"{settings.app_name} is running"}
+app = create_app(settings)

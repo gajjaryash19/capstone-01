@@ -11,15 +11,24 @@ The checked-in OpenAPI snapshot in [`openapi.json`](openapi.json) matches the cu
 | `GET /summary` or `/dashboard/summary` | Snapshot totals, KPIs, segment breakdowns, insights, and model provenance |
 | `GET /customers` | Filterable, sortable, paginated customer summaries |
 | `GET /customers/{customer_id}` | Customer summary, latest RFM snapshot, and latest 90-day prediction |
-| `GET /model/evaluation` or `/model-evaluation` | Stored split metrics and measured MAE/RMSE baseline comparisons |
+| `GET /model/evaluation` or `/model-evaluation` | Stored split metrics, diagnostics (Gains/Lift, bootstrap, classifier check), and baseline comparisons |
+| `GET /model/runs` | List saved model run history with seed, data hash, and artifact provenance |
 | `GET /datasets` | List workspace datasets (`Demo` + user uploads) and active dataset ID |
-| `PATCH /datasets/{dataset_id}` | Update editable dataset name, currency, or forecast horizon |
+| `PATCH /datasets/{dataset_id}` | Update editable dataset name, currency, forecast horizon, or auto-retrain cadence |
 | `DELETE /datasets/{dataset_id}` | Permanently delete a user-owned dataset and its scoped predictions |
+| `GET /datasets/{dataset_id}/export/customers.csv` | Download formula-injection-protected customer CSV export |
+| `DELETE /workspace` | Permanently delete a user's entire workspace, datasets, upload history, and saved mappings |
+| `GET /workspace/members` | List collaborators invited to the user's store workspace |
+| `POST /workspace/members` | Invite a teammate by email with editor or viewer role |
+| `DELETE /workspace/members/{member_id}` | Remove a teammate from the workspace |
+| `GET /audit-logs` | List recent dataset upload, update, and deletion audit trail events |
 | `GET /actions` | Prioritized follow-up queues (`Best going quiet`, `Likely to buy soon`, `Sleeping`) |
 | `POST /uploads/preview` | Inspect CSV headers, date/decimal formatting, column mapping, and pre-flight validation |
 | `POST /uploads/analyze` | Queue CSV cleaning, RandomForest CLV training, RFM scoring, and database persistence |
 | `GET /uploads` | List recent CSV upload and modeling jobs (with attached validation reports) |
 | `GET /uploads/{job_id}` | Inspect upload job progress, row counts, validation report, and completion status |
+| `POST /uploads/{job_id}/cancel` | Cancel a queued or processing CSV upload job |
+| `POST /uploads/{job_id}/retry` | Retry a failed or cancelled CSV upload job |
 
 Analytics endpoints (`/summary`, `/customers`, `/customers/{customer_id}`, `/model/evaluation`, `/actions`) accept an optional `datasetId` query parameter to target a specific workspace dataset. Customer list pagination uses `page` (1-based, default 1) and `pageSize` (default 10, maximum 100). Optional list query parameters are `q`, `segment`, `churnRisk`, `country`, `sort`, and `dir`. Errors use the `{ "error": { "code", "message", "field" } }` contract. Monetary values preserve sign because returns and credit adjustments are not clipped; absent attributes remain `null`.
 

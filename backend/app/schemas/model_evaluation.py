@@ -1,4 +1,4 @@
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 
@@ -17,6 +17,27 @@ class MetricComparison(BaseModel):
     improvementPct: Optional[float] = None
 
 
+class ModelRunHistoryItem(BaseModel):
+    modelRunId: str
+    datasetId: str
+    modelName: str
+    version: str
+    cutoffDate: str
+    horizonDays: int
+    currency: str
+    trainingCohortSize: int
+    status: str
+    seed: Optional[int] = None
+    dataHash: Optional[str] = None
+    artifactHash: Optional[str] = None
+    artifactSizeBytes: Optional[int] = None
+    createdAt: str
+
+
+class ModelRunHistoryResponse(BaseModel):
+    runs: List[ModelRunHistoryItem] = Field(default_factory=list)
+
+
 class ModelEvaluationResponse(BaseModel):
     modelRunId: str
     modelName: Optional[str] = None
@@ -29,8 +50,13 @@ class ModelEvaluationResponse(BaseModel):
     currency: Optional[str] = None
     trainingCohortSize: int
     status: str
+    seed: Optional[int] = None
+    dataHash: Optional[str] = None
+    artifactHash: Optional[str] = None
+    artifactSizeBytes: Optional[int] = None
     splits: Dict[str, List[SplitMetric]]
     comparison: List[MetricComparison]
+    diagnostics: Optional[Dict[str, Any]] = None
     limitations: List[str] = Field(
         default_factory=lambda: [
             "90-day forward revenue is a fixed-horizon CLV proxy, not lifetime profit.",

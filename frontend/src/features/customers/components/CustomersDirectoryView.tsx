@@ -7,6 +7,8 @@ import { Badge } from '@/components/ui/Badge'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { formatNumber } from '@/lib/formatters'
+import { analyticsService } from '@/services/analytics'
+import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
 import { useCustomerDirectory } from '@/features/customers/hooks/useCustomerDirectory'
 import { CustomerKpiCards } from '@/features/customers/components/CustomerKpiCards'
 import { CustomerFilterBar } from '@/features/customers/components/CustomerFilterBar'
@@ -19,7 +21,9 @@ import type { CustomerListItem } from '@/features/customers/types'
 export function CustomersDirectoryView() {
   const navigate = useNavigate()
   const location = useLocation()
+  const activeDatasetId = useActiveDatasetId()
   const [previewCustomer, setPreviewCustomer] = useState<CustomerListItem | null>(null)
+  const [isExportingAll, setIsExportingAll] = useState(false)
   const {
     customers,
     totalItems,
@@ -51,6 +55,19 @@ export function CustomersDirectoryView() {
     resetFilters,
     exportToCsv,
   } = useCustomerDirectory()
+
+  const handleExportAll = useCallback(async () => {
+    setIsExportingAll(true)
+    try {
+      const targetId = activeDatasetId || 'default'
+      await analyticsService.downloadDatasetCustomersCsv(targetId, {
+        segment: segmentFilter !== 'all' ? segmentFilter : undefined,
+        churnRisk: churnRiskFilter !== 'all' ? churnRiskFilter : undefined,
+      })
+    } finally {
+      setIsExportingAll(false)
+    }
+  }, [activeDatasetId, segmentFilter, churnRiskFilter])
 
   const handleSelectCustomer = useCallback(
     (customer: CustomerListItem) => {
@@ -110,6 +127,18 @@ export function CustomersDirectoryView() {
                     <span>Export Page</span>
                   </>
                 )}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleExportAll()}
+                loading={isExportingAll}
+                disabled={isLoading || totalItems === 0}
+                className="gap-1.5 cursor-pointer text-xs"
+                aria-label="Export all customers from backend CSV endpoint"
+              >
+                <Download className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                <span>Export All (CSV)</span>
               </Button>
             </div>
           }
