@@ -6,11 +6,14 @@ const LEGACY_REDUCED_MOTION_STORAGE_KEY = 'valora_reduced_motion'
 export function readStoredReducedMotionPreference(): ReducedMotionPreference {
   if (typeof window === 'undefined') return 'system'
   try {
-    const raw =
-      localStorage.getItem(REDUCED_MOTION_STORAGE_KEY) ||
-      localStorage.getItem(LEGACY_REDUCED_MOTION_STORAGE_KEY)
-    if (raw === 'reduce' || raw === 'no-preference' || raw === 'system') {
-      return raw
+    const storedValues = [
+      localStorage.getItem(REDUCED_MOTION_STORAGE_KEY),
+      localStorage.getItem(LEGACY_REDUCED_MOTION_STORAGE_KEY),
+    ]
+    for (const raw of storedValues) {
+      if (raw === 'reduce' || raw === 'no-preference' || raw === 'system') {
+        return raw
+      }
     }
   } catch {
     // Ignore storage access errors in private contexts
