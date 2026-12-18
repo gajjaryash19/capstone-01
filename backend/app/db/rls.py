@@ -107,18 +107,30 @@ def _apply_table_policies(conn: Connection, table_name: str, *, allow_system_rea
     )
 
 
-def apply_rls_policies(conn: Connection) -> None:
+def apply_rls_policies(
+    conn: Connection,
+    *,
+    exclude_tables: frozenset[str] = frozenset(),
+) -> None:
     """Enable PostgreSQL Row-Level Security and tenant isolation policies on all workspace tables."""
     conn.execute(text(_CREATE_OWNER_FN_SQL))
     for table_name in DEMO_READABLE_TENANT_TABLES:
-        _apply_table_policies(conn, table_name, allow_system_read=True)
+        if table_name not in exclude_tables:
+            _apply_table_policies(conn, table_name, allow_system_read=True)
     for table_name in PRIVATE_TENANT_TABLES:
-        _apply_table_policies(conn, table_name, allow_system_read=False)
+        if table_name not in exclude_tables:
+            _apply_table_policies(conn, table_name, allow_system_read=False)
 
 
-def remove_rls_policies(conn: Connection) -> None:
+def remove_rls_policies(
+    conn: Connection,
+    *,
+    exclude_tables: frozenset[str] = frozenset(),
+) -> None:
     """Drop Vyora RLS policies and disable RLS (used by Alembic downgrade)."""
     for table_name in ALL_RLS_TABLES:
+        if table_name in exclude_tables:
+            continue
         for suffix in ("select", "insert", "update", "delete"):
             conn.execute(
                 text(f'DROP POLICY IF EXISTS "vyora_{table_name}_{suffix}" ON "{table_name}"')
