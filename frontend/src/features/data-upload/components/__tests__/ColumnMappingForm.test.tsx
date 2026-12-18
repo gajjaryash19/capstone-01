@@ -74,7 +74,10 @@ describe('ColumnMappingForm', () => {
 
   it('updates mapping options and runs reset, validation, and analyze actions', async () => {
     const user = userEvent.setup()
-    const onChangeMapping = vi.fn()
+    const mappingUpdates: Array<(prev: CsvColumnMapping) => CsvColumnMapping> = []
+    const onChangeMapping = vi.fn((updater: (prev: CsvColumnMapping) => CsvColumnMapping) => {
+      mappingUpdates.push(updater)
+    })
     const onChangeCurrency = vi.fn()
     const onChangeDateFormat = vi.fn()
     const onChangeDecimalSeparator = vi.fn()
@@ -99,6 +102,30 @@ describe('ColumnMappingForm', () => {
         onRevalidate={onRevalidate}
         onAnalyze={onAnalyze}
       />,
+    )
+
+    await user.selectOptions(screen.getByLabelText(/Customer ID/), 'amount')
+    await user.selectOptions(screen.getByLabelText(/Transaction Date/), 'quantity')
+    await user.selectOptions(screen.getByLabelText('Order / Invoice ID'), 'amount')
+    await user.selectOptions(screen.getByLabelText(/Amount \/ Revenue Column/), 'quantity')
+    await user.selectOptions(screen.getByLabelText('Country'), 'unit_price')
+    await user.selectOptions(screen.getByLabelText('Customer Name'), 'customer_id')
+    await user.selectOptions(screen.getByLabelText('Segment (optional)'), 'order_date')
+    await user.selectOptions(screen.getByLabelText('Currency Column (optional)'), 'quantity')
+    await user.selectOptions(screen.getByLabelText('Product / SKU Column (optional)'), 'unit_price')
+    const changedMappings = mappingUpdates.map((update) => update(mapping))
+    expect(changedMappings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ customerId: 'amount' }),
+        expect.objectContaining({ invoiceDate: 'quantity' }),
+        expect.objectContaining({ invoiceId: 'amount' }),
+        expect.objectContaining({ amountColumn: 'quantity' }),
+        expect.objectContaining({ countryColumn: 'unit_price' }),
+        expect.objectContaining({ customerNameColumn: 'customer_id' }),
+        expect.objectContaining({ segmentColumn: 'order_date' }),
+        expect.objectContaining({ currencyColumn: 'quantity' }),
+        expect.objectContaining({ productColumn: 'unit_price' }),
+      ]),
     )
 
     await user.selectOptions(screen.getByLabelText('Revenue Calculation *'), 'quantity_x_price')
@@ -131,6 +158,15 @@ describe('ColumnMappingForm', () => {
     expect(screen.getByLabelText(/Unit Price Column/)).toBeInTheDocument()
     expect(screen.getByText('Remembered previous mapping')).toBeInTheDocument()
     expect(screen.getByLabelText('Dataset Name (optional)')).toHaveValue('October orders')
+
+    await user.selectOptions(screen.getByLabelText(/Quantity Column/), 'quantity')
+    await user.selectOptions(screen.getByLabelText(/Unit Price Column/), 'unit_price')
+    expect(mappingUpdates.map((update) => update(quantityMapping))).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ quantityColumn: 'quantity' }),
+        expect.objectContaining({ unitPriceColumn: 'unit_price' }),
+      ]),
+    )
 
     await user.selectOptions(screen.getByLabelText('Currency'), 'USD')
     await user.selectOptions(screen.getByLabelText('Date Format'), 'month_first')
