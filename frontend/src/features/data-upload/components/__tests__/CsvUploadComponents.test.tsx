@@ -171,6 +171,59 @@ describe('CsvUploadView and upload job status components', () => {
     expect(previewCalled).toBe(false)
   })
 
+  it('rejects CSV files larger than the upload limit before reading them', async () => {
+    const user = userEvent.setup()
+    let previewCalled = false
+    server.use(
+      http.post(`${API_BASE_URL}/api/v1/uploads/preview`, () => {
+        previewCalled = true
+        return HttpResponse.json(mockPreviewResponse)
+      }),
+    )
+
+    renderUploadView()
+
+    const largeFile = new File(['x'], 'large.csv', { type: 'text/csv' })
+    Object.defineProperty(largeFile, 'size', { value: 20 * 1024 * 1024 + 1 })
+    await user.upload(document.querySelector('input[type="file"]') as HTMLInputElement, largeFile)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'File exceeds the 20 MB upload limit.',
+    )
+    expect(previewCalled).toBe(false)
+  })
+
+  it('shows errors when CSV revalidation and analysis requests fail', async () => {
+    const user = userEvent.setup()
+    let previewCalls = 0
+
+    server.use(
+      http.post(`${API_BASE_URL}/api/v1/uploads/preview`, () => {
+        previewCalls += 1
+        return previewCalls === 1
+          ? HttpResponse.json(mockPreviewResponse)
+          : HttpResponse.json({ detail: 'Could not re-check CSV format.' }, { status: 400 })
+      }),
+      http.post(`${API_BASE_URL}/api/v1/uploads/analyze`, () =>
+        HttpResponse.json({ detail: 'Training service unavailable.' }, { status: 503 }),
+      ),
+    )
+
+    renderUploadView()
+
+    const csvContent = 'customer_id,order_date,amount\nC-101,2025-10-01,149.50\n'
+    const csvFile = new File([csvContent], 'orders.csv', { type: 'text/csv' })
+    Object.defineProperty(csvFile, 'text', { value: async () => csvContent })
+    await user.upload(document.querySelector('input[type="file"]') as HTMLInputElement, csvFile)
+
+    expect(await screen.findByText('Map Columns')).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Date Format'), 'day_first')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not re-check CSV format.')
+
+    await user.click(screen.getByRole('button', { name: /Analyze & Train Model/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Training service unavailable.')
+  })
+
   it('renders error details cleanly for failed upload jobs', () => {
     render(
       <MemoryRouter>

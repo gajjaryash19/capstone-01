@@ -1,6 +1,6 @@
 import type { User } from '@supabase/supabase-js'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MotionConfig } from 'motion/react'
 import { http, HttpResponse } from 'msw'
@@ -161,6 +161,24 @@ describe('M7 Workspace Dataset Switcher, Validation Report, Action Center, and S
     expect(screen.getByRole('button', { name: /Export Queue CSV/i })).toBeEnabled()
     expect(screen.getByRole('button', { name: /Email Tool Export/i })).toBeEnabled()
     expect(screen.getByText('What-If Win-Back Simulator')).toBeInTheDocument()
+  })
+
+  it('exports the active action queue and updates the win-back simulation', async () => {
+    const user = userEvent.setup()
+    wrapWithProviders(<ActionCenterCard />)
+
+    await screen.findByText('Grace Hopper')
+
+    await user.click(screen.getByRole('button', { name: /Email Tool Export/i }))
+    expect(await screen.findByRole('button', { name: /Email CSV Ready/i })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Export Queue CSV/i }))
+    expect(await screen.findByRole('button', { name: 'Exported' })).toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Simulated win-back percentage' }), {
+      target: { value: '30' },
+    })
+    expect(screen.getByText('Win-back rate: 30%')).toBeInTheDocument()
   })
 
   it('updates and deletes editable dataset in WorkspaceDatasetsCard', async () => {
