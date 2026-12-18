@@ -26,7 +26,10 @@ describe('route prefetch policy', () => {
   })
 
   it('invokes each route loader once and suppresses duplicate work', () => {
-    const loader = vi.spyOn(routeLoaders, 'landing').mockResolvedValue({})
+    const loader = vi.spyOn(routeLoaders, 'landing').mockResolvedValue({
+      LandingPage: () => document.createElement('div'),
+      default: () => document.createElement('div'),
+    })
 
     prefetchRoute('landing')
     prefetchRoute('landing')

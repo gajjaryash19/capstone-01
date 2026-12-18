@@ -153,4 +153,54 @@ describe('apiClient authentication and error handling', () => {
       code: 'NETWORK_ERROR',
     } satisfies Partial<ApiError>)
   })
+
+  it('maps degraded backend health and long plain-text errors to stable ApiErrors', async () => {
+    server.use(
+      http.get(`${API_BASE_URL}/api/v1/degraded`, () =>
+        HttpResponse.json({ status: 'degraded', database: 'disconnected' }, { status: 503 }),
+      ),
+      http.get(`${API_BASE_URL}/api/v1/plain-error`, () =>
+        new HttpResponse('x'.repeat(300), { status: 500, statusText: 'Server Error' }),
+      ),
+    )
+
+    await expect(apiClient('/api/v1/degraded')).rejects.toMatchObject({
+      message: 'Backend database connection is currently unavailable.',
+      code: 'SERVICE_DEGRADED',
+    } satisfies Partial<ApiError>)
+
+    await expect(apiClient('/api/v1/plain-error')).rejects.toMatchObject({
+      status: 500,
+      message: `${'x'.repeat(240)}\u2026`,
+    } satisfies Partial<ApiError>)
+  })
+
+  it('does not attach authorization when no session token exists', async () => {
+    authMock.token = null
+    let seenAuthHeader: string | null = 'unexpected'
+    server.use(
+      http.get(`${API_BASE_URL}/api/v1/no-session`, ({ request }) => {
+        seenAuthHeader = request.headers.get('authorization')
+        return HttpResponse.json({ ok: true })
+      }),
+    )
+
+    await apiClient('/api/v1/no-session')
+    expect(seenAuthHeader).toBeNull()
+  })
+
+  it('converts an aborted request into a timeout ApiError and cleans up', async () => {
+    server.use(
+      http.get(`${API_BASE_URL}/api/v1/slow`, async () => {
+        await new Promise((resolve) => setTimeout(resolve, 40))
+        return HttpResponse.json({ ok: true })
+      }),
+    )
+
+    await expect(apiClient('/api/v1/slow', { timeoutMs: 1 })).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 408,
+      code: 'TIMEOUT',
+    } satisfies Partial<ApiError>)
+  })
 })
