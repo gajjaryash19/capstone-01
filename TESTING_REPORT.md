@@ -115,7 +115,7 @@ This report records the final verification state and was pushed successfully.
 - Overall coverage is below the requested 80% target. The largest remaining gaps are chart-heavy views, navigation flows, route pages, and WorkspaceLookupDialog.
 - jsdom reports expected non-failing notices for canvas/WebGL and `window.scrollTo()` behavior.
 - Playwright E2E execution and backend pytest remain separate verification layers and were not counted in the Vitest metrics above.
-- PR #54 remains open; GitHub showed 0/3 checks completed for the latest `7d09b21` commit at verification time, so it was not merged.
+- PR #54 was unmerged and was closed before replacement work began.
 
 ## What remains to do
 
@@ -191,3 +191,12 @@ For every new test, cover normal behavior, boundary values, error behavior, and 
 - `npm run check:size` — passed all entry, lazy-isolation, chart, GSAP, and PWA checks.
 - Data-pipeline pytest — 20 passed.
 - Remaining CI-only/infrastructure checks: PostgreSQL-backed backend job, Playwright browser execution, and Lighthouse CI.
+
+### Replacement PR #56 final verification
+
+- Replacement PR: [#56](https://github.com/gajjaryash19/capstone-01/pull/56), `test: replace QA changes with CI-compliant formatting`.
+- The supplied formatting screenshot was stale relative to the completed workflow run. The authoritative run checked out merge commit `e88b51f` for PR #56.
+- GitHub Actions `frontend-checks` passed `npm run format:check`, ESLint, all 26 Vitest files/98 tests, the production build, bundle-size checks, all 3 Playwright smoke tests, and Lighthouse CI.
+- GitHub Actions `backend-tests` passed migrations and the backend/data-pipeline test job.
+- No corrective formatting commit was created because the authoritative CI log and the local exact command both passed; creating an empty or unrelated commit would not be meaningful.
+- The replacement PR is ready for review and was not merged.
