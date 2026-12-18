@@ -69,11 +69,13 @@ describe('service request contracts', () => {
   })
 
   it('downloads filtered customer CSV data and revokes its temporary URL', async () => {
-    const createObjectURL = vi.fn(() => 'blob:customers')
+    const createObjectURL = vi.fn((blob: Blob | MediaSource) =>
+      blob instanceof Blob ? 'blob:customers' : 'blob:media',
+    )
     const revokeObjectURL = vi.fn()
     class StubbedURL extends URL {
       static override createObjectURL(_object: Blob | MediaSource): string {
-        return createObjectURL()
+        return createObjectURL(_object)
       }
 
       static override revokeObjectURL(url: string): void {
@@ -101,10 +103,12 @@ describe('service request contracts', () => {
   })
 
   it('reports an export response error without creating a download URL', async () => {
-    const createObjectURL = vi.fn(() => 'blob:customers')
+    const createObjectURL = vi.fn((blob: Blob | MediaSource) =>
+      blob instanceof Blob ? 'blob:customers' : 'blob:media',
+    )
     class StubbedURL extends URL {
-      static override createObjectURL(_object: Blob | MediaSource): string {
-        return createObjectURL()
+      static override createObjectURL(object: Blob | MediaSource): string {
+        return createObjectURL(object)
       }
 
       static override revokeObjectURL(): void {}
