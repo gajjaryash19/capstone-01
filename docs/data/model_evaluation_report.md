@@ -1,6 +1,6 @@
 # M2 model evaluation report
 
-**Status:** Measured on the supplied UCI workbook using the proposed M2 cleaning policy; team approval is pending.
+**Status:** Historical provisional result from the earlier `m2-rf-v1` pipeline. It predates the approved-provisional cleaning changes, candidate models, rolling windows, and provenance fields. Rerun the pipeline before using these figures as current results.
 
 Source: Chen, D. (2012), *Online Retail II*, UCI Machine Learning Repository, DOI https://doi.org/10.24432/C5CG6D, CC BY 4.0. Currency: GBP.
 

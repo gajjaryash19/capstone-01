@@ -27,6 +27,14 @@ TRAIN_CUTOFFS = [pd.Timestamp("2010-09-01"), pd.Timestamp("2010-12-01"), pd.Time
 VALIDATION_CUTOFF = pd.Timestamp("2011-06-01")   # target ends 2011-08-30
 TEST_CUTOFF = pd.Timestamp("2011-09-09")         # target ends 2011-12-08 (last full 90 days)
 
+# Supplementary non-overlapping 90-day windows. M3 importer keeps the fixed
+# validation/test contract; these are reported separately for model analysis.
+ROLLING_TEST_CUTOFFS = [
+    pd.Timestamp("2011-03-01"),
+    pd.Timestamp("2011-06-01"),
+    pd.Timestamp("2011-09-09"),
+]
+
 # ---------- Cleaning policy (PROPOSED) ----------
 # Rows with these stock codes are services/fees/adjustments, not product sales.
 NON_PRODUCT_STOCK_CODES = {
@@ -49,8 +57,8 @@ COLUMN_RENAMES = {
 # ---------- Model ----------
 RANDOM_STATE = 42
 MODEL_NAME = "RandomForestRegressor"
-MODEL_VERSION = "m2-rf-v1"
-POLICY_VERSION = "m2-cleaning-policy-proposed-v1"
+MODEL_VERSION = "m2-rf-v2"
+POLICY_VERSION = "m2-cleaning-policy-proposed-v2"
 
 FEATURE_COLUMNS = [
     "recency_days", "tenure_days", "frequency", "net_revenue", "sales_revenue",

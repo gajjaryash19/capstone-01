@@ -31,6 +31,10 @@ def test_m3_json_handoff_preserves_signed_values_and_source_ids(tmp_path):
         "model_name": "RandomForestRegressor",
         "prediction_cutoff": "2011-12-10",
         "horizon_days": 90,
+        "run_id": "m2-rf-v2_12345678901234567890",
+        "seed": 42,
+        "code_commit": "abc123",
+        "data_hash": "deadbeef",
         "sample_counts": {"train": 12, "validation": 4, "test": 4},
         "evaluation_summary": {"test_RandomForestRegressor": {"mae": 8.0}},
     }
@@ -44,8 +48,16 @@ def test_m3_json_handoff_preserves_signed_values_and_source_ids(tmp_path):
     assert metric_rows[0]["customer_id"] == "12346"
     assert metric_rows[0]["historical_revenue"] == -4.25
     assert metric_rows[0]["monetary_value"] == 12.5
-    assert prediction_data["model_run"]["model_run_id"] == "m2-rf-v1_m2-cleaning-policy-proposed-v1_2011-12-10"
+    assert prediction_data["model_run"]["model_run_id"] == "m2-rf-v2_12345678901234567890"
+    assert prediction_data["model_run"]["run_id"] == "m2-rf-v2_12345678901234567890"
     assert prediction_data["model_run"]["policy_status"] == "proposed"
+    assert prediction_data["model_run"]["seed"] == 42
+    assert prediction_data["model_run"]["code_commit"] == "abc123"
+    assert prediction_data["model_run"]["data_hash"] == "deadbeef"
+    assert prediction_data["predictions"][0]["signed_90d_forecast"] == -1.5
+    assert prediction_data["predictions"][0]["cutoff"] == "2011-12-10"
+    assert prediction_data["predictions"][0]["horizon"] == 90
+    assert prediction_data["predictions"][0]["run_id"] == "m2-rf-v2_12345678901234567890"
     assert prediction_data["predictions"][0]["predicted_90d_revenue"] == -1.5
     assert evaluation_data["splits"][0]["split_name"] == "test"
     assert evaluation_data["splits"][0]["sample_count"] == 4

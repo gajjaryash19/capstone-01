@@ -11,3 +11,4 @@ source_sheet,text,Original worksheet name,Source traceability
 source_row_number,integer,Excel row number including header,Source traceability
 line_revenue,GBP,"Quantity x Price, preserving sign",Customer metrics and 90-day target
 is_cancellation,boolean,Invoice reference begins with C,Excludes cancellation invoices from order frequency
+cancellation_sign_adjusted,boolean,True when a positive source amount on a C invoice was normalized to negative,Cleaning audit only

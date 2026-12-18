@@ -21,6 +21,12 @@ import pandas as pd
 import config
 
 
+def signed_line_revenue(quantity, unit_price, is_cancellation):
+    """Calculate signed line revenue, forcing cancellation invoices non-positive."""
+    amount = quantity * unit_price
+    return amount.where(~is_cancellation, -amount.abs())
+
+
 def load_raw(path):
     """Read every worksheet of the workbook sequentially and stack them (keeps the sheet name)."""
     engine = "calamine" if importlib.util.find_spec("python_calamine") is not None else None
@@ -42,8 +48,14 @@ def load_raw(path):
     raw["invoice"] = raw["invoice"].astype(str).str.strip()
     raw["stock_code"] = raw["stock_code"].astype(str).str.strip()
     raw["invoice_date"] = pd.to_datetime(raw["invoice_date"])
-    raw["line_revenue"] = raw["quantity"] * raw["unit_price"]      # signed: returns are negative
     raw["is_cancellation"] = raw["invoice"].str.upper().str.startswith("C")
+    source_line_revenue = raw["quantity"] * raw["unit_price"]
+    raw["cancellation_sign_adjusted"] = raw["is_cancellation"] & (source_line_revenue > 0)
+    # Cancellation invoices are signed reductions even if the source quantity
+    # is unexpectedly positive. Negative non-cancellation quantities stay signed.
+    raw["line_revenue"] = signed_line_revenue(
+        raw["quantity"], raw["unit_price"], raw["is_cancellation"]
+    )
     return raw
 
 
@@ -65,6 +77,8 @@ def profile_and_clean(raw):
     rules.append(_rule_row("TOTAL raw rows", pd.Series(True, index=df.index), df))
     rules.append(_rule_row("Missing Customer ID (excluded: cannot be assigned)", df["customer_id"].isna(), df))
     rules.append(_rule_row("Cancellation invoices (invoice starts with C) [kept with signed line revenue]", df["is_cancellation"], df))
+    if "cancellation_sign_adjusted" in df:
+        rules.append(_rule_row("Positive cancellation line signs normalized to negative", df["cancellation_sign_adjusted"], df))
     rules.append(_rule_row("Negative quantity [KEPT if price > 0, else dropped]", df["quantity"] < 0, df))
     rules.append(_rule_row("Zero quantity [kept if other rules pass]", df["quantity"] == 0, df))
     rules.append(_rule_row("Unit price <= 0 (excluded: free/adjustment lines)", df["unit_price"] <= 0, df))
@@ -78,12 +92,14 @@ def profile_and_clean(raw):
         "invoice", "stock_code", "description", "quantity", "invoice_date",
         "unit_price", "customer_id", "country",
     ]
-    dup = df.duplicated(subset=exact_line_fields, keep="first")
     duplicate_within_sheet = df.duplicated(subset=exact_line_fields + ["source_sheet"], keep="first")
-    duplicate_cross_sheet = dup & ~duplicate_within_sheet
-    rules.append(_rule_row("Exact duplicate lines (excluded, first copy kept)", dup, df))
-    rules.append(_rule_row("Exact duplicate rows within the same worksheet (diagnostic)", duplicate_within_sheet, df))
-    rules.append(_rule_row("Exact line copies first repeated across worksheets (diagnostic)", duplicate_cross_sheet, df))
+    duplicate_all = df.duplicated(subset=exact_line_fields, keep="first")
+    # Classify within-sheet repeats first and retain them for the primary run;
+    # exclude a repeat only when it is a cross-sheet copy rather than an
+    # additional copy already repeated within that source worksheet.
+    duplicate_cross_sheet = duplicate_all & ~duplicate_within_sheet
+    rules.append(_rule_row("Exact duplicate rows within worksheet (retained; sensitivity scenario)", duplicate_within_sheet, df))
+    rules.append(_rule_row("Exact duplicate line overlaps across worksheets (excluded)", duplicate_cross_sheet, df))
     repeated_invoice_product = df.duplicated(subset=["invoice", "stock_code"], keep="first")
     rules.append(_rule_row("Excess rows for repeated invoice + stock code (diagnostic only; not an exclusion)", repeated_invoice_product, df))
     repeated_pair_sizes = df.groupby(["invoice", "stock_code"], dropna=False).size()
@@ -93,7 +109,7 @@ def profile_and_clean(raw):
         df["customer_id"].notna()
         & (df["unit_price"] > 0)
         & ~non_product
-        & ~dup
+        & ~duplicate_cross_sheet
     )
     clean = df.loc[keep].copy()
     clean["customer_id"] = clean["customer_id"].astype("int64")
@@ -182,6 +198,7 @@ def write_data_dictionary():
         ("source_row_number", "integer", "Excel row number including header", "Source traceability"),
         ("line_revenue", "GBP", "Quantity x Price, preserving sign", "Customer metrics and 90-day target"),
         ("is_cancellation", "boolean", "Invoice reference begins with C", "Excludes cancellation invoices from order frequency"),
+        ("cancellation_sign_adjusted", "boolean", "True when a positive source amount on a C invoice was normalized to negative", "Cleaning audit only"),
     ]
     pd.DataFrame(rows, columns=["field", "type_or_unit", "meaning", "pipeline_use"]).to_csv(
         config.DOCS_DATA_DIR / "data_dictionary.csv", index=False
