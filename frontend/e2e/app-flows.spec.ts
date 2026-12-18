@@ -753,7 +753,7 @@ test.describe('Vyora E2E core deployment and user flows', () => {
 
     // Navigate to Profile & Settings to change currency and delete uploaded dataset
     await page.goto('/app/profile')
-    await expect(page.getByText('Spring Store Orders')).toBeVisible()
+    await expect(page.locator('#workspace-datasets').getByText('Spring Store Orders')).toBeVisible()
 
     const currencySelect = page.getByLabel('Currency for Spring Store Orders')
     await currencySelect.selectOption('USD')

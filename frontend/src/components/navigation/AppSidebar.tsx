@@ -127,6 +127,7 @@ export function AppSidebar({
           </div>
           <LineSidebar
             items={primaryNavItems}
+            ariaLabel="Analytics navigation"
             startIndex={1}
             isCompact={isCompact}
             isMobile={isMobile}
@@ -146,6 +147,7 @@ export function AppSidebar({
         <div>
           <LineSidebar
             items={secondaryNavItems}
+            ariaLabel="Data upload navigation"
             startIndex={primaryNavItems.length + 1}
             isCompact={isCompact}
             isMobile={isMobile}

@@ -172,7 +172,7 @@ describe('ProfilePage consolidated account and settings workflow', () => {
     expect(screen.queryByRole('link', { name: /Profile/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Settings/i })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /Account menu for Ada Lovelace/i }))
+    await user.click(screen.getByRole('button', { name: /Ada Lovelace/i }))
     expect(
       screen.getByRole('menuitem', { name: /Profile & Account Security/i }),
     ).toBeInTheDocument()
@@ -239,7 +239,13 @@ describe('ProfilePage consolidated account and settings workflow', () => {
 
   it('allows inviting and removing team sharing members on ProfilePage', async () => {
     const user = userEvent.setup()
-    const members: Array<{ id: string; memberEmail: string; role: string; status: string; createdAt: string }> = []
+    const members: Array<{
+      id: string
+      memberEmail: string
+      role: string
+      status: string
+      createdAt: string
+    }> = []
 
     server.use(
       http.get(`${API_BASE_URL}/api/v1/workspace/members`, () => HttpResponse.json({ members })),

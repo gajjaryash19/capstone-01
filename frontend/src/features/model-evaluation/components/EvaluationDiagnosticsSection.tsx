@@ -197,7 +197,9 @@ export function EvaluationDiagnosticsSection({
           {bootstrap.length > 0 && (
             <Card
               className={
-                gainsSeries.length > 0 ? 'lg:col-span-5 p-5 space-y-3' : 'lg:col-span-12 p-5 space-y-3'
+                gainsSeries.length > 0
+                  ? 'lg:col-span-5 p-5 space-y-3'
+                  : 'lg:col-span-12 p-5 space-y-3'
               }
             >
               <div className="space-y-1">
@@ -259,7 +261,9 @@ export function EvaluationDiagnosticsSection({
                     {formatPercent(clf.positiveRate * 100)}).
                   </p>
                 </div>
-                <Badge variant={clf.classifierRocAuc >= clf.ruleBasedRocAuc ? 'success' : 'neutral'}>
+                <Badge
+                  variant={clf.classifierRocAuc >= clf.ruleBasedRocAuc ? 'success' : 'neutral'}
+                >
                   {clf.classifierRocAuc >= clf.ruleBasedRocAuc ? 'ML ahead' : 'Rules competitive'}
                 </Badge>
               </div>
@@ -309,9 +313,7 @@ export function EvaluationDiagnosticsSection({
           {rolling.length > 0 && (
             <Card className={clf ? 'lg:col-span-6 p-5 space-y-3' : 'lg:col-span-12 p-5 space-y-3'}>
               <div>
-                <h2 className="text-sm font-medium text-foreground">
-                  Temporal Holdout Windows
-                </h2>
+                <h2 className="text-sm font-medium text-foreground">Temporal Holdout Windows</h2>
                 <p className="text-xs text-foreground-muted">
                   Out-of-time error stability across sequential validation and test windows.
                 </p>
@@ -383,9 +385,7 @@ export function EvaluationDiagnosticsSection({
                   <TableCell className="font-mono text-xs text-foreground-muted">
                     {formatDate(run.cutoffDate)}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs">
-                    {run.seed ?? '—'}
-                  </TableCell>
+                  <TableCell className="text-right font-mono text-xs">{run.seed ?? '—'}</TableCell>
                   <TableCell className="font-mono text-[11px] text-foreground-muted">
                     {run.dataHash ? `${run.dataHash.slice(0, 12)}…` : '—'}
                   </TableCell>

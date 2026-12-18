@@ -69,11 +69,11 @@ def upgrade() -> None:
         ["owner_id", sa.text("updated_at DESC")],
     )
 
-    apply_rls_policies(op.get_bind())
+    apply_rls_policies(op.get_bind(), exclude_tables=frozenset({"workspace_members"}))
 
 
 def downgrade() -> None:
-    remove_rls_policies(op.get_bind())
+    remove_rls_policies(op.get_bind(), exclude_tables=frozenset({"workspace_members"}))
 
     op.drop_index("ix_column_mapping_presets_owner_updated", table_name="column_mapping_presets")
     op.drop_table("column_mapping_presets")

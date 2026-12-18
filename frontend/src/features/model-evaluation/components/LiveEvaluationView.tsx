@@ -251,7 +251,9 @@ export function LiveEvaluationView() {
       </div>
 
       {/* Gains / Lift, Rank Correlation, Bootstrap Significance, Classifier Check & Run History */}
-      <Suspense fallback={<LoadingState message="Loading evaluation diagnostics…" className="h-48" />}>
+      <Suspense
+        fallback={<LoadingState message="Loading evaluation diagnostics…" className="h-48" />}
+      >
         <EvaluationDiagnosticsSection
           diagnostics={evaluation.diagnostics}
           runs={runsQuery.data?.runs ?? []}

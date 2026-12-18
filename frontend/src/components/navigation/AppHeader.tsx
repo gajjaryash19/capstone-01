@@ -283,7 +283,7 @@ export function AppHeader({
         {user && datasets.length > 0 && (
           <DropdownMenu>
             <DropdownMenuTrigger
-              aria-label="Switch active dataset"
+              aria-label={`Switch active dataset: ${activeDataset?.name ?? 'Dataset'}${activeDataset?.currency ? ` ${activeDataset.currency}` : ''}`}
               className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 sm:px-3 py-1 min-h-8.5 max-w-41.25 sm:max-w-57.5 text-xs text-foreground-muted hover-fine:hover:border-border-strong hover-fine:hover:text-foreground transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Database className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
@@ -379,7 +379,7 @@ export function AppHeader({
         {user ? (
           <DropdownMenu>
             <DropdownMenuTrigger
-              aria-label={`Account menu${rawDisplayName ? ` for ${rawDisplayName}` : ''}`}
+              aria-describedby="account-menu-description"
               className="flex items-center gap-2 rounded-full border border-border bg-surface p-1 min-h-9 min-w-9 md:pr-3 text-xs text-foreground hover:border-border-strong transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               <div className="flex h-7 w-7 items-center justify-center rounded-full bg-foreground text-background font-mono text-xs font-semibold">
@@ -387,6 +387,9 @@ export function AppHeader({
               </div>
               <span className="text-xs font-medium max-w-30 truncate hidden md:inline">
                 {rawDisplayName}
+              </span>
+              <span id="account-menu-description" className="sr-only">
+                Account menu
               </span>
             </DropdownMenuTrigger>
 

@@ -118,4 +118,4 @@ jobs:
         run: |
           docker build -f backend/Dockerfile -t vyora-backend:ci .
           docker build -f frontend/Dockerfile -t vyora-frontend:ci frontend
-          docker images vyora-backend:ci vyora-frontend:ci --format "{{.Repository}}:{{.Tag}} -> {{.Size}}"
+          docker image inspect vyora-backend:ci vyora-frontend:ci --format "{{index .RepoTags 0}} -> {{.Size}}"
