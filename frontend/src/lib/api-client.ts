@@ -75,6 +75,10 @@ export interface ApiRequestOptions extends RequestInit {
 
 let refreshTokenPromise: Promise<string | null> | null = null
 
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException || (error instanceof Error && error.name === 'AbortError')
+}
+
 async function getAccessToken(): Promise<string | null> {
   const supabase = await getSupabase()
   if (!supabase) return null
@@ -103,7 +107,7 @@ async function performFetch(url: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(url, init)
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') {
+    if (isAbortError(error)) {
       throw error
     }
     if (error instanceof TypeError) {
@@ -175,7 +179,7 @@ export async function apiClient<T>(endpoint: string, options: ApiRequestOptions 
 
     return (await response.json()) as T
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') {
+    if (isAbortError(error)) {
       throw new ApiError('Request timed out while waiting for the backend API.', 408, 'TIMEOUT')
     }
     throw error
