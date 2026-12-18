@@ -1,19 +1,33 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { API_BASE_URL } from '@/config/constants'
 import { analyticsService } from '../analytics'
 import { systemService } from '../system'
 import { uploadsService } from '../uploads'
 import { apiClient } from '@/lib/api-client'
+import { getSupabase } from '@/lib/supabase'
 
 vi.mock('@/lib/api-client', () => ({
   apiClient: vi.fn(),
 }))
 
+vi.mock('@/lib/supabase', () => ({
+  getSupabase: vi.fn(async () => null),
+}))
+
 const mockedApiClient = vi.mocked(apiClient)
+const mockedGetSupabase = vi.mocked(getSupabase)
 
 describe('service request contracts', () => {
   beforeEach(() => {
     mockedApiClient.mockReset()
     mockedApiClient.mockResolvedValue({})
+    mockedGetSupabase.mockReset()
+    mockedGetSupabase.mockResolvedValue(null)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   it('builds encoded analytics query and customer URLs', () => {
@@ -52,5 +66,58 @@ describe('service request contracts', () => {
 
     uploadsService.getJob('job/id')
     expect(mockedApiClient).toHaveBeenLastCalledWith('/api/v1/uploads/job%2Fid')
+  })
+
+  it('downloads filtered customer CSV data and revokes its temporary URL', async () => {
+    const createObjectURL = vi.fn(() => 'blob:customers')
+    const revokeObjectURL = vi.fn()
+    class StubbedURL extends URL {
+      static override createObjectURL(_object: Blob | MediaSource): string {
+        return createObjectURL()
+      }
+
+      static override revokeObjectURL(url: string): void {
+        revokeObjectURL(url)
+      }
+    }
+
+    const fetchMock = vi.fn(async () => new Response('id,name\n1,Ada', { status: 200 }))
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    vi.stubGlobal('URL', StubbedURL)
+    vi.stubGlobal('fetch', fetchMock)
+
+    await analyticsService.downloadDatasetCustomersCsv('dataset/1', {
+      segment: 'VIP cohort',
+      churnRisk: 'high',
+    })
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_BASE_URL}/api/v1/datasets/dataset%2F1/export/customers.csv?segment=VIP+cohort&churnRisk=high`,
+      { headers: {} },
+    )
+    expect(createObjectURL).toHaveBeenCalledOnce()
+    expect(click).toHaveBeenCalledOnce()
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:customers')
+  })
+
+  it('reports an export response error without creating a download URL', async () => {
+    const createObjectURL = vi.fn(() => 'blob:customers')
+    class StubbedURL extends URL {
+      static override createObjectURL(_object: Blob | MediaSource): string {
+        return createObjectURL()
+      }
+
+      static override revokeObjectURL(): void {}
+    }
+    vi.stubGlobal('URL', StubbedURL)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 500 })),
+    )
+
+    await expect(analyticsService.downloadDatasetCustomersCsv('dataset-1')).rejects.toThrow(
+      'Export failed (500).',
+    )
+    expect(createObjectURL).not.toHaveBeenCalled()
   })
 })

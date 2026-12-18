@@ -6,6 +6,7 @@ import os
 import sys
 from difflib import unified_diff
 from pathlib import Path
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -16,6 +17,22 @@ os.environ.setdefault("DATABASE_URL", "postgresql://postgres:postgres@localhost:
 from backend.app.main import app  # noqa: E402
 
 
+def normalize_openapi(schema: dict[str, Any]) -> dict[str, Any]:
+    for path in schema.get("paths", {}).values():
+        for operation in path.values():
+            if not isinstance(operation, dict):
+                continue
+            responses = operation.get("responses", {})
+            response = responses.get("422")
+            if response and response.get("description") in {
+                "Unprocessable Entity",
+                "Unprocessable Content",
+            }:
+                # The HTTP reason phrase differs between supported Python versions.
+                response["description"] = "Unprocessable Entity"
+    return schema
+
+
 def main() -> int:
     snapshot_path = REPO_ROOT / "docs" / "api" / "openapi.json"
     if not snapshot_path.is_file():
@@ -24,7 +41,7 @@ def main() -> int:
 
     expected = json.loads(snapshot_path.read_text(encoding="utf-8"))
     actual = app.openapi()
-    if expected != actual:
+    if normalize_openapi(expected) != normalize_openapi(actual):
         print(
             "ERROR: docs/api/openapi.json is out of sync with FastAPI routes/schemas.\n"
             "Regenerate it before committing.",
