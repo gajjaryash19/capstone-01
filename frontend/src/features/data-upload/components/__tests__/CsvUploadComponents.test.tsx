@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter } from 'react-router-dom'
@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { API_BASE_URL } from '@/config/constants'
 import { mockCompletedJob, mockPreviewResponse } from '@/test/msw/handlers'
 import { server } from '@/test/msw/server'
+import { CsvDropzone } from '../CsvDropzone'
 import { CsvUploadView } from '../CsvUploadView'
 import { UploadJobStatusCard } from '../UploadJobStatusCard'
 
@@ -35,6 +36,49 @@ function renderUploadView() {
 }
 
 describe('CsvUploadView and upload job status components', () => {
+  it('handles dropped files, sample selection, loading, and validation messages', async () => {
+    const user = userEvent.setup()
+    const onSelectFile = vi.fn()
+    const onUseSampleData = vi.fn()
+    const file = new File(['id,date,amount'], 'orders.csv', { type: 'text/csv' })
+
+    const { rerender } = render(
+      <CsvDropzone
+        disabled={false}
+        isLoading={false}
+        loadedFilename={null}
+        errorMsg="Please choose a valid file."
+        onSelectFile={onSelectFile}
+        onUseSampleData={onUseSampleData}
+      />,
+    )
+
+    const dropArea = screen.getByText('Drop a transaction CSV file here').parentElement
+    if (!dropArea) throw new Error('CSV drop area was not rendered.')
+    fireEvent.dragOver(dropArea)
+    expect(dropArea).toHaveClass('border-accent')
+    fireEvent.dragLeave(dropArea)
+    expect(dropArea).not.toHaveClass('border-accent')
+    fireEvent.drop(dropArea, { dataTransfer: { files: [file] } })
+    expect(onSelectFile).toHaveBeenCalledWith(file)
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Please choose a valid file.')
+    await user.click(screen.getByRole('button', { name: /Use Sample CSV/i }))
+    expect(onUseSampleData).toHaveBeenCalledOnce()
+
+    rerender(
+      <CsvDropzone
+        disabled={false}
+        isLoading
+        loadedFilename="orders.csv"
+        errorMsg={null}
+        onSelectFile={onSelectFile}
+      />,
+    )
+    expect(screen.getByText('Loaded: orders.csv')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Choose Different CSV/i })).toBeDisabled()
+  })
+
   it('loads upload history, previews mapped CSV columns, and displays completed analysis and cleaning breakdown', async () => {
     const user = userEvent.setup()
     let postedCurrency: string | undefined
