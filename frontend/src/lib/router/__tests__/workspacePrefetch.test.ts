@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { QueryClient } from '@tanstack/react-query'
 import { analyticsService } from '@/services/analytics'
 import { prefetchRoute, shouldAvoidPrefetch } from '../prefetch'
 import {
@@ -21,13 +22,21 @@ vi.mock('../prefetch', async () => {
 })
 
 describe('workspace query prefetching', () => {
+  type FakeQueryClient = QueryClient & { prefetchQuery: ReturnType<typeof vi.fn> }
+
+  function makeQueryClient() {
+    return {
+      prefetchQuery: vi.fn().mockResolvedValue(undefined),
+    } as unknown as FakeQueryClient
+  }
+
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(shouldAvoidPrefetch).mockReturnValue(false)
   })
 
   it('prefetches a customer route and query with a stable key and stale time', () => {
-    const queryClient = { prefetchQuery: vi.fn().mockResolvedValue(undefined) } as never
+    const queryClient = makeQueryClient()
     vi.mocked(analyticsService.getCustomer).mockResolvedValue({} as never)
 
     prefetchCustomerProfile(queryClient, 'customer-42')
@@ -46,7 +55,7 @@ describe('workspace query prefetching', () => {
   })
 
   it('prefetches workspace summary and evaluation queries', () => {
-    const queryClient = { prefetchQuery: vi.fn().mockResolvedValue(undefined) } as never
+    const queryClient = makeQueryClient()
 
     prefetchWorkspaceSummary(queryClient)
     prefetchWorkspaceEvaluation(queryClient)
@@ -60,7 +69,7 @@ describe('workspace query prefetching', () => {
   })
 
   it('skips customer queries without an id or on constrained networks', () => {
-    const queryClient = { prefetchQuery: vi.fn() } as never
+    const queryClient = makeQueryClient()
 
     prefetchCustomerProfile(queryClient, '')
     expect(prefetchRoute).toHaveBeenCalledWith('customerProfile')

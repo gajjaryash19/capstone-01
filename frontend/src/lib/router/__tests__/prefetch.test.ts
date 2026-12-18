@@ -53,7 +53,9 @@ describe('route prefetch policy', () => {
       value: (callback: () => void) => idleCallbacks.push(callback),
     })
     const entryLoaders = ['authLayout', 'login', 'signup'].map((key) =>
-      vi.spyOn(routeLoaders, key as keyof typeof routeLoaders).mockResolvedValue({}),
+      vi
+        .spyOn(routeLoaders, key as keyof typeof routeLoaders)
+        .mockImplementation(() => Promise.resolve({} as never)),
     )
     const workspaceLoaders = [
       'overview',
@@ -63,7 +65,11 @@ describe('route prefetch policy', () => {
       'predictions',
       'insights',
       'profile',
-    ].map((key) => vi.spyOn(routeLoaders, key as keyof typeof routeLoaders).mockResolvedValue({}))
+    ].map((key) =>
+      vi
+        .spyOn(routeLoaders, key as keyof typeof routeLoaders)
+        .mockImplementation(() => Promise.resolve({} as never)),
+    )
 
     prefetchEntryRoutes()
     prefetchWorkspaceRoutes()
@@ -104,7 +110,7 @@ describe('route prefetch policy', () => {
   ] as const)('preloads %s as the %s route', async (path, expectedKey) => {
     const loader = vi
       .spyOn(routeLoaders, expectedKey)
-      .mockResolvedValue({ default: () => createElement('div') })
+      .mockImplementation(() => Promise.resolve({ default: () => createElement('div') } as never))
 
     await preloadRouteForPath(path)
 
