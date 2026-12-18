@@ -149,6 +149,51 @@ describe('Phase 5 Auth Stage Persistence & NotFoundPage', () => {
     expect(links[links.length - 1]).toHaveClass('rounded-full')
   })
 
+  it('validates signup details, reports password strength, and completes registration', async () => {
+    const user = userEvent.setup()
+    const signUp = vi.fn(async () => ({ error: null, user: null, session: null }))
+
+    renderWithThemeAndAuth(<SignupPage />, { signUp })
+
+    await user.type(screen.getByLabelText('Full name'), '   ')
+    await user.type(screen.getByLabelText('Work email'), 'jainam@example.test')
+    const password = screen.getByLabelText('Password')
+    await user.type(password, 'weak')
+    expect(screen.getByText('Weak')).toBeInTheDocument()
+    await user.clear(password)
+    await user.type(password, 'password1')
+    expect(screen.getByText('Fair')).toBeInTheDocument()
+    await user.clear(password)
+    await user.type(password, 'Password1')
+    expect(screen.getByText('Good')).toBeInTheDocument()
+    await user.clear(password)
+    await user.type(password, 'Password1!')
+    expect(screen.getByText('Strong')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Confirm password'), 'Password1!')
+    await user.click(screen.getByRole('button', { name: /Create Account/i }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Please enter your full name.')
+
+    await user.clear(screen.getByLabelText('Full name'))
+    await user.type(screen.getByLabelText('Full name'), 'Jainam Patel')
+    await user.clear(screen.getByLabelText('Confirm password'))
+    await user.type(screen.getByLabelText('Confirm password'), 'Different1!')
+    await user.click(screen.getByRole('button', { name: /Create Account/i }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Passwords do not match.')
+
+    await user.clear(screen.getByLabelText('Confirm password'))
+    await user.type(screen.getByLabelText('Confirm password'), 'Password1!')
+    await user.click(screen.getByRole('button', { name: /Create Account/i }))
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Please agree to the Terms of Service and Privacy Policy to continue.',
+    )
+
+    await user.click(screen.getByRole('checkbox'))
+    await user.click(screen.getByRole('button', { name: /Create Account/i }))
+    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument()
+    expect(signUp).toHaveBeenCalledWith('jainam@example.test', 'Password1!', 'Jainam Patel')
+  })
+
   it('renders NotFoundPage with a single DotGrid canvas, static Vyora logo, and editorial recovery links', () => {
     const { container } = render(
       <ThemeProvider>
