@@ -34,19 +34,22 @@
 - Fixed API abort handling across Node/jsdom `DOMException` implementations.
 - Fixed TypeScript typing in the route-loader test mock.
 - Added `frontend/coverage/` to Git and ESLint ignores.
+- Added focused white-box coverage for route prefetch orchestration, workspace query prefetch contracts, and Supabase client initialization.
+- Covered idle scheduling, data-saver guards, route/path normalization, timeout behavior, query keys/stale time, legacy auth-token migration, singleton reuse, and retry after SDK initialization failure.
+- Corrected test mock typings discovered by the production TypeScript build.
 
 ## Test results
 
 | Metric | Before this session | Final |
 | --- | ---: | ---: |
-| Test files | 19 | 24 |
-| Tests | 61 | 79 |
-| Passed | 61 | 79 |
+| Test files | 24 | 26 |
+| Tests | 79 | 98 |
+| Passed | 79 | 98 |
 | Failed | 0 | 0 |
-| Statement coverage | 60.16% | 60.77% |
-| Branch coverage | 49.84% | 50.99% |
-| Function coverage | 57.33% | 58.39% |
-| Line coverage | 62.84% | 63.40% |
+| Statement coverage | 60.77% | 59.71% |
+| Branch coverage | 50.99% | 51.07% |
+| Function coverage | 58.39% | 57.12% |
+| Line coverage | 63.40% | 62.11% |
 
 The final command was:
 
@@ -54,7 +57,9 @@ The final command was:
 npm test -- --coverage --reporter=dot
 ```
 
-Final result: **24 test files passed and 79 tests passed in 23.61 seconds**.
+Final result: **26 test files passed and 98 tests passed in 20.78 seconds**.
+
+The current coverage denominator includes additional application modules discovered by the expanded test graph, so statement/function/line percentages are not directly comparable as a pure numerator increase. Branch coverage increased slightly. The requested 80% overall target remains unmet.
 
 ## Additional verification
 
@@ -62,6 +67,9 @@ Final result: **24 test files passed and 79 tests passed in 23.61 seconds**.
 - `npm run lint` — passed with no errors.
 - Focused regression suites — passed after each bug fix.
 - GitHub pushes — successful to the `vitest-qa-report` branch.
+- `npm run build` — passed after correcting new test mock typings.
+- `npm run lint` — passed.
+- `npm run test:e2e -- --list` — passed discovery; 3 Playwright tests are available but were not executed against a deployed environment.
 
 ## Bugs discovered and fixed
 
@@ -102,9 +110,10 @@ This report records the final verification state and was pushed successfully.
 
 ## Remaining issues
 
-- Overall coverage is below the requested 80% target. The largest remaining gaps are chart-heavy views, navigation flows, route pages, Supabase initialization, and route prefetch branches.
+- Overall coverage is below the requested 80% target. The largest remaining gaps are chart-heavy views, navigation flows, route pages, and WorkspaceLookupDialog.
 - jsdom reports expected non-failing notices for canvas/WebGL and `window.scrollTo()` behavior.
-- Playwright E2E and backend pytest remain separate verification layers and were not counted in the Vitest metrics above.
+- Playwright E2E execution and backend pytest remain separate verification layers and were not counted in the Vitest metrics above.
+- PR #54 remains open; GitHub showed 0/3 checks completed for the latest `7d09b21` commit at verification time, so it was not merged.
 
 ## What remains to do
 
@@ -121,13 +130,11 @@ Use this checklist to continue the QA work:
 
 Prioritize the lowest-coverage, highest-risk areas:
 
-- `frontend/src/lib/router/prefetch.ts`
-- `frontend/src/lib/router/workspacePrefetch.ts`
 - `frontend/src/components/navigation/WorkspaceLookupDialog.tsx`
 - route pages such as Login, Signup, Password Reset, and Not Found
 - chart components under `frontend/src/features/clv-overview/components/`
 - `frontend/src/features/customer-segments/components/SegmentShareChart.tsx`
-- `frontend/src/lib/supabase.ts`
+- `frontend/src/lib/supabase.ts` (now covered; retain regression coverage)
 - motion and scene-transition branches
 
 For every new test, cover normal behavior, boundary values, error behavior, and asynchronous cleanup where applicable.
