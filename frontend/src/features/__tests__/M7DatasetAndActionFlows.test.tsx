@@ -100,14 +100,14 @@ describe('M7 Workspace Dataset Switcher, Validation Report, Action Center, and S
 
     wrapWithProviders(<AppHeader mobileOpen={false} onToggleMobile={vi.fn()} />)
 
-    const trigger = await screen.findByRole('button', { name: 'Switch active dataset' })
+    const trigger = await screen.findByRole('button', { name: /Switch active dataset/ })
     expect(trigger).toHaveTextContent(/Demo: Online Retail II/i)
 
     await user.click(trigger)
     await user.click(await screen.findByText('Spring Store Orders'))
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Switch active dataset' })).toHaveTextContent(
+      expect(screen.getByRole('button', { name: /Switch active dataset/ })).toHaveTextContent(
         /Spring Store Orders/i,
       )
     })
