@@ -4,18 +4,18 @@
 
 ---
 
-## 0. Codebase Audit Delta (`capstone-01-main_(2).zip` vs. Plan v2 Baseline)
+## 0. Codebase Audit Status (`capstone-01` Current Verified State)
 
-The master plan below (Section 1 onward) was drafted from an earlier repository snapshot (`gajjaryash19-capstone-01`, 235 files). Inspecting the newer **`capstone-01-main_(2).zip` (324 files)** shows several items are **already implemented** or differ in the current codebase. Always verify against the live repo before creating duplicate work:
+The master plan below (Section 1 onward) was originally drafted from an earlier repository snapshot (`gajjaryash19-capstone-01`, 235 files). Inspecting and auditing the current repository shows which items are **verified complete** (`[x]`) and which remain open or partial (`[ ]`). Always keep these status checkboxes synced with the live codebase:
 
-| Area | Plan v2 assumption (older dump) | Observed in `capstone-01-main_(2).zip` |
+| Area | Plan v2 original assumption | Verified live codebase state |
 |---|---|---|
-| **Product naming** | Uses `"Valora"` | Uses **`"Vyora"`** in `README.md`, `frontend/docker/40-vyora-env.sh`, and component tests (`VyoraDotMark.test.tsx`). Team must confirm naming in Checklist Item 1. |
-| **API auth & user isolation (`F-01`, `F-12`, `F-13`)** | Assumed routes had no login check | **Implemented:** `backend/app/core/auth.py` verifies Supabase JWTs via JWKS/HS256; `uploads.py`, `summary.py`, `customers.py`, and `model_evaluation.py` depend on `get_current_user`; `backend/migrations/versions/0004_per_user_isolation.py` and `tests/test_auth_and_isolation.py` exist. Still open: workspace/dataset CRUD, RLS (`F-14`), rate limits (`F-15`), `/docs` policy (`F-16`), delete endpoints (`F-17`), audit log (`F-18`). |
-| **Upload delete bug (`F-02`)** | Assumed `csv_upload_service.py` deleted 5 tables | `csv_upload_service.py` in the newer zip scopes runs by `owner_id` and `dataset_id = job.job_id` and contains **no `delete` statements**. Verify all CLI/importer paths as well. |
-| **Frontend tests & E2E (`F-71`, `F-72`)** | Assumed zero frontend tests | **Implemented:** `frontend/vitest.config.ts`, MSW handlers (`frontend/src/test/msw/`), unit/component tests under `frontend/src/**/__tests__/`, and Playwright (`frontend/e2e/app-flows.spec.ts`) exist and run in `.github/workflows/ci.yml`. |
-| **Containers & compose (`F-81`, `F-83`, `F-84`)** | Assumed no Dockerfiles or compose | **Implemented:** `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/docker/nginx.conf`, `frontend/docker/40-vyora-env.sh`, `docker-compose.yml`, and `.dockerignore` exist. Still open: dedicated worker service/image (`F-29`, `F-82`) and deployment/staging gates (`F-85`–`F-97`). |
-| **Still clearly open** | — | Team approvals (`data_policy.md` & `output_contract.md` still `proposed`, `model_card.md` still `Draft`); unified `clv_core` package (`F-07`); date/decimal parsing & pre-training validation report (`M3`); out-of-process worker (`F-29`); rolling-origin backtesting & candidate models (`M5`); dataset-scoped v1 API & dataset deletion (`M6`); `docs/requirements` & `docs/architecture` (`F-98`). |
+| **Product naming** | Uses `"Valora"` | Uses **`"Vyora"`** across UI, `README.md`, `frontend/docker/40-vyora-env.sh`, and tests (`VyoraDotMark.test.tsx`). Team naming sign-off open in Checklist Item 1. |
+| **API auth & user isolation (`F-01`, `F-02`, `F-12`, `F-51`)** | Assumed routes lacked auth and uploads wiped tables | **Implemented (`[x]`):** `backend/app/core/auth.py` verifies Supabase JWTs (JWKS/HS256); protected routes depend on `get_current_user`; `csv_upload_service.py` scopes datasets by `owner_id` + `dataset_id = job.job_id` without destructive deletes (`0004_per_user_isolation.py`, `tests/test_auth_and_isolation.py`); pagination/sort bounds (`F-51`) enforced. Still open: multi-workspace `workspaces`/`datasets` schema (`F-08`), RLS (`F-14`), rate limits (`F-15`), `/docs` policy (`F-16`), delete endpoints (`F-17`), audit log (`F-18`). |
+| **Offline ML benchmarks (`F-34`, `F-35`, `F-48`)** | Assumed single split and Random Forest only | **Implemented (`[x]` offline):** `data-pipeline/modeling.py` includes `baseline_prev90`, `baseline_rate`, and `baseline_zero` (`F-34`), 3+ non-overlapping rolling-origin windows with mean/std reporting (`F-35`), `GradientBoostingRegressor` & `TwoStepBuySpend` candidates (partial `F-36`), `decile_gains` lift (partial `F-41`), and `docs/data/model_card.md` (`F-48` draft). Online `clv_trainer.py` unification (`F-07`) and raw workbook rerun remain open. |
+| **Frontend UX, bundle, tests & E2E (`F-57`–`F-72`)** | Assumed zero tests, placeholder showcase, heavy entry chunk | **Implemented (`[x]`):** `F-57` sample CSV flow, `F-62` loading/error/empty states on all views, `F-64` 3-step onboarding + glossary tooltips, `F-66` interactive `SampleCohortWorkbench`, `F-67` responsive mobile pass, `F-68` a11y + reduced-motion pass, `F-69` entry chunk reduced from `~687 KB` to `~110.5 kB` raw / `~36.1 kB` gzip (`check_bundle_size.mjs`), `F-71` Vitest + MSW (`26` files / `97` tests), and Playwright `frontend/e2e/app-flows.spec.ts` (partial `F-72` awaiting `F-17` dataset deletion). |
+| **Containers & compose (`F-81`, `F-83`, `F-86`)** | Assumed no Dockerfiles or compose | **Implemented (`[x]`):** `backend/Dockerfile` (`python:3.14-slim`, `appuser`, `/health`), `frontend/Dockerfile` (`nginx-unprivileged` + `40-vyora-env.sh`), `docker-compose.yml` (`db`, `migrate` running `alembic upgrade head`, `api`, `web`, optional `seed`), `.dockerignore`, and `.github/workflows/ci.yml`. Dedicated worker (`F-29`, `F-82`), image vuln scan (`F-85`), and hosting deploy (`M10`) remain open. |
+| **Still clearly open** | — | Team approvals (`data_policy.md` & `output_contract.md` still `proposed`, `model_card.md` `Draft`); unified `clv_core` (`F-07`); Schema v2 (`F-08`); pre-training validation report (`M3`); worker process (`F-29`); dataset-scoped v1 API & delete routes (`M6`); `docs/requirements` & `docs/architecture` (`F-98`). |
 
 ---
 
@@ -150,11 +150,11 @@ Existing tables [Certain]: customers, customer_metrics, evaluation_metrics, mode
 Size: S = under a day, M = 1–3 days, L = 3+ days. Priority: P0 must, P1 should, P2 nice.
 
 ### M0 — Stop the bleeding and decide (S)
-- [ ] F-01 (P0) Block all data-changing API calls without a valid login. Acceptance: upload without token returns 401.
-- [ ] F-02 (P0) Stop uploads from deleting other data (temporary fix until workspaces exist). Acceptance: test shows old data survives or is clearly scoped.
+- [x] F-01 (P0) Block all data-changing API calls without a valid login. Acceptance: upload without token returns 401. (`backend/app/core/auth.py`, `uploads.py`, `tests/test_auth_and_isolation.py`)
+- [x] F-02 (P0) Stop uploads from deleting other data (temporary fix until workspaces exist). Acceptance: test shows old data survives or is clearly scoped. (`csv_upload_service.py`, `0004_per_user_isolation.py`)
 - [ ] F-03 (P0) Team approves data policy; change status from `proposed` to `approved`; update `model_run.json` status.
-- [ ] F-04 (P0) Write the Claims Policy into README and docs; fix wording in the app.
-- [ ] F-05 (P1) Align Python/Node versions in README and CI; pin them.
+- [ ] F-04 (P0) Write the Claims Policy into README and docs; fix wording in the app. *(Claims Policy and rule-based badges are present in `README.md` & workspace UI; Valora vs. Vyora naming decision still open in Team Confirmation Checklist.)*
+- [ ] F-05 (P1) Align Python/Node versions in README and CI; pin them. *(CI & Dockerfiles pin Python `3.14` and Node `24`; `README.md` & `docs/setup.md` documented; local `.python-version`/`.nvmrc` pins optional.)*
 - [ ] F-06 (P1) Create GitHub issues from this file; add milestone labels; set branch protection on `main`.
 
 ### M1 — Restructure foundation (L)
@@ -165,8 +165,8 @@ Size: S = under a day, M = 1–3 days, L = 3+ days. Priority: P0 must, P1 should
 - [ ] F-11 (P1) Data import tool for the sample dataset into a demo workspace.
 
 ### M2 — Auth and data isolation (M)
-- [ ] F-12 (P0) API verifies the login token on every route except health. Acceptance: tests for no token, bad token, expired token.
-- [ ] F-13 (P0) Every query filters by the user's workspace. Acceptance: user A cannot read or delete user B's data (test).
+- [x] F-12 (P0) API verifies the login token on every route except health. Acceptance: tests for no token, bad token, expired token. (`backend/app/core/auth.py`, `tests/test_auth_and_isolation.py`)
+- [ ] F-13 (P0) Every query filters by the user's workspace. Acceptance: user A cannot read or delete user B's data (test). *(Per-user `owner_id` isolation implemented & tested; `workspaces`/`datasets` table filtering awaits `F-08`.)*
 - [ ] F-14 (P1) If using Supabase Postgres, add row-level security as a second safety layer. [Likely applies]
 - [ ] F-15 (P1) Rate limiting on upload and analyze endpoints.
 - [ ] F-16 (P1) Production CORS list; decide if `/docs` is public.
@@ -195,21 +195,21 @@ Use the table in section 6.
 
 ### M5 — Machine learning v2 (L)
 **Honest target:** show whether each model beats the best simple baseline, across several time windows. If not, say so.
-- [ ] F-34 (P0) Keep baselines: "last 90 days" and "average daily rate x horizon". Add "predict zero" baseline.
-- [ ] F-35 (P0) Rolling-origin backtest with at least 3 time windows (not one season). Report mean and spread.
-- [ ] F-36 (P0) Add 2–3 candidate models: gradient boosting, a simple linear model, and a two-step model (will they buy? then how much?). 56–66% of customers spend zero, so this matters.
+- [x] F-34 (P0) Keep baselines: "last 90 days" and "average daily rate x horizon". Add "predict zero" baseline. *(Implemented & tested in `data-pipeline/modeling.py`; online `clv_trainer.py` unification awaits `F-07`.)*
+- [x] F-35 (P0) Rolling-origin backtest with at least 3 time windows (not one season). Report mean and spread. *(Implemented in `data-pipeline/modeling.py:rolling_origin_backtest` & tested in `data-pipeline/tests/test_pipeline.py`; rerun on raw workbook pending.)*
+- [ ] F-36 (P0) Add 2–3 candidate models: gradient boosting, a simple linear model, and a two-step model (will they buy? then how much?). 56–66% of customers spend zero, so this matters. *(Offline `modeling.py` includes `GradientBoostingRegressor` & `TwoStepBuySpend`; simple linear candidate pending.)*
 - [ ] F-37 (P1) Add a classic benchmark (BG/NBD + Gamma-Gamma style) for comparison only. [Likely helpful for faculty questions]
 - [ ] F-38 (P1) Light tuning with time-based validation only. Record all trials.
-- [ ] F-39 (P1) Replace rule-based churn with a trained "will buy in next N days" model. Report AUC, PR-AUC, Brier score and a calibration check. Or keep rules and label them "rule-based score".
+- [ ] F-39 (P1) Replace rule-based churn with a trained "will buy in next N days" model. Report AUC, PR-AUC, Brier score and a calibration check. Or keep rules and label them "rule-based score". *(Rule-based churn/p_active explicitly labeled `"Rule-based"` in UI & docs; binary classifier comparison/agreement open.)*
 - [ ] F-40 (P1) Prediction range (low, high) per customer. Report how often the real value falls inside.
-- [ ] F-41 (P1) Business-friendly evaluation: "If you contact the top 20% predicted customers, you reach X% of future revenue" (gains/lift by decile) and rank correlation.
+- [ ] F-41 (P1) Business-friendly evaluation: "If you contact the top 20% predicted customers, you reach X% of future revenue" (gains/lift by decile) and rank correlation. *(`decile_gains` and `lift_vs_random` implemented & tested in `data-pipeline/modeling.py`; rank correlation & UI lift chart remain open.)*
 - [ ] F-42 (P1) Statistical check on "model beats baseline" (bootstrap range on the MAE difference).
 - [ ] F-43 (P1) Explanations per customer (top reasons) using permutation importance or similar. Note that feature importance can split credit between linked features.
 - [ ] F-44 (P1) Cold-start rule: customers with too little history show "not enough history".
 - [ ] F-45 (P1) Small-data mode with clear warning and lower confidence label.
 - [ ] F-46 (P2) Second real or synthetic dataset to show it works beyond one shop.
 - [ ] F-47 (P2) Drift check when a new upload arrives (compare with last run).
-- [ ] F-48 (P1) Write a **Model Card** (data, target, metrics, limits, intended use, not-for-use).
+- [x] F-48 (P1) Write a **Model Card** (data, target, metrics, limits, intended use, not-for-use). *(`docs/data/model_card.md` drafted; update measurements after raw workbook rerun.)*
 
 **Success criteria [Guessing, agree as a team]:** model beats best baseline on MAE in most backtest windows; top-decile capture clearly above random; limitations page complete.
 
@@ -229,49 +229,49 @@ Use the table in section 6.
 | `GET /datasets/{id}/export/customers.csv` | Export | Yes |
 - [ ] F-49 (P0) Implement the dataset-scoped routes above; keep old routes working until the frontend moves.
 - [ ] F-50 (P1) One error format everywhere; request ID in every log and response.
-- [ ] F-51 (P1) Pagination, sort and filter limits.
+- [x] F-51 (P1) Pagination, sort and filter limits. (`backend/app/api/routes/customers.py`, `uploads.py`)
 - [ ] F-52 (P1) Keep `docs/api/openapi.json` in sync; add a CI check.
-- [ ] F-53 (P1) Export with protection against spreadsheet formula injection (cells starting with =, +, -, @).
+- [ ] F-53 (P1) Export with protection against spreadsheet formula injection (cells starting with =, +, -, @). *(Frontend `frontend/src/lib/csv.ts` sanitizes all exported cells and is unit-tested; backend `GET /datasets/{id}/export/customers.csv` awaits `M6`.)*
 - [ ] F-54 (P2) Short-lived caching for summary endpoints.
 
 ### M7 — Frontend and UX v2 (L)
 - [ ] F-55 (P0) Workspace/dataset selector in the app header.
-- [ ] F-56 (P0) New upload flow: choose file → map columns → see validation report → confirm → progress → results.
-- [ ] F-57 (P0) "Use sample data" button.
-- [ ] F-58 (P0) Plain-language words on manager pages (table in section 8). Keep technical names only on the Evaluation page.
+- [ ] F-56 (P0) New upload flow: choose file → map columns → see validation report → confirm → progress → results. *(Column mapping, progress stages, and results implemented; pre-training `M3` validation confirmation step pending.)*
+- [x] F-57 (P0) "Use sample data" button. (`CsvUploadView.tsx`, `CsvDropzone.tsx`, `CsvUploadComponents.test.tsx`)
+- [ ] F-58 (P0) Plain-language words on manager pages (table in section 8). Keep technical names only on the Evaluation page. *(Manager views use plain labels and rule-based tooltips; final wording audit alongside M6/Valora confirmation open.)*
 - [ ] F-59 (P1) **Action Center** page: "Best customers going quiet", "Likely to buy soon", "Sleeping customers" with reason and export.
 - [ ] F-60 (P1) Customer profile: one-line plain reason for the forecast; forecast range.
-- [ ] F-61 (P1) Evaluation page: model vs baselines, lift chart, backtest windows, limitations link.
-- [ ] F-62 (P1) Empty, loading and error states on every page. Insights page must never look broken.
-- [ ] F-63 (P1) Show data-quality and model-confidence badges ("Small dataset", "Rule-based score").
-- [ ] F-64 (P1) First-time guide (3 steps) and glossary tooltips.
-- [ ] F-65 (P1) Settings: currency, horizon, delete data, sign out.
-- [ ] F-66 (P1) Remove or clearly label placeholder rows on the landing page.
-- [ ] F-67 (P2) Mobile layout pass on all pages.
-- [ ] F-68 (P2) Accessibility pass (keyboard, contrast, labels, reduced motion).
-- [ ] F-69 (P2) Keep landing page light; recheck bundle budget [Certain: baseline entry chunk about 687 KB].
+- [ ] F-61 (P1) Evaluation page: model vs baselines, lift chart, backtest windows, limitations link. *(Holdout baselines and limitations link present; decile lift chart & rolling backtest window table await API exposure.)*
+- [x] F-62 (P1) Empty, loading and error states on every page. Insights page must never look broken. (`LoadingState`, `ErrorState`, `EmptyState` across all workspace views)
+- [ ] F-63 (P1) Show data-quality and model-confidence badges ("Small dataset", "Rule-based score"). *(Rule-based risk/segment badges implemented; small-dataset fitness badges await `F-25`.)*
+- [x] F-64 (P1) First-time guide (3 steps) and glossary tooltips. (`FirstTimeGuideCard.tsx`, `GlossaryTerm.tsx`, `OnboardingAndGlossary.test.tsx`)
+- [ ] F-65 (P1) Settings: currency, horizon, delete data, sign out. *(`ProfilePage` includes appearance/motion/password/sign-out; workspace currency, horizon & delete data controls await `F-08`/`F-17`.)*
+- [x] F-66 (P1) Remove or clearly label placeholder rows on the landing page. (`LandingProductShowcase.tsx` uses `SampleCohortWorkbench`)
+- [x] F-67 (P2) Mobile layout pass on all pages. *(Responsive mobile cards/nav & zero-overflow viewports verified in `app-flows.spec.ts`.)*
+- [x] F-68 (P2) Accessibility pass (keyboard, contrast, labels, reduced motion). *(Verified via `AccessibilityAndMobile.test.tsx`, `ReducedMotionProvider.tsx`, Playwright keyboard/focus checks, and Lighthouse a11y `100`.)*
+- [x] F-69 (P2) Keep landing page light; recheck bundle budget [Certain: baseline entry chunk about 687 KB]. *(Entry JS reduced from `686.95 kB` raw to `~110.5 kB` raw / `~36.1 kB` gzip; `LandingPage` lazy-loaded; enforced by `scripts/check_bundle_size.mjs` & CI.)*
 - [ ] F-70 (P2) Test with 3–5 real small-shop owners; write down findings and fix the top 5 issues.
 
 ### M8 — Testing and quality gates (M, run alongside every milestone)
 See section 9 for the full table.
-- [ ] F-71 (P0) Add Vitest + Testing Library + API mocking for frontend.
-- [ ] F-72 (P0) Add Playwright end-to-end: sign up, upload sample CSV, see results, open a customer, delete dataset.
-- [ ] F-73 (P0) Backend tests for auth, workspace separation, upload limits, validation checks.
-- [ ] F-74 (P0) ML tests: no future data in features, fixed seed gives same metrics, backtest windows never overlap.
+- [x] F-71 (P0) Add Vitest + Testing Library + API mocking for frontend. (`frontend/vitest.config.ts`, `frontend/src/test/msw/`, 26 test files / 97 tests)
+- [ ] F-72 (P0) Add Playwright end-to-end: sign up, upload sample CSV, see results, open a customer, delete dataset. *(Playwright suite in `frontend/e2e/app-flows.spec.ts` covers flows except delete dataset awaiting `F-17`.)*
+- [ ] F-73 (P0) Backend tests for auth, workspace separation, upload limits, validation checks. *(47 backend pytest tests cover auth/isolation/CSV upload/contracts; `M3` validation report tests remain.)*
+- [ ] F-74 (P0) ML tests: no future data in features, fixed seed gives same metrics, backtest windows never overlap. *(20 data-pipeline pytest tests verify leakage, non-overlapping rolling cutoffs, and gains; deterministic fixed-seed repeatability test pending.)*
 - [ ] F-75 (P1) Coverage report in CI with a minimum (suggest 80% backend, 70% frontend [Guessing]).
 - [ ] F-76 (P1) API contract fuzz test against the OpenAPI file.
 - [ ] F-77 (P1) Accessibility check in CI (axe) on main pages.
-- [ ] F-78 (P1) Migration test: upgrade then downgrade on an empty database.
+- [ ] F-78 (P1) Migration test: upgrade then downgrade on an empty database. *(CI runs `alembic upgrade head`; automated `downgrade base` step pending.)*
 - [ ] F-79 (P2) Load test on summary, customers and upload endpoints.
 - [ ] F-80 (P1) Dependency and secret scanning in CI.
 
 ### M9 — Containers and CI/CD (M)
-- [ ] F-81 (P0) Backend image: pinned Python, multi-stage, non-root user, healthcheck.
+- [x] F-81 (P0) Backend image: pinned Python, multi-stage, non-root user, healthcheck. (`backend/Dockerfile`: `python:3.14-slim`, `appuser`, `/health`)
 - [ ] F-82 (P0) Worker image (same code, different start command).
-- [ ] F-83 (P0) Frontend image: build static files, serve with a small web server; runtime API URL via config.
-- [ ] F-84 (P0) `docker compose` for local use: web, api, worker, Postgres. Acceptance: fresh machine runs with the README only.
-- [ ] F-85 (P1) `.dockerignore` files; image size check; image vulnerability scan.
-- [ ] F-86 (P1) Migrations run as a separate one-off step, not hidden inside app start.
+- [x] F-83 (P0) Frontend image: build static files, serve with a small web server; runtime API URL via config. (`frontend/Dockerfile`, `nginx.conf`, `40-vyora-env.sh`)
+- [ ] F-84 (P0) `docker compose` for local use: web, api, worker, Postgres. Acceptance: fresh machine runs with the README only. *(Implemented for `db`, `migrate`, `api`, `web`, `seed` in `docker-compose.yml`; add `worker` after `F-29`/`F-82`.)*
+- [ ] F-85 (P1) `.dockerignore` files; image size check; image vulnerability scan. *(Root `.dockerignore` present; image size & vulnerability scan remain open.)*
+- [x] F-86 (P1) Migrations run as a separate one-off step, not hidden inside app start. (`migrate` service in `docker-compose.yml`)
 - [ ] F-87 (P1) CI pipeline order: lint → tests → build images → scan → (main only) deploy to staging.
 - [ ] F-88 (P2) Separate dev, staging and production settings.
 
@@ -408,7 +408,7 @@ Technical names stay on the Evaluation page for analysts, with tooltips.
 ---
 
 ## 11. Operations checklist
-- [ ] Health endpoint checks DB.
+- [x] Health endpoint checks DB. (`backend/app/api/routes/health.py` queries `SELECT 1`)
 - [ ] Structured logs with request ID.
 - [ ] Error tracking and uptime alert.
 - [ ] Daily DB backup; restore tested once.

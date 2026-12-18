@@ -1,5 +1,6 @@
-"""Shared SQLAlchemy query builders for tenant-scoped snapshots and model runs."""
-from typing import Optional
+"""Shared SQLAlchemy query builders, decimal rounding, and chunked write helpers."""
+from decimal import Decimal, ROUND_HALF_UP
+from typing import Any, Dict, Iterable, Optional
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -87,25 +88,22 @@ def resolve_workspace_with_run(
     return owner_id, dataset_id, latest_run
 
 
-def latest_model_run_id_subquery(
-    owner_id: str = SYSTEM_OWNER_ID,
-    dataset_id: str = DEFAULT_DATASET_ID,
-) -> ScalarSelect:
-    """Return a scalar subquery selecting the most recent ModelRun ID for an owner+dataset."""
-    return (
-        select(ModelRun.model_run_id)
-        .where(
-            ModelRun.owner_id == owner_id,
-            ModelRun.dataset_id == dataset_id,
-        )
-        .order_by(
-            ModelRun.cutoff_date.desc(),
-            ModelRun.created_at.desc(),
-            ModelRun.model_run_id.desc(),
-        )
-        .limit(1)
-        .scalar_subquery()
-    )
+BULK_CHUNK_SIZE = 1000
+
+
+def iter_chunks(
+    items: list[Dict[str, Any]],
+    size: int = BULK_CHUNK_SIZE,
+) -> Iterable[list[Dict[str, Any]]]:
+    """Yield fixed-size slices for chunked SQLAlchemy bulk operations."""
+    for idx in range(0, len(items), size):
+        yield items[idx : idx + size]
+
+
+def round_decimal(val: Decimal | float | int, quant: Decimal) -> Decimal:
+    """Quantize a numeric value using standard financial half-up rounding."""
+    raw = val if isinstance(val, Decimal) else Decimal(str(float(val)))
+    return raw.quantize(quant, rounding=ROUND_HALF_UP)
 
 
 def latest_customer_metric_date_subquery(

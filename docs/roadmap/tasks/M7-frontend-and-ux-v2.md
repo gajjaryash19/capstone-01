@@ -23,18 +23,18 @@ Technical terms stay on the Evaluation page for analysts (with tooltips). Manage
 
 ## Tasks
 - [ ] **F-55 (P0)** Workspace/dataset selector in the app header.
-- [ ] **F-56 (P0)** New upload flow: choose file → map columns → see validation report → confirm → progress → results.
-- [ ] **F-57 (P0)** `"Use sample data"` button.
-- [ ] **F-58 (P0)** Plain-language words on manager pages (table above). Keep technical names only on the Evaluation page.
+- [ ] **F-56 (P0)** New upload flow: choose file → map columns → see validation report → confirm → progress → results. *(Column mapping, progress stages, and results implemented; pre-training `M3` validation confirmation step pending.)*
+- [x] **F-57 (P0)** `"Use sample data"` button. *(`CsvUploadView.tsx`, `CsvDropzone.tsx`, `CsvUploadComponents.test.tsx`)*
+- [ ] **F-58 (P0)** Plain-language words on manager pages (table above). Keep technical names only on the Evaluation page. *(Manager views use plain labels and rule-based tooltips; final wording audit alongside M6/Valora confirmation open.)*
 - [ ] **F-59 (P1)** **Action Center** page: `"Best customers going quiet"`, `"Likely to buy soon"`, `"Sleeping customers"` with reason and export.
 - [ ] **F-60 (P1)** Customer profile: one-line plain reason for the forecast; forecast range.
-- [ ] **F-61 (P1)** Evaluation page: model vs baselines, lift chart, backtest windows, limitations link.
-- [ ] **F-62 (P1)** Empty, loading, and error states on every page. Insights page must never look broken.
-- [ ] **F-63 (P1)** Show data-quality and model-confidence badges (`"Small dataset"`, `"Rule-based score"`).
-- [ ] **F-64 (P1)** First-time guide (3 steps) and glossary tooltips.
-- [ ] **F-65 (P1)** Settings: currency, horizon, delete data, sign out.
-- [ ] **F-66 (P1)** Remove or clearly label placeholder rows on the landing page (`LandingProductShowcase.tsx`).
-- [ ] **F-67 (P2)** Mobile layout pass on all pages.
-- [ ] **F-68 (P2)** Accessibility pass (keyboard, contrast, labels, reduced motion).
-- [ ] **F-69 (P2)** Keep landing page light; recheck bundle budget (baseline entry chunk ~687 KB).
+- [ ] **F-61 (P1)** Evaluation page: model vs baselines, lift chart, backtest windows, limitations link. *(Holdout baselines and limitations link present; decile lift chart & rolling backtest window table await API exposure.)*
+- [x] **F-62 (P1)** Empty, loading, and error states on every page. Insights page must never look broken. *(`LoadingState`, `ErrorState`, `EmptyState` across all workspace views)*
+- [ ] **F-63 (P1)** Show data-quality and model-confidence badges (`"Small dataset"`, `"Rule-based score"`). *(Rule-based risk/segment badges implemented; small-dataset fitness badges await `F-25`.)*
+- [x] **F-64 (P1)** First-time guide (3 steps) and glossary tooltips. *(`FirstTimeGuideCard.tsx`, `GlossaryTerm.tsx`, `OnboardingAndGlossary.test.tsx`)*
+- [ ] **F-65 (P1)** Settings: currency, horizon, delete data, sign out. *(`ProfilePage` includes appearance/motion/password/sign-out; workspace currency, horizon & delete data controls await `F-08`/`F-17`.)*
+- [x] **F-66 (P1)** Remove or clearly label placeholder rows on the landing page (`LandingProductShowcase.tsx`). *(Replaced placeholder rows with interactive `SampleCohortWorkbench`)*
+- [x] **F-67 (P2)** Mobile layout pass on all pages. *(Responsive mobile cards/nav & zero-overflow viewports verified in `app-flows.spec.ts`)*
+- [x] **F-68 (P2)** Accessibility pass (keyboard, contrast, labels, reduced motion). *(Verified via `AccessibilityAndMobile.test.tsx`, `ReducedMotionProvider.tsx`, Playwright keyboard/focus checks, and Lighthouse a11y `100`)*
+- [x] **F-69 (P2)** Keep landing page light; recheck bundle budget (baseline entry chunk ~687 KB). *(Entry JS reduced from `686.95 kB` raw to `~110.5 kB` raw / `~36.1 kB` gzip; `LandingPage` lazy-loaded; guarded by `scripts/check_bundle_size.mjs` & CI)*
 - [ ] **F-70 (P2)** Test with 3–5 real small-shop owners; write down findings and fix the top 5 issues.

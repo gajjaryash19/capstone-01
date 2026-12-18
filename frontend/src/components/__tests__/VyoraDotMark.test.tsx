@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { ThemeContext } from '@/context/ThemeContext'
 import type { ThemeContextValue } from '@/context/theme-types'
 import { VyoraDotMark } from '../brand/VyoraDotMark'
-import { VyoraLogo } from '../brand/VyoraLogo'
 
 const darkThemeValue: ThemeContextValue = {
   theme: 'dark',
@@ -45,18 +44,5 @@ describe('VyoraDotMark', () => {
     const maskWrapper = container.firstElementChild as HTMLElement
     expect(maskWrapper.style.background).toBe('rgb(13, 13, 13)')
     expect(maskWrapper.style.width).toBe('480px')
-  })
-
-  it('renders live DotGrid canvas inside VyoraLogo everywhere', () => {
-    const { container } = render(
-      <ThemeContext.Provider value={darkThemeValue}>
-        <VyoraLogo variant="primary" size="sm" />
-      </ThemeContext.Provider>,
-    )
-
-    const mark = container.querySelector('[aria-hidden="true"]') as HTMLElement
-    expect(mark.style.width).toBe('20px')
-    expect(mark.style.background).toBe('rgb(255, 255, 255)')
-    expect(mark.querySelector('canvas.dot-grid__canvas')).toBeInTheDocument()
   })
 })

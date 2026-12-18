@@ -1,9 +1,8 @@
-"""Deterministic rule-based insights engine backed by observed customer metrics and forecasts."""
+"""Deterministic rule-based insights engine backed by pre-aggregated customer metrics."""
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Dict, Iterable, List
+from typing import List
 
-from backend.app.db.models import CustomerMetric, Prediction
 from backend.app.schemas.summary import ActionableInsightItem
 
 
@@ -25,10 +24,6 @@ class InsightCohortAggregates:
     neg_hist: Decimal
     dormant_count: int
     dormant_pred: Decimal
-
-
-def _prediction_map(predictions: Iterable[Prediction]) -> Dict[str, Decimal]:
-    return {p.customer_id: p.predicted_90d_revenue for p in predictions if p.predicted_90d_revenue is not None}
 
 
 def generate_actionable_insights_from_aggregates(
@@ -155,57 +150,3 @@ def generate_actionable_insights_from_aggregates(
         )
 
     return insights
-
-
-def generate_actionable_insights(
-    metrics: List[CustomerMetric],
-    predictions: List[Prediction],
-    *,
-    currency: str = "GBP",
-) -> List[ActionableInsightItem]:
-    """
-    Generate verified, rule-based insights strictly from scored CustomerMetric rows
-    and their associated 90-day revenue predictions.
-
-    Returns an empty list when neither segments nor churn-risk labels are populated.
-    """
-    if not metrics:
-        return []
-
-    has_classifications = any(m.segment is not None or m.churn_risk is not None for m in metrics)
-    if not has_classifications:
-        return []
-
-    pred_by_customer = _prediction_map(predictions)
-    zero = Decimal("0.00")
-
-    at_risk_repeat = [
-        m
-        for m in metrics
-        if m.segment == "At Risk"
-        or (m.churn_risk == "high" and m.frequency >= 2 and m.historical_revenue > 0)
-    ]
-    champions = [m for m in metrics if m.segment == "Champions"]
-    promising = [m for m in metrics if m.segment == "Promising"]
-    negative_accounts = [m for m in metrics if m.historical_revenue <= 0]
-    dormant = [m for m in metrics if m.segment == "Dormant"]
-
-    agg = InsightCohortAggregates(
-        total_customers=len(metrics),
-        total_pred=sum((pred_by_customer.get(m.customer_id, zero) for m in metrics), start=zero),
-        has_classifications=True,
-        at_risk_count=len(at_risk_repeat),
-        at_risk_hist=sum((m.historical_revenue for m in at_risk_repeat), start=zero),
-        at_risk_pred=sum((pred_by_customer.get(m.customer_id, zero) for m in at_risk_repeat), start=zero),
-        champ_count=len(champions),
-        champ_hist=sum((m.historical_revenue for m in champions), start=zero),
-        champ_pred=sum((pred_by_customer.get(m.customer_id, zero) for m in champions), start=zero),
-        prom_count=len(promising),
-        prom_hist=sum((m.historical_revenue for m in promising), start=zero),
-        prom_pred=sum((pred_by_customer.get(m.customer_id, zero) for m in promising), start=zero),
-        neg_count=len(negative_accounts),
-        neg_hist=sum((m.historical_revenue for m in negative_accounts), start=zero),
-        dormant_count=len(dormant),
-        dormant_pred=sum((pred_by_customer.get(m.customer_id, zero) for m in dormant), start=zero),
-    )
-    return generate_actionable_insights_from_aggregates(agg, currency=currency)

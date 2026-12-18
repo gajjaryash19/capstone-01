@@ -157,7 +157,9 @@ Simulated mobile throttling (`formFactor: mobile`, network: Slow 4G / 150 ms RTT
 
 ---
 
-## Phase 2 — Showcase Image Optimization
+## Phase 2 — Showcase Image Optimization *(Later Superseded by `SampleCohortWorkbench`)*
+
+> Note: The static showcase screenshots and `scripts/optimize_screenshots.js` from Phase 2 were later replaced by the interactive `SampleCohortWorkbench` component (zero static screenshot weight). The Phase 2 archival metrics below remain for baseline reference.
 
 ### Objectives & Strategy
 1. **One-Off Sharp Optimization Script**: Added `scripts/optimize_screenshots.js` using `sharp` to process the 4 dashboard screenshots referenced in `LandingProductShowcase.tsx`:
@@ -258,7 +260,7 @@ Simulated mobile throttling (`formFactor: mobile`, network: Slow 4G / 150 ms RTT
    - On mobile/touch devices and users preferring reduced motion, hero entrance animations bypass GSAP entirely (`hasAnimatedRef.current = true; return`), preventing any synthetic DOM repaints or style recalculations.
 2. **Accelerated Cinematic Loader & Viewport Occlusion Elimination**:
    - `VyoraLoader`: Automatically bypassed on mobile/touch screens (`isTouchOrMobileDevice()`) and reduced motion (`prefersReducedMotion()`), preventing the full-screen loader overlay from occluding the hero viewport during initial paint.
-   - For desktop cold visits, compressed `minDuration` to `0.35s` and curtain sweep to `0.35s`, revealing the hero at ~610 ms (well within the 800 ms requirement). Returning visitor skip via `sessionStorage` (`valora_has_loaded_session`) is fully preserved.
+   - For desktop cold visits, compressed `minDuration` to `0.35s` and curtain sweep to `0.35s`, revealing the hero at ~610 ms (well within the 800 ms requirement). Returning visitor skip via `sessionStorage` (`vyora_has_loaded_session`) is preserved with legacy fallback.
 3. **Elimination of `backdrop-blur` Paint Overhead**:
    - Removed `backdrop-blur-md` on the sticky navigation header (`LandingNav.tsx`), replacing it with solid translucent `bg-background/95 border-b border-border shadow-xs`. This eliminates expensive GPU multi-pass texture copies and Gaussian blurs on every scroll frame.
    - Stabilized nav vertical padding to fixed `py-3.5` and transitioned with `transition-colors duration-200` (instead of `transition-all duration-300 py-3 / py-5`), eliminating forced layout shifts and reflows when crossing scroll thresholds.
@@ -422,8 +424,8 @@ npm run build
 Fails with exit code 1 if the production entry JS bundle exceeds 82.32 kB gzip:
 ```bash
 npm run check:size
-# Or directly:
-node scripts/check_bundle_size.mjs
+# Or directly from frontend/:
+node ../scripts/check_bundle_size.mjs
 ```
 
 #### 3. Lighthouse CI (Phase 6 / Phase 7 Hardened)

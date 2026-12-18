@@ -85,7 +85,7 @@ def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = Fals
         return False
 
     # 3. Check Row Counts & Pipeline Ingestion
-    print("\n[3/4] Checking Member 2 pipeline data ingestion...")
+    print("\n[3/4] Checking offline pipeline data ingestion...")
     counts = {}
     with engine.connect() as conn:
         for tbl in required_tables:
@@ -117,7 +117,7 @@ def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = Fals
             finally:
                 db.close()
         else:
-            print("  [!] To ingest Member 2 data, run 'python -m backend.app.cli.import_pipeline' or add --seed flag.")
+            print("  [!] To ingest offline pipeline data, run 'python -m backend.app.cli.import_pipeline' or add --seed flag.")
     else:
         print("  [+] Pipeline data is populated and ready for queries!")
 
@@ -144,7 +144,7 @@ def update_env_file(database_url: str, supabase_url: str = None, supabase_anon_k
     if env_path.exists():
         lines = env_path.read_text(encoding="utf-8").splitlines()
 
-    new_lines = []
+    new_lines = list(lines)
 
     def replace_or_append(key: str, val: str):
         found = False
@@ -156,7 +156,6 @@ def update_env_file(database_url: str, supabase_url: str = None, supabase_anon_k
         if not found:
             new_lines.append(f"{key}={val}")
 
-    new_lines = list(lines)
     replace_or_append("DATABASE_URL", database_url)
     if supabase_url:
         replace_or_append("VITE_SUPABASE_URL", supabase_url)

@@ -22,10 +22,10 @@
 | Manual UAT | checklist + 3–5 real users | usability | before release |
 
 ## Tasks
-- [x] **F-71 (P0)** Add Vitest + Testing Library + API mocking for frontend. *(Configured in `frontend/vitest.config.ts`, `frontend/src/test/msw/`, and `frontend/src/**/__tests__/`; run `npm ci && npm test` inside `frontend/`.)*
+- [x] **F-71 (P0)** Add Vitest + Testing Library + API mocking for frontend. *(Configured in `frontend/vitest.config.ts`, `frontend/src/test/msw/`, and `frontend/src/**/__tests__/`: 26 test files / 97 tests.)*
 - [ ] **F-72 (P0)** Add Playwright end-to-end: sign up, upload sample CSV, see results, open a customer, delete dataset. *(Playwright suite exists in `frontend/e2e/app-flows.spec.ts`; delete-dataset flow still depends on `F-17`.)*
-- [ ] **F-73 (P0)** Backend tests for auth, workspace separation, upload limits, validation checks.
-- [ ] **F-74 (P0)** ML tests: no future data in features, fixed seed gives same metrics, backtest windows never overlap.
+- [ ] **F-73 (P0)** Backend tests for auth, workspace separation, upload limits, validation checks. *(47 backend pytest tests cover auth/isolation/CSV upload/contracts; `M3` validation report tests remain.)*
+- [ ] **F-74 (P0)** ML tests: no future data in features, fixed seed gives same metrics, backtest windows never overlap. *(20 data-pipeline pytest tests verify leakage, non-overlapping rolling cutoffs, and gains; deterministic fixed-seed repeatability test pending.)*
 - [ ] **F-75 (P1)** Coverage report in CI with a minimum threshold (suggested: 80% backend, 70% frontend).
 - [ ] **F-76 (P1)** API contract fuzz test against the OpenAPI file.
 - [ ] **F-77 (P1)** Accessibility check in CI (`axe`) on main pages.

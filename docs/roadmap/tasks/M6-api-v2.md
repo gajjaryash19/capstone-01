@@ -22,7 +22,7 @@
 ## Tasks
 - [ ] **F-49 (P0)** Implement the dataset-scoped routes above; keep old routes working until the frontend migrates.
 - [ ] **F-50 (P1)** One consistent error format everywhere; request ID in every log and response.
-- [ ] **F-51 (P1)** Pagination, sort, and filter limits on list endpoints.
+- [x] **F-51 (P1)** Pagination, sort, and filter limits on list endpoints. *(`backend/app/api/routes/customers.py` & `uploads.py`)*
 - [ ] **F-52 (P1)** Keep `docs/api/openapi.json` in sync; add a CI check.
-- [ ] **F-53 (P1)** CSV export with protection against spreadsheet formula injection (cells starting with `=`, `+`, `-`, `@`).
+- [ ] **F-53 (P1)** CSV export with protection against spreadsheet formula injection (cells starting with `=`, `+`, `-`, `@`). *(Frontend `frontend/src/lib/csv.ts` sanitizes all exported cells and is unit-tested; backend `GET /datasets/{id}/export/customers.csv` awaits `M6`.)*
 - [ ] **F-54 (P2)** Short-lived caching for summary endpoints.

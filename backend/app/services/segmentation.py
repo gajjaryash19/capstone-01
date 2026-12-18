@@ -1,13 +1,14 @@
 """Deterministic RFM segmentation and churn-risk scoring service."""
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 from typing import Optional
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from backend.app.db.models import CustomerMetric, DEFAULT_DATASET_ID, SYSTEM_OWNER_ID
+from backend.app.db.queries import iter_chunks, round_decimal
 
 PROB_PRECISION = Decimal("0.0001")
 
@@ -47,10 +48,8 @@ def classify_rfm_customer(
     penalty = 0.08 if rev <= 0 else 0.0
 
     raw_p_active = max(0.05, min(0.95, rec_factor + freq_factor - penalty))
-    p_active = Decimal(str(raw_p_active)).quantize(PROB_PRECISION, rounding=ROUND_HALF_UP)
-    churn_probability = (Decimal("1.0000") - p_active).quantize(
-        PROB_PRECISION, rounding=ROUND_HALF_UP
-    )
+    p_active = round_decimal(raw_p_active, PROB_PRECISION)
+    churn_probability = round_decimal(Decimal("1.0000") - p_active, PROB_PRECISION)
 
     if churn_probability >= Decimal("0.6500"):
         churn_risk = "high"
@@ -164,10 +163,8 @@ def score_snapshot_metrics(
                 }
             )
 
-    if update_mappings:
-        chunk_size = 1000
-        for idx in range(0, len(update_mappings), chunk_size):
-            db.execute(update(CustomerMetric), update_mappings[idx : idx + chunk_size])
+    for chunk in iter_chunks(update_mappings):
+        db.execute(update(CustomerMetric), chunk)
 
     if commit:
         db.commit()

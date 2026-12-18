@@ -74,18 +74,6 @@ export function prefetchWorkspaceRoutes(): void {
   })
 }
 
-export function prefetchEntryRoutes(): void {
-  if (typeof window === 'undefined' || shouldAvoidPrefetch()) return
-
-  const schedule = window.requestIdleCallback || ((cb: () => void) => setTimeout(cb, 400))
-
-  schedule(() => {
-    prefetchRoute('authLayout')
-    prefetchRoute('login')
-    prefetchRoute('signup')
-  })
-}
-
 /** Preloads layout and page chunks for a destination path while a curtain transition is covering. */
 export async function preloadRouteForPath(pathname: string, timeoutMs = 1400): Promise<void> {
   if (typeof window === 'undefined') return

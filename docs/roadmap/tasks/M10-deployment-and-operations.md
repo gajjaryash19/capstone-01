@@ -10,7 +10,7 @@
 - [ ] Upload limits (size, rows, time) and rate limits active.
 - [ ] No secrets in git; rotate if one ever leaked.
 - [ ] CORS limited to real origins; security headers on website.
-- [ ] Health endpoint checks DB; structured logs include request ID.
+- [x] Health endpoint checks DB; structured logs remain to include request ID. *(`backend/app/api/routes/health.py` runs `SELECT 1`; request ID correlation still pending `F-50`.)*
 - [ ] Error tracking and uptime alert configured.
 - [ ] Daily DB backup; restore tested once.
 - [ ] Release process (`tag → build → staging smoke test → production → smoke test`) and rollback tested.

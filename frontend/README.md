@@ -12,7 +12,7 @@ frontend/src/
 │   ├── providers.tsx   # ThemeProvider, AuthProvider, and TanStack QueryClientProvider
 │   └── router.tsx      # Lazy-loaded routes, protected gates, and redirect shortcuts
 ├── components/
-│   ├── brand/          # VyoraLoader, VyoraLogo, and loader session state
+│   ├── brand/          # VyoraLoader, VyoraDotMark, VyoraStaticLogo, and loader session state
 │   ├── feedback/       # EmptyState, ErrorBoundary, ErrorState, FirstTimeGuideCard
 │   ├── navigation/     # AppHeader, AppSidebar, LineSidebar, ThemeToggle
 │   └── ui/             # Radix-backed and styled primitives (Button, Card, Table, GlossaryTerm, etc.)

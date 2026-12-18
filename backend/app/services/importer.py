@@ -1,9 +1,9 @@
 import json
 import logging
 from datetime import date, datetime, timezone
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 from pathlib import Path
-from typing import Any, Dict, Iterable, Mapping, Optional
+from typing import Any, Dict, Mapping, Optional
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import insert, select, update
 from sqlalchemy.orm import Session
@@ -16,16 +16,11 @@ from backend.app.db.models import (
     EvaluationMetric,
 )
 from backend.app.db.models._constants import DEFAULT_DATASET_ID, SYSTEM_OWNER_ID
+from backend.app.db.queries import iter_chunks, round_decimal
 
 logger = logging.getLogger(__name__)
 CURRENCY_CENT = Decimal("0.01")
 METRIC_PRECISION = Decimal("0.0001")
-_BULK_CHUNK_SIZE = 1000
-
-
-def _chunks(items: list[Dict[str, Any]], size: int = _BULK_CHUNK_SIZE) -> Iterable[list[Dict[str, Any]]]:
-    for idx in range(0, len(items), size):
-        yield items[idx : idx + size]
 
 
 def _matches_values(record: Any, values: Dict[str, Any]) -> bool:
@@ -40,7 +35,7 @@ def _matches_values(record: Any, values: Dict[str, Any]) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# Pydantic Schemas for Member 2 Pipeline Artifact Validation
+# Pydantic Schemas for Offline Pipeline Artifact Validation
 # ---------------------------------------------------------------------------
 
 class CustomerMetricRecord(BaseModel):
@@ -68,7 +63,7 @@ class CustomerMetricRecord(BaseModel):
     def require_finite_money(cls, value: Decimal) -> Decimal:
         if not value.is_finite():
             raise ValueError("Monetary values must be finite.")
-        return value.quantize(CURRENCY_CENT, rounding=ROUND_HALF_UP)
+        return round_decimal(value, CURRENCY_CENT)
 
     @field_validator("churn_probability", "p_active")
     @classmethod
@@ -76,7 +71,7 @@ class CustomerMetricRecord(BaseModel):
         if value is not None and not value.is_finite():
             raise ValueError("Probability values must be finite.")
         if value is not None:
-            return value.quantize(METRIC_PRECISION, rounding=ROUND_HALF_UP)
+            return round_decimal(value, METRIC_PRECISION)
         return None
 
 
@@ -108,7 +103,7 @@ class PredictionRecord(BaseModel):
         if value is not None and not value.is_finite():
             raise ValueError("Prediction values must be finite.")
         if value is not None:
-            return value.quantize(CURRENCY_CENT, rounding=ROUND_HALF_UP)
+            return round_decimal(value, CURRENCY_CENT)
         return None
 
     @field_validator("predicted_orders")
@@ -117,7 +112,7 @@ class PredictionRecord(BaseModel):
         if value is not None and not value.is_finite():
             raise ValueError("Predicted order counts must be finite.")
         if value is not None:
-            return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            return round_decimal(value, Decimal("0.01"))
         return None
 
 
@@ -133,7 +128,7 @@ class EvaluationMetricRecord(BaseModel):
     def require_finite_metric(cls, value: Decimal) -> Decimal:
         if not value.is_finite():
             raise ValueError("Evaluation metric values must be finite.")
-        return value.quantize(METRIC_PRECISION, rounding=ROUND_HALF_UP)
+        return round_decimal(value, METRIC_PRECISION)
 
 
 class ImportReport(BaseModel):
@@ -157,7 +152,7 @@ class ImportReport(BaseModel):
 
 class PipelineImporter:
     """
-    Repeatable, atomic importer for Member 2's offline data science and prediction artifacts.
+    Repeatable, atomic importer for offline data science and prediction artifacts.
     Enforces record-level validation, idempotency, duplicate prevention, and transaction safety.
     """
 
@@ -183,7 +178,7 @@ class PipelineImporter:
         Atomically imports customer metrics, model run predictions, and evaluation records.
         If any validation or insertion error occurs, the entire transaction is rolled back.
         """
-        logger.info("Beginning atomic import of Member 2 artifacts...")
+        logger.info("Beginning atomic import of offline pipeline artifacts...")
 
         # 1. Parse and validate files from disk first
         with open(customers_metrics_file, "r", encoding="utf-8") as f:
@@ -297,8 +292,8 @@ class PipelineImporter:
                     )
                     report.customers_created += 1
                 else:
-                    # The M2 export intentionally leaves attributes it cannot
-                    # source as null; do not erase values supplied elsewhere.
+                    # Offline exports intentionally leave unpopulated profile fields
+                    # as null; preserve any values already supplied elsewhere.
                     update_row: Dict[str, Any] = {
                         "owner_id": self.owner_id,
                         "dataset_id": self.dataset_id,
@@ -361,11 +356,11 @@ class PipelineImporter:
                 report.metrics_imported += 1
                 report.total_historical_revenue += rec.historical_revenue
 
-            for chunk in _chunks(customer_inserts):
+            for chunk in iter_chunks(customer_inserts):
                 self.db.execute(insert(Customer), chunk)
-            for chunk in _chunks(customer_updates):
+            for chunk in iter_chunks(customer_updates):
                 self.db.execute(update(Customer), chunk)
-            for chunk in _chunks(metric_inserts):
+            for chunk in iter_chunks(metric_inserts):
                 self.db.execute(insert(CustomerMetric), chunk)
 
             self.db.flush()
@@ -518,7 +513,7 @@ class PipelineImporter:
                 report.predictions_imported += 1
                 report.total_predicted_revenue += pred.predicted_90d_revenue
 
-            for chunk in _chunks(prediction_inserts):
+            for chunk in iter_chunks(prediction_inserts):
                 self.db.execute(insert(Prediction), chunk)
 
             # Step D: Prefetch & bulk ingest Evaluation Metrics
@@ -575,7 +570,7 @@ class PipelineImporter:
 
                 report.eval_metrics_imported += 1
 
-            for chunk in _chunks(eval_inserts):
+            for chunk in iter_chunks(eval_inserts):
                 self.db.execute(insert(EvaluationMetric), chunk)
 
             # Commit the atomic transaction

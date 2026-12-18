@@ -7,7 +7,7 @@ import json
 import re
 import uuid
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -23,6 +23,7 @@ from backend.app.db.models import (
     Prediction,
     UploadJob,
 )
+from backend.app.db.queries import iter_chunks, round_decimal
 from backend.app.ml.clv_trainer import train_and_predict_clv
 from backend.app.schemas.upload import (
     CsvColumnMapping,
@@ -380,10 +381,6 @@ def _clean_transactions(
     return clean, notes
 
 
-def _round_decimal(val: float, quant: Decimal) -> Decimal:
-    return Decimal(str(float(val))).quantize(quant, rounding=ROUND_HALF_UP)
-
-
 def process_csv_upload_job(
     db: Session,
     job_id: str,
@@ -392,7 +389,7 @@ def process_csv_upload_job(
     currency: str,
     horizon_days: int,
 ) -> None:
-    """Execute cleaning, dynamic modeling, RFM scoring, and atomic PostgreSQL swap for an UploadJob."""
+    """Execute cleaning, dynamic modeling, RFM scoring, and tenant-scoped persistence for an UploadJob."""
     job = db.get(UploadJob, job_id)
     if not job:
         return
@@ -467,8 +464,8 @@ def process_csv_upload_job(
             last_purchase = pd.Timestamp(row.last_purchase_date).date()
             recency_days = int(row.recency_days)
             frequency = int(row.frequency)
-            hist_rev = _round_decimal(row.net_revenue, CENT)
-            aov = _round_decimal(row.avg_order_value, CENT)
+            hist_rev = round_decimal(row.net_revenue, CENT)
+            aov = round_decimal(row.avg_order_value, CENT)
 
             classification = classify_rfm_customer(
                 recency_days=recency_days,
@@ -512,7 +509,7 @@ def process_csv_upload_job(
                     "dataset_id": dataset_id,
                     "customer_id": cid,
                     "model_run_id": model_run_id,
-                    "predicted_90d_revenue": _round_decimal(pred_val, CENT),
+                    "predicted_90d_revenue": round_decimal(pred_val, CENT),
                 }
             )
 
@@ -540,7 +537,7 @@ def process_csv_upload_job(
                 "model_run_id": model_run_id,
                 "split_name": rec["split_name"],
                 "metric_name": rec["metric_name"],
-                "metric_value": _round_decimal(rec["metric_value"], EVAL_PRECISION),
+                "metric_value": round_decimal(rec["metric_value"], EVAL_PRECISION),
                 "sample_count": rec["sample_count"],
                 "is_baseline": rec["is_baseline"],
             }
@@ -549,17 +546,17 @@ def process_csv_upload_job(
 
         job.stage = "persisting"
         db.add(model_run)
-        chunk_size = 1000
-        for idx in range(0, len(customer_rows), chunk_size):
-            db.execute(insert(Customer), customer_rows[idx : idx + chunk_size])
+        for chunk in iter_chunks(customer_rows):
+            db.execute(insert(Customer), chunk)
         db.flush()
 
-        for idx in range(0, len(metric_rows), chunk_size):
-            db.execute(insert(CustomerMetric), metric_rows[idx : idx + chunk_size])
-        for idx in range(0, len(prediction_rows), chunk_size):
-            db.execute(insert(Prediction), prediction_rows[idx : idx + chunk_size])
-        for idx in range(0, len(eval_rows), chunk_size):
-            db.execute(insert(EvaluationMetric), eval_rows[idx : idx + chunk_size])
+        for model_cls, rows in (
+            (CustomerMetric, metric_rows),
+            (Prediction, prediction_rows),
+            (EvaluationMetric, eval_rows),
+        ):
+            for chunk in iter_chunks(rows):
+                db.execute(insert(model_cls), chunk)
 
         job.status = "completed"
         job.stage = "completed"

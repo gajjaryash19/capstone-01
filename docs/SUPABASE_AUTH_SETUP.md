@@ -1,6 +1,6 @@
 # Supabase Auth Configuration Guide for Vyora
 
-This guide documents the setup, configuration, and verification of managed authentication in the Vyora Customer Lifetime Value Intelligence Platform.
+This guide documents the setup, configuration, and verification of managed authentication in the Vyora Customer Spend Intelligence Platform.
 
 ---
 
@@ -14,10 +14,10 @@ VITE_API_BASE_URL=http://localhost:8000
 
 # Supabase Auth Configuration
 VITE_SUPABASE_URL=https://your-project-id.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
 
-> **Security Requirement**: Never provide the Supabase `service_role` key to the frontend client. Only the public `anon` key (`VITE_SUPABASE_ANON_KEY`) should be exposed.
+> **Security Requirement**: Never provide the Supabase `service_role` or `sb_secret_*` key to the frontend client (enforced by `frontend/src/config/env.ts`). Only the public publishable / `anon` key (`VITE_SUPABASE_PUBLISHABLE_KEY`) should be exposed.
 
 ---
 
@@ -26,7 +26,7 @@ VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 1. Create a project at [supabase.com](https://supabase.com).
 2. Go to **Project Settings** → **API**.
 3. Copy **Project URL** into `VITE_SUPABASE_URL`.
-4. Copy the public **`anon` `public`** API key into `VITE_SUPABASE_ANON_KEY`.
+4. Copy the public **publishable / `anon`** API key into `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
 ---
 
@@ -71,14 +71,14 @@ In **Authentication** → **Email Templates**:
 ## 6. How to Test Authentication Locally
 
 1. **Setup State**:
-   - Without `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` defined, the authentication UI renders an unobtrusive warning notification: *"Supabase Setup Required"*, gracefully informing developers without runtime crashes.
+   - Without `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` defined, the authentication UI renders an unobtrusive warning notification: *"Supabase Setup Required"*, gracefully informing developers without runtime crashes.
 2. **Sign Up**:
    - Navigate to `http://localhost:5173/signup`.
    - Submit your full name, email, and password (≥8 characters).
    - Once submitted, you will see the confirmation screen requesting email verification.
 3. **Sign In**:
    - Navigate to `http://localhost:5173/login`.
-   - Enter your email and password. Upon successful validation, Supabase Auth issues a JWT session stored securely via the browser client (`valora_auth_token`), and redirects you to the `/app` workspace.
+   - Enter your email and password. Upon successful validation, Supabase Auth issues a JWT session stored securely via the browser client (`vyora_auth_token`), and redirects you to the `/app` workspace.
 4. **Protected Routes & Destination Preservation**:
    - If an unauthenticated user opens `http://localhost:5173/app/predictions`, they will be redirected to `http://localhost:5173/login`.
    - After signing in, they will be automatically redirected back to `http://localhost:5173/app/predictions`.

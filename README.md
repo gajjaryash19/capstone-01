@@ -9,7 +9,7 @@
 Vyora unifies a narrative editorial homepage (`/`) with a dark-first analytical workspace (`/app`) built around transparent customer analytics and a fixed-horizon revenue forecast:
 
 - **Homepage (`/`):** Preloader curtain veil, interactive WebGL2 dot-matrix field and kinetic typographic hero, and five progressive storytelling acts explaining *why customer behavior matters*, *how future spend can be estimated*, *how businesses understand customer behavior*, *how analytics supports decisions*, and *how Vyora delivers these capabilities*.
-- **Analytics Workspace (`/app`):** Collapsible navigation shell hosting Overview Analytics (`/app`), Customer Intelligence (`/app/customers`), Customer Profile Detail (`/app/customers/:id`), Model Evaluation (`/app/evaluation`), 90-Day Revenue Predictions (`/app/predictions`), Source Segments (`/app/segments`), Insights (`/app/insights`), CSV Upload & Training (`/app/upload`), and Settings (`/app/settings`).
+- **Analytics Workspace (`/app`):** Collapsible navigation shell hosting Overview Analytics (`/app`), Customer Intelligence (`/app/customers`), Customer Profile Detail (`/app/customers/:id`), Model Evaluation (`/app/evaluation`), 90-Day Revenue Predictions (`/app/predictions`), Source Segments (`/app/segments`), Insights (`/app/insights`), CSV Upload & Training (`/app/upload`), and Profile & Preferences (`/app/profile`, with `/app/settings` redirecting cleanly).
 - **Authentication (`/login`, `/signup`, `/forgot-password`, `/reset-password`):** Supabase Auth with email/password and Google OAuth, enforcing protected route gates on `/app/*`.
 
 ---
@@ -60,7 +60,7 @@ capstone-01/
 - **Auth:** `@supabase/supabase-js`
 
 ### Backend & Pipeline
-- **Framework:** FastAPI + Uvicorn (Python 3.11+)
+- **Framework:** FastAPI + Uvicorn (Python 3.11+ supported; CI & Docker pin 3.14)
 - **Database:** SQLAlchemy 2 + Alembic (`DATABASE_URL` targeting PostgreSQL)
 - **ML & Data:** pandas, NumPy, scikit-learn (`RandomForestRegressor`)
 - **Testing:** Pytest, HTTPX / FastAPI `TestClient`
@@ -70,8 +70,8 @@ capstone-01/
 ## 4. Installation & Environment Configuration
 
 ### Prerequisites
-- Node.js v20+ and npm v10+
-- Python 3.11+
+- Node.js v20+ and npm v10+ (CI & Docker pin Node 24)
+- Python 3.11 or newer (CI & Docker pin Python 3.14)
 - PostgreSQL instance (or local database referenced by `DATABASE_URL`)
 
 ### Backend Setup
@@ -138,4 +138,4 @@ See [docs/setup.md](docs/setup.md), [backend/README.md](backend/README.md), [fro
 - The 90-day forecast is a revenue proxy, not profit or customer lifetime value. Success means a reproducible, leakage-free evaluation with honest baseline comparisons, not beating every baseline on every split.
 - Churn indicators and RFM segments are rule-based where available; they are not trained AI classifications. Missing values remain explicitly unavailable.
 - Missing optional columns (`churnRisk`, `pActive`, `segment`) render explicit null indicators (`—` / `Not scored`) rather than invented numbers.
-- Modules without connected backend outputs (`/app/insights`, or `/app/segments` when `segmentHealth` is empty) render structured empty states instead of placeholder records.
+- Modules when backend cohort outputs or classifications are unavailable (`/app/insights` when unpopulated, or `/app/segments` when `segmentHealth` is empty) render structured empty states instead of placeholder records.
