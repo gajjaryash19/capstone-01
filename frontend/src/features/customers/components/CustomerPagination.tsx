@@ -100,7 +100,7 @@ export function CustomerPagination({
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
           aria-label="Previous page"
-          className="h-9 min-w-[36px] px-2.5 text-xs gap-1 cursor-pointer disabled:cursor-not-allowed border-border"
+          className="h-9 min-w-9 px-2.5 text-xs gap-1 cursor-pointer disabled:cursor-not-allowed border-border"
         >
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span className="hidden sm:inline">Prev</span>
@@ -149,7 +149,7 @@ export function CustomerPagination({
           onClick={() => onPageChange(page + 1)}
           disabled={page >= totalPages}
           aria-label="Next page"
-          className="h-9 min-w-[36px] px-2.5 text-xs gap-1 cursor-pointer disabled:cursor-not-allowed border-border"
+          className="h-9 min-w-9 px-2.5 text-xs gap-1 cursor-pointer disabled:cursor-not-allowed border-border"
         >
           <span className="hidden sm:inline">Next</span>
           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />

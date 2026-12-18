@@ -163,7 +163,7 @@ export function LandingProductShowcase() {
       aria-label="Live cohort sandbox and workspace modules"
       className="relative z-30 scroll-mt-24 border-t border-border bg-surface text-foreground pt-24 pb-24 sm:pt-28 sm:pb-28"
     >
-      <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 space-y-12 sm:space-y-16">
+      <div className="mx-auto max-w-340 px-5 sm:px-8 lg:px-12 space-y-12 sm:space-y-16">
         <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
           <div className="lg:col-span-7 space-y-4">
             <div className="font-mono text-xs uppercase tracking-[0.14em] text-foreground-subtle">

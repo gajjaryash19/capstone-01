@@ -302,11 +302,11 @@ export function LandingFooter() {
     <footer
       ref={footerRef}
       id="footer"
-      className="relative z-[42] min-h-[76svh] flex flex-col justify-between overflow-hidden border-t border-border bg-surface text-foreground-muted"
+      className="relative z-42 min-h-[76svh] flex flex-col justify-between overflow-hidden border-t border-border bg-surface text-foreground-muted"
     >
       <div
         ref={footerInnerRef}
-        className="mx-auto w-full max-w-[1360px] flex-1 flex flex-col justify-between px-5 sm:px-8 lg:px-12 pt-24 sm:pt-32 lg:pt-36 pb-10 sm:pb-12 gap-14 sm:gap-20"
+        className="mx-auto w-full max-w-340 flex-1 flex flex-col justify-between px-5 sm:px-8 lg:px-12 pt-24 sm:pt-32 lg:pt-36 pb-10 sm:pb-12 gap-14 sm:gap-20"
       >
         {/* Closing Conversion Block */}
         <section
@@ -315,7 +315,7 @@ export function LandingFooter() {
         >
           <h2
             ref={ctaHeadingRef}
-            className="font-display max-w-5xl text-[clamp(2.4rem,5.1vw,4.55rem)] font-semibold tracking-[-0.04em] leading-[1.0] text-foreground text-balance"
+            className="font-display max-w-5xl text-[clamp(2.4rem,5.1vw,4.55rem)] font-semibold tracking-[-0.04em] leading-none text-foreground text-balance"
           >
             Understand Your Customers. <span className="text-accent">Forecast Next Quarter.</span>
           </h2>
@@ -544,7 +544,7 @@ export function LandingFooter() {
       <div
         ref={horizonLineRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[2px] origin-center bg-accent/55"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-0.5 origin-center bg-accent/55"
       />
     </footer>
   )

@@ -316,19 +316,19 @@ export function CustomCursor() {
         ref={ringRef}
         aria-hidden="true"
         data-custom-cursor="ring"
-        className="pointer-events-none fixed top-0 left-0 z-[99998] h-7 w-7 rounded-full border transition-[border-color,opacity] duration-150 ease-out will-change-transform"
+        className="pointer-events-none fixed top-0 left-0 z-99998 h-7 w-7 rounded-full border transition-[border-color,opacity] duration-150 ease-out will-change-transform"
       />
       <div
         ref={dotRef}
         aria-hidden="true"
         data-custom-cursor="dot"
-        className="pointer-events-none fixed top-0 left-0 z-[99999] h-2 w-2 rounded-full transition-[background-color,opacity] duration-150 ease-out will-change-transform"
+        className="pointer-events-none fixed top-0 left-0 z-99999 h-2 w-2 rounded-full transition-[background-color,opacity] duration-150 ease-out will-change-transform"
       />
       <div
         ref={labelRef}
         aria-hidden="true"
         data-custom-cursor="label"
-        className="pointer-events-none fixed top-0 left-0 z-[99999] rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.12em] shadow-xs transition-opacity duration-150 ease-out will-change-transform"
+        className="pointer-events-none fixed top-0 left-0 z-99999 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.12em] shadow-xs transition-opacity duration-150 ease-out will-change-transform"
       />
     </>
   )

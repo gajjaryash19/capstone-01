@@ -186,7 +186,7 @@ export function LiveOverviewView() {
             <div className="text-xs font-medium text-accent">
               <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
             </div>
-            <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
+            <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-tight tabular-nums text-foreground">
               <AnimatedMetricValue
                 value={summary?.predictedClvTotal}
                 formatter={(v) => formatCurrency(v, currency)}
@@ -200,7 +200,7 @@ export function LiveOverviewView() {
 
           <div className="p-5 sm:p-6 space-y-2">
             <div className="text-xs font-medium text-foreground-subtle">Historical Net Revenue</div>
-            <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
+            <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-tight tabular-nums text-foreground">
               <AnimatedMetricValue
                 value={summary?.historicalRevenue}
                 formatter={(v) => formatCurrency(v, currency)}
@@ -213,7 +213,7 @@ export function LiveOverviewView() {
 
           <div className="p-5 sm:p-6 space-y-2">
             <div className="text-xs font-medium text-foreground-subtle">Snapshot Accounts</div>
-            <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
+            <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-tight tabular-nums text-foreground">
               <AnimatedMetricValue
                 value={summary?.totalCustomers}
                 formatter={(v) =>
@@ -352,7 +352,7 @@ export function LiveOverviewView() {
             <dl className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
               <div>
                 <dt className="text-foreground-subtle">Model</dt>
-                <dd className="mt-1 font-medium text-foreground break-words">
+                <dd className="mt-1 font-medium text-foreground wrap-break-word">
                   {summary.modelMetadata.name} {summary.modelMetadata.version}
                 </dd>
               </div>

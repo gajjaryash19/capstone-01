@@ -192,7 +192,7 @@ export function LiveCustomerProfileView() {
           <div className="text-xs font-medium text-accent">
             <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
           </div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
             <AnimatedMetricValue
               value={customer.prediction?.predicted90dRevenue ?? null}
               formatter={(v) => formatCurrency(v, currency)}
@@ -203,7 +203,7 @@ export function LiveCustomerProfileView() {
 
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="text-xs font-medium text-foreground-subtle">Historical Net Revenue</div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
             <AnimatedMetricValue
               value={customer.historicalRevenue}
               formatter={(v) => formatCurrency(v, currency)}
@@ -216,7 +216,7 @@ export function LiveCustomerProfileView() {
 
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="text-xs font-medium text-foreground-subtle">Purchase Frequency</div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
             <AnimatedMetricValue
               value={customer.rfm?.frequency ?? customer.totalOrders}
               formatter={(v) => formatNumber(v !== null && v !== undefined ? Math.round(v) : null)}
@@ -229,7 +229,7 @@ export function LiveCustomerProfileView() {
 
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="text-xs font-medium text-foreground-subtle">Recency at Cutoff</div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
             {customer.rfm?.recencyDays !== undefined && customer.rfm?.recencyDays !== null
               ? `${formatNumber(customer.rfm.recencyDays)}d`
               : '—'}
@@ -540,7 +540,7 @@ export function LiveCustomerProfileView() {
           {profileRows.map(([label, value]) => (
             <div key={label} className="min-w-0">
               <dt className="text-foreground-subtle">{label}</dt>
-              <dd className="mt-1 break-words font-mono text-foreground">{value}</dd>
+              <dd className="mt-1 wrap-break-word font-mono text-foreground">{value}</dd>
             </div>
           ))}
         </dl>

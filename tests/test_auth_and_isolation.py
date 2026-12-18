@@ -465,3 +465,52 @@ def test_alembic_0004_upgrade_backfills_and_downgrade_roundtrips():
         with admin_engine.begin() as conn:
             conn.execute(text(f'DROP SCHEMA IF EXISTS "{schema_name}" CASCADE'))
         admin_engine.dispose()
+
+
+def test_clock_skew_compensation_accepts_valid_future_iat_and_rejects_server_expired(
+    isolated_auth_db, monkeypatch
+):
+    client, _, base_url, private_pem = isolated_auth_db
+    from backend.app.core import auth as auth_mod
+
+    auth_mod.reset_jwks_cache()
+    # Simulate Windows clock 5.5 hours behind real Supabase Auth server UTC (+19800s)
+    monkeypatch.setattr(auth_mod, "_get_trusted_clock_offset", lambda url, force_refresh=False: 19800)
+
+    now = int(time.time())
+    server_now = now + 19800
+
+    valid_google_style = jwt.encode(
+        {
+            "aud": "authenticated",
+            "iss": f"{base_url}/auth/v1",
+            "iat": server_now,
+            "exp": server_now + 3600,
+            "sub": "google-user-uuid",
+            "role": "authenticated",
+            "email": "shop@example.test",
+        },
+        private_pem,
+        algorithm="ES256",
+        headers={"kid": "test-es256-kid"},
+    )
+    ok_res = client.get("/api/v1/datasets", headers={"Authorization": f"Bearer {valid_google_style}"})
+    assert ok_res.status_code == 200
+
+    # Token expired relative to server_now (even though still > local now!) MUST still fail closed
+    expired_on_server = jwt.encode(
+        {
+            "aud": "authenticated",
+            "iss": f"{base_url}/auth/v1",
+            "iat": server_now - 3660,
+            "exp": server_now - 60,
+            "sub": "google-user-uuid",
+            "role": "authenticated",
+        },
+        private_pem,
+        algorithm="ES256",
+        headers={"kid": "test-es256-kid"},
+    )
+    bad_res = client.get("/api/v1/datasets", headers={"Authorization": f"Bearer {expired_on_server}"})
+    assert bad_res.status_code == 401
+    assert bad_res.json()["error"]["code"] == "UNAUTHORIZED"

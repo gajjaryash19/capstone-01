@@ -101,7 +101,7 @@ function CustomerFilterBarComponent({
                 onSearchChange('')
               }}
               aria-label="Clear search input"
-              className="absolute right-1 top-1/2 -translate-y-1/2 rounded-xs min-h-[28px] min-w-[28px] flex items-center justify-center text-muted-foreground hover-fine:hover:text-foreground cursor-pointer transition-transform duration-100 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="absolute right-1 top-1/2 -translate-y-1/2 rounded-xs min-h-7 min-w-7 flex items-center justify-center text-muted-foreground hover-fine:hover:text-foreground cursor-pointer transition-transform duration-100 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>

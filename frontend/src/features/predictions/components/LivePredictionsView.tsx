@@ -396,7 +396,7 @@ export function LivePredictionsView() {
           <div className="text-xs font-medium text-accent">
             <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
           </div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
             <AnimatedMetricValue
               value={summary?.predictedClvTotal}
               formatter={(v) => formatCurrency(v, currency)}
@@ -409,7 +409,7 @@ export function LivePredictionsView() {
 
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="text-xs font-medium text-foreground-subtle">Mean Account Forecast</div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
             <AnimatedMetricValue
               value={summary?.averageClv}
               formatter={(v) => formatCurrency(v, currency)}
@@ -424,7 +424,7 @@ export function LivePredictionsView() {
           <div className="text-xs font-medium text-foreground-subtle">
             <GlossaryTerm termKey="cutoff_date" label="Cutoff Discipline" />
           </div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
             {formatDate(summary?.cutoffDate)}
           </div>
           <div className="text-xs text-foreground-muted">
@@ -540,7 +540,7 @@ export function LivePredictionsView() {
                   setPage(1)
                 }}
                 aria-label="Clear search"
-                className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[28px] min-w-[28px] flex items-center justify-center rounded-xs text-foreground-muted hover-fine:hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-h-7 min-w-7 flex items-center justify-center rounded-xs text-foreground-muted hover-fine:hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

@@ -154,7 +154,7 @@ export function LandingClvValueSection() {
       aria-label="Three-stage forecasting architecture"
       className="relative z-20 scroll-mt-24 border-t border-border bg-background text-foreground pt-24 pb-24 sm:pt-28 sm:pb-28"
     >
-      <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 space-y-12 sm:space-y-16">
+      <div className="mx-auto max-w-340 px-5 sm:px-8 lg:px-12 space-y-12 sm:space-y-16">
         <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
           <div className="lg:col-span-7 space-y-4">
             <div className="font-mono text-xs uppercase tracking-[0.14em] text-foreground-subtle">
@@ -250,7 +250,7 @@ export function LandingClvValueSection() {
                   <span
                     aria-hidden="true"
                     className={cn(
-                      'absolute inset-x-0 top-0 h-[2px] origin-left bg-accent transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
+                      'absolute inset-x-0 top-0 h-0.5 origin-left bg-accent transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
                       isSelected ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0',
                     )}
                   />

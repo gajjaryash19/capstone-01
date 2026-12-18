@@ -151,7 +151,7 @@ export function ActionCenterCard() {
               onClick={() => setSelectedQueue(queue.key)}
               aria-pressed={active}
               className={cn(
-                'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer min-h-[34px]',
+                'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer min-h-8.5',
                 active
                   ? 'bg-accent text-accent-foreground border-accent'
                   : 'bg-surface border-border text-foreground-muted hover-fine:hover:border-border-strong hover-fine:hover:text-foreground',

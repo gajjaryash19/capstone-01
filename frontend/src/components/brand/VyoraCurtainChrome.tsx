@@ -39,7 +39,7 @@ export function VyoraCurtainChrome({
   progressBarRef,
   statusText,
   splitMode = false,
-  zIndexClass = 'z-[9980]',
+  zIndexClass = 'z-9980',
   ariaHidden,
   ariaLabel,
 }: VyoraCurtainChromeProps) {
@@ -85,7 +85,7 @@ export function VyoraCurtainChrome({
       {/* Bottom-Right Tabular Progress Readout */}
       <div
         ref={cornerCounterRef}
-        className="pointer-events-none absolute bottom-9 right-8 sm:bottom-13 sm:right-14 lg:bottom-14 lg:right-16 flex items-baseline gap-1 will-change-transform [contain:layout_style]"
+        className="pointer-events-none absolute bottom-9 right-8 sm:bottom-13 sm:right-14 lg:bottom-14 lg:right-16 flex items-baseline gap-1 will-change-transform contain-[layout_style]"
       >
         <span
           ref={percentTextRef}
@@ -99,7 +99,7 @@ export function VyoraCurtainChrome({
       {/* Full-Width Hairline Accent Rule */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-border"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-border"
       >
         <div
           ref={progressBarRef}
@@ -122,13 +122,13 @@ export function VyoraCurtainChrome({
       >
         <div
           ref={topPanelRef}
-          className="absolute inset-x-0 top-0 h-1/2 overflow-hidden bg-background border-b border-border/75 will-change-transform [contain:layout_paint]"
+          className="absolute inset-x-0 top-0 h-1/2 overflow-hidden bg-background border-b border-border/75 will-change-transform contain-[layout_paint]"
         >
           {topChrome}
         </div>
         <div
           ref={bottomPanelRef}
-          className="absolute inset-x-0 bottom-0 h-1/2 overflow-hidden bg-background border-t border-border/75 will-change-transform [contain:layout_paint]"
+          className="absolute inset-x-0 bottom-0 h-1/2 overflow-hidden bg-background border-t border-border/75 will-change-transform contain-[layout_paint]"
         >
           {bottomChrome}
         </div>

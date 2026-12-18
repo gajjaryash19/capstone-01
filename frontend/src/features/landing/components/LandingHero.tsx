@@ -256,7 +256,7 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
       id="hero-stage"
       ref={containerRef}
       aria-label="Customer lifetime value overview"
-      className="relative md:sticky md:top-0 z-0 min-h-[100svh] flex flex-col justify-center bg-background overflow-hidden pt-20 pb-14"
+      className="relative md:sticky md:top-0 z-0 min-h-svh flex flex-col justify-center bg-background overflow-hidden pt-20 pb-14"
     >
       {/* Full-Viewport Interactive DotGrid Backdrop */}
       <div

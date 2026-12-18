@@ -268,7 +268,7 @@ export function LandingProblemSection() {
       aria-label="Why historical spend totals mislead"
       className="relative z-10 -mt-6 scroll-mt-24 rounded-t-[28px] sm:rounded-t-[36px] border-t border-border bg-surface text-foreground pt-20 pb-24 sm:pt-28 sm:pb-32 shadow-[0_-18px_48px_rgba(0,0,0,0.28)]"
     >
-      <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12">
+      <div className="mx-auto max-w-340 px-5 sm:px-8 lg:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
           {/* Left Explanation */}
           <div ref={leftColRef} className="lg:col-span-5 space-y-6">
@@ -321,7 +321,7 @@ export function LandingProblemSection() {
               <span
                 ref={progressBarRef}
                 aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-[2px] origin-left bg-accent/80"
+                className="absolute inset-x-0 top-0 h-0.5 origin-left bg-accent/80"
               />
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
@@ -529,7 +529,7 @@ export function LandingProblemSection() {
                       <span
                         ref={highlightRuleRef}
                         aria-hidden="true"
-                        className="absolute inset-x-0 top-0 h-[2px] origin-left bg-accent"
+                        className="absolute inset-x-0 top-0 h-0.5 origin-left bg-accent"
                       />
                     )}
                     <div className="space-y-1.5">

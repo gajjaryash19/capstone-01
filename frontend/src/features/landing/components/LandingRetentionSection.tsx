@@ -222,7 +222,7 @@ export function LandingRetentionSection() {
       className="relative z-40 scroll-mt-24 border-t border-border bg-background text-foreground"
     >
       {/* Retention Action Framework — Asymmetric Sticky Left / Numbered Ledger Right */}
-      <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 pt-24 pb-20 sm:pt-28 sm:pb-24">
+      <div className="mx-auto max-w-340 px-5 sm:px-8 lg:px-12 pt-24 pb-20 sm:pt-28 sm:pb-24">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
           <div className="lg:col-span-5 lg:sticky lg:top-28 lg:self-start space-y-6">
             <div className="font-mono text-xs uppercase tracking-[0.14em] text-foreground-subtle">
@@ -269,7 +269,7 @@ export function LandingRetentionSection() {
               >
                 <span
                   aria-hidden="true"
-                  className="absolute inset-y-4 left-0 w-[2px] origin-top scale-y-0 bg-accent transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:scale-y-100"
+                  className="absolute inset-y-4 left-0 w-0.5 origin-top scale-y-0 bg-accent transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:scale-y-100"
                 />
 
                 <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-2.5">
@@ -324,7 +324,7 @@ export function LandingRetentionSection() {
 
       {/* Focused FAQ Accordion */}
       <div className="border-t border-border bg-surface/60 py-20 sm:py-24">
-        <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12">
+        <div className="mx-auto max-w-340 px-5 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
             <div className="lg:col-span-5 space-y-3">
               <div className="font-mono text-xs uppercase tracking-[0.14em] text-foreground-subtle">
