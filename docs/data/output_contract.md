@@ -11,8 +11,13 @@ The source pipeline writes CSV analysis artifacts and JSON files for the M3 impo
 | `customer_metrics.csv` | One eligible customer at the dashboard prediction cutoff, with historical measures. |
 | `predictions.csv` | One eligible customer at the same cutoff, with forecast, horizon, currency, model version, and generation date. |
 | `backtest_predictions.csv` | Customer-level actual and predicted outcomes for the untouched test cutoff. |
-| `model_evaluation.csv` | Overall validation/test metrics for each model and baseline. |
+| `model_evaluation.csv` | Overall fixed validation/test metrics for each model and baseline. |
 | `model_evaluation_segments.csv` | Validation/test errors by recency and frequency bucket. |
+| `rolling_origin_predictions.csv` | Customer outcomes and predictions for supplementary windows, with training-cutoff provenance. |
+| `rolling_origin_evaluation.csv` | Metrics per rolling window, kept outside the current importer schema. |
+| `rolling_origin_summary.csv` | Mean and population standard deviation across windows for MAE, RMSE, and bias. |
+| `decile_gains.csv` | Cumulative signed-revenue capture and lift by ranked forecast decile. Ratios are N/A when total signed revenue is not positive. |
+| `cleaning_sensitivity.csv` | Primary-policy results and one-at-a-time alternatives excluding negative quantities or within-sheet exact duplicates. |
 | `feature_importance.csv` | Random Forest feature importances for the final fitted model. |
 | `model_run.json` | Dataset/model/policy provenance, cutoffs, sample counts, target definition, and limitations. |
 | `model_evaluation_report.md` | Human-readable measured validation/test results and limitations. |
@@ -35,9 +40,15 @@ The source pipeline writes CSV analysis artifacts and JSON files for the M3 impo
 - `monetary_value`: `avg_order_value` from the historical sales invoices.
 - `historical_revenue`: signed `net_revenue`.
 - `predicted_90d_revenue`: signed `predicted_net_revenue_90d`.
-- `model_run_id`: stable identifier derived from model version, policy version, and prediction cutoff.
+- `signed_90d_forecast`: signed `predicted_net_revenue_90d`; negative values are valid.
+- `cutoff`, `horizon`, `run_id`: forecast cutoff date, horizon days, and stable run identifier.
+- `predicted_90d_revenue`: compatibility alias retained for the current backend importer until its schema is migrated.
+- `model_run_id`: same stable ID as `run_id`; derived from model/policy versions, cutoff, data hash, seed, and source code commit.
 - `confidence_low`, `confidence_high`, names, email, company, churn risk, churn probability, and predicted order counts are omitted because this pipeline does not calculate them.
 - Evaluation JSON contains validation/test MAE, RMSE, bias, zero-spend share, and sample count for the Random Forest and each baseline. The pipeline compares the Random Forest with previous-90-day revenue, historical daily rate, and a zero-revenue prediction.
+- Rolling-origin CSVs are analysis artifacts and are not sent through the current M3 importer, which accepts only `train`, `validation`, and `test` split names.
+- The fixed evaluation also compares Gradient Boosting and an exploratory two-step buy/spend candidate. Random Forest remains the production model until the team approves a selection rule.
+- `model_run.json` and the handoff run metadata record `seed`, `code_commit`, `data_hash`, and whether tracked code files were modified at run time.
 - `policy_status` remains `proposed` until project owners approve the policy; importing these files does not itself approve the policy or make the forecasts production results.
 
 ## Import behavior and remaining approvals

@@ -80,6 +80,11 @@ def build_snapshot(lines, cutoff, horizon_days=config.HORIZON_DAYS, with_target=
         fut = lines[(lines["invoice_date"] >= cutoff) & (lines["invoice_date"] < end)]
         target = fut.groupby("customer_id")["line_revenue"].sum()   # signed net revenue
         feat["target_net_revenue_90d"] = feat["customer_id"].map(target).fillna(0.0)
+        future_sales = fut[~fut["is_cancellation"]]
+        buyers = future_sales.groupby("customer_id")["invoice"].nunique()
+        feat["target_has_purchase_90d"] = (
+            feat["customer_id"].map(buyers).fillna(0).astype(int) > 0
+        )
     return feat
 
 

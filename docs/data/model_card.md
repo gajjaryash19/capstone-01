@@ -1,15 +1,16 @@
 # Model card: 90-day net-revenue forecast
 
-**Status:** Draft for team review. The source-row policy and output contract remain proposed; this card does not approve them.
+**Status:** Draft for team review. The source-row policy remains proposed and generated outputs are provisional.
 
 ## Summary
 
-The M2 offline pipeline fits a Random Forest regressor to estimate a customer's signed net revenue during the 90 days after a historical cutoff. It compares the model with three simple references: previous-90-day revenue, historical daily revenue rate, and a zero-revenue prediction. Revenue is measured in GBP for the UCI Online Retail II data.
+The M2 offline pipeline estimates a customer's signed net revenue during the 90 days after a historical cutoff. It compares a Random Forest production forecast with a Gradient Boosting regressor, an exploratory two-step buy/spend model, and three simple references: previous-90-day revenue, historical daily revenue rate, and zero revenue. Revenue is measured in GBP for the UCI Online Retail II data and is a revenue proxy, not profit or lifetime value.
 
 ## Intended use
 
 - Academic demonstration and historical analysis of customer-level revenue forecasting.
 - Compare model errors with simple baselines on time-ordered data.
+- Report how much signed target revenue appears in the highest-ranked forecast deciles when total signed target revenue is positive.
 - Explain that estimates have uncertainty and may be poor for individual customers.
 
 ## Not intended for
@@ -31,13 +32,16 @@ The M2 offline pipeline fits a Random Forest regressor to estimate a customer's 
 ## Model and evaluation
 
 - Model: scikit-learn `RandomForestRegressor`, fixed random seed, 200 trees, minimum leaf size 5.
-- Existing evaluation uses time-ordered train, validation, and one final test cutoff. It is not a multi-window rolling-origin evaluation.
-- Existing committed measurements are documented in `model_evaluation_report.md`. They predate the zero-baseline addition; rerun the pipeline with the local source workbook before reporting a zero-baseline result.
-- Do not claim the Random Forest is best on every metric: the existing final test report shows different winners for MAE and RMSE among the model and then-included baselines.
+- Candidate comparisons: `GradientBoostingRegressor` and `TwoStepBuySpend`; the two-step model estimates purchase probability and multiplies it by conditional signed revenue among customers with a non-cancellation purchase.
+- Baselines: previous-90-day revenue, historical daily rate, and zero forecast.
+- Evaluation: fixed train/validation/test and three non-overlapping 90-day rolling-origin windows. Training labels are available only if their complete target period ends by that evaluation cutoff.
+- Gains/lift: cumulative decile gains and lift are undefined when total signed revenue is not positive; the report writes N/A instead of a misleading ratio.
+- Existing checked-in measurements predate the current candidate suite, cleaning policy v2, and provenance fields. Rerun with the local source workbook before reporting results.
+- Random Forest remains the production forecast until a candidate clearly beats the baselines under the approved selection rule. Do not claim a model wins every metric or split.
 
 ## Limitations and risks
 
-- A single historical test window cannot establish performance across seasons, retailers, or current market conditions.
+- This historical dataset represents one retailer and cannot establish generalization to other retailers or current market conditions.
 - Returns can produce negative targets and predictions. They are intentionally not clipped.
 - Large customers can dominate absolute errors; report MAE and RMSE together and inspect segment results.
 - The policy, business meaning of signed net revenue, and suitable acceptance threshold require team review.
@@ -45,10 +49,10 @@ The M2 offline pipeline fits a Random Forest regressor to estimate a customer's 
 
 ## Before any wider use
 
-1. Get M1/M3 approval for the cleaning policy, target definition, and handoff fields.
-2. Rerun from the original workbook and review all generated reports and exports.
-3. Add multiple non-overlapping time test windows and compare every model with all baselines.
-4. Document the intended deployment, data retention, access controls, and deletion behavior before processing private customer data.
+1. Keep the cleaning policy and outputs marked proposed/provisional until M1/M3 approve them.
+2. Rerun from the unchanged local workbook and review all generated reports and exports.
+3. Review the negative-quantity and within-sheet-duplicate sensitivity runs.
+4. Document the intended deployment, data retention, access controls, and deletion behavior before processing any private customer data.
 
 ## Source and reproducibility
 

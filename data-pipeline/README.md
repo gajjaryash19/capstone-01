@@ -1,7 +1,7 @@
 # data-pipeline (owner: M2)
 
-Offline batch workflow: raw UCI workbook -> clean lines -> customer snapshots -> model -> CSV and JSON exports for M3.
-The cleaning policy and handoff contract are **proposed**; M1/M3 approval is required before treating results as official or importing them.
+Offline batch workflow: raw UCI workbook -> audited clean lines -> customer snapshots -> model and baseline evaluation -> CSV and JSON exports.
+The cleaning policy remains **proposed** and generated outputs remain **provisional** until M1/M3 approval.
 
 ## Run it (from the repository root)
 ```bash
@@ -17,10 +17,10 @@ pytest data-pipeline/tests -q        # unit tests use tiny synthetic data
 | `config.py` | Every policy and setting in one place |
 | `clean.py` | Load both worksheets, count what each rule removes, write cleaned lines |
 | `features.py` | One row per customer per cutoff: features (before cutoff) + 90-day target (after) |
-| `modeling.py` | Zero, previous-90-day and rate baselines + RandomForest, time-ordered evaluation, exports |
+| `modeling.py` | Three baselines, Random Forest, Gradient Boosting, two-step buy/spend, rolling evaluation, gains/lift, and cleaning sensitivity |
 | `tests/` | Leakage, target window, zero-spend, cleaning-rule tests. `synthetic.py` makes FAKE data for dry runs only |
 
-The attached workbook may be stored locally at `data/raw/online_retail_II.xlsx`; raw/processed data and fitted model binaries are ignored by Git. The cleaner can also read an external workbook path with `--input`. Review generated reports and exports before sharing or committing them. See `docs/data/data_policy.md` and `docs/data/output_contract.md` for the proposed rules and M3 handoff.
+The workbook stays local; raw/processed data and fitted model binaries are ignored by Git. The cleaner accepts an external workbook path with `--input`. Only public UCI or synthetic data may be processed until the two-user isolation test, deletion endpoint, HTTPS, backups, and retention controls are live. Review generated reports and exports before sharing them. See `docs/data/data_policy.md`, `docs/data/model_card.md`, and `docs/data/output_contract.md`.
 
 ## Status and manual remaining work
 
@@ -29,7 +29,8 @@ provided UCI workbook, not demo-generated numbers, but their cleaning policy is 
 proposed and they are not approved production data. The original workbook is not included
 in this checkout or the M2 package, so those results cannot be regenerated here.
 
-Before calling the outputs official, M1/M2/M3 must approve the cleaning rules (including
-returns, duplicate/non-product handling, and cutoffs) and confirm that the single
-time-ordered test window is suitable for the intended forecast use. Keep the workbook
-local, then rerun the documented clean/model commands and review regenerated artifacts.
+Before calling outputs official, M1/M2/M3 must approve cleaning rules and review the fixed
+test, three rolling windows, cleaning sensitivity scenarios, gains/lift, and model
+comparisons. Random Forest remains the shipped forecast until another candidate clearly
+beats the baselines under an agreed selection rule. Keep the workbook local and regenerate
+all artifacts from the exact reviewed code and data.

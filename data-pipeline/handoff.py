@@ -54,8 +54,10 @@ def write_m3_handoff(
     cutoff = _date(metadata["prediction_cutoff"])
     model_version = str(metadata["model_version"])
     policy_version = str(metadata["policy_version"])
+    model_run_id = str(metadata.get("run_id") or f"{model_version}_{policy_version}_{cutoff}")
     model_run = {
-        "model_run_id": f"{model_version}_{policy_version}_{cutoff}",
+        "model_run_id": model_run_id,
+        "run_id": model_run_id,
         "model_name": str(metadata["model_name"]),
         "version": model_version,
         "cutoff_date": cutoff,
@@ -66,10 +68,19 @@ def write_m3_handoff(
         "training_cohort_size": int(metadata["sample_counts"]["train"] + metadata["sample_counts"]["validation"] + metadata["sample_counts"]["test"]),
         "status": "completed",
         "evaluation_summary": metadata.get("evaluation_summary"),
+        "seed": metadata.get("seed"),
+        "code_commit": metadata.get("code_commit"),
+        "data_hash": metadata.get("data_hash"),
+        "code_worktree_dirty": metadata.get("code_worktree_dirty"),
     }
     prediction_rows = [
         {
             "customer_id": _customer_key(row.customer_id),
+            "signed_90d_forecast": float(row.predicted_net_revenue_90d),
+            "cutoff": cutoff,
+            "horizon": int(metadata["horizon_days"]),
+            "run_id": model_run_id,
+            # Keep the current M3 importer field until its schema is migrated.
             "predicted_90d_revenue": float(row.predicted_net_revenue_90d),
         }
         for row in predictions.itertuples(index=False)

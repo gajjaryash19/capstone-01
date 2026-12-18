@@ -1,7 +1,7 @@
 # M2 Work Summary
 
 **Role:** M2 — data pipeline, cleaning policy, customer metrics, forecasting, and data handoff  
-**Status:** The repository contains the pipeline, measured exports, importer integration, and tests. The data policy and model use remain proposals pending team review. This document's earlier branch/commit references are historical notes from the original M2 handoff, not the current workspace state.
+**Status:** Sections 1–9 document the earlier M2 handoff and its historical measurements. The current approved-provisional work and active branch are documented in sections 10–12; their metrics must be regenerated before they are presented as current results.
 
 ## 1. Git history and what was already merged
 
@@ -140,3 +140,49 @@ The cleaner also accepts an external workbook path through `--input`. Review reg
 ## 9. Verification and collaboration notes
 
 The current integration workspace passed `python -m pytest -q` (**24 passed**) and an actual-export dry-run in a disposable SQLite database (**5,852 customers, 5,852 predictions, 24 evaluation metrics; all tables empty after rollback**). The original workbook is not included in this workspace, so the committed measured exports cannot be regenerated here. PostgreSQL-specific validation remains outstanding for lack of a disposable PostgreSQL service.
+
+## 10. Team-approved M2 scope (2026-12-17)
+
+The team replied with the following defaults. The data rules remain **proposed** and the resulting artifacts **provisional** until M1/M3 review and approval.
+
+- **Claims and success:** Describe the output as a signed 90-day net-revenue forecast in GBP, a revenue proxy. Do not describe it as profit or lifetime CLV. Success means a reproducible, leakage-free pipeline with honest baselines; it does not require beating every baseline on every split. Label any churn indicator or segment as rule-based, not AI.
+- **Primary cleaning policy:** Exclude missing customer IDs, unit prices at or below zero, configured non-product codes, and exact cross-worksheet overlap copies. Keep cancellations with signed negative revenue. Keep negative quantities when price is positive. Retain within-worksheet exact duplicates in the proposed primary input, then compare a sensitivity run that removes them. Eligibility requires a prior non-cancellation invoice. Currency is GBP and the fixed final cutoff is 2011-09-09.
+- **Required model evaluation:** At least three non-overlapping 90-day rolling windows and a gains/lift report. Also compare Gradient Boosting and an exploratory two-step buy/spend model. Time-box tuning. Keep Random Forest as the production forecast unless a candidate clearly beats the baselines under a team-approved decision rule.
+- **Run provenance and M3 mapping:** Include `seed`, `code_commit`, and `data_hash` in run metadata. Export `customer_id`, signed forecast, cutoff, horizon, and run ID. Keep the legacy importer field as a compatibility alias until M3 changes its schema. Keep rolling metrics in the separate report because M3 only accepts its current split names.
+- **Security boundary:** Use only public UCI or synthetic data until user isolation, deletion, HTTPS, backups, and retention protections are live. The workbook and processed lines stay outside Git.
+
+The backend's shared read-only `Demo (UCI)` dataset and frontend display rules are assigned to those owners. M2 provides the signed forecast and null/unavailable attributes without inventing customer details; do not change those owners' API or UI work unilaterally.
+
+## 11. Implementation currently on `feature/m2-approved-modeling`
+
+The branch was created from the latest `origin/main` after the previous M2 branch had fallen behind. No commit or push has been made for this work; keep it off `main`.
+
+| File | Current change |
+|---|---|
+| `data-pipeline/config.py` | Adds the three rolling cutoffs (2011-03-01, 2011-06-01, 2011-09-09); versions the model and proposed cleaning policy as v2. |
+| `data-pipeline/clean.py` | Forces `C` invoice line revenue non-positive and audits any sign normalization; excludes exact duplicates from later worksheets while retaining within-worksheet duplicates; records cleaning-rule counts. |
+| `data-pipeline/features.py` | Adds the future non-cancellation purchase indicator used only as the two-step model's training label, not as a feature. |
+| `data-pipeline/modeling.py` | Compares Random Forest, Gradient Boosting, two-step buy/spend, and previous-90-day, rate, and zero baselines; runs three leakage-aware rolling windows; writes cumulative decile gains/lift and two one-factor cleaning sensitivity scenarios; records a data hash, code commit, seed, run ID, and dirty-worktree flag. Random Forest remains the shipped forecast pending review. |
+| `data-pipeline/handoff.py` | Adds `signed_90d_forecast`, `cutoff`, `horizon`, and `run_id`; retains `predicted_90d_revenue` for the existing importer; adds seed/code/data provenance to run metadata. Negative forecasts remain valid. |
+| `data-pipeline/tests/test_pipeline.py` | Updates duplicate expectations and adds checks for cross-sheet exclusion, positive-quantity cancellations, target purchase labeling, and rolling cutoff spacing. |
+| `data-pipeline/tests/test_handoff.py`, `data-pipeline/tests/test_modeling.py` | Covers the expanded handoff fields, zero-baseline row alignment, and decile gain/lift behavior. |
+| `README.md` | Replaces lifetime-value claims in the subtitle, states that the forecast is signed 90-day revenue in GBP and a proxy, and identifies churn/segments as rule-based. |
+| `docs/data/data_policy.md`, `docs/data/output_contract.md`, `docs/data/model_card.md`, `data-pipeline/README.md` | Record proposed cleaning rules, the security gate, fixed and rolling outputs, sensitivity, model comparisons, intended use, and provisional status. |
+| `docs/data/model_evaluation_report.md` | Marks the checked-in v1 numbers as historical until regenerated. |
+
+### Evaluation/report outputs expected after rerun
+
+- `rolling_origin_predictions.csv`, `rolling_origin_evaluation.csv`, `rolling_origin_summary.csv`
+- `decile_gains.csv` with cumulative capture and lift; negative/non-positive total signed revenue is marked non-interpretable rather than divided into a misleading ratio.
+- `cleaning_sensitivity.csv` with the primary policy, an alternative excluding negative quantities, and an alternative excluding within-sheet exact duplicates. Each row includes sample size, removed count/revenue, MAE/RMSE/bias, and deltas from the primary policy.
+- Existing fixed validation/test files will include all three candidate models and baselines. The M3 evaluation importer remains limited to `train`, `validation`, and `test`; supplementary rolling results stay in CSV/report files.
+
+## 12. Remaining verification and review gates
+
+1. Regenerate cleaned lines from the original local workbook. This is required because earlier cleaned artifacts excluded within-sheet duplicates under the old policy.
+2. Run the M2 tests and modeling pipeline; inspect generated audit counts, all model metrics, rolling windows, gains/lift, and both sensitivity alternatives. Do not quote the old committed metrics as v2 results.
+3. Review the now-provisional policy, thresholds, cutoffs, and model-selection rule with M1/M3. If no candidate clearly beats the baselines, retain Random Forest as specified.
+4. Confirm M3 accepts the additive handoff fields, signed values, new run ID, and provenance; validate PostgreSQL import when a disposable PostgreSQL instance is available.
+5. Keep frontend null display and `Demo (UCI)` read-only behavior with the frontend/backend owners. Continue using public UCI or synthetic data until the security gates are live.
+
+The current environment has not yet generated the new outputs. The prior `24 passed` result in section 9 describes earlier code, not this branch's changes.

@@ -12,7 +12,7 @@ Source: Chen, D. (2012). Online Retail II. UCI Machine Learning Repository. http
 
 | source_sheet | rows | invoices | customers | revenue_gbp |
 |---|---|---|---|---|
-| Year 2009-2010 | 525461 | 28816 | 4383 | 9539484.63 |
+| Year 2009-2010 | 525461 | 28816 | 4383 | 9538737.49 |
 | Year 2010-2011 | 541910 | 25900 | 4372 | 9747765.93 |
 
 ## Rule impact
@@ -21,25 +21,25 @@ Repeated invoice + stock-code groups with more than one row: 42638 (diagnostic; 
 
 | rule | rows | pct_of_rows | revenue_gbp |
 |---|---|---|---|
-| TOTAL raw rows | 1067371 | 100.0 | 19287250.57 |
-| Missing Customer ID (excluded: cannot be assigned) | 243007 | 22.767 | 2638958.18 |
-| Cancellation invoices (invoice starts with C) [kept with signed line revenue] | 19494 | 1.826 | -1526667.86 |
+| TOTAL raw rows | 1067371 | 100.0 | 19286503.43 |
+| Missing Customer ID (excluded: cannot be assigned) | 243007 | 22.767 | 2638211.04 |
+| Cancellation invoices (invoice starts with C) [kept with signed line revenue] | 19494 | 1.826 | -1527415.0 |
+| Positive cancellation line signs normalized to negative | 1 | 0.0 | -373.57 |
 | Negative quantity [KEPT if price > 0, else dropped] | 22950 | 2.15 | -1527041.43 |
 | Zero quantity [kept if other rules pass] | 0 | 0.0 | 0.0 |
 | Unit price <= 0 (excluded: free/adjustment lines) | 6207 | 0.582 | -158676.14 |
 | Negative unit price (excluded from customer outputs) | 5 | 0.0 | -158676.14 |
 | Zero unit price (excluded from customer outputs) | 6202 | 0.581 | 0.0 |
-| Non-product stock codes (postage, fees, adjustments) (excluded) | 5830 | 0.546 | -98097.65 |
-| Exact duplicate lines (excluded, first copy kept) | 34335 | 3.217 | 431716.87 |
-| Exact duplicate rows within the same worksheet (diagnostic) | 12133 | 1.137 | 55450.05 |
-| Exact line copies first repeated across worksheets (diagnostic) | 22202 | 2.08 | 376266.82 |
+| Non-product stock codes (postage, fees, adjustments) (excluded) | 5830 | 0.546 | -98844.79 |
+| Exact duplicate rows within worksheet (retained; sensitivity scenario) | 12133 | 1.137 | 55450.05 |
+| Exact duplicate line overlaps across worksheets (excluded) | 22523 | 2.11 | 377488.45 |
 | Excess rows for repeated invoice + stock code (diagnostic only; not an exclusion) | 45947 | 4.305 | 522621.84 |
-| ROWS KEPT after cleaning | 794165 | 100.0 | 16358629.29 |
+| ROWS KEPT after cleaning | 805830 | 100.0 | 16411931.33 |
 
 ## By calendar year (raw data)
 
 | year | rows | invoices | customers | revenue_gbp |
 |---|---|---|---|---|
 | 2009 | 45228 | 2330 | 1045 | 799847.11 |
-| 2010 | 522714 | 27423 | 4289 | 9488594.54 |
+| 2010 | 522714 | 27423 | 4289 | 9487847.4 |
 | 2011 | 499429 | 23875 | 4244 | 8998808.91 |
