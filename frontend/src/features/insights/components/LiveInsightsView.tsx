@@ -121,7 +121,8 @@ export function LiveInsightsView() {
       <ActionCenterCard />
 
       {summary?.topProducts &&
-        (summary.topProducts.topSelling.length > 0 || summary.topProducts.highReturn.length > 0) && (
+        (summary.topProducts.topSelling.length > 0 ||
+          summary.topProducts.highReturn.length > 0) && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {summary.topProducts.topSelling.length > 0 && (
               <Card className="p-5 space-y-3">
@@ -134,7 +135,8 @@ export function LiveInsightsView() {
                     <li key={prod.product} className="py-2 flex items-center justify-between gap-2">
                       <span className="truncate font-medium text-foreground">{prod.product}</span>
                       <span className="font-mono text-accent shrink-0 tabular-nums">
-                        {formatCurrency(prod.revenue, summary.currency)} ({formatNumber(prod.orders)} orders)
+                        {formatCurrency(prod.revenue, summary.currency)} (
+                        {formatNumber(prod.orders)} orders)
                       </span>
                     </li>
                   ))}
@@ -152,7 +154,8 @@ export function LiveInsightsView() {
                     <li key={prod.product} className="py-2 flex items-center justify-between gap-2">
                       <span className="truncate font-medium text-foreground">{prod.product}</span>
                       <span className="font-mono text-warning shrink-0 tabular-nums">
-                        -{formatCurrency(prod.returnAmount, summary.currency)} ({formatNumber(prod.returnLines)} lines)
+                        -{formatCurrency(prod.returnAmount, summary.currency)} (
+                        {formatNumber(prod.returnLines)} lines)
                       </span>
                     </li>
                   ))}

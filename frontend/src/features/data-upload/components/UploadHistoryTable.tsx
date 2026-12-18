@@ -93,32 +93,35 @@ export function UploadHistoryTable({
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="inline-flex items-center gap-1">
-                      {onCancel && (job.canCancel ?? (job.status === 'queued' || job.status === 'processing')) && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onCancel(job.jobId)}
-                          className="h-7 px-2 text-xs text-destructive hover:text-destructive"
-                          aria-label={`Cancel upload ${job.filename}`}
-                        >
-                          <XCircle className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                          Cancel
-                        </Button>
-                      )}
-                      {onRetry && (job.canRetry || job.status === 'failed' || job.status === 'cancelled') && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onRetry(job.jobId)}
-                          className="h-7 px-2 text-xs text-accent hover:text-foreground"
-                          aria-label={`Retry upload ${job.filename}`}
-                        >
-                          <RotateCcw className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                          Retry
-                        </Button>
-                      )}
+                      {onCancel &&
+                        (job.canCancel ??
+                          (job.status === 'queued' || job.status === 'processing')) && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => onCancel(job.jobId)}
+                            className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                            aria-label={`Cancel upload ${job.filename}`}
+                          >
+                            <XCircle className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                            Cancel
+                          </Button>
+                        )}
+                      {onRetry &&
+                        (job.canRetry || job.status === 'failed' || job.status === 'cancelled') && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => onRetry(job.jobId)}
+                            className="h-7 px-2 text-xs text-accent hover:text-foreground"
+                            aria-label={`Retry upload ${job.filename}`}
+                          >
+                            <RotateCcw className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                            Retry
+                          </Button>
+                        )}
                       <Button
                         type="button"
                         variant="ghost"

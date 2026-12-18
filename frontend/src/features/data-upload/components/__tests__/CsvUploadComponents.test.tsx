@@ -328,7 +328,8 @@ describe('CsvUploadView and upload job status components', () => {
                   previousValue: 50,
                   currentValue: 110,
                   relativeShiftPct: 120,
-                  message: 'Average order value increased by 120% compared with your previous upload.',
+                  message:
+                    'Average order value increased by 120% compared with your previous upload.',
                 },
               ],
             },

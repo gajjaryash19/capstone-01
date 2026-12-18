@@ -296,9 +296,7 @@ export function ActionCenterCard() {
         <div className="rounded-lg border border-border/80 bg-surface-elevated/35 p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-xs font-medium text-foreground">
-                What-If Win-Back Simulator
-              </h3>
+              <h3 className="text-xs font-medium text-foreground">What-If Win-Back Simulator</h3>
               <p className="text-[11px] text-foreground-muted">
                 Estimate recovered 90-day sales if you win back {winBackRate}% of{' '}
                 {sleepingPool.length > 0 ? 'sleeping' : 'going-quiet'} customers (

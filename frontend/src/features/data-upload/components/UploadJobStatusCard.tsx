@@ -71,7 +71,9 @@ export function UploadJobStatusCard({
         : Math.max(12, Math.round(((completedStages + 1) / PIPELINE_STAGES.length) * 100))
 
   const isTerminalFail = job.status === 'failed' || job.status === 'cancelled'
-  const showCancel = Boolean(onCancel && (job.canCancel ?? (job.status === 'queued' || job.status === 'processing')))
+  const showCancel = Boolean(
+    onCancel && (job.canCancel ?? (job.status === 'queued' || job.status === 'processing')),
+  )
   const showRetry = Boolean(onRetry && (job.canRetry || isTerminalFail))
 
   return (
@@ -121,11 +123,7 @@ export function UploadJobStatusCard({
           )}
           <Badge
             variant={
-              job.status === 'completed'
-                ? 'success'
-                : isTerminalFail
-                  ? 'destructive'
-                  : 'accent'
+              job.status === 'completed' ? 'success' : isTerminalFail ? 'destructive' : 'accent'
             }
             className="capitalize"
           >

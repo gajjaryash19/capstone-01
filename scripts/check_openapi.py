@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from difflib import unified_diff
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +30,17 @@ def main() -> int:
             "Regenerate it before committing.",
             file=sys.stderr,
         )
+        expected_text = json.dumps(expected, indent=2, sort_keys=True).splitlines()
+        actual_text = json.dumps(actual, indent=2, sort_keys=True).splitlines()
+        diff = unified_diff(
+            expected_text,
+            actual_text,
+            fromfile="docs/api/openapi.json",
+            tofile="FastAPI app.openapi()",
+            lineterm="",
+        )
+        for line in list(diff)[:80]:
+            print(line, file=sys.stderr)
         return 1
 
     print(f"OK: docs/api/openapi.json matches FastAPI schema ({len(actual.get('paths', {}))} paths).")
