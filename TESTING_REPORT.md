@@ -105,3 +105,59 @@ This report records the final verification state and was pushed successfully.
 - Overall coverage is below the requested 80% target. The largest remaining gaps are chart-heavy views, navigation flows, route pages, Supabase initialization, and route prefetch branches.
 - jsdom reports expected non-failing notices for canvas/WebGL and `window.scrollTo()` behavior.
 - Playwright E2E and backend pytest remain separate verification layers and were not counted in the Vitest metrics above.
+
+## What remains to do
+
+Use this checklist to continue the QA work:
+
+### 1. Finish the GitHub delivery workflow
+
+- Check the current status of PR #54 and its CI checks.
+- If PR #54 is closed or stale, create a new PR from `vitest-qa-report` into protected `main`.
+- Merge only after frontend and backend required checks pass.
+- Confirm that the final merge commit appears on the remote `main` branch.
+
+### 2. Raise meaningful frontend coverage toward 80%
+
+Prioritize the lowest-coverage, highest-risk areas:
+
+- `frontend/src/lib/router/prefetch.ts`
+- `frontend/src/lib/router/workspacePrefetch.ts`
+- `frontend/src/components/navigation/WorkspaceLookupDialog.tsx`
+- route pages such as Login, Signup, Password Reset, and Not Found
+- chart components under `frontend/src/features/clv-overview/components/`
+- `frontend/src/features/customer-segments/components/SegmentShareChart.tsx`
+- `frontend/src/lib/supabase.ts`
+- motion and scene-transition branches
+
+For every new test, cover normal behavior, boundary values, error behavior, and asynchronous cleanup where applicable.
+
+### 3. Complete integration and browser testing
+
+- Run the Playwright suite with `npm run test:e2e`.
+- Verify authentication redirects, upload flows, customer browsing, profile actions, responsive controls, and keyboard accessibility in a real browser.
+- Investigate and fix any E2E failures instead of weakening assertions.
+
+### 4. Run backend and data-pipeline verification
+
+- Run the backend pytest suite with the required PostgreSQL test database.
+- Validate migrations against a disposable database.
+- Run data-pipeline tests and verify handoff/model artifacts.
+- Record backend and data-pipeline results separately from Vitest results.
+
+### 5. Clean up remaining test-environment warnings
+
+- Decide whether canvas/WebGL and `window.scrollTo()` jsdom notices should be handled with safe test shims.
+- Keep the behavior assertions that verify graceful fallback when browser APIs are unavailable.
+
+### 6. Improve CI quality gates
+
+- Add a documented coverage command or threshold if the team wants coverage enforced automatically.
+- Keep `@vitest/coverage-v8` synchronized with the installed Vitest version.
+- Review the existing repository-wide Prettier failures separately; do not mass-format unrelated files during QA work.
+
+### 7. Keep the Git workflow safe
+
+- Do not commit `MY_WORK_NOTES.md`, `frontend/coverage/`, secrets, or unrelated user changes.
+- Stage only files belonging to the current testing or bug-fixing task.
+- Push feature-branch commits and use a pull request because `main` is protected.
