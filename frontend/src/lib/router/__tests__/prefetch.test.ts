@@ -1,3 +1,4 @@
+import { createElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prefetchRoute, routeLoaders, shouldAvoidPrefetch } from '../prefetch'
 
@@ -27,8 +28,8 @@ describe('route prefetch policy', () => {
 
   it('invokes each route loader once and suppresses duplicate work', () => {
     const loader = vi.spyOn(routeLoaders, 'landing').mockResolvedValue({
-      LandingPage: () => document.createElement('div'),
-      default: () => document.createElement('div'),
+      LandingPage: () => createElement('div'),
+      default: () => createElement('div'),
     })
 
     prefetchRoute('landing')
