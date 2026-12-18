@@ -2,8 +2,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from email.utils import parsedate_to_datetime
 import threading
-from typing import Dict
+import time
+from typing import Any, Dict
+import urllib.request
 
 import jwt
 from fastapi import Depends, HTTPException, status
@@ -17,9 +20,13 @@ logger = get_logger(__name__)
 
 _ASYMMETRIC_ALGS = {"ES256", "RS256"}
 _ALLOWED_ALGS = _ASYMMETRIC_ALGS | {"HS256"}
+_CLOCK_OFFSET_TTL_SEC = 300.0
+_CLOCK_SKEW_THRESHOLD_SEC = 60
+_CLOCK_LEEWAY_SEC = 60
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 _jwks_clients: Dict[str, PyJWKClient] = {}
+_clock_offsets: Dict[str, tuple[float, int]] = {}
 _jwks_lock = threading.Lock()
 
 
@@ -33,9 +40,10 @@ class AuthenticatedUser:
 
 
 def reset_jwks_cache() -> None:
-    """Clear cached JWKS clients (primarily for test isolation)."""
+    """Clear cached JWKS clients and server clock offsets (primarily for test isolation)."""
     with _jwks_lock:
         _jwks_clients.clear()
+        _clock_offsets.clear()
 
 
 def _unauthorized(message: str = "Authentication required.") -> HTTPException:
@@ -65,6 +73,123 @@ def _get_jwks_client(supabase_url: str) -> PyJWKClient:
     return client
 
 
+def _fetch_server_clock_offset(supabase_url: str) -> int:
+    """Measure offset (server_utc - local_utc) using the HTTPS Date header from Supabase Auth."""
+    jwks_url = f"{supabase_url.rstrip('/')}/auth/v1/.well-known/jwks.json"
+    date_header: str | None = None
+    for method in ("HEAD", "GET"):
+        req = urllib.request.Request(jwks_url, method=method, headers={"Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                date_header = resp.headers.get("Date")
+                break
+        except urllib.error.HTTPError as exc:
+            date_header = exc.headers.get("Date") if exc.headers else None
+            if date_header or exc.code != 405:
+                break
+        except Exception:
+            return 0
+
+    if not date_header:
+        return 0
+    try:
+        server_dt = parsedate_to_datetime(date_header)
+        offset = round(server_dt.timestamp() - time.time())
+        return offset if abs(offset) > _CLOCK_SKEW_THRESHOLD_SEC else 0
+    except Exception:
+        return 0
+
+
+def _get_trusted_clock_offset(supabase_url: str | None, *, force_refresh: bool = False) -> int:
+    """Return cached clock skew offset for HTTPS Supabase instances (0 for local/HTTP test mocks)."""
+    if not supabase_url or not supabase_url.lower().startswith("https://"):
+        return 0
+    cache_key = supabase_url.rstrip("/")
+    now_mono = time.monotonic()
+    with _jwks_lock:
+        cached = _clock_offsets.get(cache_key)
+        if not force_refresh and cached is not None:
+            checked_at, offset = cached
+            if (now_mono - checked_at) < _CLOCK_OFFSET_TTL_SEC:
+                return offset
+
+    offset = _fetch_server_clock_offset(supabase_url)
+    with _jwks_lock:
+        _clock_offsets[cache_key] = (time.monotonic(), offset)
+    if offset != 0:
+        logger.warning(
+            "Local clock differs from Supabase Auth server by %+ds; compensating JWT time validation with server time.",
+            offset,
+        )
+    return offset
+
+
+def _validate_adjusted_timestamps(claims: Dict[str, Any], effective_now: float) -> None:
+    """Strictly verify exp, nbf, and iat against Supabase server-synchronized UTC."""
+    exp = claims.get("exp")
+    if not isinstance(exp, (int, float)):
+        raise _unauthorized("Invalid or expired authentication token.")
+    if float(exp) < effective_now:
+        raise _unauthorized("Invalid or expired authentication token.")
+
+    nbf = claims.get("nbf")
+    if nbf is not None:
+        if not isinstance(nbf, (int, float)) or float(nbf) > effective_now + _CLOCK_LEEWAY_SEC:
+            raise _unauthorized("Invalid or expired authentication token.")
+
+    iat = claims.get("iat")
+    if iat is not None:
+        if not isinstance(iat, (int, float)) or float(iat) > effective_now + _CLOCK_LEEWAY_SEC:
+            raise _unauthorized("Invalid or expired authentication token.")
+
+
+def _decode_jwt_claims(
+    token: str,
+    key: Any,
+    *,
+    algorithms: list[str],
+    audience: str,
+    issuer: str | None,
+    supabase_url: str | None,
+) -> Dict[str, Any]:
+    decode_kwargs: dict[str, Any] = {
+        "algorithms": algorithms,
+        "audience": audience,
+    }
+    if issuer:
+        decode_kwargs["issuer"] = issuer
+
+    clock_offset = _get_trusted_clock_offset(supabase_url)
+    if clock_offset == 0:
+        try:
+            return jwt.decode(
+                token,
+                key,
+                **decode_kwargs,
+                options={"require": ["exp", "sub"]},
+            )
+        except jwt.ImmatureSignatureError:
+            if not supabase_url or not supabase_url.lower().startswith("https://"):
+                raise
+            clock_offset = _get_trusted_clock_offset(supabase_url, force_refresh=True)
+            if clock_offset == 0:
+                raise
+
+    claims = jwt.decode(
+        token,
+        key,
+        **decode_kwargs,
+        options={
+            "require": ["exp", "sub"],
+            "verify_exp": False,
+            "verify_iat": False,
+            "verify_nbf": False,
+        },
+    )
+    _validate_adjusted_timestamps(claims, time.time() + clock_offset)
+    return claims
+
+
 def verify_supabase_jwt(token: str) -> AuthenticatedUser:
     """Verify a Supabase Auth JWT using JWKS (ES256/RS256) or optional HS256 secret."""
     try:
@@ -82,28 +207,29 @@ def verify_supabase_jwt(token: str) -> AuthenticatedUser:
                 raise _unauthorized("Authentication service is not configured.")
             jwks_client = _get_jwks_client(settings.supabase_url)
             signing_key = jwks_client.get_signing_key_from_jwt(token)
-            claims = jwt.decode(
+            claims = _decode_jwt_claims(
                 token,
                 signing_key.key,
                 algorithms=[alg],
                 audience=settings.supabase_jwt_audience,
                 issuer=settings.supabase_issuer,
-                options={"require": ["exp", "sub"]},
+                supabase_url=settings.supabase_url,
             )
         else:
             if not settings.supabase_jwt_secret:
                 raise _unauthorized("Authentication service is not configured.")
-            decode_kwargs: dict = {
-                "algorithms": ["HS256"],
-                "audience": settings.supabase_jwt_audience,
-                "options": {"require": ["exp", "sub"]},
-            }
-            if settings.supabase_issuer:
-                decode_kwargs["issuer"] = settings.supabase_issuer
-            claims = jwt.decode(token, settings.supabase_jwt_secret, **decode_kwargs)
+            claims = _decode_jwt_claims(
+                token,
+                settings.supabase_jwt_secret,
+                algorithms=["HS256"],
+                audience=settings.supabase_jwt_audience,
+                issuer=settings.supabase_issuer,
+                supabase_url=settings.supabase_url,
+            )
     except HTTPException:
         raise
     except jwt.PyJWTError as exc:
+        logger.warning("JWT validation rejected (%s).", type(exc).__name__)
         raise _unauthorized("Invalid or expired authentication token.") from exc
     except Exception as exc:
         logger.warning("JWT verification error (%s).", type(exc).__name__)

@@ -39,7 +39,7 @@ export function LandingView({ isRevealed = true, onHeroFieldReady }: LandingView
   const [mountStage, setMountStage] = useState<number>(0)
 
   useEffect(() => {
-    document.title = 'Vyora — 90-Day Customer Spend Intelligence'
+    document.title = 'Vyora'
     window.scrollTo({ top: 0, behavior: 'instant' })
 
     // Stage below-the-fold sections using React concurrent transitions so cold Hero paint stays responsive
