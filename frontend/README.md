@@ -14,11 +14,11 @@ frontend/src/
 ├── components/
 │   ├── brand/          # VyoraLoader, VyoraDotMark, VyoraStaticLogo, and loader session state
 │   ├── feedback/       # EmptyState, ErrorBoundary, ErrorState, FirstTimeGuideCard
-│   ├── navigation/     # AppHeader, AppSidebar, LineSidebar, ThemeToggle
+│   ├── navigation/     # AppHeader (with dataset switcher), AppSidebar, LineSidebar, ThemeToggle
 │   └── ui/             # Radix-backed and styled primitives (Button, Card, Table, GlossaryTerm, etc.)
 ├── config/             # Startup/runtime env validation (__VYORA_ENV__) and domain glossary
 ├── context/            # ThemeContext/ThemeProvider and AuthContext/AuthProvider
-├── features/           # Domain modules (auth, clv-overview, customer-segments, customers, data-upload, insights, landing, model-evaluation, predictions)
+├── features/           # Domain modules (auth, clv-overview, customer-segments, customers, data-upload, datasets, insights, landing, model-evaluation, predictions)
 ├── hooks/              # Shared React hooks (useTheme, useChartTheme, useDebounce)
 ├── lib/                # apiClient, CSV export sanitizer, formatters, Supabase lazy loader, motion & prefetching
 ├── services/           # Typed API, upload, system health, and Auth service layers

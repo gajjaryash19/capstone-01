@@ -14,6 +14,7 @@ import {
   ReferenceLine,
 } from 'recharts'
 import { analyticsService } from '@/services/analytics'
+import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
 import { GlossaryTerm } from '@/components/ui/GlossaryTerm'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -68,16 +69,19 @@ export function LiveCustomerProfileView() {
   const backToCustomersHref = `/app/customers${fromSearch}`
   const shouldReduceMotion = useReducedMotion()
   const chartHex = useChartTheme()
+  const datasetId = useActiveDatasetId()
 
   const query = useQuery({
-    queryKey: ['analytics', 'customer', customerId],
-    queryFn: () => analyticsService.getCustomer(customerId ?? ''),
+    queryKey: datasetId
+      ? ['analytics', 'customer', customerId, datasetId]
+      : ['analytics', 'customer', customerId],
+    queryFn: () => analyticsService.getCustomer(customerId ?? '', datasetId),
     enabled: Boolean(customerId),
   })
 
   const summaryQuery = useQuery({
-    queryKey: ['analytics', 'summary'],
-    queryFn: () => analyticsService.getSummary(),
+    queryKey: datasetId ? ['analytics', 'summary', datasetId] : ['analytics', 'summary'],
+    queryFn: () => analyticsService.getSummary('all', datasetId),
   })
 
   const customer = query.data
@@ -234,6 +238,90 @@ export function LiveCustomerProfileView() {
             Last purchase: {formatDate(customer.lastPurchaseDate)}
           </div>
         </div>
+      </div>
+
+      {/* Plain-Language Forecast Drivers & Spend Range */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-w-0">
+        <Card className="lg:col-span-7 p-4 sm:p-5 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-foreground">
+              Why this forecast looks like this
+            </h2>
+            <Badge variant="neutral">From customer order history</Badge>
+          </div>
+          <p className="text-xs text-foreground-muted leading-relaxed">
+            {(() => {
+              const orders = customer.totalOrders ?? 0
+              const hist = customer.historicalRevenue
+              const aov = customer.averageOrderValue
+              const recency = customer.rfm?.recencyDays
+              const parts: string[] = [
+                `Placed ${formatNumber(orders)} ${orders === 1 ? 'order' : 'orders'}${hist !== null ? ` (${formatCurrency(hist, currency)} net total)` : ''}.`,
+              ]
+              if (aov !== null) {
+                parts.push(`Typical order size is ${formatCurrency(aov, currency)}.`)
+              }
+              if (recency !== undefined) {
+                parts.push(`Last ordered ${formatNumber(recency)} days before the snapshot cutoff.`)
+              }
+              if (customer.churnRisk === 'high') {
+                parts.push(
+                  'Risk tier is high because it has been a long time since their last order.',
+                )
+              } else if (customer.churnRisk === 'low') {
+                parts.push('Still active compared with past buying cadence.')
+              }
+              if (hist !== null && hist < 0) {
+                parts.push('Net spend is negative because returns exceeded purchases.')
+              }
+              return parts.join(' ')
+            })()}
+          </p>
+        </Card>
+
+        <Card className="lg:col-span-5 p-4 sm:p-5 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-foreground">
+              Expected Spend Range ({customer.prediction?.horizonDays ?? 90} Days)
+            </h2>
+            <Badge variant="accent">
+              {customer.prediction?.confidenceLow !== null &&
+              customer.prediction?.confidenceLow !== undefined &&
+              customer.prediction?.confidenceHigh !== null &&
+              customer.prediction?.confidenceHigh !== undefined
+                ? 'Range interval'
+                : 'Point estimate'}
+            </Badge>
+          </div>
+          {customer.prediction ? (
+            customer.prediction.confidenceLow !== null &&
+            customer.prediction.confidenceHigh !== null ? (
+              <p className="text-xs text-foreground-muted leading-relaxed">
+                Expected range:{' '}
+                <span className="font-mono font-medium text-foreground">
+                  {formatCurrency(customer.prediction.confidenceLow, currency)}
+                </span>{' '}
+                to{' '}
+                <span className="font-mono font-medium text-foreground">
+                  {formatCurrency(customer.prediction.confidenceHigh, currency)}
+                </span>{' '}
+                around the point estimate of{' '}
+                <span className="font-mono text-accent">
+                  {formatCurrency(customer.prediction.predicted90dRevenue, currency)}
+                </span>
+                .
+              </p>
+            ) : (
+              <p className="text-xs text-foreground-muted leading-relaxed">
+                {`Single-point estimate only (${formatCurrency(customer.prediction.predicted90dRevenue, currency)}). Treat individual customer numbers as rough guides — actual future orders vary.`}
+              </p>
+            )
+          ) : (
+            <p className="text-xs text-foreground-muted">
+              No forward prediction record exists for this customer in the latest snapshot.
+            </p>
+          )}
+        </Card>
       </div>
 
       {/* Real Measured Comparison Chart & Model Prediction Spec */}

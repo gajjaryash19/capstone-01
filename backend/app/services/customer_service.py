@@ -56,6 +56,7 @@ def list_customers_paginated(
     db: Session,
     *,
     user_id: str = SYSTEM_OWNER_ID,
+    dataset_id: Optional[str] = None,
     page: int,
     page_size: int,
     q: Optional[str],
@@ -66,7 +67,11 @@ def list_customers_paginated(
     direction: str,
 ) -> PaginatedResponse[CustomerSummary]:
     """Return a paginated, filtered, and sorted customer analytics directory scoped to the user's workspace."""
-    owner_id, dataset_id, latest_run = resolve_workspace_with_run(db, user_id)
+    owner_id, dataset_id, latest_run = resolve_workspace_with_run(
+        db,
+        user_id,
+        dataset_id=dataset_id,
+    )
     latest_metric_date = latest_customer_metric_date_subquery(owner_id, dataset_id)
 
     pred_join_cond = (
@@ -193,9 +198,14 @@ def get_customer_detail_record(
     customer_id: str,
     *,
     user_id: str = SYSTEM_OWNER_ID,
+    dataset_id: Optional[str] = None,
 ) -> CustomerDetail:
     """Retrieve full customer details, latest RFM metrics, and 90-day prediction for the user's workspace."""
-    owner_id, dataset_id, model_run = resolve_workspace_with_run(db, user_id)
+    owner_id, dataset_id, model_run = resolve_workspace_with_run(
+        db,
+        user_id,
+        dataset_id=dataset_id,
+    )
 
     latest_metric_for_customer = (
         select(func.max(CustomerMetric.snapshot_date))

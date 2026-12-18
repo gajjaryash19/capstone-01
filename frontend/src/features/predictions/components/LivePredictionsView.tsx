@@ -24,6 +24,8 @@ import {
   ReferenceLine,
 } from 'recharts'
 import { analyticsService, type CustomerSummaryResponse } from '@/services/analytics'
+import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
+import { ConfidenceQualityBadges } from '@/features/datasets/ConfidenceQualityBadges'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
 import { GlossaryTerm } from '@/components/ui/GlossaryTerm'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -100,6 +102,7 @@ export function LivePredictionsView() {
   const queryClient = useQueryClient()
   const shouldReduceMotion = useReducedMotion()
   const chartHex = useChartTheme()
+  const datasetId = useActiveDatasetId()
 
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -120,12 +123,23 @@ export function LivePredictionsView() {
   }, [])
 
   const summaryQuery = useQuery({
-    queryKey: ['analytics', 'summary'],
-    queryFn: () => analyticsService.getSummary(),
+    queryKey: datasetId ? ['analytics', 'summary', datasetId] : ['analytics', 'summary'],
+    queryFn: () => analyticsService.getSummary('all', datasetId),
   })
 
   const customersQuery = useQuery({
-    queryKey: ['analytics', 'predictions-list', page, pageSize, debouncedQuery, sortField, sortDir],
+    queryKey: datasetId
+      ? [
+          'analytics',
+          'predictions-list',
+          page,
+          pageSize,
+          debouncedQuery,
+          sortField,
+          sortDir,
+          datasetId,
+        ]
+      : ['analytics', 'predictions-list', page, pageSize, debouncedQuery, sortField, sortDir],
     queryFn: () =>
       analyticsService.getCustomers({
         page,
@@ -133,6 +147,7 @@ export function LivePredictionsView() {
         q: debouncedQuery.trim() || undefined,
         sort: sortField,
         dir: sortDir,
+        datasetId,
       }),
     placeholderData: (prev) => prev,
   })
@@ -354,6 +369,12 @@ export function LivePredictionsView() {
               )}
             </Button>
           }
+        />
+        <ConfidenceQualityBadges
+          totalCustomers={summary?.totalCustomers}
+          evaluationStatus={summary?.modelMetadata?.evaluationStatus}
+          showRuleBasedNote
+          className="mt-2"
         />
       </div>
 

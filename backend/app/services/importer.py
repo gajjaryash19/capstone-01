@@ -16,7 +16,7 @@ from backend.app.db.models import (
     EvaluationMetric,
 )
 from backend.app.db.models._constants import DEFAULT_DATASET_ID, SYSTEM_OWNER_ID
-from backend.app.db.queries import iter_chunks, round_decimal
+from backend.app.db.queries import ensure_workspace_and_dataset, iter_chunks, round_decimal
 
 logger = logging.getLogger(__name__)
 CURRENCY_CENT = Decimal("0.01")
@@ -225,6 +225,28 @@ class PipelineImporter:
         # 3. Perform atomic database ingestion inside a transaction
         report = ImportReport(status="in_progress")
         try:
+            date_min = min(
+                (r.last_purchase_date for r in validated_metrics if r.last_purchase_date),
+                default=None,
+            )
+            dataset_display_name = (
+                "UCI Online Retail Demo"
+                if (self.owner_id == SYSTEM_OWNER_ID and self.dataset_id == DEFAULT_DATASET_ID)
+                else self.dataset_id
+            )
+            ensure_workspace_and_dataset(
+                self.db,
+                owner_id=self.owner_id,
+                dataset_id=self.dataset_id,
+                name=dataset_display_name,
+                source_filename=customers_metrics_file.name,
+                currency=model_run_meta.currency,
+                horizon_days=model_run_meta.horizon_days,
+                date_max=model_run_meta.cutoff_date,
+                dataset_status=model_run_meta.status,
+            )
+            _ = date_min
+
             # Step A: Prefetch & bulk upsert Customers and CustomerMetrics
             existing_customers = {
                 row.customer_id: dict(row._mapping)

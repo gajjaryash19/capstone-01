@@ -9,6 +9,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react'
 import type { User, Session, EmailOtpType } from '@supabase/supabase-js'
 import { authService } from '@/services/auth'
+import { resetActiveDataset } from '@/features/datasets/useActiveDataset'
 import { AuthContext, type AuthContextValue } from './AuthContext'
 
 export interface AuthProviderProps {
@@ -185,6 +186,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           setAuthEvent(event)
           if (event === 'SIGNED_OUT') {
             authGenerationRef.current += 1
+            resetActiveDataset()
             setSession(null)
             setUser(null)
             setIsLoading(false)
@@ -365,6 +367,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const signOut = useCallback(async () => {
     authGenerationRef.current += 1
+    resetActiveDataset()
     const { error } = await authService.signOut()
     setUser(null)
     setSession(null)

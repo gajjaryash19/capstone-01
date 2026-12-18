@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import { analyticsService } from '@/services/analytics'
+import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
+import { ConfidenceQualityBadges } from '@/features/datasets/ConfidenceQualityBadges'
+import { ActionCenterCard } from './ActionCenterCard'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
@@ -33,11 +36,12 @@ function getInsightTargetHref(id: string, cohortTarget: string): string {
 }
 
 export function LiveInsightsView() {
+  const datasetId = useActiveDatasetId()
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('all')
 
   const summaryQuery = useQuery({
-    queryKey: ['analytics', 'summary'],
-    queryFn: () => analyticsService.getSummary(),
+    queryKey: datasetId ? ['analytics', 'summary', datasetId] : ['analytics', 'summary'],
+    queryFn: () => analyticsService.getSummary('all', datasetId),
   })
 
   const summary = summaryQuery.data
@@ -83,8 +87,8 @@ export function LiveInsightsView() {
   return (
     <div className="space-y-6 min-w-0">
       <PageHeader
-        title="Insights"
-        description="Rule-based customer action signals prioritizing retention risk and high-expectation cohorts."
+        title="Insights & Action Center"
+        description="Customer outreach queues and rule-based cohort signals telling you who needs attention first."
         badge={
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant="neutral">{insights.length} Active Items</Badge>
@@ -92,6 +96,14 @@ export function LiveInsightsView() {
           </div>
         }
       />
+
+      <ConfidenceQualityBadges
+        totalCustomers={summary?.totalCustomers}
+        evaluationStatus={summary?.modelMetadata?.evaluationStatus}
+        showRuleBasedNote
+      />
+
+      <ActionCenterCard />
 
       {insights.length > 0 ? (
         <>

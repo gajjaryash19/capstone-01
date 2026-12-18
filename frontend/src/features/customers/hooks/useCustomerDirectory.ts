@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { downloadCsvReport } from '@/lib/csv'
 import { analyticsService, type CustomerSummaryResponse } from '@/services/analytics'
+import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
 import type {
   CustomerListItem,
   CustomerSegmentFilter,
@@ -45,6 +46,7 @@ export function useCustomerDirectory() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [exportSuccess, setExportSuccess] = useState(false)
   const exportTimerRef = useRef<number | null>(null)
+  const datasetId = useActiveDatasetId()
 
   useEffect(() => {
     return () => {
@@ -74,17 +76,30 @@ export function useCustomerDirectory() {
   const pageSize = Math.min(100, Math.max(1, parseInt(searchParams.get('size') || '10', 10) || 10))
 
   const customerQuery = useQuery({
-    queryKey: [
-      'analytics',
-      'customers',
-      page,
-      pageSize,
-      searchQuery.trim(),
-      segmentFilter,
-      churnRiskFilter,
-      sortField,
-      sortDirection,
-    ],
+    queryKey: datasetId
+      ? [
+          'analytics',
+          'customers',
+          page,
+          pageSize,
+          searchQuery.trim(),
+          segmentFilter,
+          churnRiskFilter,
+          sortField,
+          sortDirection,
+          datasetId,
+        ]
+      : [
+          'analytics',
+          'customers',
+          page,
+          pageSize,
+          searchQuery.trim(),
+          segmentFilter,
+          churnRiskFilter,
+          sortField,
+          sortDirection,
+        ],
     queryFn: () =>
       analyticsService.getCustomers({
         page,
@@ -94,12 +109,13 @@ export function useCustomerDirectory() {
         churnRisk: churnRiskFilter === 'all' ? undefined : churnRiskFilter,
         sort: sortField,
         dir: sortDirection,
+        datasetId,
       }),
   })
 
   const summaryQuery = useQuery({
-    queryKey: ['analytics', 'summary'],
-    queryFn: () => analyticsService.getSummary(),
+    queryKey: datasetId ? ['analytics', 'summary', datasetId] : ['analytics', 'summary'],
+    queryFn: () => analyticsService.getSummary('all', datasetId),
   })
 
   const updateParams = useCallback(

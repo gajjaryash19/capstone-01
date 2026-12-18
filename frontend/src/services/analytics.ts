@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/api-client'
+import { getActiveDatasetId } from '@/features/datasets/useActiveDataset'
 
 export interface CustomerSummaryResponse {
   id: string
@@ -157,12 +158,66 @@ export interface ModelEvaluationResponse {
   limitations: string[]
 }
 
+export interface WorkspaceDatasetItem {
+  datasetId: string
+  ownerId: string
+  name: string
+  sourceFilename: string | null
+  currency: string
+  horizonDays: number
+  dateMin: string | null
+  dateMax: string | null
+  status: string
+  customerCount: number
+  modelRunId: string | null
+  isDemo: boolean
+  isEditable: boolean
+  createdAt: string | null
+}
+
+export interface DatasetListResponse {
+  workspaceName: string
+  activeDatasetId: string
+  activeOwnerId: string
+  datasets: WorkspaceDatasetItem[]
+}
+
+export interface DatasetUpdatePayload {
+  name?: string
+  currency?: string
+  horizonDays?: number
+}
+
+export interface ActionCustomerItem {
+  customerId: string
+  name: string | null
+  country: string | null
+  segment: string | null
+  churnRisk: string | null
+  recencyDays: number
+  totalOrders: number
+  historicalRevenue: number
+  predictedClv: number | null
+  pActive: number | null
+  reason: string
+}
+
+export interface ActionCenterResponse {
+  datasetId: string
+  currency: string
+  cutoffDate: string | null
+  bestGoingQuiet: ActionCustomerItem[]
+  likelyToBuySoon: ActionCustomerItem[]
+  sleepingCustomers: ActionCustomerItem[]
+}
+
 export interface CustomerListParams {
   page: number
   pageSize: number
   q?: string
   segment?: string
   churnRisk?: string
+  datasetId?: string | null
   sort:
     | 'name'
     | 'historicalRevenue'
@@ -184,9 +239,16 @@ function toQueryString(params: Record<string, string | number | undefined>) {
   return search.toString()
 }
 
+function resolveDatasetId(explicitDatasetId?: string | null): string | undefined {
+  const chosen = explicitDatasetId !== undefined ? explicitDatasetId : getActiveDatasetId()
+  return chosen || undefined
+}
+
 export const analyticsService = {
-  getSummary: (segment = 'all') =>
-    apiClient<DashboardSummaryResponse>(`/api/v1/summary?${toQueryString({ segment })}`),
+  getSummary: (segment = 'all', datasetId?: string | null) =>
+    apiClient<DashboardSummaryResponse>(
+      `/api/v1/summary?${toQueryString({ segment, datasetId: resolveDatasetId(datasetId) })}`,
+    ),
 
   getCustomers: (params: CustomerListParams) =>
     apiClient<PaginatedResponse<CustomerSummaryResponse>>(
@@ -198,11 +260,41 @@ export const analyticsService = {
         churnRisk: params.churnRisk,
         sort: params.sort,
         dir: params.dir,
+        datasetId: resolveDatasetId(params.datasetId),
       })}`,
     ),
 
-  getCustomer: (customerId: string) =>
-    apiClient<CustomerDetailResponse>(`/api/v1/customers/${encodeURIComponent(customerId)}`),
+  getCustomer: (customerId: string, datasetId?: string | null) => {
+    const query = toQueryString({ datasetId: resolveDatasetId(datasetId) })
+    const base = `/api/v1/customers/${encodeURIComponent(customerId)}`
+    return apiClient<CustomerDetailResponse>(query ? `${base}?${query}` : base)
+  },
 
-  getModelEvaluation: () => apiClient<ModelEvaluationResponse>('/api/v1/model/evaluation'),
+  getModelEvaluation: (datasetId?: string | null) => {
+    const query = toQueryString({ datasetId: resolveDatasetId(datasetId) })
+    return apiClient<ModelEvaluationResponse>(
+      query ? `/api/v1/model/evaluation?${query}` : '/api/v1/model/evaluation',
+    )
+  },
+
+  getDatasets: () => apiClient<DatasetListResponse>('/api/v1/datasets'),
+
+  updateDataset: (datasetId: string, payload: DatasetUpdatePayload) =>
+    apiClient<WorkspaceDatasetItem>(`/api/v1/datasets/${encodeURIComponent(datasetId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteDataset: (datasetId: string) =>
+    apiClient<void>(`/api/v1/datasets/${encodeURIComponent(datasetId)}`, {
+      method: 'DELETE',
+    }),
+
+  getActions: (limit = 15, datasetId?: string | null) =>
+    apiClient<ActionCenterResponse>(
+      `/api/v1/actions?${toQueryString({
+        limit,
+        datasetId: resolveDatasetId(datasetId),
+      })}`,
+    ),
 }

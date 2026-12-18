@@ -56,7 +56,17 @@ def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = Fals
     print("\n[2/4] Inspecting database tables & migrations...")
     inspector = inspect(engine)
     existing_tables = inspector.get_table_names()
-    required_tables = ["customers", "customer_metrics", "model_runs", "predictions", "evaluation_metrics"]
+    required_tables = [
+        "customers",
+        "customer_metrics",
+        "model_runs",
+        "predictions",
+        "evaluation_metrics",
+        "workspaces",
+        "datasets",
+        "upload_jobs",
+        "validation_reports",
+    ]
     missing_tables = [t for t in required_tables if t not in existing_tables]
 
     if missing_tables:
@@ -76,7 +86,7 @@ def check_supabase_connection(auto_migrate: bool = False, auto_seed: bool = Fals
         else:
             print("  [!] Tables not found. Run 'python -m alembic upgrade head' or run this CLI with --migrate")
     else:
-        print(f"  [+] All 5 core tables exist: {', '.join(required_tables)}")
+        print(f"  [+] All {len(required_tables)} schema tables exist.")
 
     missing_tables = [table for table in required_tables if table not in existing_tables]
     if missing_tables:

@@ -3,4 +3,6 @@
 /frontend/     @REPLACE-M4
 /backend/      @REPLACE-M3
 /data-pipeline/ @REPLACE-M2
+/clv_core/     @REPLACE-M1
 /docs/         @REPLACE-M1
+/ROADMAP.md    @REPLACE-M1

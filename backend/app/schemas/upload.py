@@ -2,6 +2,33 @@ from typing import Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 
+DateFormatChoice = Literal["auto", "day_first", "month_first"]
+DecimalSeparatorChoice = Literal[".", ","]
+
+
+class ValidationCheckItem(BaseModel):
+    key: str
+    label: str
+    status: Literal["pass", "warn", "fail"]
+    metric: str
+    message: str
+
+
+class ValidationSamplePair(BaseModel):
+    raw: Optional[str] = None
+    parsed: Optional[str] = None
+
+
+class ValidationReportResponse(BaseModel):
+    verdict: Literal["pass", "warn", "fail"]
+    checks: List[ValidationCheckItem] = Field(default_factory=list)
+    dateSamples: List[ValidationSamplePair] = Field(default_factory=list)
+    amountSamples: List[ValidationSamplePair] = Field(default_factory=list)
+    cleanRows: int = 0
+    rawRows: int = 0
+    customerCount: int = 0
+
+
 class CsvColumnMapping(BaseModel):
     customerId: str = Field(..., min_length=1, description="Column containing unique customer identifier")
     invoiceDate: str = Field(..., min_length=1, description="Column containing transaction date/timestamp")
@@ -33,6 +60,10 @@ class SuggestedCsvMapping(BaseModel):
 class CsvPreviewRequest(BaseModel):
     filename: str = Field(..., min_length=1, max_length=255)
     csvText: str = Field(..., min_length=1, max_length=26_000_000)
+    mapping: Optional[CsvColumnMapping] = None
+    dateFormat: DateFormatChoice = "auto"
+    decimalSeparator: DecimalSeparatorChoice = "."
+    horizonDays: int = Field(90, ge=30, le=365)
 
 
 class CsvPreviewResponse(BaseModel):
@@ -41,6 +72,7 @@ class CsvPreviewResponse(BaseModel):
     totalRows: int
     sampleRows: List[Dict[str, Optional[str]]]
     suggestedMapping: SuggestedCsvMapping
+    validationReport: Optional[ValidationReportResponse] = None
 
 
 class CsvAnalyzeRequest(BaseModel):
@@ -49,10 +81,14 @@ class CsvAnalyzeRequest(BaseModel):
     mapping: CsvColumnMapping
     currency: str = Field("GBP", min_length=3, max_length=3, pattern="^[A-Za-z]{3}$")
     horizonDays: int = Field(90, ge=30, le=365)
+    dateFormat: DateFormatChoice = "auto"
+    decimalSeparator: DecimalSeparatorChoice = "."
+    datasetName: Optional[str] = Field(None, min_length=1, max_length=255)
 
 
 class UploadJobResponse(BaseModel):
     jobId: str
+    datasetId: Optional[str] = None
     filename: str
     status: str
     stage: str
@@ -65,6 +101,7 @@ class UploadJobResponse(BaseModel):
     cutoffDate: Optional[str] = None
     evaluationMode: Optional[str] = None
     summaryNotes: Optional[Dict[str, object]] = None
+    validationReport: Optional[ValidationReportResponse] = None
     errorMessage: Optional[str] = None
     createdAt: str
     completedAt: Optional[str] = None

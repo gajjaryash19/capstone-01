@@ -1,7 +1,7 @@
 # data-pipeline (owner: M2)
 
 Offline batch workflow: raw UCI workbook -> audited clean lines -> customer snapshots -> model and baseline evaluation -> CSV and JSON exports.
-The cleaning policy remains **proposed** and generated outputs remain **provisional** until M1/M3 approval.
+The cleaning policy is **approved** (`m1-cleaning-policy-approved-v1`) and shared between `data-pipeline/` and `backend/` through the root `clv_core/` package.
 
 ## Run it (from the repository root)
 ```bash
@@ -24,13 +24,6 @@ The workbook stays local; raw/processed data and fitted model binaries are ignor
 
 ## Status and manual remaining work
 
-The committed exports and evaluation report are measured artifacts from a previously
-provided UCI workbook, not demo-generated numbers, but their cleaning policy is still
-proposed and they are not approved production data. The original workbook is not included
-in this checkout or the M2 package, so those results cannot be regenerated here.
+The committed exports and evaluation report are measured historical artifacts from a previously provided UCI workbook, not demo-generated numbers; `clv_core/config.py` and `data-pipeline/exports/` now carry `policy_status = "approved"`. The original workbook is not committed to Git, so regenerating full UCI exports requires placing `online_retail_II.xlsx` locally.
 
-Before calling outputs official, M1/M2/M3 must approve cleaning rules and review the fixed
-test, three rolling windows, cleaning sensitivity scenarios, gains/lift, and model
-comparisons. Random Forest remains the shipped forecast until another candidate clearly
-beats the baselines under an agreed selection rule. Keep the workbook local and regenerate
-all artifacts from the exact reviewed code and data.
+Online-uploaded CSV workspaces execute the exact same `clv_core` cleaning, RFM feature snapshot, and Random Forest model logic live inside the backend.

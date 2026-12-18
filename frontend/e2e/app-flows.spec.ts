@@ -254,6 +254,49 @@ async function setupVyoraMocks(page: Page, state: MockState) {
         body: JSON.stringify({ app_name: 'Vyora', version: '0.1.0', status: 'ok' }),
       })
     }
+    if (path === '/api/v1/datasets' && request.method() === 'GET') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          workspaceName: 'My Store Workspace',
+          activeDatasetId: 'demo-uci-retail-v1',
+          activeOwnerId: 'system',
+          datasets: [
+            {
+              datasetId: 'demo-uci-retail-v1',
+              ownerId: 'system',
+              name: 'Demo: Online Retail II (Reference)',
+              sourceFilename: 'online_retail_II.xlsx',
+              currency: 'GBP',
+              horizonDays: 90,
+              dateMin: '2009-12-01',
+              dateMax: '2011-12-10',
+              status: 'ready',
+              customerCount: 2,
+              modelRunId: 'csv_e2e_2025-11-26',
+              isDemo: true,
+              isEditable: false,
+              createdAt: '2025-11-27T09:30:00Z',
+            },
+          ],
+        }),
+      })
+    }
+    if (path === '/api/v1/actions' && request.method() === 'GET') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          datasetId: 'demo-uci-retail-v1',
+          currency: 'GBP',
+          cutoffDate: '2025-11-26',
+          bestGoingQuiet: [],
+          likelyToBuySoon: [],
+          sleepingCustomers: [],
+        }),
+      })
+    }
     if (path === '/api/v1/summary') {
       return route.fulfill({
         status: 200,

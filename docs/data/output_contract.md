@@ -1,8 +1,8 @@
 # M2 data output contract
 
-**Status: Proposed. M2, M3, and M1 must approve the field mapping before database import.**
+**Status: Approved by M1 (Tech Lead) (`m1-cleaning-policy-approved-v1`). Implemented in `clv_core/` and verified against PostgreSQL Schema v2.**
 
-The source pipeline writes CSV analysis artifacts and JSON files for the M3 importer into `data-pipeline/exports/`. Dates use ISO `YYYY-MM-DD`; monetary values are numeric GBP amounts rounded to two decimals in tabular exports. Source customer IDs are emitted as strings in the JSON handoff without fabricating `CUST-XXXX` identifiers. Each run records the proposed policy version and status until M1/M3 approve it.
+The source pipeline writes CSV analysis artifacts and JSON files for the M3 importer into `data-pipeline/exports/`. Dates use ISO `YYYY-MM-DD`; monetary values are numeric GBP amounts rounded to two decimals in tabular exports. Source customer IDs are emitted as strings in the JSON handoff without fabricating `CUST-XXXX` identifiers. Each run records the approved `policy_version` (`m1-cleaning-policy-approved-v1`) and `policy_status` (`approved`).
 
 ## Files
 
@@ -49,7 +49,7 @@ The source pipeline writes CSV analysis artifacts and JSON files for the M3 impo
 - Rolling-origin CSVs are analysis artifacts and are not sent through the current M3 importer, which accepts only `train`, `validation`, and `test` split names.
 - The fixed evaluation also compares Gradient Boosting and an exploratory two-step buy/spend candidate. Random Forest remains the production model until the team approves a selection rule.
 - `model_run.json` and the handoff run metadata record `seed`, `code_commit`, `data_hash`, and whether tracked code files were modified at run time.
-- `policy_status` remains `proposed` until project owners approve the policy; importing these files does not itself approve the policy or make the forecasts production results.
+- `policy_status` is set to `approved` under `m1-cleaning-policy-approved-v1`; the historical UCI batch snapshot remains clearly timestamped so offline baseline artifacts are never mistaken for live tenant data.
 
 ## Import behavior and remaining approvals
 
@@ -57,4 +57,4 @@ The implemented importer accepts finite signed `monetary_value`, `historical_rev
 
 Unavailable names, email, company, status, segment, churn risk, churn probability, confidence intervals, and predicted order counts remain null/omitted; they are not inferred by this pipeline. When an existing customer record already has profile attributes from another source, a null M2 field leaves that existing value untouched.
 
-The import path is implemented, but M1/M2/M3 still need to approve the proposed cleaning rules, target/cutoff definition, and whether the model is suitable for the project's intended use. No PostgreSQL migration or import has been run against a provisioned disposable PostgreSQL database in this checkout.
+The cleaning policy (`m1-cleaning-policy-approved-v1`), shared `clv_core/` engine, and PostgreSQL Schema v2 import path are approved and verified by automated tests against a real PostgreSQL instance. Note: existing historical baseline numbers in `data-pipeline/exports/` are historical UCI Online Retail II artifacts and should be regenerated whenever updating the source workbook.

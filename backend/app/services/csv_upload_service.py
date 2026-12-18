@@ -6,11 +6,10 @@ import io
 import json
 import re
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any, Dict, List, Optional, Tuple
 
-import numpy as np
 import pandas as pd
 from sqlalchemy import func, insert, select
 from sqlalchemy.orm import Session
@@ -22,15 +21,20 @@ from backend.app.db.models import (
     ModelRun,
     Prediction,
     UploadJob,
+    ValidationReport,
 )
-from backend.app.db.queries import iter_chunks, round_decimal
+from backend.app.db.queries import ensure_workspace_and_dataset, iter_chunks, round_decimal
 from backend.app.ml.clv_trainer import train_and_predict_clv
 from backend.app.schemas.upload import (
     CsvColumnMapping,
     CsvPreviewResponse,
+    DateFormatChoice,
+    DecimalSeparatorChoice,
     SuggestedCsvMapping,
+    ValidationReportResponse,
 )
 from backend.app.services.segmentation import classify_rfm_customer
+from clv_core.cleaning import clean_csv_transactions, validate_csv_transactions
 
 CENT = Decimal("0.01")
 EVAL_PRECISION = Decimal("0.0001")
@@ -223,8 +227,16 @@ def suggest_column_mapping(columns: List[str]) -> SuggestedCsvMapping:
     )
 
 
-def preview_csv(filename: str, csv_text: str) -> CsvPreviewResponse:
-    """Parse an uploaded CSV sample and return columns, sample rows, and suggested mappings."""
+def preview_csv(
+    filename: str,
+    csv_text: str,
+    *,
+    mapping: Optional[CsvColumnMapping] = None,
+    date_format: DateFormatChoice = "auto",
+    decimal_separator: DecimalSeparatorChoice = ".",
+    horizon_days: int = 90,
+) -> CsvPreviewResponse:
+    """Parse an uploaded CSV sample, suggest mappings, and build a pre-training validation report."""
     cleaned_text = csv_text.lstrip("\ufeff")
     if not cleaned_text.strip():
         raise ValueError("Uploaded CSV file is empty.")
@@ -236,149 +248,71 @@ def preview_csv(filename: str, csv_text: str) -> CsvPreviewResponse:
         for row in sample_df.to_dict(orient="records")
     ]
     total_rows = _count_csv_data_rows(cleaned_text)
+    suggested = suggest_column_mapping(columns)
+
+    effective_mapping = mapping
+    if (
+        effective_mapping is None
+        and suggested.customerId
+        and suggested.invoiceDate
+        and (
+            (suggested.amountMode == "line_total" and suggested.amountColumn)
+            or (
+                suggested.amountMode == "quantity_x_price"
+                and suggested.quantityColumn
+                and suggested.unitPriceColumn
+            )
+        )
+    ):
+        effective_mapping = CsvColumnMapping(
+            customerId=suggested.customerId,
+            invoiceDate=suggested.invoiceDate,
+            invoiceId=suggested.invoiceId,
+            amountMode=suggested.amountMode,
+            amountColumn=suggested.amountColumn,
+            quantityColumn=suggested.quantityColumn,
+            unitPriceColumn=suggested.unitPriceColumn,
+            countryColumn=suggested.countryColumn,
+            customerNameColumn=suggested.customerNameColumn,
+            customerEmailColumn=suggested.customerEmailColumn,
+            segmentColumn=suggested.segmentColumn,
+        )
+
+    validation_report: Optional[ValidationReportResponse] = None
+    if effective_mapping is not None and total_rows > 0:
+        full_df = _read_csv_dataframe(cleaned_text)
+        report_dict = validate_csv_transactions(
+            full_df,
+            effective_mapping,
+            date_format=date_format,
+            decimal_separator=decimal_separator,
+            horizon_days=horizon_days,
+        )
+        validation_report = ValidationReportResponse(**report_dict)
 
     return CsvPreviewResponse(
         filename=filename,
         columns=columns,
         totalRows=total_rows,
         sampleRows=sample_rows,
-        suggestedMapping=suggest_column_mapping(columns),
+        suggestedMapping=suggested,
+        validationReport=validation_report,
     )
-
-
-def _parse_numeric_series(series: pd.Series) -> pd.Series:
-    cleaned = (
-        series.astype(str)
-        .str.strip()
-        .str.replace(r"[,£$€¥₹\s]", "", regex=True)
-        .replace({"": np.nan, "nan": np.nan, "None": np.nan, "null": np.nan, "N/A": np.nan})
-    )
-    return pd.to_numeric(cleaned, errors="coerce")
 
 
 def _clean_transactions(
     df_raw: pd.DataFrame,
     mapping: CsvColumnMapping,
+    *,
+    date_format: DateFormatChoice = "auto",
+    decimal_separator: DecimalSeparatorChoice = ".",
 ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
-    required_cols = [mapping.customerId, mapping.invoiceDate]
-    if mapping.amountMode == "line_total":
-        if not mapping.amountColumn:
-            raise ValueError("Please map an Amount / Total column for line_total mode.")
-        required_cols.append(mapping.amountColumn)
-    else:
-        if not mapping.quantityColumn or not mapping.unitPriceColumn:
-            raise ValueError("Please map both Quantity and Unit Price columns.")
-        required_cols.extend([mapping.quantityColumn, mapping.unitPriceColumn])
-
-    for optional_col in (
-        mapping.invoiceId,
-        mapping.countryColumn,
-        mapping.customerNameColumn,
-        mapping.customerEmailColumn,
-        mapping.segmentColumn,
-    ):
-        if optional_col:
-            required_cols.append(optional_col)
-
-    missing_cols = [col for col in required_cols if col not in df_raw.columns]
-    if missing_cols:
-        raise ValueError(f"Mapped columns not found in CSV: {', '.join(missing_cols)}")
-
-    raw_count = int(len(df_raw))
-    if raw_count == 0:
-        raise ValueError("Uploaded CSV contains headers but zero data rows.")
-
-    work = pd.DataFrame(index=df_raw.index)
-    cust_series = df_raw[mapping.customerId].astype(str).str.strip()
-    cust_series = cust_series.where(
-        df_raw[mapping.customerId].notna()
-        & (cust_series != "")
-        & (cust_series.str.lower() != "nan")
+    return clean_csv_transactions(
+        df_raw,
+        mapping,
+        date_format=date_format,
+        decimal_separator=decimal_separator,
     )
-    cust_series = cust_series.str.replace(r"^(\d+)\.0$", r"\1", regex=True).str.slice(0, 64)
-    work["customer_id"] = cust_series
-
-    work["invoice_date"] = pd.to_datetime(df_raw[mapping.invoiceDate], errors="coerce")
-    if work["invoice_date"].dt.tz is not None:
-        work["invoice_date"] = work["invoice_date"].dt.tz_localize(None)
-
-    if mapping.amountMode == "line_total":
-        work["line_revenue"] = _parse_numeric_series(df_raw[mapping.amountColumn])
-    else:
-        qty = _parse_numeric_series(df_raw[mapping.quantityColumn])
-        unit_price = _parse_numeric_series(df_raw[mapping.unitPriceColumn])
-        work["line_revenue"] = qty * unit_price
-
-    if mapping.invoiceId:
-        inv = df_raw[mapping.invoiceId].astype(str).str.strip()
-        inv = inv.where(
-            df_raw[mapping.invoiceId].notna() & (inv != ""),
-            other="ROW-" + df_raw.index.astype(str),
-        )
-        work["invoice"] = inv
-    else:
-        work["invoice"] = (
-            "SYN-"
-            + work["customer_id"].fillna("missing")
-            + "_"
-            + work["invoice_date"].dt.strftime("%Y-%m-%d").fillna("na")
-        )
-
-    for target_col, src_col, max_len in (
-        ("country", mapping.countryColumn, 100),
-        ("name", mapping.customerNameColumn, 255),
-        ("email", mapping.customerEmailColumn, 255),
-        ("source_segment", mapping.segmentColumn, 50),
-    ):
-        if src_col:
-            val = df_raw[src_col].astype(str).str.strip()
-            val = val.where(df_raw[src_col].notna() & (val != "") & (val.str.lower() != "nan"))
-            work[target_col] = val.str.slice(0, max_len)
-        else:
-            work[target_col] = None
-
-    dropped_missing_customer = int(work["customer_id"].isna().sum())
-    dropped_invalid_date = int(work["invoice_date"].isna().sum())
-    dropped_invalid_amount = int((~np.isfinite(work["line_revenue"].fillna(np.nan))).sum())
-
-    valid_mask = (
-        work["customer_id"].notna()
-        & work["invoice_date"].notna()
-        & work["line_revenue"].notna()
-        & np.isfinite(work["line_revenue"])
-    )
-    clean = work.loc[valid_mask].copy()
-
-    if len(clean) == 0:
-        raise ValueError(
-            "No valid rows remained after cleaning missing customer IDs, dates, and amounts."
-        )
-
-    dup_subset = ["customer_id", "invoice", "invoice_date", "line_revenue"]
-    dup_mask = clean.duplicated(subset=dup_subset, keep="first")
-    dup_count = int(dup_mask.sum())
-    if dup_count > 0:
-        clean = clean.loc[~dup_mask].copy()
-
-    clean["is_cancellation"] = (
-        clean["invoice"].str.upper().str.startswith("C") | (clean["line_revenue"] < 0)
-    )
-
-    sales_customers = set(clean.loc[~clean["is_cancellation"], "customer_id"].unique())
-    if not sales_customers:
-        clean["is_cancellation"] = False
-
-    notes = {
-        "raw_rows": raw_count,
-        "clean_rows": int(len(clean)),
-        "dropped_missing_customer": dropped_missing_customer,
-        "dropped_invalid_date": dropped_invalid_date,
-        "dropped_invalid_amount": dropped_invalid_amount,
-        "duplicate_rows_removed": dup_count,
-        "date_min": clean["invoice_date"].min().date().isoformat(),
-        "date_max": clean["invoice_date"].max().date().isoformat(),
-    }
-    return clean, notes
 
 
 def process_csv_upload_job(
@@ -388,8 +322,12 @@ def process_csv_upload_job(
     mapping: CsvColumnMapping,
     currency: str,
     horizon_days: int,
+    *,
+    date_format: DateFormatChoice = "auto",
+    decimal_separator: DecimalSeparatorChoice = ".",
+    dataset_name: Optional[str] = None,
 ) -> None:
-    """Execute cleaning, dynamic modeling, RFM scoring, and tenant-scoped persistence for an UploadJob."""
+    """Execute validation, cleaning, dynamic modeling, RFM scoring, and tenant-scoped persistence."""
     job = db.get(UploadJob, job_id)
     if not job:
         return
@@ -400,7 +338,25 @@ def process_csv_upload_job(
         db.commit()
 
         df_raw = _read_csv_dataframe(csv_text)
-        clean, notes = _clean_transactions(df_raw, mapping)
+        validation_report = validate_csv_transactions(
+            df_raw,
+            mapping,
+            date_format=date_format,
+            decimal_separator=decimal_separator,
+            horizon_days=horizon_days,
+        )
+        if validation_report["verdict"] == "fail":
+            failed_msgs = "; ".join(
+                c["message"] for c in validation_report["checks"] if c["status"] == "fail"
+            )
+            raise ValueError(failed_msgs or "CSV validation failed before training.")
+
+        clean, notes = _clean_transactions(
+            df_raw,
+            mapping,
+            date_format=date_format,
+            decimal_separator=decimal_separator,
+        )
         job.raw_rows = notes["raw_rows"]
         job.clean_rows = notes["clean_rows"]
         job.stage = "modeling"
@@ -545,7 +501,29 @@ def process_csv_upload_job(
         ]
 
         job.stage = "persisting"
+        ensure_workspace_and_dataset(
+            db,
+            owner_id=owner_id,
+            dataset_id=dataset_id,
+            name=(dataset_name.strip() if dataset_name else job.filename),
+            source_filename=job.filename,
+            currency=currency.upper(),
+            horizon_days=horizon_days,
+            date_min=date.fromisoformat(notes["date_min"]),
+            date_max=date.fromisoformat(notes["date_max"]),
+            dataset_status="ready",
+        )
         db.add(model_run)
+        db.add(
+            ValidationReport(
+                report_id=f"vr_{job_id[:24]}",
+                owner_id=owner_id,
+                dataset_id=dataset_id,
+                job_id=job.job_id,
+                verdict=validation_report["verdict"],
+                checks_json=json.dumps(validation_report),
+            )
+        )
         for chunk in iter_chunks(customer_rows):
             db.execute(insert(Customer), chunk)
         db.flush()
@@ -560,6 +538,7 @@ def process_csv_upload_job(
 
         job.status = "completed"
         job.stage = "completed"
+        job.dataset_id = dataset_id
         job.customers_processed = len(customer_rows)
         job.model_run_id = model_run_id
         job.cutoff_date = cutoff_date
@@ -587,9 +566,11 @@ def create_upload_job(
     horizon_days: int,
 ) -> UploadJob:
     """Persist a queued UploadJob row and return it."""
+    job_id = uuid.uuid4().hex
     job = UploadJob(
-        job_id=uuid.uuid4().hex,
+        job_id=job_id,
         owner_id=owner_id,
+        dataset_id=job_id,
         filename=filename[:255],
         status="queued",
         stage="queued",

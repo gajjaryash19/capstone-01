@@ -1,5 +1,31 @@
 import { apiClient } from '@/lib/api-client'
 
+export type DateFormatChoice = 'auto' | 'day_first' | 'month_first'
+export type DecimalSeparatorChoice = '.' | ','
+
+export interface ValidationCheckItem {
+  key: string
+  label: string
+  status: 'pass' | 'warn' | 'fail'
+  metric: string
+  message: string
+}
+
+export interface ValidationSamplePair {
+  raw: string | null
+  parsed: string | null
+}
+
+export interface ValidationReportResponse {
+  verdict: 'pass' | 'warn' | 'fail'
+  checks: ValidationCheckItem[]
+  dateSamples: ValidationSamplePair[]
+  amountSamples: ValidationSamplePair[]
+  cleanRows: number
+  rawRows: number
+  customerCount: number
+}
+
 export type AmountMode = 'line_total' | 'quantity_x_price'
 
 export interface CsvColumnMapping {
@@ -36,6 +62,7 @@ export interface CsvPreviewResponse {
   totalRows: number
   sampleRows: Array<Record<string, string | null>>
   suggestedMapping: SuggestedCsvMapping
+  validationReport?: ValidationReportResponse | null
 }
 
 export interface CsvAnalyzeRequest {
@@ -44,6 +71,9 @@ export interface CsvAnalyzeRequest {
   mapping: CsvColumnMapping
   currency: string
   horizonDays?: number
+  dateFormat?: DateFormatChoice
+  decimalSeparator?: DecimalSeparatorChoice
+  datasetName?: string
 }
 
 export interface UploadSummaryNotes {
@@ -72,6 +102,8 @@ export interface UploadJobResponse {
   cutoffDate: string | null
   evaluationMode: string | null
   summaryNotes: UploadSummaryNotes | null
+  datasetId?: string | null
+  validationReport?: ValidationReportResponse | null
   errorMessage: string | null
   createdAt: string
   completedAt: string | null
@@ -80,12 +112,27 @@ export interface UploadJobResponse {
 const UPLOAD_TIMEOUT_MS = 60_000
 
 export const uploadsService = {
-  previewCsv: (filename: string, csvText: string) =>
-    apiClient<CsvPreviewResponse>('/api/v1/uploads/preview', {
+  previewCsv: (
+    filename: string,
+    csvText: string,
+    options?: {
+      mapping?: CsvColumnMapping
+      dateFormat?: DateFormatChoice
+      decimalSeparator?: DecimalSeparatorChoice
+      horizonDays?: number
+    },
+  ) => {
+    const body: Record<string, unknown> = { filename, csvText }
+    if (options?.mapping) body.mapping = options.mapping
+    if (options?.dateFormat) body.dateFormat = options.dateFormat
+    if (options?.decimalSeparator) body.decimalSeparator = options.decimalSeparator
+    if (options?.horizonDays !== undefined) body.horizonDays = options.horizonDays
+    return apiClient<CsvPreviewResponse>('/api/v1/uploads/preview', {
       method: 'POST',
-      body: JSON.stringify({ filename, csvText }),
+      body: JSON.stringify(body),
       timeoutMs: UPLOAD_TIMEOUT_MS,
-    }),
+    })
+  },
 
   analyzeCsv: (payload: CsvAnalyzeRequest) =>
     apiClient<UploadJobResponse>('/api/v1/uploads/analyze', {

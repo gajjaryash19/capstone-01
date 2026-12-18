@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { analyticsService } from '@/services/analytics'
+import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
+import { ConfidenceQualityBadges } from '@/features/datasets/ConfidenceQualityBadges'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
 import { GlossaryTerm } from '@/components/ui/GlossaryTerm'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -37,24 +39,30 @@ const LiveTopForecastsChart = lazy(() =>
 )
 
 export function LiveOverviewView() {
+  const datasetId = useActiveDatasetId()
   const summaryQuery = useQuery({
-    queryKey: ['analytics', 'summary'],
-    queryFn: () => analyticsService.getSummary(),
+    queryKey: datasetId ? ['analytics', 'summary', datasetId] : ['analytics', 'summary'],
+    queryFn: () => analyticsService.getSummary('all', datasetId),
   })
 
   const evaluationQuery = useQuery({
-    queryKey: ['analytics', 'model-evaluation'],
-    queryFn: () => analyticsService.getModelEvaluation(),
+    queryKey: datasetId
+      ? ['analytics', 'model-evaluation', datasetId]
+      : ['analytics', 'model-evaluation'],
+    queryFn: () => analyticsService.getModelEvaluation(datasetId),
   })
 
   const topCustomersQuery = useQuery({
-    queryKey: ['analytics', 'customers', 'overview-top-forecasts'],
+    queryKey: datasetId
+      ? ['analytics', 'customers', 'overview-top-forecasts', datasetId]
+      : ['analytics', 'customers', 'overview-top-forecasts'],
     queryFn: () =>
       analyticsService.getCustomers({
         page: 1,
         pageSize: 8,
         sort: 'predictedClv',
         dir: 'desc',
+        datasetId,
       }),
   })
 
@@ -149,6 +157,12 @@ export function LiveOverviewView() {
         <PageHeader
           title="Overview"
           description="Expected 90-day net-revenue forecasts, top customer expectations, and holdout baseline benchmarks."
+        />
+        <ConfidenceQualityBadges
+          totalCustomers={summary?.totalCustomers}
+          evaluationStatus={summary?.modelMetadata?.evaluationStatus}
+          showRuleBasedNote
+          className="mt-2"
         />
       </div>
 

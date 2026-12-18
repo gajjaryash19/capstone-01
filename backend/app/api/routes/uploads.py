@@ -1,18 +1,21 @@
 import json
-from typing import List
+from typing import List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.app.core.auth import AuthenticatedUser, get_current_user
-from backend.app.db.models import UploadJob
+from backend.app.db.models import UploadJob, ValidationReport
 from backend.app.db.session import get_db
 from backend.app.schemas.upload import (
     CsvAnalyzeRequest,
     CsvPreviewRequest,
     CsvPreviewResponse,
+    DateFormatChoice,
+    DecimalSeparatorChoice,
     UploadJobResponse,
+    ValidationReportResponse,
 )
 from backend.app.services.csv_upload_service import (
     create_upload_job,
@@ -23,7 +26,10 @@ from backend.app.services.csv_upload_service import (
 router = APIRouter(prefix="/uploads", tags=["Dataset Uploads"])
 
 
-def _to_job_response(job: UploadJob) -> UploadJobResponse:
+def _to_job_response(
+    job: UploadJob,
+    validation_report: Optional[ValidationReportResponse] = None,
+) -> UploadJobResponse:
     notes = None
     if job.summary_notes:
         try:
@@ -33,6 +39,7 @@ def _to_job_response(job: UploadJob) -> UploadJobResponse:
 
     return UploadJobResponse(
         jobId=job.job_id,
+        datasetId=job.dataset_id,
         filename=job.filename,
         status=job.status,
         stage=job.stage,
@@ -45,10 +52,29 @@ def _to_job_response(job: UploadJob) -> UploadJobResponse:
         cutoffDate=job.cutoff_date.isoformat() if job.cutoff_date else None,
         evaluationMode=job.evaluation_mode,
         summaryNotes=notes,
+        validationReport=validation_report,
         errorMessage=job.error_message,
         createdAt=job.created_at.isoformat(),
         completedAt=job.completed_at.isoformat() if job.completed_at else None,
     )
+
+
+def _load_validation_reports(db: Session, jobs: List[UploadJob]) -> dict[str, ValidationReportResponse]:
+    job_ids = [job.job_id for job in jobs]
+    if not job_ids:
+        return {}
+    reports = db.scalars(
+        select(ValidationReport).where(ValidationReport.job_id.in_(job_ids))
+    ).all()
+    parsed: dict[str, ValidationReportResponse] = {}
+    for rep in reports:
+        if not rep.job_id:
+            continue
+        try:
+            parsed[rep.job_id] = ValidationReportResponse(**json.loads(rep.checks_json))
+        except Exception:
+            continue
+    return parsed
 
 
 def _run_job_in_session(
@@ -58,6 +84,9 @@ def _run_job_in_session(
     mapping,
     currency: str,
     horizon_days: int,
+    date_format: DateFormatChoice,
+    decimal_separator: DecimalSeparatorChoice,
+    dataset_name: Optional[str],
 ) -> None:
     db = session_factory()
     try:
@@ -68,6 +97,9 @@ def _run_job_in_session(
             mapping=mapping,
             currency=currency,
             horizon_days=horizon_days,
+            date_format=date_format,
+            decimal_separator=decimal_separator,
+            dataset_name=dataset_name,
         )
     finally:
         db.close()
@@ -78,9 +110,16 @@ def preview_uploaded_csv(
     payload: CsvPreviewRequest,
     _current_user: AuthenticatedUser = Depends(get_current_user),
 ):
-    """Inspect uploaded CSV headers, sample rows, and suggest column mappings."""
+    """Inspect uploaded CSV headers, sample rows, mappings, and pre-training validation checks."""
     try:
-        return preview_csv(payload.filename, payload.csvText)
+        return preview_csv(
+            payload.filename,
+            payload.csvText,
+            mapping=payload.mapping,
+            date_format=payload.dateFormat,
+            decimal_separator=payload.decimalSeparator,
+            horizon_days=payload.horizonDays,
+        )
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -105,7 +144,7 @@ def analyze_uploaded_csv(
     current_user: AuthenticatedUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Queue asynchronous cleaning, dynamic CLV modeling, and RFM scoring for an uploaded CSV."""
+    """Queue asynchronous validation, cleaning, dynamic CLV modeling, and RFM scoring."""
     job = create_upload_job(
         db,
         owner_id=current_user.user_id,
@@ -122,6 +161,9 @@ def analyze_uploaded_csv(
         payload.mapping,
         payload.currency,
         payload.horizonDays,
+        payload.dateFormat,
+        payload.decimalSeparator,
+        payload.datasetName,
     )
     return _to_job_response(job)
 
@@ -132,13 +174,16 @@ def list_upload_jobs(
     db: Session = Depends(get_db),
 ):
     """List recent CSV upload and training jobs."""
-    jobs = db.scalars(
-        select(UploadJob)
-        .where(UploadJob.owner_id == current_user.user_id)
-        .order_by(UploadJob.created_at.desc())
-        .limit(10)
-    ).all()
-    return [_to_job_response(job) for job in jobs]
+    jobs = list(
+        db.scalars(
+            select(UploadJob)
+            .where(UploadJob.owner_id == current_user.user_id)
+            .order_by(UploadJob.created_at.desc())
+            .limit(10)
+        ).all()
+    )
+    reports = _load_validation_reports(db, jobs)
+    return [_to_job_response(job, reports.get(job.job_id)) for job in jobs]
 
 
 @router.get("/{job_id}", response_model=UploadJobResponse)
@@ -160,4 +205,5 @@ def get_upload_job(
                 }
             },
         )
-    return _to_job_response(job)
+    reports = _load_validation_reports(db, [job])
+    return _to_job_response(job, reports.get(job.job_id))
