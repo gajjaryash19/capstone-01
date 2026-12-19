@@ -7,6 +7,18 @@ Never reference deprecated/non-existent table names (such as `pipeline_runs`). T
 - `customers`, `customer_metrics`, `model_runs`, `predictions`, `evaluation_metrics`
 - `audit_logs`, `column_mapping_presets`
 
+## Code-Aligned Presentation Slide Outline (`F-104`)
+1. **Title**: Vyora — Customer Lifetime Value & Retention Intelligence Platform.
+2. **Problem**: Small e-commerce stores rely on spreadsheets or raw revenue totals that ignore returns, repeat-buying cadence, and churn timing.
+3. **Architecture**: React/Vite SPA + FastAPI API (`backend/app/main.py`) + PostgreSQL-backed background worker (`backend/app/worker.py`) + shared `clv_core` ML package + Supabase Auth (JWKS) & RLS (`0007`/`0008`).
+4. **Data Policy & Cleaning**: Signed net revenue preserved (returns/cancellations stay negative), pre-flight CSV checks (`validate_csv_transactions`), remembered `column_mapping_presets`, mixed-currency warnings, and drift detection (`drift_service.py`).
+5. **Leakage-Free Modeling**: Strict `< cutoff` features and `[cutoff, cutoff + horizon_days)` targets in `clv_core/features.py`, `RandomForestRegressor` with temporal `train -> validation` tuning, benchmarked against `LinearRidgeBaseline`, `BGNBD_GammaGamma`, `baseline_prev90`, `baseline_rate`, and `baseline_zero`.
+6. **Honest Evaluation Diagnostics**: Gains/Lift curves, Spearman rank correlation, calibrated 80% spend intervals, trained purchase classifier vs. rule-based comparison, paired bootstrap 95% CI significance checks, and artifact provenance (`seed`, `data_hash`).
+7. **Database Schema & Tenant Isolation**: Show only the 12 live tables listed above (`workspaces`, `workspace_members`, `datasets`, `upload_jobs`, `validation_reports`, `customers`, `customer_metrics`, `model_runs`, `predictions`, `evaluation_metrics`, `audit_logs`, `column_mapping_presets`) with `owner_id` scoping and RLS policies.
+8. **Product Workflow**: Dataset Switcher, Customer Directory & Profile (low–high range, permutation drivers, insufficient-history gate), Action Center outreach queues, Email Tool export, What-If Win-Back Simulator, and Top Product insights.
+9. **Security & CI Quality Gates**: `X-Request-ID` tracing, upload rate limiting, production CORS/docs lockdown, secret scanning, OpenAPI sync & contract fuzzing, `@axe-core/playwright`, Docker size budgets + Trivy scan, deploy/load smoke tests.
+10. **Limitations & Next Steps**: Offline UCI workbook rerun awaiting local `online_retail_II.xlsx`, real second-shop external validation (current `validate_second_dataset.py` is synthetic EUR B2B), real shop-owner usability sessions (`F-70`), cross-user workspace RLS access grants (`F-112`), and live staging/production hosting.
+
 ## 5-Minute Live Demo Script
 1. **0:00–1:00 — Problem & Demo Workspace**: Sign in via Supabase Auth (`/login`), inspect `/app` KPIs on the read-only UCI Online Retail II baseline, and highlight the signed-revenue policy (returns preserved).
 2. **1:00–2:30 — CSV Upload & Pre-Flight Checks**: Open `/app/upload`, upload a store CSV, show remembered column mapping, mixed-currency check, 5-row date/decimal sample verification, and the 6-stage live pipeline (`validating` -> `cleaning` -> `features` -> `training` -> `evaluating` -> `saving`) with Cancel/Retry controls.

@@ -1,6 +1,8 @@
 # Second Dataset Cross-Business Validation (`F-46`)
 
-To verify that `clv_core` cleaning, leakage-free RFM feature snapshots, prediction intervals, and benchmarks work cleanly outside the UK `Online Retail II` workbook, `data-pipeline/validate_second_dataset.py` evaluates an independent **EU B2B Specialty Store (EUR)** transaction dataset (`2,043` transactions across `120` buyers in Germany, France, and the Netherlands, including signed returns).
+To verify that `clv_core` cleaning, leakage-free RFM feature snapshots, prediction intervals, and benchmarks work cleanly outside the UK `Online Retail II` workbook, `data-pipeline/validate_second_dataset.py` generates and evaluates a **synthetic** **EU B2B Specialty Store (EUR)** stress-test dataset (`np.random.default_rng(109)`, `2,043` transactions across `120` buyers in Germany, France, and the Netherlands, including signed returns).
+
+> **Note:** This validation uses deterministically generated synthetic data rather than a second real-world shop export. If your capstone evaluation requires a second real public business dataset, supply an external licensed CSV and run `clv_core` against it locally.
 
 ## Measured Out-of-Time Test Results (90-Day Horizon)
 Run via `python data-pipeline/validate_second_dataset.py`:
