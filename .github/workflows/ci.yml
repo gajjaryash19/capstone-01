@@ -53,6 +53,22 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clv_test
         run: python -m pytest --cov=backend --cov=clv_core --cov-report=term-missing --cov-fail-under=75
 
+      - name: Run deploy smoke and load speed checks
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clv_test
+        run: |
+          python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            if python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)" 2>/dev/null; then
+              break
+            fi
+            sleep 0.5
+          done
+          python scripts/deploy_smoke.py --base-url http://127.0.0.1:8000
+          python scripts/load_smoke.py --base-url http://127.0.0.1:8000 --requests 50 --concurrency 10 --p95-budget-ms 500
+
   frontend-checks:
     runs-on: ubuntu-latest
 
@@ -114,8 +130,33 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Build backend and frontend Docker images
+      - name: Build backend and frontend Docker images and enforce size budgets
         run: |
           docker build -f backend/Dockerfile -t vyora-backend:ci .
           docker build -f frontend/Dockerfile -t vyora-frontend:ci frontend
-          docker image inspect vyora-backend:ci vyora-frontend:ci --format "{{index .RepoTags 0}} -> {{.Size}}"
+          BACKEND_SIZE=$(docker image inspect vyora-backend:ci --format "{{.Size}}")
+          FRONTEND_SIZE=$(docker image inspect vyora-frontend:ci --format "{{.Size}}")
+          echo "vyora-backend:ci -> ${BACKEND_SIZE} bytes (budget: 1610612736 bytes / 1.5 GiB)"
+          echo "vyora-frontend:ci -> ${FRONTEND_SIZE} bytes (budget: 209715200 bytes / 200 MiB)"
+          test "$BACKEND_SIZE" -le 1610612736 || (echo "ERROR: Backend image exceeded 1.5 GiB budget" && exit 1)
+          test "$FRONTEND_SIZE" -le 209715200 || (echo "ERROR: Frontend image exceeded 200 MiB budget" && exit 1)
+
+      - name: Scan backend Docker image for critical vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: vyora-backend:ci
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL
+
+      - name: Scan frontend Docker image for critical vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: vyora-frontend:ci
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL
