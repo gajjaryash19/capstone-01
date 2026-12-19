@@ -24,6 +24,7 @@ def get_model_evaluation(
         db,
         user_id=current_user.user_id,
         dataset_id=datasetId,
+        verified_email=current_user.verified_email,
     )
 
 
@@ -39,5 +40,6 @@ def get_model_runs(
         db,
         user_id=current_user.user_id,
         dataset_id=datasetId,
+        verified_email=current_user.verified_email,
         limit=limit,
     )

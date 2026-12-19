@@ -75,6 +75,7 @@ def list_customers_paginated(
     *,
     user_id: str = SYSTEM_OWNER_ID,
     dataset_id: Optional[str] = None,
+    verified_email: Optional[str] = None,
     page: int,
     page_size: int,
     q: Optional[str],
@@ -89,6 +90,7 @@ def list_customers_paginated(
         db,
         user_id,
         dataset_id=dataset_id,
+        verified_email=verified_email,
     )
     latest_metric_date = latest_customer_metric_date_subquery(owner_id, dataset_id)
 
@@ -218,12 +220,14 @@ def get_customer_detail_record(
     *,
     user_id: str = SYSTEM_OWNER_ID,
     dataset_id: Optional[str] = None,
+    verified_email: Optional[str] = None,
 ) -> CustomerDetail:
     """Retrieve full customer details, latest RFM metrics, and 90-day prediction for the user's workspace."""
     owner_id, dataset_id, model_run = resolve_workspace_with_run(
         db,
         user_id,
         dataset_id=dataset_id,
+        verified_email=verified_email,
     )
 
     latest_metric_for_customer = (
@@ -347,6 +351,7 @@ def export_dataset_customers_csv(
     *,
     user_id: str,
     dataset_id: str,
+    verified_email: Optional[str] = None,
     segment: Optional[str] = None,
     churn_risk: Optional[str] = None,
 ) -> tuple[str, str]:
@@ -355,6 +360,7 @@ def export_dataset_customers_csv(
         db,
         user_id,
         dataset_id=dataset_id,
+        verified_email=verified_email,
     )
     latest_metric_date = latest_customer_metric_date_subquery(owner_id, resolved_dataset_id)
     currency = latest_run.currency if latest_run else "GBP"

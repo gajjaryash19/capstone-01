@@ -186,6 +186,7 @@ def build_dashboard_summary(
     *,
     user_id: str = SYSTEM_OWNER_ID,
     dataset_id: Optional[str] = None,
+    verified_email: Optional[str] = None,
     segment: str = "all",
 ) -> DashboardSummaryResponse:
     """Compute portfolio CLV summary metrics, segments, and insights from the user's active workspace."""
@@ -193,6 +194,7 @@ def build_dashboard_summary(
         db,
         user_id,
         dataset_id=dataset_id,
+        verified_email=verified_email,
         horizon_days=None,
     )
     segment_filter = segment.strip()

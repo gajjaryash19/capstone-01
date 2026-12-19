@@ -29,4 +29,5 @@ def get_dashboard_summary(
         segment=segment,
         user_id=current_user.user_id,
         dataset_id=datasetId,
+        verified_email=current_user.verified_email,
     )

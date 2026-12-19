@@ -12,5 +12,5 @@ def get_tenant_db(
     current_user: AuthenticatedUser = Depends(get_current_user),
 ) -> Session:
     """Provide a database session bound to the authenticated user for PostgreSQL RLS."""
-    set_rls_owner(db, current_user.user_id)
+    set_rls_owner(db, current_user.user_id, verified_email=current_user.verified_email)
     return db

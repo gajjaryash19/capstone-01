@@ -77,7 +77,7 @@
           "Datasets & Actions"
         ],
         "summary": "List Datasets",
-        "description": "List user-owned datasets plus the shared demo baseline.",
+        "description": "List user-owned datasets, verified shared team datasets, plus the shared demo baseline.",
         "operationId": "datasets_&_actions_list_datasets_api_v1_datasets",
         "responses": {
           "200": {
@@ -104,7 +104,7 @@
           "Datasets & Actions"
         ],
         "summary": "Update Dataset",
-        "description": "Update name, currency, or horizon on a user-owned dataset.",
+        "description": "Update name, currency, horizon, or retrain schedule on an owned or editor-shared dataset.",
         "operationId": "datasets_&_actions_update_dataset_api_v1_datasets_dataset_id",
         "security": [
           {
@@ -470,7 +470,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable Entity",
+            "description": "Unprocessable Content",
             "content": {
               "application/json": {
                 "schema": {

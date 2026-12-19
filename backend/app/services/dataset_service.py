@@ -26,7 +26,11 @@ from backend.app.db.models import (
     Workspace,
     WorkspaceMember,
 )
-from backend.app.db.queries import resolve_workspace_scope, resolve_workspace_with_run
+from backend.app.db.queries import (
+    get_shared_workspace_roles,
+    resolve_workspace_scope,
+    resolve_workspace_with_run,
+)
 from backend.app.schemas.datasets import (
     ActionCenterResponse,
     ActionCustomerItem,
@@ -42,11 +46,23 @@ from backend.app.services.audit_service import record_audit_event
 from backend.app.services.model_artifact_service import delete_model_artifact
 
 
-def list_user_datasets(db: Session, *, user_id: str) -> DatasetListResponse:
-    """List datasets accessible to the user (user-owned uploads plus shared read-only demo)."""
+def list_user_datasets(
+    db: Session,
+    *,
+    user_id: str,
+    verified_email: Optional[str] = None,
+) -> DatasetListResponse:
+    """List datasets accessible to the user (owned, verified shared team, plus read-only demo)."""
     workspace = db.get(Workspace, user_id)
     workspace_name = workspace.name if workspace else "My Workspace"
-    active_owner_id, active_dataset_id = resolve_workspace_scope(db, user_id)
+    shared_roles = get_shared_workspace_roles(db, verified_email)
+    shared_owner_ids = [oid for oid in shared_roles if oid != user_id]
+    visible_owner_ids = [user_id, *shared_owner_ids, SYSTEM_OWNER_ID]
+    active_owner_id, active_dataset_id = resolve_workspace_scope(
+        db,
+        user_id,
+        verified_email=verified_email,
+    )
 
     items_by_key: dict[tuple[str, str], WorkspaceDatasetItem] = {}
 
@@ -58,7 +74,7 @@ def list_user_datasets(db: Session, *, user_id: str) -> DatasetListResponse:
                 Customer.dataset_id,
                 func.count(Customer.customer_id).label("cnt"),
             )
-            .where(Customer.owner_id.in_([user_id, SYSTEM_OWNER_ID]))
+            .where(Customer.owner_id.in_(visible_owner_ids))
             .group_by(Customer.owner_id, Customer.dataset_id)
         ).all()
     }
@@ -66,7 +82,7 @@ def list_user_datasets(db: Session, *, user_id: str) -> DatasetListResponse:
     latest_runs: dict[tuple[str, str], ModelRun] = {}
     for run in db.scalars(
         select(ModelRun)
-        .where(ModelRun.owner_id.in_([user_id, SYSTEM_OWNER_ID]))
+        .where(ModelRun.owner_id.in_(visible_owner_ids))
         .order_by(
             ModelRun.cutoff_date.desc(),
             ModelRun.created_at.desc(),
@@ -79,7 +95,7 @@ def list_user_datasets(db: Session, *, user_id: str) -> DatasetListResponse:
 
     dataset_rows = db.scalars(
         select(Dataset)
-        .where(Dataset.owner_id.in_([user_id, SYSTEM_OWNER_ID]))
+        .where(Dataset.owner_id.in_(visible_owner_ids))
         .order_by(Dataset.created_at.desc())
     ).all()
 
@@ -87,6 +103,9 @@ def list_user_datasets(db: Session, *, user_id: str) -> DatasetListResponse:
         key = (ds.owner_id, ds.dataset_id)
         run = latest_runs.get(key)
         is_demo = ds.owner_id == SYSTEM_OWNER_ID
+        is_editable = not is_demo and (
+            ds.owner_id == user_id or shared_roles.get(ds.owner_id) == "editor"
+        )
         items_by_key[key] = WorkspaceDatasetItem(
             datasetId=ds.dataset_id,
             ownerId=ds.owner_id,
@@ -101,7 +120,7 @@ def list_user_datasets(db: Session, *, user_id: str) -> DatasetListResponse:
             customerCount=customer_counts.get(key, 0),
             modelRunId=run.model_run_id if run else None,
             isDemo=is_demo,
-            isEditable=not is_demo and ds.owner_id == user_id,
+            isEditable=is_editable,
             createdAt=ds.created_at.isoformat() if ds.created_at else None,
         )
 
@@ -111,6 +130,9 @@ def list_user_datasets(db: Session, *, user_id: str) -> DatasetListResponse:
             continue
         owner_id, dataset_id = key
         is_demo = owner_id == SYSTEM_OWNER_ID
+        is_editable = not is_demo and (
+            owner_id == user_id or shared_roles.get(owner_id) == "editor"
+        )
         items_by_key[key] = WorkspaceDatasetItem(
             datasetId=dataset_id,
             ownerId=owner_id,
@@ -126,7 +148,7 @@ def list_user_datasets(db: Session, *, user_id: str) -> DatasetListResponse:
             customerCount=customer_counts.get(key, 0),
             modelRunId=run.model_run_id,
             isDemo=is_demo,
-            isEditable=not is_demo and owner_id == user_id,
+            isEditable=is_editable,
             createdAt=run.created_at.isoformat() if run.created_at else None,
         )
 
@@ -151,7 +173,28 @@ def list_user_datasets(db: Session, *, user_id: str) -> DatasetListResponse:
     )
 
 
-def _require_editable_dataset(db: Session, *, user_id: str, dataset_id: str) -> Optional[Dataset]:
+def _dataset_exists(db: Session, owner_id: str, dataset_id: str) -> tuple[Optional[Dataset], bool]:
+    dataset = db.get(Dataset, (owner_id, dataset_id))
+    has_runs = db.scalar(
+        select(ModelRun.model_run_id)
+        .where(ModelRun.owner_id == owner_id, ModelRun.dataset_id == dataset_id)
+        .limit(1)
+    )
+    has_customers = db.scalar(
+        select(Customer.customer_id)
+        .where(Customer.owner_id == owner_id, Customer.dataset_id == dataset_id)
+        .limit(1)
+    )
+    return dataset, (dataset is not None or has_runs is not None or has_customers is not None)
+
+
+def _require_editable_dataset(
+    db: Session,
+    *,
+    user_id: str,
+    dataset_id: str,
+    verified_email: Optional[str] = None,
+) -> Optional[Dataset]:
     if dataset_id == DEFAULT_DATASET_ID or user_id == SYSTEM_OWNER_ID:
         if db.get(Dataset, (SYSTEM_OWNER_ID, dataset_id)) is not None or db.scalar(
             select(ModelRun.model_run_id)
@@ -169,29 +212,96 @@ def _require_editable_dataset(db: Session, *, user_id: str, dataset_id: str) -> 
                 },
             )
 
-    dataset = db.get(Dataset, (user_id, dataset_id))
-    has_runs = db.scalar(
-        select(ModelRun.model_run_id)
-        .where(ModelRun.owner_id == user_id, ModelRun.dataset_id == dataset_id)
-        .limit(1)
+    dataset, exists_for_owner = _dataset_exists(db, user_id, dataset_id)
+    if exists_for_owner:
+        return dataset
+
+    shared_roles = get_shared_workspace_roles(db, verified_email)
+    for shared_owner_id in shared_roles:
+        if shared_owner_id == user_id:
+            continue
+        _, exists_shared = _dataset_exists(db, shared_owner_id, dataset_id)
+        if exists_shared:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={
+                    "error": {
+                        "code": "OWNER_REQUIRED",
+                        "message": "Only the workspace owner can delete this dataset.",
+                        "field": "datasetId",
+                    }
+                },
+            )
+
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail={
+            "error": {
+                "code": "DATASET_NOT_FOUND",
+                "message": f"Dataset '{dataset_id}' was not found in your workspace.",
+                "field": "datasetId",
+            }
+        },
     )
-    has_customers = db.scalar(
-        select(Customer.customer_id)
-        .where(Customer.owner_id == user_id, Customer.dataset_id == dataset_id)
-        .limit(1)
+
+
+def _resolve_dataset_for_update(
+    db: Session,
+    *,
+    user_id: str,
+    dataset_id: str,
+    verified_email: Optional[str] = None,
+) -> tuple[str, Optional[Dataset]]:
+    if dataset_id == DEFAULT_DATASET_ID or user_id == SYSTEM_OWNER_ID:
+        if db.get(Dataset, (SYSTEM_OWNER_ID, dataset_id)) is not None or db.scalar(
+            select(ModelRun.model_run_id)
+            .where(ModelRun.owner_id == SYSTEM_OWNER_ID, ModelRun.dataset_id == dataset_id)
+            .limit(1)
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={
+                    "error": {
+                        "code": "DEMO_DATASET_READ_ONLY",
+                        "message": "The shared demo dataset is read-only. Upload a CSV to customize or delete your own dataset.",
+                        "field": "datasetId",
+                    }
+                },
+            )
+
+    dataset, exists_for_owner = _dataset_exists(db, user_id, dataset_id)
+    if exists_for_owner:
+        return user_id, dataset
+
+    shared_roles = get_shared_workspace_roles(db, verified_email)
+    for shared_owner_id, role in shared_roles.items():
+        if shared_owner_id == user_id:
+            continue
+        shared_dataset, exists_shared = _dataset_exists(db, shared_owner_id, dataset_id)
+        if exists_shared:
+            if role != "editor":
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail={
+                        "error": {
+                            "code": "EDITOR_ROLE_REQUIRED",
+                            "message": "View-only teammates cannot edit dataset settings.",
+                            "field": "datasetId",
+                        }
+                    },
+                )
+            return shared_owner_id, shared_dataset
+
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail={
+            "error": {
+                "code": "DATASET_NOT_FOUND",
+                "message": f"Dataset '{dataset_id}' was not found in your workspace.",
+                "field": "datasetId",
+            }
+        },
     )
-    if dataset is None and has_runs is None and has_customers is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={
-                "error": {
-                    "code": "DATASET_NOT_FOUND",
-                    "message": f"Dataset '{dataset_id}' was not found in your workspace.",
-                    "field": "datasetId",
-                }
-            },
-        )
-    return dataset
 
 
 def update_user_dataset(
@@ -200,17 +310,23 @@ def update_user_dataset(
     user_id: str,
     dataset_id: str,
     payload: DatasetUpdateRequest,
+    verified_email: Optional[str] = None,
 ) -> WorkspaceDatasetItem:
-    """Update editable metadata (name, currency, horizonDays) on a user-owned dataset."""
-    dataset = _require_editable_dataset(db, user_id=user_id, dataset_id=dataset_id)
+    """Update editable metadata (name, currency, horizonDays) on an owned or editor-shared dataset."""
+    target_owner_id, dataset = _resolve_dataset_for_update(
+        db,
+        user_id=user_id,
+        dataset_id=dataset_id,
+        verified_email=verified_email,
+    )
     if dataset is None:
-        workspace = db.get(Workspace, user_id)
+        workspace = db.get(Workspace, target_owner_id)
         if workspace is None:
-            workspace = Workspace(id=user_id, owner_id=user_id, name="My Workspace")
+            workspace = Workspace(id=target_owner_id, owner_id=target_owner_id, name="My Workspace")
             db.add(workspace)
             db.flush()
         dataset = Dataset(
-            owner_id=user_id,
+            owner_id=target_owner_id,
             dataset_id=dataset_id,
             workspace_id=workspace.id,
             name=dataset_id,
@@ -244,7 +360,10 @@ def update_user_dataset(
             dataset.next_retrain_at = None
 
     runs = db.scalars(
-        select(ModelRun).where(ModelRun.owner_id == user_id, ModelRun.dataset_id == dataset_id)
+        select(ModelRun).where(
+            ModelRun.owner_id == target_owner_id,
+            ModelRun.dataset_id == dataset_id,
+        )
     ).all()
     for run in runs:
         if payload.currency is not None:
@@ -252,38 +371,58 @@ def update_user_dataset(
         if payload.horizonDays is not None:
             run.horizon_days = payload.horizonDays
 
-    jobs = db.scalars(
-        select(UploadJob).where(UploadJob.owner_id == user_id, UploadJob.dataset_id == dataset_id)
-    ).all()
-    for job in jobs:
-        if payload.currency is not None:
-            job.currency = payload.currency.upper()
-        if payload.horizonDays is not None:
-            job.horizon_days = payload.horizonDays
+    # upload_jobs remain strictly owner-private under PostgreSQL RLS.
+    if target_owner_id == user_id:
+        jobs = db.scalars(
+            select(UploadJob).where(
+                UploadJob.owner_id == target_owner_id,
+                UploadJob.dataset_id == dataset_id,
+            )
+        ).all()
+        for job in jobs:
+            if payload.currency is not None:
+                job.currency = payload.currency.upper()
+            if payload.horizonDays is not None:
+                job.horizon_days = payload.horizonDays
+
+    audit_details = dict(changed_fields or {"updated": True})
+    if target_owner_id != user_id:
+        audit_details["updatedBy"] = user_id
 
     record_audit_event(
         db,
-        owner_id=user_id,
+        owner_id=target_owner_id,
         action="dataset.updated",
         resource_type="dataset",
         resource_id=dataset_id,
         resource_name=dataset.name,
-        details=changed_fields or {"updated": True},
+        details=audit_details,
     )
 
     db.commit()
-    invalidate_owner_summary_cache(user_id)
+    invalidate_owner_summary_cache(target_owner_id)
     db.refresh(dataset)
-    listed = list_user_datasets(db, user_id=user_id)
+    listed = list_user_datasets(db, user_id=user_id, verified_email=verified_email)
     for item in listed.datasets:
-        if item.ownerId == user_id and item.datasetId == dataset_id:
+        if item.ownerId == target_owner_id and item.datasetId == dataset_id:
             return item
     raise HTTPException(status_code=404, detail="Dataset not found after update.")
 
 
-def delete_user_dataset(db: Session, *, user_id: str, dataset_id: str) -> None:
+def delete_user_dataset(
+    db: Session,
+    *,
+    user_id: str,
+    dataset_id: str,
+    verified_email: Optional[str] = None,
+) -> None:
     """Atomically remove all rows for a user-owned dataset and record an audit event."""
-    dataset = _require_editable_dataset(db, user_id=user_id, dataset_id=dataset_id)
+    dataset = _require_editable_dataset(
+        db,
+        user_id=user_id,
+        dataset_id=dataset_id,
+        verified_email=verified_email,
+    )
     dataset_name = dataset.name if dataset is not None else dataset_id
 
     run_rows = list(
@@ -537,6 +676,7 @@ def build_action_center(
     *,
     user_id: str,
     dataset_id: Optional[str] = None,
+    verified_email: Optional[str] = None,
     limit: int = 20,
 ) -> ActionCenterResponse:
     """Return concrete, rule-based customer action queues strictly from stored snapshot metrics."""
@@ -544,6 +684,7 @@ def build_action_center(
         db,
         user_id,
         dataset_id=dataset_id,
+        verified_email=verified_email,
     )
     currency = latest_run.currency if latest_run else "GBP"
     cutoff_date = (

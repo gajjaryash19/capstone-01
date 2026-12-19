@@ -16,7 +16,32 @@ from backend.app.db.models import (
     Dataset,
     ModelRun,
     Workspace,
+    WorkspaceMember,
 )
+
+
+def get_shared_workspace_roles(
+    db: Session,
+    verified_email: Optional[str],
+) -> Dict[str, str]:
+    """Return {owner_id: highest_role} for workspaces shared with a verified email address."""
+    normalized = verified_email.strip().lower() if verified_email else ""
+    if not normalized:
+        return {}
+    rows = db.execute(
+        select(WorkspaceMember.owner_id, WorkspaceMember.role).where(
+            func.lower(WorkspaceMember.member_email) == normalized,
+            WorkspaceMember.status.in_(("invited", "active")),
+        )
+    ).all()
+    roles: Dict[str, str] = {}
+    for owner_id, role in rows:
+        if owner_id == SYSTEM_OWNER_ID:
+            continue
+        if roles.get(owner_id) == "editor":
+            continue
+        roles[owner_id] = role if role in {"viewer", "editor"} else "viewer"
+    return roles
 
 
 def _dataset_exists_for_owner(db: Session, owner_id: str, dataset_id: str) -> bool:
@@ -88,19 +113,26 @@ def resolve_workspace_scope(
     user_id: str,
     *,
     dataset_id: Optional[str] = None,
+    verified_email: Optional[str] = None,
 ) -> tuple[str, str]:
     """
     Resolve the active (owner_id, dataset_id) workspace for a user.
 
-    When `dataset_id` is supplied, validates ownership (or explicit access to the shared
-    read-only SYSTEM_OWNER_ID demo dataset). Otherwise returns the user's most recent dataset
-    or falls back to the shared baseline.
+    When `dataset_id` is supplied, validates ownership, verified team membership, or
+    read-only SYSTEM_OWNER_ID demo access. Otherwise prefers the user's own latest dataset,
+    then shared team workspaces, then the shared baseline.
     """
+    shared_roles = get_shared_workspace_roles(db, verified_email)
+    shared_owner_ids = [oid for oid in shared_roles if oid != user_id]
+
     if dataset_id is not None:
         target_id = dataset_id.strip()
         if target_id:
             if _dataset_exists_for_owner(db, user_id, target_id):
                 return user_id, target_id
+            for shared_owner_id in shared_owner_ids:
+                if _dataset_exists_for_owner(db, shared_owner_id, target_id):
+                    return shared_owner_id, target_id
             if user_id != SYSTEM_OWNER_ID and _dataset_exists_for_owner(db, SYSTEM_OWNER_ID, target_id):
                 return SYSTEM_OWNER_ID, target_id
         raise HTTPException(
@@ -156,6 +188,27 @@ def resolve_workspace_scope(
         return user_id, u_run
     if u_cust is not None:
         return user_id, u_cust
+    if shared_owner_ids:
+        shared_run = db.execute(
+            select(ModelRun.owner_id, ModelRun.dataset_id)
+            .where(ModelRun.owner_id.in_(shared_owner_ids))
+            .order_by(
+                ModelRun.created_at.desc(),
+                ModelRun.cutoff_date.desc(),
+                ModelRun.model_run_id.desc(),
+            )
+            .limit(1)
+        ).first()
+        if shared_run is not None:
+            return shared_run.owner_id, shared_run.dataset_id
+        shared_cust = db.execute(
+            select(Customer.owner_id, Customer.dataset_id)
+            .where(Customer.owner_id.in_(shared_owner_ids))
+            .order_by(Customer.created_at.desc())
+            .limit(1)
+        ).first()
+        if shared_cust is not None:
+            return shared_cust.owner_id, shared_cust.dataset_id
     if s_run is not None:
         return SYSTEM_OWNER_ID, s_run
     return SYSTEM_OWNER_ID, DEFAULT_DATASET_ID
@@ -167,11 +220,17 @@ def resolve_workspace_with_run(
     *,
     dataset_id: Optional[str] = None,
     horizon_days: Optional[int] = None,
+    verified_email: Optional[str] = None,
 ) -> tuple[str, str, Optional[ModelRun]]:
     """
     Resolve active (owner_id, dataset_id) and its latest ModelRun without duplicating lookups.
     """
-    owner_id, resolved_dataset_id = resolve_workspace_scope(db, user_id, dataset_id=dataset_id)
+    owner_id, resolved_dataset_id = resolve_workspace_scope(
+        db,
+        user_id,
+        dataset_id=dataset_id,
+        verified_email=verified_email,
+    )
     latest_run = get_latest_model_run(
         db,
         owner_id=owner_id,
