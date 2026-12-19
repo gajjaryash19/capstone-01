@@ -106,12 +106,18 @@ def build_feature_snapshot(
 
 def compute_eval_metrics(actual: pd.Series, predicted: pd.Series) -> Dict[str, float]:
     """Compute MAE, RMSE, Bias, and zero-spend share."""
-    err = predicted - actual
+    actual_values = np.asarray(actual, dtype=float).reshape(-1)
+    predicted_values = np.asarray(predicted, dtype=float).reshape(-1)
+    if len(actual_values) == 0 or len(actual_values) != len(predicted_values):
+        raise ValueError("Actual and predicted values must be non-empty and have equal lengths.")
+    if not np.isfinite(actual_values).all() or not np.isfinite(predicted_values).all():
+        raise ValueError("Actual and predicted values must be finite.")
+    err = predicted_values - actual_values
     return {
         "MAE": float(np.abs(err).mean()),
         "RMSE": float(np.sqrt((err**2).mean())),
         "Bias": float(err.mean()),
-        "zero_spend_share": float((actual == 0).mean()),
+        "zero_spend_share": float((actual_values == 0).mean()),
     }
 
 

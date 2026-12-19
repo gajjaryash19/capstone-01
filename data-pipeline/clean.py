@@ -24,7 +24,9 @@ import config
 def signed_line_revenue(quantity, unit_price, is_cancellation):
     """Calculate signed line revenue, forcing cancellation invoices non-positive."""
     amount = quantity * unit_price
-    return amount.where(~is_cancellation, -amount.abs())
+    if isinstance(amount, pd.Series):
+        return amount.where(~is_cancellation, -amount.abs())
+    return -abs(amount) if bool(is_cancellation) else amount
 
 
 def load_raw(path):
