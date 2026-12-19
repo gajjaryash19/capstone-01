@@ -219,10 +219,10 @@ function EditableDatasetRow({
                 <span className="text-xs text-destructive">Permanently delete?</span>
                 <Button
                   type="button"
+                  variant="destructive"
                   size="sm"
                   onClick={() => deleteMutation.mutate()}
                   loading={deleteMutation.isPending}
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 >
                   Confirm Delete
                 </Button>

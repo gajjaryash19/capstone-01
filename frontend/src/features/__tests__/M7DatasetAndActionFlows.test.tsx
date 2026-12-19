@@ -248,7 +248,10 @@ describe('M7 Workspace Dataset Switcher, Validation Report, Action Center, and S
     expect(patchedCurrency).toBe('USD')
 
     await user.click(screen.getByRole('button', { name: /Delete Dataset/i }))
-    await user.click(screen.getByRole('button', { name: /Confirm Delete/i }))
+    const confirmDeleteBtn = screen.getByRole('button', { name: /Confirm Delete/i })
+    expect(confirmDeleteBtn).toHaveClass('bg-destructive', 'text-destructive-foreground')
+    expect(confirmDeleteBtn.className).not.toContain('hover-fine:hover:bg-primary-hover')
+    await user.click(confirmDeleteBtn)
 
     await waitFor(() => {
       expect(deletedCalled).toBe(true)
