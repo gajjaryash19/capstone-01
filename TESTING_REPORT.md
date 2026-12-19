@@ -279,3 +279,59 @@ For every new test, cover normal behavior, boundary values, error behavior, and 
 - GitHub Actions `backend-tests` passed migrations and the backend/data-pipeline test job.
 - No corrective formatting commit was created because the authoritative CI log and the local exact command both passed; creating an empty or unrelated commit would not be meaningful.
 - The replacement PR is ready for review and was not merged.
+
+## Phase 2 — Backend API, Services, Database, Migration, and Security Testing
+
+**Phase date:** 19 December 2026
+**Scope:** Backend Python only. No frontend files or functionality were modified.
+
+### Test modules added
+
+- `tests/test_phase2_api_security.py`: public security headers, protected-route authentication matrix, expired/anonymous/malformed/wrong-audience/unknown-key JWTs, route aliases, validation error contracts, upload 422/404 behavior, CORS, and safe configuration normalization.
+- `tests/test_phase2_services_database.py`: CSV mapping and delimiter handling, cleaning failures and duplicate accounting, insight aggregation branches, segmentation overwrite/flush behavior, PostgreSQL defaults/constraints/relationships/cascades, workspace query fallback, and migrated schema contracts.
+
+### Database and migration results
+
+- Docker was unavailable on the host, so the repository compose service could not be started.
+- Created a separate local PostgreSQL database named `vyora_phase2_test`; no application or production database was used for Phase 2.
+- Applied `alembic upgrade head` successfully.
+- Verified `customers.status` is nullable with no server default.
+- Verified `evaluation_metrics.is_baseline` is non-nullable with a false default.
+- Verified all six expected tables exist: `customers`, `customer_metrics`, `model_runs`, `predictions`, `evaluation_metrics`, and `upload_jobs`.
+- Verified destructive `alembic downgrade base` and subsequent `upgrade head` on the disposable database; final revision is `0005_performance_indexes (head)`.
+- PostgreSQL tests verified default values, composite uniqueness, foreign-key enforcement, ORM relationships, and cascading child deletion.
+
+### Security and API results
+
+- All protected analytics, customer, evaluation, and upload routes reject missing or non-Bearer credentials with the standardized 401 contract and `WWW-Authenticate: Bearer`.
+- Expired, anonymous, malformed, wrong-audience, and unknown-key JWTs are rejected without exposing token or database details.
+- System responses include the configured security headers and do not expose secrets.
+- Query/body validation returns the standardized 422 error shape; route aliases return the same response contract.
+- Upload job ownership and nonexistent-job behavior remain protected by existing implementation and regression coverage.
+- No genuine backend security or application defect was reproduced in Phase 2, so no production-code bug fix was necessary.
+
+### Results and coverage
+
+| Metric | Phase 1 | Phase 2 |
+|---|---:|---:|
+| Tests | 47 | 69 |
+| Passed | 47 | 69 |
+| Failed/errors | 0 | 0 |
+| Backend statement/line coverage | 78.66% | 79.23% |
+| Backend branch coverage | 63.85% | 65.73% |
+
+Final command: `.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider` with explicit `TEST_DATABASE_URL` pointing to `vyora_phase2_test`; result **69 passed in 57.51 seconds**.
+
+### CI validation and delivery
+
+- `pip check` remains clean.
+- Alembic migration commands passed against the disposable database.
+- `git diff --check` and repository-required backend validation will run before each commit.
+- No backend formatter or linter is defined by CI; no unverified formatter was introduced.
+- Phase 2 changes are ready for atomic commits and push. No pull request will be created in this phase.
+
+### Remaining Phase 3 work
+
+- Cover the remaining operational CLI modules and deeper importer/ML branches.
+- Add further exception-handler and database session lifecycle tests where useful.
+- Continue testing only against explicitly disposable PostgreSQL targets.
