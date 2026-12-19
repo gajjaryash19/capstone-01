@@ -1,5 +1,84 @@
 # White-Box QA and Bug-Fixing Report
 
+## Phase 1 — Backend Repository Analysis and Pytest Configuration
+
+**Phase date:** 19 December 2026
+**Scope:** Python backend and data-pipeline tests only; no frontend files or functionality were tested or modified.
+
+### Repository and backend architecture
+
+- FastAPI application entrypoint: `backend/app/main.py`, with security headers, lifespan setup, exception handlers, and root health metadata.
+- API routes: health/system, summary, customers, model evaluation, and CSV upload endpoints under `backend/app/api/routes/`, aggregated by `backend/app/api/router.py`.
+- Core: Pydantic settings and PostgreSQL URL validation, Supabase JWT/JWKS authentication, structured logging, and standard error responses.
+- Database: SQLAlchemy sessions, ORM models for customers, metrics, model runs, predictions, evaluation metrics, and upload jobs, plus latest-run/latest-snapshot query helpers.
+- Services: pipeline import and idempotency, CSV parsing/cleaning/training jobs, customer pagination/detail, summary KPIs, evaluation, RFM segmentation, and actionable insights.
+- ML: dynamic RFM feature snapshots, naive baselines, RandomForest regression, measured split metrics, and 90-day revenue predictions.
+- Migrations: five Alembic revisions defining the PostgreSQL schema, provenance, upload jobs, per-user isolation, and performance indexes.
+- Data pipeline: cleaning, feature engineering, model evaluation, handoff/export generation, and synthetic/pipeline tests under `data-pipeline/`.
+
+### Instructions and CI compliance checklist
+
+The complete `.github/` tree was inspected. There is one workflow, `ci.yml`, plus CODEOWNERS, PR template, and issue templates. No repository-level or applicable directory-level `AGENTS.md` was present. No backend-specific commit-message, branch-name, formatter, linter, coverage-threshold, or push restriction is declared beyond the protected `main` PR workflow implied by repository history.
+
+| Requirement | Actual repository command/configuration |
+|---|---|
+| CI Python | `actions/setup-python@v6`, Python `3.14` |
+| CI services | PostgreSQL 16 service, database `clv_test`, user/password `postgres` |
+| CI dependencies | `pip install -r backend/requirements-dev.txt -r data-pipeline/requirements.txt` |
+| CI migrations | `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/clv_test python -m alembic upgrade head` |
+| CI tests | same `DATABASE_URL`, then `python -m pytest` from repository root |
+| Local backend tests | `.venv\Scripts\python.exe -m pytest -q` from repository root |
+| Coverage | `pytest.ini` now enables `--cov=backend --cov-branch --cov-report=term-missing` |
+| Formatting/linting | No backend command exists in CI; frontend Prettier/ESLint commands are out of scope for this phase |
+| PR requirements | PR template requires linked issue, test commands/results, schema/migration impact, tests, docs, and no secrets/raw data/model binaries |
+| Ownership | CODEOWNERS assigns `/backend/` to `@REPLACE-M3` and `/data-pipeline/` to `@REPLACE-M2` |
+
+### Baseline and environment findings
+
+- Initial worktree was clean on `qa-format-replacement`, tracking `origin/main`; remote is `https://github.com/gajjaryash19/capstone-01.git`.
+- The existing root test inventory contained 27 backend tests across seven modules. The data-pipeline suite contains 20 tests.
+- The first full collection was blocked by a missing `PyJWT` package in the selected `.venv`, although it was declared in `backend/requirements.txt`. Installing that declared dependency resolved the collection issue.
+- A trial `clv_test` URL using the CI sample credentials failed authentication; this was classified as environment configuration, not an application defect. The final run used the existing local PostgreSQL development configuration. Database-backed fixtures create random temporary schemas and drop them during teardown.
+- The final configured discovery count is 47 tests: 27 backend tests plus 20 data-pipeline tests.
+
+### Phase 1 test and coverage results
+
+| Metric | Result |
+|---|---:|
+| Tests collected | 47 |
+| Passed | 47 |
+| Failed | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+| Duration | 45.53 seconds |
+| Backend statements/lines | 78.66% (1,500 / 1,907) |
+| Backend branches | 63.85% (272 / 426) |
+
+The coverage denominator is backend production code only. The largest remaining gaps are operational CLI modules, insight edge paths, exception handlers, and some ML/service branches.
+
+### Pytest infrastructure changes
+
+- Added explicit discovery for `tests` and `data-pipeline/tests`.
+- Registered `unit` and `integration` markers for subsequent phase-level filtering.
+- Enabled backend line and branch coverage in the existing `pytest.ini` rather than rebuilding the test layout.
+- Added pinned `pytest-cov==7.1.0` to `backend/requirements-dev.txt`.
+- Ignored `.coverage`, coverage fragments, `coverage.xml`, and `htmlcov/` as generated artifacts.
+- No production code, frontend code, database schema, or test behavior was changed.
+
+### Validation and delivery state
+
+- Final command: `.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider` — 47 passed.
+- `git diff --check` will be rerun before commit.
+- No backend formatter or linter is configured by the repository, so none was invented or run.
+- Phase 1 changes are ready for one atomic commit. Push and commit hashes will be recorded below after validation.
+
+### Pending for Phase 2
+
+- Add deeper white-box coverage for the uncovered CLI, ML, insight, exception, and service branches.
+- Add focused parameterized/marker usage where it improves readability without duplicating existing contracts.
+- Run migration verification and any additional disposable-PostgreSQL checks required by the next phase.
+- Do not create the final pull request during Phase 1.
+
 **Project:** Vyora / Capstone frontend  
 **Role:** Senior QA Engineer, white-box tester, and bug-fixing specialist  
 **Session date:** 18 December 2026  
