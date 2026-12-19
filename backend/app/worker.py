@@ -7,7 +7,7 @@ import socket
 import sys
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from sqlalchemy import select
@@ -16,17 +16,105 @@ from sqlalchemy.orm import Session, sessionmaker
 from backend.app.core.config import settings
 from backend.app.core.logging import configure_logging, get_logger
 from backend.app.core.observability import init_observability
-from backend.app.db.models import UploadJob
+from backend.app.db.models import SYSTEM_OWNER_ID, Dataset, UploadJob
 from backend.app.db.session import SessionLocal
 from backend.app.schemas.upload import (
     CsvColumnMapping,
     DateFormatChoice,
     DecimalSeparatorChoice,
 )
+from backend.app.services.audit_service import record_audit_event
 from backend.app.services.csv_upload_service import process_csv_upload_job
 
 configure_logging()
 logger = get_logger("vyora.worker")
+
+
+def enqueue_due_retrain_jobs(
+    db: Session,
+    *,
+    now: Optional[datetime] = None,
+) -> int:
+    """Enqueue queued UploadJobs for user datasets whose scheduled retrain time is due."""
+    effective_now = now or datetime.now(timezone.utc)
+    if effective_now.tzinfo is None:
+        effective_now = effective_now.replace(tzinfo=timezone.utc)
+
+    due_datasets = list(
+        db.scalars(
+            select(Dataset).where(
+                Dataset.owner_id != SYSTEM_OWNER_ID,
+                Dataset.status == "ready",
+                Dataset.retrain_schedule.in_(("weekly", "monthly")),
+                Dataset.next_retrain_at.is_not(None),
+                Dataset.next_retrain_at <= effective_now,
+            )
+        ).all()
+    )
+    enqueued = 0
+    for ds in due_datasets:
+        active_job = db.scalars(
+            select(UploadJob.job_id)
+            .where(
+                UploadJob.owner_id == ds.owner_id,
+                UploadJob.dataset_id == ds.dataset_id,
+                UploadJob.status.in_(("queued", "processing")),
+            )
+            .limit(1)
+        ).first()
+        if active_job is not None:
+            continue
+
+        source_job = db.scalars(
+            select(UploadJob)
+            .where(
+                UploadJob.owner_id == ds.owner_id,
+                UploadJob.dataset_id == ds.dataset_id,
+                UploadJob.status == "completed",
+                UploadJob.csv_text.is_not(None),
+                UploadJob.mapping_json.is_not(None),
+            )
+            .order_by(UploadJob.completed_at.desc(), UploadJob.created_at.desc())
+            .limit(1)
+        ).first()
+        if source_job is None:
+            continue
+
+        new_job_id = uuid.uuid4().hex
+        db.add(
+            UploadJob(
+                job_id=new_job_id,
+                owner_id=ds.owner_id,
+                dataset_id=ds.dataset_id,
+                filename=source_job.filename,
+                status="queued",
+                stage="queued",
+                currency=ds.currency,
+                horizon_days=ds.horizon_days,
+                csv_text=source_job.csv_text,
+                mapping_json=source_job.mapping_json,
+                date_format=source_job.date_format,
+                decimal_separator=source_job.decimal_separator,
+                dataset_name=ds.name,
+            )
+        )
+        interval_days = 7 if ds.retrain_schedule == "weekly" else 30
+        ds.next_retrain_at = effective_now + timedelta(days=interval_days)
+        record_audit_event(
+            db,
+            owner_id=ds.owner_id,
+            action="dataset.auto_retrain_queued",
+            resource_type="dataset",
+            resource_id=ds.dataset_id,
+            resource_name=ds.name,
+            details={"jobId": new_job_id, "schedule": ds.retrain_schedule},
+        )
+        enqueued += 1
+
+    if enqueued > 0:
+        db.commit()
+        logger.info("Enqueued %d scheduled retrain job(s).", enqueued)
+    return enqueued
 
 
 def claim_next_queued_job(db: Session, *, worker_id: str) -> Optional[UploadJob]:
@@ -118,6 +206,8 @@ def run_worker_loop() -> int:
     )
     while not stopping:
         try:
+            with SessionLocal() as scheduler_db:
+                enqueue_due_retrain_jobs(scheduler_db)
             processed = process_one_queued_job(SessionLocal, worker_id=worker_id)
             if not processed:
                 time.sleep(settings.worker_poll_interval_seconds)
