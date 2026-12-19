@@ -335,3 +335,35 @@ Final command: `.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider` with 
 - Cover the remaining operational CLI modules and deeper importer/ML branches.
 - Add further exception-handler and database session lifecycle tests where useful.
 - Continue testing only against explicitly disposable PostgreSQL targets.
+
+## Phase 3 — RFM, CLV, Machine Learning, and Data-Pipeline Testing
+
+**Phase date:** 19 December 2026
+**Scope:** Python backend and Python data pipeline only; no frontend functionality was modified.
+
+### Analytics coverage added
+
+- Added [tests/test_phase3_ml.py](./tests/test_phase3_ml.py) for signed backend RFM snapshots, invoice-level frequency, recency boundaries, future-data leakage, 90-day target windows, short-history run-rate fallback, feature ordering/types, reproducibility, and evaluation-input validation.
+- Added [data-pipeline/tests/test_phase3_analytics.py](./data-pipeline/tests/test_phase3_analytics.py) for signed revenue, cancellation semantics, target observation guards, candidate model training, single-class purchase handling, prediction shape, and offline metric validation.
+- Existing pipeline tests continue to cover cleaning, duplicate policy, temporal feature isolation, signed targets, handoff schemas, and baseline behavior.
+
+### Findings and fixes
+
+- Preserved signed net revenue through backend and offline feature generation; returns remain reductions and valid negative forecasts are not clipped.
+- Fixed `signed_line_revenue` to support scalar calls as well as pandas Series calls without changing its vectorized behavior.
+- Fixed backend and offline evaluation helpers to reject empty, mismatched, or non-finite actual/predicted vectors instead of silently emitting invalid NaN metrics.
+- No data leakage was reproduced: feature snapshots use rows strictly before cutoff and targets use only the following 90-day window.
+- CSV/importer atomicity and dry-run behavior remain covered by the Phase 2 contract tests; no production database was used.
+
+### Results and delivery
+
+- Full suite: **83 passed, 0 failed, 0 errors, 0 skipped** in 63.26 seconds against disposable PostgreSQL database `vyora_phase2_test`.
+- Backend coverage: **79.35% statements/lines (1,518/1,913)** and **66.28% branches (285/430)**; terminal combined report rounds to 77% because the configured source is backend-only while data-pipeline tests also execute.
+- `pip check` passed and `git diff --check` passed. CI has no backend formatter/linter or coverage threshold beyond the documented pytest command.
+- Phase 3 commit: `7ad0f84` (`test: cover phase 3 clv and pipeline analytics`). Push verification is pending the final documentation commit.
+
+### Remaining Phase 4 work
+
+- Expand operational CLI subprocess coverage, deeper importer failure branches, and additional ML out-of-time branches where useful.
+- Continue using explicit disposable PostgreSQL targets and preserve signed financial semantics.
+- No pull request was created in Phase 3.
