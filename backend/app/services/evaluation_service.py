@@ -7,7 +7,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.db.models import EvaluationMetric, ModelRun, SYSTEM_OWNER_ID
-from backend.app.db.queries import resolve_workspace_scope, resolve_workspace_with_run
+from backend.app.db.queries import (
+    get_shared_workspace_roles,
+    resolve_workspace_scope,
+    resolve_workspace_with_run,
+)
 from backend.app.schemas.model_evaluation import (
     MetricComparison,
     ModelEvaluationResponse,
@@ -22,12 +26,14 @@ def get_latest_model_evaluation(
     *,
     user_id: str = SYSTEM_OWNER_ID,
     dataset_id: Optional[str] = None,
+    verified_email: Optional[str] = None,
 ) -> ModelEvaluationResponse:
     """Return split metrics and MAE/RMSE baseline comparisons for the user's active ModelRun."""
     owner_id, _dataset_id, latest_run = resolve_workspace_with_run(
         db,
         user_id,
         dataset_id=dataset_id,
+        verified_email=verified_email,
     )
     if latest_run is None:
         return ModelEvaluationResponse(
@@ -135,11 +141,17 @@ def list_model_run_history(
     *,
     user_id: str = SYSTEM_OWNER_ID,
     dataset_id: Optional[str] = None,
+    verified_email: Optional[str] = None,
     limit: int = 20,
 ) -> ModelRunHistoryResponse:
     """Return saved model run history and provenance for comparison."""
     if dataset_id is not None:
-        owner_id, resolved_dataset_id = resolve_workspace_scope(db, user_id, dataset_id=dataset_id)
+        owner_id, resolved_dataset_id = resolve_workspace_scope(
+            db,
+            user_id,
+            dataset_id=dataset_id,
+            verified_email=verified_email,
+        )
         stmt = (
             select(ModelRun)
             .where(ModelRun.owner_id == owner_id, ModelRun.dataset_id == resolved_dataset_id)
@@ -147,9 +159,12 @@ def list_model_run_history(
             .limit(limit)
         )
     else:
+        shared_owner_ids = [
+            oid for oid in get_shared_workspace_roles(db, verified_email) if oid != user_id
+        ]
         stmt = (
             select(ModelRun)
-            .where(ModelRun.owner_id.in_([user_id, SYSTEM_OWNER_ID]))
+            .where(ModelRun.owner_id.in_([user_id, *shared_owner_ids, SYSTEM_OWNER_ID]))
             .order_by(ModelRun.created_at.desc())
             .limit(limit)
         )

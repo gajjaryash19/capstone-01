@@ -12,7 +12,7 @@ from decimal import Decimal
 from typing import Any, Dict, List, Optional, Tuple
 
 import pandas as pd
-from sqlalchemy import func, insert, select
+from sqlalchemy import delete, func, insert, select
 from sqlalchemy.orm import Session
 
 from backend.app.core.cache import invalidate_owner_summary_cache
@@ -633,7 +633,8 @@ def process_csv_upload_job(
         )
 
         owner_id = job.owner_id
-        dataset_id = job.job_id
+        is_existing_dataset = bool(job.dataset_id and job.dataset_id != job.job_id)
+        dataset_id = job.dataset_id or job.job_id
         cutoff_date = model_meta["cutoff_date"]
         model_run_id = f"csv_{job_id[:8]}_{cutoff_date.isoformat()}"
         data_hash = compute_text_sha256(csv_text)
@@ -822,9 +823,40 @@ def process_csv_upload_job(
                 checks_json=json.dumps(validation_report),
             )
         )
-        for chunk in iter_chunks(customer_rows):
-            db.execute(insert(Customer), chunk)
-        db.flush()
+        if is_existing_dataset:
+            existing_customers = {
+                cust.customer_id: cust
+                for cust in db.scalars(
+                    select(Customer).where(
+                        Customer.owner_id == owner_id,
+                        Customer.dataset_id == dataset_id,
+                    )
+                ).all()
+            }
+            new_customer_rows: List[Dict[str, Any]] = []
+            for row in customer_rows:
+                existing = existing_customers.get(row["customer_id"])
+                if existing is not None:
+                    existing.country = row["country"]
+                    existing.name = row["name"]
+                    existing.email = row["email"]
+                    existing.first_purchase_date = row["first_purchase_date"]
+                else:
+                    new_customer_rows.append(row)
+            for chunk in iter_chunks(new_customer_rows):
+                db.execute(insert(Customer), chunk)
+            db.flush()
+            db.execute(
+                delete(CustomerMetric).where(
+                    CustomerMetric.owner_id == owner_id,
+                    CustomerMetric.dataset_id == dataset_id,
+                    CustomerMetric.snapshot_date == cutoff_date,
+                )
+            )
+        else:
+            for chunk in iter_chunks(customer_rows):
+                db.execute(insert(Customer), chunk)
+            db.flush()
 
         for model_cls, rows in (
             (CustomerMetric, metric_rows),

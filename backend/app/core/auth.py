@@ -36,6 +36,7 @@ class AuthenticatedUser:
 
     user_id: str
     email: str | None = None
+    verified_email: str | None = None
     role: str | None = None
 
 
@@ -238,15 +239,25 @@ def verify_supabase_jwt(token: str) -> AuthenticatedUser:
     sub = claims.get("sub")
     role = claims.get("role")
     email = claims.get("email")
+    email_verified = claims.get("email_verified")
+    is_anonymous = claims.get("is_anonymous")
 
     if not isinstance(sub, str) or not sub.strip() or len(sub.strip()) > 64:
         raise _unauthorized("Token missing a valid subject identifier.")
     if role == "anon":
         raise _unauthorized("Anonymous tokens cannot access protected workspace endpoints.")
 
+    normalized_email = email.strip().lower() if isinstance(email, str) and email.strip() else None
+    verified_email = (
+        normalized_email
+        if (normalized_email and email_verified is True and is_anonymous is not True)
+        else None
+    )
+
     return AuthenticatedUser(
         user_id=sub.strip(),
         email=email if isinstance(email, str) else None,
+        verified_email=verified_email,
         role=role if isinstance(role, str) else None,
     )
 

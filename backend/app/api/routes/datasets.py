@@ -39,8 +39,12 @@ def list_datasets(
     current_user: AuthenticatedUser = Depends(get_current_user),
     db: Session = Depends(get_tenant_db),
 ):
-    """List user-owned datasets plus the shared demo baseline."""
-    return list_user_datasets(db, user_id=current_user.user_id)
+    """List user-owned datasets, verified shared team datasets, plus the shared demo baseline."""
+    return list_user_datasets(
+        db,
+        user_id=current_user.user_id,
+        verified_email=current_user.verified_email,
+    )
 
 
 @router.patch(
@@ -54,12 +58,13 @@ def update_dataset(
     current_user: AuthenticatedUser = Depends(get_current_user),
     db: Session = Depends(get_tenant_db),
 ):
-    """Update name, currency, or horizon on a user-owned dataset."""
+    """Update name, currency, horizon, or retrain schedule on an owned or editor-shared dataset."""
     return update_user_dataset(
         db,
         user_id=current_user.user_id,
         dataset_id=dataset_id,
         payload=payload,
+        verified_email=current_user.verified_email,
     )
 
 
@@ -74,7 +79,12 @@ def delete_dataset(
     db: Session = Depends(get_tenant_db),
 ):
     """Delete a user-owned dataset and all derived analytics records."""
-    delete_user_dataset(db, user_id=current_user.user_id, dataset_id=dataset_id)
+    delete_user_dataset(
+        db,
+        user_id=current_user.user_id,
+        dataset_id=dataset_id,
+        verified_email=current_user.verified_email,
+    )
 
 
 @router.delete(
@@ -116,6 +126,7 @@ def export_customers_csv(
         db,
         user_id=current_user.user_id,
         dataset_id=dataset_id,
+        verified_email=current_user.verified_email,
         segment=segment,
         churn_risk=churnRisk,
     )
@@ -179,5 +190,6 @@ def get_action_center(
         db,
         user_id=current_user.user_id,
         dataset_id=datasetId,
+        verified_email=current_user.verified_email,
         limit=limit,
     )

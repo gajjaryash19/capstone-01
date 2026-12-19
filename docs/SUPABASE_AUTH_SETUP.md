@@ -89,3 +89,37 @@ In **Authentication** → **Email Templates**:
 6. **Sign Out**:
    - In the top header bar of `/app/*`, click your profile avatar pill to open the user account dropdown.
    - Select **Sign Out** to revoke the Supabase session and return to `/login`.
+
+---
+
+## 7. Verified-Email Claim for Team Workspace Sharing (`F-112`)
+
+Vyora grants shared workspace access (`viewer` / `editor` rows in `workspace_members`) **only** when the verified Supabase JWT includes:
+- top-level `email_verified: true` (never `user_metadata.email_verified`), and
+- `is_anonymous` not equal to `true`.
+
+Standard Supabase email/password access tokens omit a top-level `email_verified` boolean claim by default. To enable team sharing for email/password logins in Supabase, register this **Custom Access Token Hook** (Authentication → Hooks → Customize Access Token):
+
+```sql
+create or replace function public.custom_access_token_hook(event jsonb)
+returns jsonb
+language plpgsql
+stable
+as $$
+declare
+  claims jsonb;
+  is_verified boolean;
+begin
+  select (email_confirmed_at is not null)
+    into is_verified
+  from auth.users
+  where id = (event->>'user_id')::uuid;
+
+  claims := event->'claims';
+  claims := jsonb_set(claims, '{email_verified}', to_jsonb(coalesce(is_verified, false)));
+  return jsonb_set(event, '{claims}', claims);
+end;
+$$;
+```
+
+Unverified emails and anonymous sessions fail closed with zero access to other owners' workspaces.

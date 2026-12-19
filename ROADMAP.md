@@ -44,7 +44,7 @@ This file lists only the **unfinished tasks** left in the project, written in pl
 - [x] **Check if model wins are real or luck** (`F-42`): Add a bootstrap statistical check showing confidence bars on whether the model truly beat simple guesses.
 - [x] **Automatic AI forecast drivers & "Not enough history" gate** (`F-43`, `F-44`): Show permutation-based reasons per customer and flag brand-new buyers with too few orders cleanly.
 - [x] **Check for changing store habits (Drift check)** (`F-47`): When a shop uploads a new CSV, warn if order sizes or patterns changed sharply since the previous upload.
-- [x] **Test on a second real shop dataset** (`F-46`): Verify the math works well on a completely different business, not just one historical UK shop.
+- [x] **Test on a second shop dataset** (`F-46`): Verify `clv_core` works cleanly on a completely different non-UK business structure. *(Validated on a **synthetic** EUR B2B stress-test dataset in `data-pipeline/validate_second_dataset.py` — see `docs/data/second_dataset_validation.md`; validating on a second real external shop CSV remains optional/manual.)*
 
 ---
 
@@ -61,7 +61,7 @@ This file lists only the **unfinished tasks** left in the project, written in pl
 
 - [ ] **User testing with 3–5 real small-shop owners** (`F-70`): Watch real people upload a CSV and read the dashboard, write down where they get stuck, and fix the top 5 issues. *(Manual human usability sessions required.)*
 - [x] **End-to-end delete & multi-dataset browser tests** (`F-72`): Extend Playwright browser tests to cover switching datasets, changing currency, and deleting an uploaded dataset end to end.
-- [x] **CI coverage, security & speed gates** (`F-75`, `F-76`, `F-77`, `F-78`, `F-79`, `F-80`, `F-85`): Enforce test coverage minimums (around 80% backend / 70% frontend), automated OpenAPI contract fuzzing, `axe` accessibility tests in CI, Docker image vulnerability/size scans, load speed tests, and secret scanning.
+- [x] **CI coverage, security & speed gates** (`F-75`, `F-76`, `F-77`, `F-78`, `F-79`, `F-80`, `F-85`): Enforce test coverage minimums (`75%` backend / `65%` frontend), automated OpenAPI contract fuzzing (`tests/test_openapi_contract_fuzz.py`), `axe` accessibility tests in CI (note: `color-contrast` rule currently excluded), Docker image Trivy vulnerability scan & size budgets (`1.5 GiB` backend / `200 MiB` frontend), deploy & load speed smoke tests (`scripts/deploy_smoke.py`, `scripts/load_smoke.py`), and secret scanning (`scripts/check_secrets.py`).
 
 ---
 
@@ -77,14 +77,14 @@ This file lists only the **unfinished tasks** left in the project, written in pl
 
 - [ ] **Track work in GitHub Issues & protect `main`** (`F-06`): Move these tasks into GitHub Issues and require reviews/passing checks before merging to `main`. *(GitHub repository settings are managed on GitHub.com.)*
 - [x] **Finish short project notes & guides** (`F-98`, `F-101`, `F-102`, `F-103`): Complete simple user CSV upload instructions, system recovery runbooks, and short decision notes (ADRs) explaining key choices.
-- [x] **Presentation slides, live demo & Q&A prep** (`F-104`, `F-105`, `F-106`, `F-107`): Make sure every slide matches real code (never mention old table names like `pipeline_runs`), prepare a 5-minute demo script with a backup video, prepare Viva Q&A answers, and tag release `v1.0.0` with a changelog and license citation. *(Guides, `CHANGELOG.md`, and `CITATION.cff` committed; slide deck / video / `git tag` require team recording/repo action.)*
+- [x] **Presentation slides, live demo & Q&A prep** (`F-104`, `F-105`, `F-106`, `F-107`): Make sure every slide matches real code (never mention old table names like `pipeline_runs`), prepare a 5-minute demo script with a backup video, prepare Viva Q&A answers, and tag release `v1.0.0` with a changelog and license citation. *(Slide outline, demo script, Viva Q&A in `docs/DEMO_AND_VIVA_GUIDE.md`, `CHANGELOG.md`, and `CITATION.cff` committed; formatted `.pptx` deck, backup video recording, and `git tag v1.0.0` require team action.)*
 
 ---
 
 ## 9. Nice-To-Have Ideas (Only If Time Remains)
 
 - [x] **"What-if" win-back simulator** (`F-108`): Show estimated recovered sales if we bring back X% of sleeping customers.
-- [x] **Automatic scheduled retraining** (`F-109`): Refresh forecasts on a schedule whenever fresh orders arrive.
+- [x] **Automatic scheduled retraining** (`F-109`): Refresh forecasts on a schedule (`weekly`/`monthly`) whenever fresh orders arrive. *(Worker scheduler `enqueue_due_retrain_jobs` in `backend/app/worker.py` enqueues due jobs onto the same dataset, advances `next_retrain_at`, and preserves model run history.)*
 - [x] **One-click email tool exports** (`F-110`): Export outreach lists formatted for email marketing tools.
 - [x] **Top product insights** (`F-111`): Highlight best-selling and high-return products when a product column is mapped.
-- [x] **Team sharing per workspace** (`F-112`): Let multiple people from the same shop log into the same store workspace.
+- [x] **Team sharing per workspace** (`F-112`): Let multiple people from the same shop log into the same store workspace. *(Enforces verified-email `viewer`/`editor` access across analytics/dataset APIs and PostgreSQL RLS via migration `0009_workspace_sharing_rls`, while keeping deletes, uploads, audit logs, and member management owner-only. For Supabase email/password logins, enable the Custom Access Token Hook in `docs/SUPABASE_AUTH_SETUP.md` so JWTs emit top-level `email_verified: true`.)*

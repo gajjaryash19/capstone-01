@@ -193,10 +193,11 @@ export function WorkspaceDangerZoneCard() {
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
+                variant="destructive"
                 size="sm"
                 onClick={() => deleteWorkspaceMutation.mutate()}
                 loading={deleteWorkspaceMutation.isPending}
-                className="min-h-10 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                className="min-h-10"
               >
                 Confirm permanent deletion
               </Button>
