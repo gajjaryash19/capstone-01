@@ -274,6 +274,11 @@ def bootstrap_model_vs_baseline(
 ) -> Optional[Dict[str, Any]]:
     """Paired customer bootstrap test checking whether model MAE reduction is statistically robust."""
     n = len(actual)
+    if n != len(model_pred) or n != len(baseline_pred) or n_bootstrap <= 0:
+        raise ValueError("Bootstrap requires paired samples and a positive resample count.")
+    if not all(np.isfinite(series.to_numpy(dtype=float)).all()
+               for series in (actual, model_pred, baseline_pred)):
+        raise ValueError("Bootstrap samples must be finite.")
     if n < 10:
         return None
     rng = np.random.default_rng(seed)
@@ -414,6 +419,8 @@ def predict_with_intervals(
     residual_scale: float = 0.0,
 ) -> Tuple[pd.Series, pd.Series, pd.Series]:
     """Predict point estimate plus calibrated 10th-90th percentile spend intervals from RF trees."""
+    if not np.isfinite(residual_scale) or residual_scale < 0:
+        raise ValueError("residual_scale must be finite and non-negative.")
     x = df[FEATURE_COLUMNS].to_numpy(dtype=float)
     tree_preds = np.vstack([tree.predict(x) for tree in model.estimators_])
     point = np.mean(tree_preds, axis=0)
@@ -484,6 +491,8 @@ def compute_permutation_drivers(
             else:
                 direction = "up" if z > 0.25 else ("down" if z < -0.25 else "neutral")
             impact = abs(z) * weights.get(feat, 0.05)
+            if not np.isfinite(impact) or impact <= 0:
+                continue
             scored.append(
                 (
                     impact,
