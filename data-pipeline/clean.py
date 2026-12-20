@@ -28,7 +28,7 @@ def load_raw(path):
     frames = []
     with pd.ExcelFile(path, engine=engine) as workbook:
         for name in workbook.sheet_names:
-            df = workbook.parse(name).rename(columns=config.COLUMN_RENAMES)
+            df = pd.read_excel(workbook, sheet_name=name).rename(columns=config.COLUMN_RENAMES)
             df["source_sheet"] = name
             # Excel row numbers include the header row and make audit findings traceable.
             df["source_row_number"] = range(2, len(df) + 2)

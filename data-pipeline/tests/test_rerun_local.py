@@ -40,6 +40,8 @@ def test_verify_exports_validates_committed_exports():
     assert summary["evaluation_rows"] > 0
 
 
+@pytest.mark.filterwarnings("error:ExcelFile.parse is deprecated")
+@pytest.mark.filterwarnings("error:obj.round has no effect")
 def test_rerun_pipeline_executes_clean_and_modeling_on_local_xlsx(tmp_path, monkeypatch):
     wb_path = tmp_path / "online_retail_II.xlsx"
     rows = []
@@ -81,6 +83,13 @@ def test_rerun_pipeline_executes_clean_and_modeling_on_local_xlsx(tmp_path, monk
 
     assert summary["files_verified"] == len(rerun_local.REQUIRED_EXPORT_FILES)
     assert summary["customers"] == 24
+    rolling = pd.read_csv(export_dir / "rolling_origin_predictions.csv")
+    assert set(rolling["cutoff_date"]) == {
+        cutoff.date().isoformat() for cutoff in config.ROLLING_TEST_CUTOFFS
+    }
+    amounts = rolling.select_dtypes(include="float")
+    assert not amounts.empty
+    pd.testing.assert_frame_equal(amounts, amounts.round(2), check_exact=True)
     assert (docs_dir / "data_quality_report.md").is_file()
     assert (docs_dir / "model_evaluation_report.md").is_file()
     model_run = json.loads((export_dir / "model_run.json").read_text(encoding="utf-8"))
