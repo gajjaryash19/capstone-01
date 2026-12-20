@@ -12,7 +12,7 @@ from backend.app.db.queries import ensure_workspace_and_dataset
 from backend.app.db.rls import set_rls_owner
 from backend.app.services import model_artifact_service as storage
 from backend.app.services.dataset_service import delete_user_dataset, delete_user_workspace
-from tests.test_backend_contract import backend_db
+from backend.tests.test_backend_contract import backend_db
 
 OWNER = "test-contract-user"
 

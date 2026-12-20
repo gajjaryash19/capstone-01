@@ -13,7 +13,7 @@ from backend.app.db.models import Customer, CustomerMetric
 from backend.app.db.queries import ensure_workspace_and_dataset
 from backend.app.main import app
 from backend.app.services.customer_service import sanitize_csv_cell
-from tests.test_backend_contract import backend_db
+from backend.tests.test_backend_contract import backend_db
 
 
 def test_parallel_request_ids_and_invalid_id_replacement():

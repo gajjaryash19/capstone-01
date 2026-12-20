@@ -12,7 +12,7 @@ from backend.app.core.config import settings
 from backend.app.db.models import UploadJob
 from backend.app.schemas.upload import CsvColumnMapping
 from backend.app.services.csv_upload_service import create_upload_job, save_column_mapping_preset
-from tests.test_backend_contract import backend_db
+from backend.tests.test_backend_contract import backend_db
 
 pytestmark = pytest.mark.integration
 

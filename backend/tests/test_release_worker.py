@@ -9,7 +9,7 @@ from backend.app.db.models import Dataset, ModelRun, UploadJob
 from backend.app.db.queries import ensure_workspace_and_dataset
 from backend.app.schemas.upload import CsvColumnMapping
 from backend.app.services.csv_upload_service import cancel_upload_job, create_upload_job, reset_job_for_retry
-from tests.test_backend_contract import backend_db
+from backend.tests.test_backend_contract import backend_db
 
 pytestmark = pytest.mark.integration
 NOW = datetime(2024, 2, 29, 12, tzinfo=timezone.utc)
