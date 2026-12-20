@@ -8,14 +8,14 @@ Run the complete frontend unit and component suite from the repository root:
 npm test
 ```
 
-Run from the repository root with coverage if desired (`npm --prefix frontend test` or `npx --prefix frontend vitest run --coverage`).
+Run from the repository root with coverage if desired (`npm --prefix frontend/web test` or `npx --prefix frontend/web vitest run --coverage`).
 
 Run commands from the repository root unless specified otherwise.
 
 ## Install backend dependencies
 
 ```powershell
-python -m pip install -r backend\requirements-dev.txt -r data-pipeline\requirements.txt
+python -m pip install -r backend\requirements-dev.txt -r ml\requirements.txt
 ```
 
 The development requirements include `backend\requirements.txt` plus `pytest` and `httpx2` for
@@ -39,7 +39,7 @@ python -m alembic upgrade head
 python -m pytest --cov=backend --cov=clv_core --cov-report=term-missing --cov-fail-under=75
 ```
 
-`pytest.ini` discovers `tests` and `data-pipeline/tests` and enables branch coverage.
+`pytest.ini` discovers `backend/tests` and `ml/tests` and enables branch coverage.
 The CI command measures both the backend and the shared CLV code against a combined
 75% threshold. For a local run with backend-only coverage, use `python -m pytest -q`.
 Database contract tests create temporary schemas and drop them during teardown.
@@ -85,7 +85,7 @@ The dry run parses and validates the real JSON exports, performs database-level 
 transaction, and rolls it back. Omit `--dry-run` only when you intend to persist the batch.
 
 The database diagnostic can apply migrations and seed an empty database from
-`data-pipeline\exports`:
+`ml\data\exports`:
 
 ```powershell
 python -m backend.app.cli.verify_supabase --migrate --seed

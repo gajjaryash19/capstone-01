@@ -1,6 +1,6 @@
 # Implemented API and Frontend Integration
 
-The checked-in OpenAPI snapshot in [`openapi.json`](openapi.json) matches the current FastAPI routes and schemas. Live interactive documentation is also available at `/docs` and `/openapi.json` when running the backend. Routes are mounted at both the root and under `/api/v1`.
+The checked-in OpenAPI snapshots in [`openapi.json`](openapi.json) and [`../openapi.yaml`](../openapi.yaml) match the current FastAPI routes and schemas. Live interactive documentation is also available at `/docs` and `/openapi.json` when running the backend in non-production environments. Routes are mounted at both the root and under `/api/v1`.
 
 ## Available Routes
 
@@ -36,7 +36,7 @@ Analytics endpoints (`/summary`, `/customers`, `/customers/{customer_id}`, `/mod
 
 The frontend connects to `VITE_API_BASE_URL` (default `http://localhost:8000`) and displays clean empty states whenever database tables are unpopulated.
 
-Run the frontend with `npm --prefix frontend run dev`. See [`frontend/.env.example`](../../frontend/.env.example) for client configuration.
+Run the frontend with `npm --prefix frontend/web run dev`. See [`frontend/web/.env.example`](../../frontend/web/.env.example) for client configuration.
 
 ## Setup References
 

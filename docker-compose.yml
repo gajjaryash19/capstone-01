@@ -99,7 +99,7 @@ services:
 
   web:
     build:
-      context: frontend
+      context: frontend/web
       dockerfile: Dockerfile
     restart: unless-stopped
     depends_on:

@@ -1,8 +1,9 @@
-# Replace the placeholders with real GitHub usernames after teammates are added.
-*              @REPLACE-M1
-/frontend/     @REPLACE-M4
-/backend/      @REPLACE-M3
-/data-pipeline/ @REPLACE-M2
-/clv_core/     @REPLACE-M1
-/docs/         @REPLACE-M1
-/ROADMAP.md    @REPLACE-M1
+# CODEOWNERS
+
+*               @REPLACE-M1
+
+/frontend/web/  @REPLACE-M4
+/backend/       @REPLACE-M3
+/ml/            @REPLACE-M2
+/clv_core/      @REPLACE-M5
+/docs/          @REPLACE-M1
