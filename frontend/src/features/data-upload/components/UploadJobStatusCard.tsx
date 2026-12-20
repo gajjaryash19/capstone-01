@@ -1,5 +1,13 @@
 import { Link } from 'react-router-dom'
-import { CheckCircle2, AlertCircle, Loader2, ArrowRight } from 'lucide-react'
+import {
+  CheckCircle2,
+  AlertCircle,
+  AlertTriangle,
+  Loader2,
+  ArrowRight,
+  RotateCcw,
+  XCircle,
+} from 'lucide-react'
 import type { UploadJobResponse } from '@/services/uploads'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
@@ -11,31 +19,62 @@ import { cn } from '@/lib/utils'
 import { UploadQualityBreakdown } from './UploadQualityBreakdown'
 
 const STAGE_LABELS: Record<string, string> = {
-  queued: 'Queued for processing…',
-  cleaning: 'Cleaning rows & validating dates/amounts…',
+  queued: 'Queued for background processing…',
+  validating: 'Checking CSV schema, dates, and currency consistency…',
+  cleaning: 'Cleaning rows & filtering invalid orders…',
+  features: 'Building leakage-free RFM customer features…',
+  training: 'Tuning & training 90-day revenue models…',
+  evaluating: 'Computing holdout metrics, lift, & prediction intervals…',
+  saving: 'Saving model artifact & customer snapshots…',
   modeling: 'Building RFM features & training 90-day model…',
-  scoring: 'Assigning rule-based customer segments & risk tiers…',
+  scoring: 'Assigning customer segments & risk tiers…',
   persisting: 'Saving results to PostgreSQL…',
   completed: 'Analysis complete',
+  cancelled: 'Upload cancelled',
   failed: 'Analysis failed',
 }
 
 const PIPELINE_STAGES = [
-  { id: 'queued', label: '01 Queued' },
+  { id: 'validating', label: '01 Validating' },
   { id: 'cleaning', label: '02 Cleaning' },
-  { id: 'modeling', label: '03 Modeling' },
-  { id: 'scoring', label: '04 Scoring' },
-  { id: 'persisting', label: '05 Saving' },
+  { id: 'features', label: '03 Features' },
+  { id: 'training', label: '04 Training' },
+  { id: 'evaluating', label: '05 Evaluating' },
+  { id: 'saving', label: '06 Saving' },
 ] as const
 
-export function UploadJobStatusCard({ job }: { job: UploadJobResponse }) {
-  const stageIdx = PIPELINE_STAGES.findIndex((s) => s.id === job.stage)
+export function UploadJobStatusCard({
+  job,
+  onCancel,
+  onRetry,
+}: {
+  job: UploadJobResponse
+  onCancel?: (jobId: string) => void
+  onRetry?: (jobId: string) => void
+}) {
+  const normalizedStage =
+    job.stage === 'modeling'
+      ? 'training'
+      : job.stage === 'scoring'
+        ? 'evaluating'
+        : job.stage === 'persisting'
+          ? 'saving'
+          : job.stage
+  const stageIdx = PIPELINE_STAGES.findIndex((s) => s.id === normalizedStage)
   const completedStages =
     job.status === 'completed' ? PIPELINE_STAGES.length : stageIdx >= 0 ? stageIdx : 0
   const progressPct =
     job.status === 'completed'
       ? 100
-      : Math.max(12, Math.round(((completedStages + 1) / PIPELINE_STAGES.length) * 100))
+      : job.status === 'queued'
+        ? 8
+        : Math.max(12, Math.round(((completedStages + 1) / PIPELINE_STAGES.length) * 100))
+
+  const isTerminalFail = job.status === 'failed' || job.status === 'cancelled'
+  const showCancel = Boolean(
+    onCancel && (job.canCancel ?? (job.status === 'queued' || job.status === 'processing')),
+  )
+  const showRetry = Boolean(onRetry && (job.canRetry || isTerminalFail))
 
   return (
     <Card className="p-6 space-y-4">
@@ -43,7 +82,7 @@ export function UploadJobStatusCard({ job }: { job: UploadJobResponse }) {
         <div className="flex items-center gap-2.5">
           {job.status === 'completed' ? (
             <CheckCircle2 className="h-5 w-5 text-success" aria-hidden="true" />
-          ) : job.status === 'failed' ? (
+          ) : isTerminalFail ? (
             <AlertCircle className="h-5 w-5 text-destructive" aria-hidden="true" />
           ) : (
             <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden="true" />
@@ -57,27 +96,49 @@ export function UploadJobStatusCard({ job }: { job: UploadJobResponse }) {
             </p>
           </div>
         </div>
-        <Badge
-          variant={
-            job.status === 'completed'
-              ? 'success'
-              : job.status === 'failed'
-                ? 'destructive'
-                : 'accent'
-          }
-          className="capitalize"
-        >
-          {job.status}
-        </Badge>
+        <div className="flex items-center gap-2">
+          {showCancel && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onCancel?.(job.jobId)}
+              className="h-7 px-2.5 text-xs"
+            >
+              <XCircle className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+              Cancel
+            </Button>
+          )}
+          {showRetry && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onRetry?.(job.jobId)}
+              className="h-7 px-2.5 text-xs"
+            >
+              <RotateCcw className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+              Retry
+            </Button>
+          )}
+          <Badge
+            variant={
+              job.status === 'completed' ? 'success' : isTerminalFail ? 'destructive' : 'accent'
+            }
+            className="capitalize"
+          >
+            {job.status}
+          </Badge>
+        </div>
       </div>
 
-      {/* Real 5-Stage Pipeline Progress Tracker */}
+      {/* Granular 6-Stage Pipeline Progress Tracker */}
       <div className="space-y-2 pt-1">
         <div className="h-1.5 w-full rounded-full bg-surface-hover overflow-hidden">
           <div
             className={cn(
               'h-full rounded-full transition-[width] duration-220 ease-[cubic-bezier(0.23,1,0.32,1)]',
-              job.status === 'failed'
+              isTerminalFail
                 ? 'bg-destructive'
                 : job.status === 'completed'
                   ? 'bg-success'
@@ -86,9 +147,9 @@ export function UploadJobStatusCard({ job }: { job: UploadJobResponse }) {
             style={{ width: `${progressPct}%` }}
           />
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 font-mono text-[10px]">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 font-mono text-[10px]">
           {PIPELINE_STAGES.map((stage, idx) => {
-            const isDone = job.status === 'completed' || (stageIdx > idx && job.status !== 'failed')
+            const isDone = job.status === 'completed' || (stageIdx > idx && !isTerminalFail)
             const isCurrent = stageIdx === idx && job.status !== 'completed'
             return (
               <div
@@ -98,7 +159,7 @@ export function UploadJobStatusCard({ job }: { job: UploadJobResponse }) {
                   isDone
                     ? 'border-accent/40 bg-accent-muted/45 text-foreground'
                     : isCurrent
-                      ? job.status === 'failed'
+                      ? isTerminalFail
                         ? 'border-destructive/50 bg-destructive/10 text-destructive font-medium'
                         : 'border-accent bg-surface-elevated text-accent font-medium'
                       : 'border-border/70 bg-surface-elevated/25 text-foreground-subtle',
@@ -111,9 +172,26 @@ export function UploadJobStatusCard({ job }: { job: UploadJobResponse }) {
         </div>
       </div>
 
-      {job.status === 'failed' && job.errorMessage && (
+      {isTerminalFail && job.errorMessage && (
         <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
           {job.errorMessage}
+        </div>
+      )}
+
+      {job.driftSummary?.hasDrift && job.driftSummary.alerts.length > 0 && (
+        <div
+          role="status"
+          className="rounded-md border border-warning/40 bg-warning/10 p-3.5 space-y-1.5 text-xs"
+        >
+          <div className="flex items-center gap-2 font-medium text-foreground">
+            <AlertTriangle className="h-4 w-4 text-warning shrink-0" aria-hidden="true" />
+            <span>Store Habit Shift Detected Since Previous Upload</span>
+          </div>
+          <ul className="space-y-1 text-[11px] text-foreground-muted list-disc pl-5">
+            {job.driftSummary.alerts.map((alert) => (
+              <li key={alert.metric}>{alert.message}</li>
+            ))}
+          </ul>
         </div>
       )}
 

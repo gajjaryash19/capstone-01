@@ -3,6 +3,8 @@ dist/
 .env
 .env.*
 !.env.example
+!.env.staging.example
+!.env.production.example
 __pycache__/
 *.pyc
 .venv/
@@ -33,4 +35,5 @@ GEMINI.md
 PLAN.md
 MY_WORK_NOTES.md
 frontend/coverage/
+.unslop-anything/
 TESTING_REPORT.md

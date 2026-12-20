@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ChevronRight, Plus } from 'lucide-react'
-import { Badge } from '@/components/ui/Badge'
+import { CustomerRiskBadge } from './CustomerRiskBadge'
 import { formatCurrency, formatDate, formatNumber } from '@/lib/formatters'
 import { prefetchCustomerProfile } from '@/lib/router/workspacePrefetch'
 import type { CustomerListItem } from '../types'
@@ -10,36 +10,6 @@ interface CustomerCardListProps {
   customers: CustomerListItem[]
   onSelectCustomer: (customer: CustomerListItem) => void
   onPreviewCustomer?: (customer: CustomerListItem) => void
-}
-
-function getMobileRiskBadge(risk: string | null) {
-  if (!risk) return null
-  switch (risk) {
-    case 'low':
-      return (
-        <Badge variant="success" dot className="text-xs">
-          Low Risk
-        </Badge>
-      )
-    case 'moderate':
-      return (
-        <Badge variant="warning" dot className="text-xs">
-          Moderate
-        </Badge>
-      )
-    case 'high':
-      return (
-        <Badge variant="destructive" dot className="text-xs">
-          High Risk
-        </Badge>
-      )
-    default:
-      return (
-        <Badge variant="neutral" dot className="text-xs capitalize">
-          {risk}
-        </Badge>
-      )
-  }
 }
 
 function CustomerCardListComponent({
@@ -88,7 +58,9 @@ function CustomerCardListComponent({
                 </div>
               </div>
 
-              {getMobileRiskBadge(customer.churnRisk)}
+              {customer.churnRisk && (
+                <CustomerRiskBadge risk={customer.churnRisk} format="full" className="text-xs" />
+              )}
             </div>
 
             <div className="mt-3.5 grid grid-cols-2 gap-3 rounded-lg bg-surface-elevated/55 p-3 text-xs border border-border/75">

@@ -43,9 +43,9 @@ export function AuthInfoAlert({ message }: { message: string }) {
 export function AuthOrDivider() {
   return (
     <div className="relative flex items-center py-0.5">
-      <div className="flex-grow border-t border-border" />
+      <div className="grow border-t border-border" />
       <span className="mx-3 shrink font-mono text-xs text-foreground-subtle">or</span>
-      <div className="flex-grow border-t border-border" />
+      <div className="grow border-t border-border" />
     </div>
   )
 }

@@ -1,9 +1,12 @@
 import fs from 'node:fs'
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 interface MockState {
   fullName: string
   hasCompletedUpload: boolean
+  uploadedDatasetDeleted?: boolean
+  uploadedCurrency?: string
 }
 
 function buildMockUser(fullName: string) {
@@ -252,6 +255,123 @@ async function setupVyoraMocks(page: Page, state: MockState) {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({ app_name: 'Vyora', version: '0.1.0', status: 'ok' }),
+      })
+    }
+    if (path === '/api/v1/datasets' && request.method() === 'GET') {
+      const uploadedList =
+        state.hasCompletedUpload && !state.uploadedDatasetDeleted
+          ? [
+              {
+                datasetId: 'job-e2e-1',
+                ownerId: 'user-e2e-1',
+                name: 'Spring Store Orders',
+                sourceFilename: 'vyora_sample_orders.csv',
+                currency: state.uploadedCurrency ?? 'GBP',
+                horizonDays: 90,
+                dateMin: '2025-01-01',
+                dateMax: '2025-11-26',
+                status: 'ready',
+                retrainSchedule: 'manual',
+                customerCount: 42,
+                modelRunId: 'csv_e2e_2025-11-26',
+                isDemo: false,
+                isEditable: true,
+                createdAt: '2025-11-28T09:30:00Z',
+              },
+            ]
+          : []
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          workspaceName: 'My Store Workspace',
+          activeDatasetId: uploadedList[0]?.datasetId ?? 'demo-uci-retail-v1',
+          activeOwnerId: uploadedList[0]?.ownerId ?? 'system',
+          datasets: [
+            ...uploadedList,
+            {
+              datasetId: 'demo-uci-retail-v1',
+              ownerId: 'system',
+              name: 'Demo: Online Retail II (Reference)',
+              sourceFilename: 'online_retail_II.xlsx',
+              currency: 'GBP',
+              horizonDays: 90,
+              dateMin: '2009-12-01',
+              dateMax: '2011-12-10',
+              status: 'ready',
+              retrainSchedule: 'manual',
+              customerCount: 2,
+              modelRunId: 'csv_e2e_2025-11-26',
+              isDemo: true,
+              isEditable: false,
+              createdAt: '2025-11-27T09:30:00Z',
+            },
+          ],
+        }),
+      })
+    }
+    if (path.startsWith('/api/v1/datasets/') && request.method() === 'PATCH') {
+      const body = JSON.parse(request.postData() || '{}') as { currency?: string; name?: string }
+      if (body.currency) state.uploadedCurrency = body.currency
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          datasetId: 'job-e2e-1',
+          ownerId: 'user-e2e-1',
+          name: body.name ?? 'Spring Store Orders',
+          sourceFilename: 'vyora_sample_orders.csv',
+          currency: state.uploadedCurrency ?? 'GBP',
+          horizonDays: 90,
+          dateMin: '2025-01-01',
+          dateMax: '2025-11-26',
+          status: 'ready',
+          retrainSchedule: 'manual',
+          customerCount: 42,
+          modelRunId: 'csv_e2e_2025-11-26',
+          isDemo: false,
+          isEditable: true,
+          createdAt: '2025-11-28T09:30:00Z',
+        }),
+      })
+    }
+    if (path.startsWith('/api/v1/datasets/') && request.method() === 'DELETE') {
+      state.uploadedDatasetDeleted = true
+      return route.fulfill({ status: 204, body: '' })
+    }
+    if (path === '/api/v1/audit-logs') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ events: [] }),
+      })
+    }
+    if (path === '/api/v1/workspace/members') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ members: [] }),
+      })
+    }
+    if (path === '/api/v1/model/runs') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ runs: [] }),
+      })
+    }
+    if (path === '/api/v1/actions' && request.method() === 'GET') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          datasetId: 'demo-uci-retail-v1',
+          currency: 'GBP',
+          cutoffDate: '2025-11-26',
+          bestGoingQuiet: [],
+          likelyToBuySoon: [],
+          sleepingCustomers: [],
+        }),
       })
     }
     if (path === '/api/v1/summary') {
@@ -603,5 +723,49 @@ test.describe('Vyora E2E core deployment and user flows', () => {
 
     expect(pageErrors).toEqual([])
     expect(consoleErrors).toEqual([])
+  })
+
+  test('switches datasets, changes currency, deletes uploaded dataset, and passes axe accessibility checks', async ({
+    page,
+  }) => {
+    const state: MockState = {
+      fullName: 'Ada Lovelace',
+      hasCompletedUpload: true,
+      uploadedDatasetDeleted: false,
+      uploadedCurrency: 'GBP',
+    }
+    const pageErrors = await setupVyoraMocks(page, state)
+
+    await page.goto('/login')
+    const loginAxe = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze()
+    expect(loginAxe.violations).toEqual([])
+
+    await page.locator('#login-email').fill('ada@vyora.example')
+    await page.locator('#login-password').fill('ValidPassword123!')
+    await page.getByRole('button', { name: 'Sign In' }).click()
+    await expect(page).toHaveURL(/\/app$/)
+
+    // Switch dataset from header dropdown
+    const switcher = page.getByRole('button', { name: 'Switch active dataset' })
+    await expect(switcher).toBeVisible()
+    await switcher.click()
+    await page.getByText('Demo: Online Retail II (Reference)').click()
+
+    // Navigate to Profile & Settings to change currency and delete uploaded dataset
+    await page.goto('/app/profile')
+    await expect(page.locator('#workspace-datasets').getByText('Spring Store Orders')).toBeVisible()
+
+    const currencySelect = page.getByLabel('Currency for Spring Store Orders')
+    await currencySelect.selectOption('USD')
+    await page.getByRole('button', { name: /Save Dataset Settings/i }).click()
+    await expect(page.getByText('Dataset settings saved.')).toBeVisible()
+
+    await page.getByRole('button', { name: /Delete Dataset/i }).click()
+    await page.getByRole('button', { name: /Confirm Delete/i }).click()
+    await expect(page.getByText('Spring Store Orders')).toHaveCount(0)
+
+    const profileAxe = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze()
+    expect(profileAxe.violations).toEqual([])
+    expect(pageErrors).toEqual([])
   })
 })

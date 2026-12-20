@@ -14,6 +14,12 @@ import {
   User as UserIcon,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { WorkspaceDatasetsCard } from '@/features/datasets/WorkspaceDatasetsCard'
+import {
+  WorkspaceActivityCard,
+  WorkspaceDangerZoneCard,
+  WorkspaceTeamSharingCard,
+} from '@/features/datasets/WorkspaceActivityAndDangerZone'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
@@ -351,7 +357,9 @@ export function ProfilePage() {
               </div>
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <CardTitle className="truncate text-base">{accountName}</CardTitle>
+                  <h2 className="truncate font-sans text-base font-semibold leading-tight tracking-[-0.015em] text-foreground">
+                    {accountName}
+                  </h2>
                   <Badge variant={user?.email_confirmed_at ? 'success' : 'warning'} dot>
                     {user?.email_confirmed_at ? 'Verified' : 'Pending verification'}
                   </Badge>
@@ -730,6 +738,11 @@ export function ProfilePage() {
           </CardContent>
         </Card>
       </div>
+
+      <WorkspaceDatasetsCard />
+      <WorkspaceTeamSharingCard />
+      <WorkspaceActivityCard />
+      <WorkspaceDangerZoneCard />
     </div>
   )
 }

@@ -1,5 +1,5 @@
 from typing import Any, Dict, Generator
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
 
 from backend.app.core.config import settings
@@ -32,4 +32,11 @@ def get_db() -> Generator[Session, None, None]:
     try:
         yield db
     finally:
+        if db.info.pop("rls_owner_set", False):
+            try:
+                if db.bind and db.bind.dialect.name == "postgresql":
+                    db.execute(text("RESET app.current_owner_id"))
+                    db.commit()
+            except Exception:
+                db.rollback()
         db.close()

@@ -14,6 +14,7 @@ import {
   ReferenceLine,
 } from 'recharts'
 import { analyticsService } from '@/services/analytics'
+import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
 import { GlossaryTerm } from '@/components/ui/GlossaryTerm'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -68,16 +69,19 @@ export function LiveCustomerProfileView() {
   const backToCustomersHref = `/app/customers${fromSearch}`
   const shouldReduceMotion = useReducedMotion()
   const chartHex = useChartTheme()
+  const datasetId = useActiveDatasetId()
 
   const query = useQuery({
-    queryKey: ['analytics', 'customer', customerId],
-    queryFn: () => analyticsService.getCustomer(customerId ?? ''),
+    queryKey: datasetId
+      ? ['analytics', 'customer', customerId, datasetId]
+      : ['analytics', 'customer', customerId],
+    queryFn: () => analyticsService.getCustomer(customerId ?? '', datasetId),
     enabled: Boolean(customerId),
   })
 
   const summaryQuery = useQuery({
-    queryKey: ['analytics', 'summary'],
-    queryFn: () => analyticsService.getSummary(),
+    queryKey: datasetId ? ['analytics', 'summary', datasetId] : ['analytics', 'summary'],
+    queryFn: () => analyticsService.getSummary('all', datasetId),
   })
 
   const customer = query.data
@@ -188,7 +192,7 @@ export function LiveCustomerProfileView() {
           <div className="text-xs font-medium text-accent">
             <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
           </div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
             <AnimatedMetricValue
               value={customer.prediction?.predicted90dRevenue ?? null}
               formatter={(v) => formatCurrency(v, currency)}
@@ -199,7 +203,7 @@ export function LiveCustomerProfileView() {
 
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="text-xs font-medium text-foreground-subtle">Historical Net Revenue</div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
             <AnimatedMetricValue
               value={customer.historicalRevenue}
               formatter={(v) => formatCurrency(v, currency)}
@@ -212,7 +216,7 @@ export function LiveCustomerProfileView() {
 
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="text-xs font-medium text-foreground-subtle">Purchase Frequency</div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
             <AnimatedMetricValue
               value={customer.rfm?.frequency ?? customer.totalOrders}
               formatter={(v) => formatNumber(v !== null && v !== undefined ? Math.round(v) : null)}
@@ -225,7 +229,7 @@ export function LiveCustomerProfileView() {
 
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="text-xs font-medium text-foreground-subtle">Recency at Cutoff</div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
             {customer.rfm?.recencyDays !== undefined && customer.rfm?.recencyDays !== null
               ? `${formatNumber(customer.rfm.recencyDays)}d`
               : '—'}
@@ -234,6 +238,136 @@ export function LiveCustomerProfileView() {
             Last purchase: {formatDate(customer.lastPurchaseDate)}
           </div>
         </div>
+      </div>
+
+      {/* Plain-Language Forecast Drivers & Spend Range */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-w-0">
+        <Card className="lg:col-span-7 p-4 sm:p-5 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-foreground">
+              Why this forecast looks like this
+            </h2>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {customer.prediction?.insufficientHistory && (
+                <Badge variant="warning">Limited history (&lt;2 orders)</Badge>
+              )}
+              <Badge variant="neutral">
+                {customer.prediction?.drivers && customer.prediction.drivers.length > 0
+                  ? 'Permutation model drivers'
+                  : 'From customer order history'}
+              </Badge>
+            </div>
+          </div>
+          <p className="text-xs text-foreground-muted leading-relaxed">
+            {(() => {
+              const orders = customer.totalOrders ?? 0
+              const hist = customer.historicalRevenue
+              const aov = customer.averageOrderValue
+              const recency = customer.rfm?.recencyDays
+              const parts: string[] = [
+                `Placed ${formatNumber(orders)} ${orders === 1 ? 'order' : 'orders'}${hist !== null ? ` (${formatCurrency(hist, currency)} net total)` : ''}.`,
+              ]
+              if (aov !== null) {
+                parts.push(`Typical order size is ${formatCurrency(aov, currency)}.`)
+              }
+              if (recency !== undefined) {
+                parts.push(`Last ordered ${formatNumber(recency)} days before the snapshot cutoff.`)
+              }
+              if (customer.churnRisk === 'high') {
+                parts.push(
+                  'Risk tier is high because it has been a long time since their last order.',
+                )
+              } else if (customer.churnRisk === 'low') {
+                parts.push('Still active compared with past buying cadence.')
+              }
+              if (hist !== null && hist < 0) {
+                parts.push('Net spend is negative because returns exceeded purchases.')
+              }
+              if (customer.prediction?.insufficientHistory) {
+                parts.push('Not enough order history yet — treat forecast as indicative only.')
+              }
+              return parts.join(' ')
+            })()}
+          </p>
+          {customer.prediction?.drivers && customer.prediction.drivers.length > 0 && (
+            <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-border/60">
+              {customer.prediction.drivers.map((driver) => (
+                <li
+                  key={driver.feature}
+                  className="rounded-md border border-border/70 bg-surface-elevated/35 px-2.5 py-2 text-[11px] space-y-0.5"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-medium text-foreground capitalize truncate">
+                      {driver.label}
+                    </span>
+                    <Badge
+                      variant={
+                        driver.direction === 'up'
+                          ? 'success'
+                          : driver.direction === 'down'
+                            ? 'warning'
+                            : 'neutral'
+                      }
+                    >
+                      {driver.direction === 'up'
+                        ? 'Higher'
+                        : driver.direction === 'down'
+                          ? 'Lower'
+                          : 'Median'}
+                    </Badge>
+                  </div>
+                  <div className="font-mono text-foreground-muted tabular-nums">
+                    {formatNumber(driver.value)} (median {formatNumber(driver.cohortMedian)})
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card className="lg:col-span-5 p-4 sm:p-5 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-foreground">
+              Expected Spend Range ({customer.prediction?.horizonDays ?? 90} Days)
+            </h2>
+            <Badge variant="accent">
+              {customer.prediction?.confidenceLow !== null &&
+              customer.prediction?.confidenceLow !== undefined &&
+              customer.prediction?.confidenceHigh !== null &&
+              customer.prediction?.confidenceHigh !== undefined
+                ? 'Range interval'
+                : 'Point estimate'}
+            </Badge>
+          </div>
+          {customer.prediction ? (
+            customer.prediction.confidenceLow !== null &&
+            customer.prediction.confidenceHigh !== null ? (
+              <p className="text-xs text-foreground-muted leading-relaxed">
+                Expected range:{' '}
+                <span className="font-mono font-medium text-foreground">
+                  {formatCurrency(customer.prediction.confidenceLow, currency)}
+                </span>{' '}
+                to{' '}
+                <span className="font-mono font-medium text-foreground">
+                  {formatCurrency(customer.prediction.confidenceHigh, currency)}
+                </span>{' '}
+                around the point estimate of{' '}
+                <span className="font-mono text-accent">
+                  {formatCurrency(customer.prediction.predicted90dRevenue, currency)}
+                </span>
+                .
+              </p>
+            ) : (
+              <p className="text-xs text-foreground-muted leading-relaxed">
+                {`Single-point estimate only (${formatCurrency(customer.prediction.predicted90dRevenue, currency)}). Treat individual customer numbers as rough guides — actual future orders vary.`}
+              </p>
+            )
+          ) : (
+            <p className="text-xs text-foreground-muted">
+              No forward prediction record exists for this customer in the latest snapshot.
+            </p>
+          )}
+        </Card>
       </div>
 
       {/* Real Measured Comparison Chart & Model Prediction Spec */}
@@ -452,7 +586,7 @@ export function LiveCustomerProfileView() {
           {profileRows.map(([label, value]) => (
             <div key={label} className="min-w-0">
               <dt className="text-foreground-subtle">{label}</dt>
-              <dd className="mt-1 break-words font-mono text-foreground">{value}</dd>
+              <dd className="mt-1 wrap-break-word font-mono text-foreground">{value}</dd>
             </div>
           ))}
         </dl>

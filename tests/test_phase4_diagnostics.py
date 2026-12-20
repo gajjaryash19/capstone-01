@@ -5,9 +5,10 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 
 from backend.app.cli import verify_supabase as cli
+from backend.app.db.models import Customer
 
 
 @pytest.fixture
@@ -16,6 +17,16 @@ def diagnostic(monkeypatch):
     # The PostgreSQL diagnostic starts with SELECT version().
     with engine.connect() as conn:
         conn.connection.driver_connection.create_function("version", 0, lambda: "test")
+
+    @event.listens_for(engine, "before_cursor_execute", retval=True)
+    def emulate_pg_tables(conn, cursor, statement, parameters, context, executemany):
+        if "FROM pg_tables" in statement:
+            return (
+                "SELECT name AS tablename, 1 AS rowsecurity FROM sqlite_master WHERE type='table'",
+                (),
+            )
+        return statement, parameters
+
     monkeypatch.setattr(cli, "create_engine", lambda *args, **kwargs: engine)
     monkeypatch.setattr(cli, "settings", SimpleNamespace(
         sqlalchemy_database_url="postgresql://user:private@db.example.invalid/db",
@@ -27,7 +38,7 @@ def diagnostic(monkeypatch):
 
     def migrate():
         with engine.begin() as conn:
-            for table in ("customers", "customer_metrics", "model_runs", "predictions", "evaluation_metrics"):
+            for table in Customer.metadata.tables:
                 conn.exec_driver_sql(f"CREATE TABLE {table} (id INTEGER)")
 
     monkeypatch.setattr(cli, "run_migrations", Mock(side_effect=migrate))
@@ -56,6 +67,7 @@ def test_diagnostic_migrates_before_seeding(diagnostic, failure, capsys):
     assert "private" not in output
     assert "hidden-token" not in output
     if failure is None:
+        assert "Row-Level Security (RLS) enabled" in output
         assert "Processed 3 customers" in output
 
 

@@ -50,7 +50,7 @@ def test_m3_json_handoff_preserves_signed_values_and_source_ids(tmp_path):
     assert metric_rows[0]["monetary_value"] == 12.5
     assert prediction_data["model_run"]["model_run_id"] == "m2-rf-v2_12345678901234567890"
     assert prediction_data["model_run"]["run_id"] == "m2-rf-v2_12345678901234567890"
-    assert prediction_data["model_run"]["policy_status"] == "proposed"
+    assert prediction_data["model_run"]["policy_status"] == "approved"
     assert prediction_data["model_run"]["seed"] == 42
     assert prediction_data["model_run"]["code_commit"] == "abc123"
     assert prediction_data["model_run"]["data_hash"] == "deadbeef"

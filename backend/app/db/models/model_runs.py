@@ -47,6 +47,14 @@ class ModelRun(Base):
     training_cohort_size = Column(Integer, nullable=True)
     status = Column(String(50), nullable=False, default="completed")
     evaluation_summary = Column(Text, nullable=True)  # JSON-encoded summary metrics
+    seed = Column(Integer, nullable=True)
+    data_hash = Column(String(64), nullable=True)
+    artifact_path = Column(String(512), nullable=True)
+    artifact_hash = Column(String(64), nullable=True)
+    artifact_size_bytes = Column(Integer, nullable=True)
+    tuning_summary = Column(Text, nullable=True)
+    drift_summary = Column(Text, nullable=True)
+    diagnostics_json = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     # Relationships

@@ -108,6 +108,7 @@ export function Router() {
                 <Route path="segments" element={<SegmentsPage />} />
                 <Route path="predictions" element={<PredictionsPage />} />
                 <Route path="insights" element={<InsightsPage />} />
+                <Route path="actions" element={<Navigate to="/app/insights" replace />} />
                 <Route path="upload" element={<UploadPage />} />
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="settings" element={<Navigate to="/app/profile" replace />} />
@@ -122,6 +123,7 @@ export function Router() {
             <Route path="/segments" element={<SceneRedirect to="/app/segments" replace />} />
             <Route path="/predictions" element={<SceneRedirect to="/app/predictions" replace />} />
             <Route path="/insights" element={<SceneRedirect to="/app/insights" replace />} />
+            <Route path="/actions" element={<SceneRedirect to="/app/insights" replace />} />
             <Route path="/upload" element={<SceneRedirect to="/app/upload" replace />} />
             <Route path="/profile" element={<SceneRedirect to="/app/profile" replace />} />
             <Route path="/settings" element={<SceneRedirect to="/app/profile" replace />} />

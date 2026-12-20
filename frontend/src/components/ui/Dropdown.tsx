@@ -14,9 +14,9 @@ export const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        'z-50 min-w-[8rem] overflow-hidden overscroll-contain rounded-xl border border-border-strong bg-popover p-1.5 text-popover-foreground shadow-popover',
-        'origin-[var(--radix-dropdown-menu-content-transform-origin)]',
-        'data-[state=open]:[animation:scaleIn_150ms_var(--ease-out)]',
+        'z-50 min-w-32 overflow-hidden overscroll-contain rounded-xl border border-border-strong bg-popover p-1.5 text-popover-foreground shadow-popover',
+        'origin-(--radix-dropdown-menu-content-transform-origin)',
+        'data-[state=open]:animate-[scaleIn_150ms_var(--ease-out)]',
         className,
       )}
       {...props}
@@ -36,8 +36,8 @@ export const DropdownMenuItem = React.forwardRef<
     className={cn(
       'group relative flex cursor-pointer select-none items-center rounded-lg px-2.5 py-2 text-xs text-foreground-muted outline-none',
       'transition-[background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]',
-      'hover:bg-primary-light/85 hover:text-foreground focus:bg-primary-light/85 focus:text-foreground data-[highlighted]:bg-primary-light/85 data-[highlighted]:text-foreground',
-      'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'hover:bg-primary-light/85 hover:text-foreground focus:bg-primary-light/85 focus:text-foreground data-highlighted:bg-primary-light/85 data-highlighted:text-foreground',
+      'data-disabled:pointer-events-none data-disabled:opacity-50',
       inset && 'pl-8',
       className,
     )}

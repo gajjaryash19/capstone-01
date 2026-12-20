@@ -85,6 +85,7 @@ def test_endpoint_aliases_and_validation_errors_are_consistent(backend_db):
         "code": "VALIDATION_ERROR",
         "message": "Request validation failed.",
         "field": "query.horizon",
+        "requestId": invalid_horizon.headers["x-request-id"],
     }
 
     invalid_page = client.get("/api/v1/customers?page=0")

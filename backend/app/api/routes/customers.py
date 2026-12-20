@@ -4,8 +4,8 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
+from backend.app.api.deps import get_tenant_db
 from backend.app.core.auth import AuthenticatedUser, get_current_user
-from backend.app.db.session import get_db
 from backend.app.schemas.customer import CustomerDetail, CustomerSummary
 from backend.app.schemas.errors import StandardErrorResponse
 from backend.app.schemas.pagination import PaginatedResponse
@@ -30,6 +30,7 @@ def list_customers(
     segment: Optional[str] = Query(None, max_length=50, description="Filter by source-provided segment"),
     churnRisk: Optional[str] = Query(None, max_length=20, description="Filter by calculated churn risk"),
     country: Optional[str] = Query(None, max_length=100, description="Filter by country"),
+    datasetId: Optional[str] = Query(None, description="Optional dataset scope override"),
     sort: Literal[
         "id",
         "name",
@@ -42,7 +43,7 @@ def list_customers(
     ] = Query("predictedClv", description="Sort field name"),
     dir: Literal["asc", "desc"] = Query("desc", description="Sort direction"),
     current_user: AuthenticatedUser = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_tenant_db),
 ):
     """Paginated, searchable, and filterable customer analytics directory."""
     return list_customers_paginated(
@@ -56,6 +57,8 @@ def list_customers(
         sort=sort,
         direction=dir,
         user_id=current_user.user_id,
+        dataset_id=datasetId,
+        verified_email=current_user.verified_email,
     )
 
 
@@ -66,8 +69,15 @@ def list_customers(
 )
 def get_customer_detail(
     customer_id: str,
+    datasetId: Optional[str] = Query(None, description="Optional dataset scope override"),
     current_user: AuthenticatedUser = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_tenant_db),
 ):
     """Retrieve full customer details, historical RFM metrics, and batch 90-day predictions."""
-    return get_customer_detail_record(db, customer_id, user_id=current_user.user_id)
+    return get_customer_detail_record(
+        db,
+        customer_id,
+        user_id=current_user.user_id,
+        dataset_id=datasetId,
+        verified_email=current_user.verified_email,
+    )

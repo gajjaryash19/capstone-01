@@ -1,6 +1,6 @@
 # M2 model evaluation report
 
-**Status:** Historical provisional result from the earlier `m2-rf-v1` pipeline. It predates the approved-provisional cleaning changes, candidate models, rolling windows, and provenance fields. Rerun the pipeline before using these figures as current results.
+**Status:** Historical baseline snapshot from the earlier `m2-rf-v1` pipeline (generated under the prior `m2-cleaning-policy-proposed-v1` draft before `clv_core/` and `m1-cleaning-policy-approved-v1`). Rerun `data-pipeline/modeling.py` with the source workbook to regenerate figures under the approved policy.
 
 Source: Chen, D. (2012), *Online Retail II*, UCI Machine Learning Repository, DOI https://doi.org/10.24432/C5CG6D, CC BY 4.0. Currency: GBP.
 
@@ -34,4 +34,4 @@ On the final test window, the lowest MAE was from `RandomForestRegressor` (382.6
 
 The final test is one historical window from September to December 2011 and may reflect seasonal behavior. The forecasts estimate signed revenue, not profit or causal campaign impact. Customers first purchasing after a cutoff are not forecast at that cutoff.
 
-The cleaning and identity rules remain proposed. M3 must also accept signed historical and prediction values before the JSON handoff can be imported; see `output_contract.md`.
+The historical workbook policy (`m2-cleaning-policy-proposed-v1`) has since been reviewed and approved as `m1-cleaning-policy-approved-v1` in `docs/data/data_policy.md` and `clv_core/config.py`, and M3 now accepts signed net revenue and negative predictions (`output_contract.md`).

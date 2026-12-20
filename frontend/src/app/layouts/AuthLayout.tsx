@@ -42,7 +42,10 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background text-foreground antialiased selection:bg-accent selection:text-accent-foreground">
       {/* Left Sculptural Analyst Gallery Panel */}
-      <div className="hidden lg:flex lg:w-[48%] xl:w-[50%] relative overflow-hidden flex-col justify-between p-10 xl:p-14 border-r border-border bg-surface text-foreground select-none transition-colors">
+      <aside
+        aria-label="Vyora overview"
+        className="hidden lg:flex lg:w-[48%] xl:w-[50%] relative overflow-hidden flex-col justify-between p-10 xl:p-14 border-r border-border bg-surface text-foreground select-none transition-colors"
+      >
         {/* Top Bar */}
         <div className="relative z-10 flex items-center justify-between">
           <Link
@@ -107,7 +110,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             <span>Out-of-Time Holdout</span>
           </div>
         </div>
-      </div>
+      </aside>
 
       {/* Right Open Architectural Entrance */}
       <main
@@ -185,7 +188,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         </div>
 
         {/* Centered Bespoke Form Surface (Unboxed Editorial Hierarchy) */}
-        <div className="my-auto py-4 sm:py-6 w-full max-w-[420px] mx-auto space-y-5">
+        <div className="my-auto py-4 sm:py-6 w-full max-w-105 mx-auto space-y-5">
           <div className="flex lg:hidden items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground-subtle">
             <VyoraStaticSymbol size="xs" tone="monochrome" className="text-accent" />
             <span>Customer Revenue Intelligence</span>

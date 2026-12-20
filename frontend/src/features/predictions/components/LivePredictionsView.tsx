@@ -24,6 +24,8 @@ import {
   ReferenceLine,
 } from 'recharts'
 import { analyticsService, type CustomerSummaryResponse } from '@/services/analytics'
+import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
+import { ConfidenceQualityBadges } from '@/features/datasets/ConfidenceQualityBadges'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
 import { GlossaryTerm } from '@/components/ui/GlossaryTerm'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -100,6 +102,7 @@ export function LivePredictionsView() {
   const queryClient = useQueryClient()
   const shouldReduceMotion = useReducedMotion()
   const chartHex = useChartTheme()
+  const datasetId = useActiveDatasetId()
 
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -120,12 +123,23 @@ export function LivePredictionsView() {
   }, [])
 
   const summaryQuery = useQuery({
-    queryKey: ['analytics', 'summary'],
-    queryFn: () => analyticsService.getSummary(),
+    queryKey: datasetId ? ['analytics', 'summary', datasetId] : ['analytics', 'summary'],
+    queryFn: () => analyticsService.getSummary('all', datasetId),
   })
 
   const customersQuery = useQuery({
-    queryKey: ['analytics', 'predictions-list', page, pageSize, debouncedQuery, sortField, sortDir],
+    queryKey: datasetId
+      ? [
+          'analytics',
+          'predictions-list',
+          page,
+          pageSize,
+          debouncedQuery,
+          sortField,
+          sortDir,
+          datasetId,
+        ]
+      : ['analytics', 'predictions-list', page, pageSize, debouncedQuery, sortField, sortDir],
     queryFn: () =>
       analyticsService.getCustomers({
         page,
@@ -133,6 +147,7 @@ export function LivePredictionsView() {
         q: debouncedQuery.trim() || undefined,
         sort: sortField,
         dir: sortDir,
+        datasetId,
       }),
     placeholderData: (prev) => prev,
   })
@@ -355,6 +370,12 @@ export function LivePredictionsView() {
             </Button>
           }
         />
+        <ConfidenceQualityBadges
+          totalCustomers={summary?.totalCustomers}
+          evaluationStatus={summary?.modelMetadata?.evaluationStatus}
+          showRuleBasedNote
+          className="mt-2"
+        />
       </div>
 
       {activeError && (
@@ -375,7 +396,7 @@ export function LivePredictionsView() {
           <div className="text-xs font-medium text-accent">
             <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
           </div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
             <AnimatedMetricValue
               value={summary?.predictedClvTotal}
               formatter={(v) => formatCurrency(v, currency)}
@@ -388,7 +409,7 @@ export function LivePredictionsView() {
 
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="text-xs font-medium text-foreground-subtle">Mean Account Forecast</div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
             <AnimatedMetricValue
               value={summary?.averageClv}
               formatter={(v) => formatCurrency(v, currency)}
@@ -403,7 +424,7 @@ export function LivePredictionsView() {
           <div className="text-xs font-medium text-foreground-subtle">
             <GlossaryTerm termKey="cutoff_date" label="Cutoff Discipline" />
           </div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-[-0.025em] text-foreground">
+          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
             {formatDate(summary?.cutoffDate)}
           </div>
           <div className="text-xs text-foreground-muted">
@@ -519,7 +540,7 @@ export function LivePredictionsView() {
                   setPage(1)
                 }}
                 aria-label="Clear search"
-                className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[28px] min-w-[28px] flex items-center justify-center rounded-xs text-foreground-muted hover-fine:hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-h-7 min-w-7 flex items-center justify-center rounded-xs text-foreground-muted hover-fine:hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

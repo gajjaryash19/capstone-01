@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import { analyticsService } from '@/services/analytics'
+import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
+import { ConfidenceQualityBadges } from '@/features/datasets/ConfidenceQualityBadges'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
@@ -43,9 +45,10 @@ const RISK_PRIORITY: Record<string, number> = {
 
 export function LiveSegmentsView() {
   const navigate = useNavigate()
+  const datasetId = useActiveDatasetId()
   const summaryQuery = useQuery({
-    queryKey: ['analytics', 'summary'],
-    queryFn: () => analyticsService.getSummary(),
+    queryKey: datasetId ? ['analytics', 'summary', datasetId] : ['analytics', 'summary'],
+    queryFn: () => analyticsService.getSummary('all', datasetId),
   })
 
   const summary = summaryQuery.data
@@ -106,6 +109,12 @@ export function LiveSegmentsView() {
             <Badge variant="neutral">Rule-based score</Badge>
           </div>
         }
+      />
+
+      <ConfidenceQualityBadges
+        totalCustomers={summary?.totalCustomers}
+        evaluationStatus={summary?.modelMetadata?.evaluationStatus}
+        showRuleBasedNote
       />
 
       {segments.length > 0 ? (

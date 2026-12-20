@@ -21,10 +21,16 @@ from datetime import date
 import numpy as np
 import pandas as pd
 from sklearn.dummy import DummyClassifier
-from sklearn.ensemble import GradientBoostingRegressor, RandomForestClassifier, RandomForestRegressor
+from sklearn.ensemble import GradientBoostingRegressor, RandomForestClassifier
 
 import config
 import features
+from clv_core.models import (
+    baseline_prev90 as _core_baseline_prev90,
+    baseline_rate as _core_baseline_rate,
+    baseline_zero,
+    fit_random_forest,
+)
 from handoff import write_m3_handoff
 
 TARGET = "target_net_revenue_90d"
@@ -36,29 +42,22 @@ TWO_STEP_NAME = "TwoStepBuySpend"
 # ---------------------------------------------------------------- baselines
 def baseline_prev90(df):
     """Naive baseline 1: 'the next 90 days will look like the last 90 days'."""
-    return df["rev_last_90d"]
+    return _core_baseline_prev90(df)
 
 
 def baseline_rate(df):
-    """Naive baseline 2: lifetime average spend per day x 90 (tenure floored at 90 days)."""
-    return df["net_revenue"] / df["tenure_days"].clip(lower=config.HORIZON_DAYS) * config.HORIZON_DAYS
-
-
-def baseline_zero(df):
-    """Naive baseline 3: predict no signed net revenue in the forecast window."""
-    # Preserve the input index so predictions remain aligned with evaluation rows.
-    return pd.Series(0.0, index=df.index, dtype="float64")
+    """Naive baseline 2: lifetime average spend per day x horizon."""
+    return _core_baseline_rate(df, config.HORIZON_DAYS)
 
 
 # ---------------------------------------------------------------- model
 def fit_model(train):
-    default_jobs = min(4, os.cpu_count() or 2)
-    n_jobs = max(1, int(os.environ.get("ML_N_JOBS", str(default_jobs))))
-    model = RandomForestRegressor(
-        n_estimators=200, min_samples_leaf=5, random_state=config.RANDOM_STATE, n_jobs=n_jobs,
+    return fit_random_forest(
+        train,
+        n_estimators=200,
+        min_samples_leaf=5,
+        random_state=config.RANDOM_STATE,
     )
-    model.fit(train[config.FEATURE_COLUMNS], train[TARGET])
-    return model
 
 
 def fit_model_candidates(train):
@@ -377,7 +376,7 @@ def run(generated_on):
     o, s = evaluate("test", test, preds)
     overall += o; segments += s
     gains_rows += decile_gains("test", test, preds)
-    gains_rows += rolling_gains
+    gains_rows.extend(rolling_gains.to_dict(orient="records"))
 
     # 3) production: fit on every labelled cutoff, predict the future snapshot
     final_cutoff = last_date.normalize() + pd.Timedelta(days=1)
@@ -449,8 +448,8 @@ def run(generated_on):
         "production_model": config.MODEL_NAME,
         "data_version": "uci-online-retail-ii-502",
         "policy_version": config.POLICY_VERSION,
-        "policy_status": "proposed",
-        "output_status": "provisional",
+        "policy_status": config.POLICY_STATUS,
+        "output_status": "approved",
         "horizon_days": config.HORIZON_DAYS, "currency": config.CURRENCY,
         "target": "signed net revenue (sales minus cancellations) in the 90 days after the cutoff",
         "train_cutoffs": [c.date().isoformat() for c in config.TRAIN_CUTOFFS],
@@ -497,9 +496,9 @@ def write_evaluation_report(evaluation, metadata, rolling_evaluation, rolling_su
     best_mae = test_rows.loc[test_rows["mae"].idxmin()]
     best_rmse = test_rows.loc[test_rows["rmse"].idxmin()]
     rows = [
-        "# M2 model evaluation report",
+        "# Model evaluation report",
         "",
-        "**Status:** Provisional. Measured on the supplied UCI workbook using the proposed M2 cleaning policy; team approval is pending.",
+        "**Status:** Measured on the supplied UCI workbook under the approved M1 cleaning policy; see `docs/data/model_card.md` for scope and limitations.",
         "",
         "Source: Chen, D. (2012), *Online Retail II*, UCI Machine Learning Repository, DOI https://doi.org/10.24432/C5CG6D, CC BY 4.0. Currency: GBP.",
         "",

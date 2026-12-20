@@ -107,7 +107,14 @@ def test_csv_analyze_long_history_trains_rf_and_populates_all_endpoints(backend_
     assert evaluation["status"] == "completed"
     assert evaluation["currency"] == "USD"
     assert "test" in evaluation["splits"]
-    assert len(evaluation["comparison"]) == 4
+    expected_comparisons = sum(
+        1
+        for metric in evaluation["splits"]["test"]
+        if metric["isBaseline"]
+        and metric["metricName"].rsplit(".", 1)[-1].upper() in {"MAE", "RMSE"}
+    )
+    assert len(evaluation["comparison"]) == expected_comparisons
+    assert {item["metric"] for item in evaluation["comparison"]} == {"MAE", "RMSE"}
 
     jobs_list = client.get("/api/v1/uploads").json()
     assert len(jobs_list) >= 1

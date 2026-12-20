@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { analyticsService } from '@/services/analytics'
+import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
+import { ConfidenceQualityBadges } from '@/features/datasets/ConfidenceQualityBadges'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
 import { GlossaryTerm } from '@/components/ui/GlossaryTerm'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -37,24 +39,30 @@ const LiveTopForecastsChart = lazy(() =>
 )
 
 export function LiveOverviewView() {
+  const datasetId = useActiveDatasetId()
   const summaryQuery = useQuery({
-    queryKey: ['analytics', 'summary'],
-    queryFn: () => analyticsService.getSummary(),
+    queryKey: datasetId ? ['analytics', 'summary', datasetId] : ['analytics', 'summary'],
+    queryFn: () => analyticsService.getSummary('all', datasetId),
   })
 
   const evaluationQuery = useQuery({
-    queryKey: ['analytics', 'model-evaluation'],
-    queryFn: () => analyticsService.getModelEvaluation(),
+    queryKey: datasetId
+      ? ['analytics', 'model-evaluation', datasetId]
+      : ['analytics', 'model-evaluation'],
+    queryFn: () => analyticsService.getModelEvaluation(datasetId),
   })
 
   const topCustomersQuery = useQuery({
-    queryKey: ['analytics', 'customers', 'overview-top-forecasts'],
+    queryKey: datasetId
+      ? ['analytics', 'customers', 'overview-top-forecasts', datasetId]
+      : ['analytics', 'customers', 'overview-top-forecasts'],
     queryFn: () =>
       analyticsService.getCustomers({
         page: 1,
         pageSize: 8,
         sort: 'predictedClv',
         dir: 'desc',
+        datasetId,
       }),
   })
 
@@ -150,6 +158,12 @@ export function LiveOverviewView() {
           title="Overview"
           description="Expected 90-day net-revenue forecasts, top customer expectations, and holdout baseline benchmarks."
         />
+        <ConfidenceQualityBadges
+          totalCustomers={summary?.totalCustomers}
+          evaluationStatus={summary?.modelMetadata?.evaluationStatus}
+          showRuleBasedNote
+          className="mt-2"
+        />
       </div>
 
       {error && (
@@ -172,7 +186,7 @@ export function LiveOverviewView() {
             <div className="text-xs font-medium text-accent">
               <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
             </div>
-            <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
+            <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-tight tabular-nums text-foreground">
               <AnimatedMetricValue
                 value={summary?.predictedClvTotal}
                 formatter={(v) => formatCurrency(v, currency)}
@@ -186,7 +200,7 @@ export function LiveOverviewView() {
 
           <div className="p-5 sm:p-6 space-y-2">
             <div className="text-xs font-medium text-foreground-subtle">Historical Net Revenue</div>
-            <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
+            <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-tight tabular-nums text-foreground">
               <AnimatedMetricValue
                 value={summary?.historicalRevenue}
                 formatter={(v) => formatCurrency(v, currency)}
@@ -199,7 +213,7 @@ export function LiveOverviewView() {
 
           <div className="p-5 sm:p-6 space-y-2">
             <div className="text-xs font-medium text-foreground-subtle">Snapshot Accounts</div>
-            <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-[-0.025em] tabular-nums text-foreground">
+            <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-tight tabular-nums text-foreground">
               <AnimatedMetricValue
                 value={summary?.totalCustomers}
                 formatter={(v) =>
@@ -338,7 +352,7 @@ export function LiveOverviewView() {
             <dl className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
               <div>
                 <dt className="text-foreground-subtle">Model</dt>
-                <dd className="mt-1 font-medium text-foreground break-words">
+                <dd className="mt-1 font-medium text-foreground wrap-break-word">
                   {summary.modelMetadata.name} {summary.modelMetadata.version}
                 </dd>
               </div>

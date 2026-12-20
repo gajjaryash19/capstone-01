@@ -18,7 +18,7 @@ export function FullPageLoadingState({
       role="status"
       aria-live="polite"
       className={cn(
-        'animate-fullscreen-enter fixed inset-0 z-[9970] overflow-hidden bg-background text-foreground select-none',
+        'animate-fullscreen-enter fixed inset-0 z-9970 overflow-hidden bg-background text-foreground select-none',
         className,
       )}
     >
@@ -33,7 +33,7 @@ export function FullPageLoadingState({
         <div className="font-mono text-xs text-foreground-muted">{message}</div>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-border">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-border">
         <div className="h-full w-1/3 bg-accent animate-route-sweep" />
       </div>
     </div>

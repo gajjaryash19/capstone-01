@@ -1,6 +1,6 @@
 # Supabase Auth Configuration Guide for Vyora
 
-This guide documents the setup, configuration, and verification of managed authentication in the Vyora Customer Lifetime Value Intelligence Platform.
+This guide documents the setup, configuration, and verification of managed authentication in the Vyora Customer Spend Intelligence Platform.
 
 ---
 
@@ -14,10 +14,10 @@ VITE_API_BASE_URL=http://localhost:8000
 
 # Supabase Auth Configuration
 VITE_SUPABASE_URL=https://your-project-id.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
 
-> **Security Requirement**: Never provide the Supabase `service_role` key to the frontend client. Only the public `anon` key (`VITE_SUPABASE_ANON_KEY`) should be exposed.
+> **Security Requirement**: Never provide the Supabase `service_role` or `sb_secret_*` key to the frontend client (enforced by `frontend/src/config/env.ts`). Only the public publishable / `anon` key (`VITE_SUPABASE_PUBLISHABLE_KEY`) should be exposed.
 
 ---
 
@@ -26,7 +26,7 @@ VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 1. Create a project at [supabase.com](https://supabase.com).
 2. Go to **Project Settings** → **API**.
 3. Copy **Project URL** into `VITE_SUPABASE_URL`.
-4. Copy the public **`anon` `public`** API key into `VITE_SUPABASE_ANON_KEY`.
+4. Copy the public **publishable / `anon`** API key into `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
 ---
 
@@ -71,14 +71,14 @@ In **Authentication** → **Email Templates**:
 ## 6. How to Test Authentication Locally
 
 1. **Setup State**:
-   - Without `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` defined, the authentication UI renders an unobtrusive warning notification: *"Supabase Setup Required"*, gracefully informing developers without runtime crashes.
+   - Without `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` defined, the authentication UI renders an unobtrusive warning notification: *"Supabase Setup Required"*, gracefully informing developers without runtime crashes.
 2. **Sign Up**:
    - Navigate to `http://localhost:5173/signup`.
    - Submit your full name, email, and password (≥8 characters).
    - Once submitted, you will see the confirmation screen requesting email verification.
 3. **Sign In**:
    - Navigate to `http://localhost:5173/login`.
-   - Enter your email and password. Upon successful validation, Supabase Auth issues a JWT session stored securely via the browser client (`valora_auth_token`), and redirects you to the `/app` workspace.
+   - Enter your email and password. Upon successful validation, Supabase Auth issues a JWT session stored securely via the browser client (`vyora_auth_token`), and redirects you to the `/app` workspace.
 4. **Protected Routes & Destination Preservation**:
    - If an unauthenticated user opens `http://localhost:5173/app/predictions`, they will be redirected to `http://localhost:5173/login`.
    - After signing in, they will be automatically redirected back to `http://localhost:5173/app/predictions`.
@@ -89,3 +89,37 @@ In **Authentication** → **Email Templates**:
 6. **Sign Out**:
    - In the top header bar of `/app/*`, click your profile avatar pill to open the user account dropdown.
    - Select **Sign Out** to revoke the Supabase session and return to `/login`.
+
+---
+
+## 7. Verified-Email Claim for Team Workspace Sharing (`F-112`)
+
+Vyora grants shared workspace access (`viewer` / `editor` rows in `workspace_members`) **only** when the verified Supabase JWT includes:
+- top-level `email_verified: true` (never `user_metadata.email_verified`), and
+- `is_anonymous` not equal to `true`.
+
+Standard Supabase email/password access tokens omit a top-level `email_verified` boolean claim by default. To enable team sharing for email/password logins in Supabase, register this **Custom Access Token Hook** (Authentication → Hooks → Customize Access Token):
+
+```sql
+create or replace function public.custom_access_token_hook(event jsonb)
+returns jsonb
+language plpgsql
+stable
+as $$
+declare
+  claims jsonb;
+  is_verified boolean;
+begin
+  select (email_confirmed_at is not null)
+    into is_verified
+  from auth.users
+  where id = (event->>'user_id')::uuid;
+
+  claims := event->'claims';
+  claims := jsonb_set(claims, '{email_verified}', to_jsonb(coalesce(is_verified, false)));
+  return jsonb_set(event, '{claims}', claims);
+end;
+$$;
+```
+
+Unverified emails and anonymous sessions fail closed with zero access to other owners' workspaces.

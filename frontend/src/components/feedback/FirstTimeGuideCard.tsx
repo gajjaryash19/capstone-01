@@ -98,7 +98,7 @@ export function FirstTimeGuideCard({ defaultOpen, showActions = true }: FirstTim
           type="button"
           onClick={handleDismiss}
           aria-label="Dismiss 3-step guide"
-          className="rounded-md min-h-[28px] min-w-[28px] flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer"
+          className="rounded-md min-h-7 min-w-7 flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

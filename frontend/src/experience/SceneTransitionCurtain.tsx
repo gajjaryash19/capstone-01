@@ -751,7 +751,7 @@ export const SceneTransitionCurtain = forwardRef<
       percentTextRef={percentTextRef}
       progressBarRef={barRef}
       statusText={customStatus || SCENE_STATUS[targetScene]}
-      zIndexClass="z-[9980] pointer-events-auto"
+      zIndexClass="z-9980 pointer-events-auto"
       ariaHidden={true}
     />
   )

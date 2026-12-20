@@ -27,7 +27,6 @@ from backend.app.services.csv_upload_service import (
 )
 from backend.app.services.insights import (
     InsightCohortAggregates,
-    generate_actionable_insights,
     generate_actionable_insights_from_aggregates,
 )
 from backend.app.services.segmentation import score_snapshot_metrics
@@ -97,16 +96,7 @@ def test_csv_cleaning_rejects_missing_mapping_and_empty_valid_rows():
 
 
 def test_insight_engine_handles_empty_unclassified_zero_prediction_and_all_cohorts():
-    assert generate_actionable_insights([], []) == []
-
-    metric = CustomerMetric(
-        customer_id="A",
-        snapshot_date=date(2025, 1, 1),
-        frequency=1,
-        recency_days=200,
-        historical_revenue=Decimal("10.00"),
-    )
-    assert generate_actionable_insights([metric], []) == []
+    from dataclasses import replace
 
     agg = InsightCohortAggregates(
         total_customers=5,
@@ -126,6 +116,8 @@ def test_insight_engine_handles_empty_unclassified_zero_prediction_and_all_cohor
         dormant_count=1,
         dormant_pred=Decimal("0.00"),
     )
+    assert generate_actionable_insights_from_aggregates(replace(agg, total_customers=0)) == []
+    assert generate_actionable_insights_from_aggregates(replace(agg, has_classifications=False)) == []
     insights = generate_actionable_insights_from_aggregates(agg, currency="EUR")
     assert {item.id for item in insights} == {
         "INS-RETENTION-AT-RISK",

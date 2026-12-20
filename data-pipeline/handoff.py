@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from clv_core.config import POLICY_STATUS
+
 
 def _customer_key(value) -> str:
     """Keep the source UCI customer identifier, without creating a display ID."""
@@ -64,7 +66,7 @@ def write_m3_handoff(
         "horizon_days": int(metadata["horizon_days"]),
         "data_source_version": "UCI_Online_Retail_II_v1",
         "policy_version": policy_version,
-        "policy_status": str(metadata.get("policy_status", "proposed")),
+        "policy_status": str(metadata.get("policy_status", POLICY_STATUS)),
         "training_cohort_size": int(metadata["sample_counts"]["train"] + metadata["sample_counts"]["validation"] + metadata["sample_counts"]["test"]),
         "status": "completed",
         "evaluation_summary": metadata.get("evaluation_summary"),

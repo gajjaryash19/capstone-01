@@ -46,7 +46,7 @@ function ForecastAccountTooltip({ active, payload, currency }: TooltipProps) {
   if (!point) return null
 
   return (
-    <div className="rounded-md border border-border bg-popover p-3 text-xs text-popover-foreground shadow-sm min-w-[210px]">
+    <div className="rounded-md border border-border bg-popover p-3 text-xs text-popover-foreground shadow-sm min-w-52.5">
       <div className="border-b border-border/80 pb-1.5 mb-2 font-medium text-foreground">
         {point.fullName}
       </div>

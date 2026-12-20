@@ -19,14 +19,7 @@ import sys
 import pandas as pd
 
 import config
-
-
-def signed_line_revenue(quantity, unit_price, is_cancellation):
-    """Calculate signed line revenue, forcing cancellation invoices non-positive."""
-    amount = quantity * unit_price
-    if isinstance(amount, pd.Series):
-        return amount.where(~is_cancellation, -amount.abs())
-    return -abs(amount) if bool(is_cancellation) else amount
+from clv_core.cleaning import clean_retail_workbook_dataframe, signed_line_revenue
 
 
 def load_raw(path):
@@ -61,83 +54,9 @@ def load_raw(path):
     return raw
 
 
-def _rule_row(rule, mask, df):
-    """Count rows and revenue touched by one cleaning rule."""
-    return {
-        "rule": rule,
-        "rows": int(mask.sum()),
-        "pct_of_rows": round(100 * mask.mean(), 3),
-        "revenue_gbp": round(float(df.loc[mask, "line_revenue"].sum()), 2),
-    }
-
-
 def profile_and_clean(raw):
-    """Apply the cleaning policy. Returns (clean_lines, report_dataframe)."""
-    df = raw
-    rules = []
-
-    rules.append(_rule_row("TOTAL raw rows", pd.Series(True, index=df.index), df))
-    rules.append(_rule_row("Missing Customer ID (excluded: cannot be assigned)", df["customer_id"].isna(), df))
-    rules.append(_rule_row("Cancellation invoices (invoice starts with C) [kept with signed line revenue]", df["is_cancellation"], df))
-    if "cancellation_sign_adjusted" in df:
-        rules.append(_rule_row("Positive cancellation line signs normalized to negative", df["cancellation_sign_adjusted"], df))
-    rules.append(_rule_row("Negative quantity [KEPT if price > 0, else dropped]", df["quantity"] < 0, df))
-    rules.append(_rule_row("Zero quantity [kept if other rules pass]", df["quantity"] == 0, df))
-    rules.append(_rule_row("Unit price <= 0 (excluded: free/adjustment lines)", df["unit_price"] <= 0, df))
-    rules.append(_rule_row("Negative unit price (excluded from customer outputs)", df["unit_price"] < 0, df))
-    rules.append(_rule_row("Zero unit price (excluded from customer outputs)", df["unit_price"] == 0, df))
-    non_product = df["stock_code"].str.upper().isin(config.NON_PRODUCT_STOCK_CODES)
-    rules.append(_rule_row("Non-product stock codes (postage, fees, adjustments) (excluded)", non_product, df))
-    # A repeated invoice/SKU alone is not a duplicate. Include all source business
-    # fields, while excluding worksheet/row provenance, to avoid deleting valid lines.
-    exact_line_fields = [
-        "invoice", "stock_code", "description", "quantity", "invoice_date",
-        "unit_price", "customer_id", "country",
-    ]
-    duplicate_within_sheet = df.duplicated(subset=exact_line_fields + ["source_sheet"], keep="first")
-    duplicate_all = df.duplicated(subset=exact_line_fields, keep="first")
-    # Classify within-sheet repeats first and retain them for the primary run;
-    # exclude a repeat only when it is a cross-sheet copy rather than an
-    # additional copy already repeated within that source worksheet.
-    duplicate_cross_sheet = duplicate_all & ~duplicate_within_sheet
-    rules.append(_rule_row("Exact duplicate rows within worksheet (retained; sensitivity scenario)", duplicate_within_sheet, df))
-    rules.append(_rule_row("Exact duplicate line overlaps across worksheets (excluded)", duplicate_cross_sheet, df))
-    repeated_invoice_product = df.duplicated(subset=["invoice", "stock_code"], keep="first")
-    rules.append(_rule_row("Excess rows for repeated invoice + stock code (diagnostic only; not an exclusion)", repeated_invoice_product, df))
-    repeated_pair_sizes = df.groupby(["invoice", "stock_code"], dropna=False).size()
-
-    # --- apply the policy (order does not matter; each rule is independent) ---
-    keep = (
-        df["customer_id"].notna()
-        & (df["unit_price"] > 0)
-        & ~non_product
-        & ~duplicate_cross_sheet
-    )
-    clean = df.loc[keep].copy()
-    clean["customer_id"] = clean["customer_id"].astype("int64")
-    rules.append(_rule_row("ROWS KEPT after cleaning", pd.Series(True, index=clean.index), clean))
-
-    # per-year view, as the M2-01 guide asks
-    by_year = df.assign(year=df["invoice_date"].dt.year).groupby("year").agg(
-        rows=("invoice", "size"),
-        invoices=("invoice", "nunique"),
-        customers=("customer_id", "nunique"),
-        revenue_gbp=("line_revenue", "sum"),
-    )
-    report = pd.DataFrame(rules)
-    report.attrs["by_year"] = by_year
-    report.attrs["date_range"] = (df["invoice_date"].min(), df["invoice_date"].max())
-    report.attrs["clean_customers"] = clean["customer_id"].nunique()
-    report.attrs["clean_invoices"] = clean["invoice"].nunique()
-    report.attrs["sheet_rows"] = raw.groupby("source_sheet").size().to_dict()
-    report.attrs["repeated_invoice_product_groups"] = int((repeated_pair_sizes > 1).sum())
-    report.attrs["by_sheet"] = df.groupby("source_sheet", dropna=False).agg(
-        rows=("invoice", "size"),
-        invoices=("invoice", "nunique"),
-        customers=("customer_id", "nunique"),
-        revenue_gbp=("line_revenue", "sum"),
-    )
-    return clean, report
+    """Apply the shared clv_core cleaning policy. Returns (clean_lines, report_dataframe)."""
+    return clean_retail_workbook_dataframe(raw, non_product_codes=config.NON_PRODUCT_STOCK_CODES)
 
 
 def to_md(df, index=False):
@@ -161,7 +80,7 @@ def write_report(report):
         "Source: Chen, D. (2012). Online Retail II. UCI Machine Learning Repository. "
         "https://doi.org/10.24432/C5CG6D (CC BY 4.0). Currency: GBP. Raw file is unchanged.",
         "",
-        "- Cleaning policy: M2 proposal; pending M1/M3 approval.",
+        "- Cleaning policy: M1 approved cleaning policy (`clv_core`).",
         f"- Date range: {lo} to {hi}",
         f"- Rows per worksheet: {report.attrs['sheet_rows']}",
         f"- Customers after cleaning: {report.attrs['clean_customers']}",

@@ -11,7 +11,7 @@ from backend.app.db.models import Customer, CustomerMetric, ModelRun
 from backend.app.db.queries import (
     get_latest_model_run,
     latest_customer_metric_date_subquery,
-    latest_model_run_id_subquery,
+    resolve_workspace_with_run,
     resolve_workspace_scope,
 )
 from backend.app.schemas.upload import CsvColumnMapping
@@ -56,7 +56,7 @@ def test_query_helpers_cover_customer_workspace_and_latest_run_filters(backend_d
         )
     )
     db.commit()
-    assert db.scalar(select(latest_model_run_id_subquery("run-user", "run-data"))) == "newer"
+    assert resolve_workspace_with_run(db, "run-user", dataset_id="run-data")[2].model_run_id == "newer"
     assert db.scalar(
         select(latest_customer_metric_date_subquery("run-user", "run-data")).where(Customer.customer_id == "c1")
     ) == date(2025, 2, 1)

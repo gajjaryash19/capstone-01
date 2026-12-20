@@ -43,7 +43,7 @@ export function NotFoundPage() {
         <div className="space-y-3">
           <div
             aria-hidden="true"
-            className="font-display text-[clamp(4.5rem,13vw,7.5rem)] font-semibold leading-none tracking-[-0.05em] text-foreground select-none"
+            className="font-display text-[clamp(4.5rem,13vw,7.5rem)] font-semibold leading-none tracking-tighter text-foreground select-none"
           >
             404
           </div>

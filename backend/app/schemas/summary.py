@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 
@@ -84,3 +84,5 @@ class DashboardSummaryResponse(BaseModel):
     segmentHealth: List[SegmentHealthItem] = Field(default_factory=list)
     actionableInsights: List[ActionableInsightItem] = Field(default_factory=list)
     modelMetadata: Optional[ModelSummaryMetadata] = None
+    driftSummary: Optional[Dict[str, Any]] = None
+    topProducts: Optional[Dict[str, Any]] = None

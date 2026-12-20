@@ -58,6 +58,7 @@ export interface LineSidebarProps {
   isCompact?: boolean
   isMobile?: boolean
   startIndex?: number
+  ariaLabel?: string
 }
 
 const FALLOFF_CURVES = {
@@ -85,6 +86,7 @@ export function LineSidebar({
   isCompact = false,
   isMobile = false,
   startIndex = 1,
+  ariaLabel = 'Sidebar main navigation',
 }: LineSidebarProps) {
   const location = useLocation()
   const queryClient = useContext(QueryClientContext)
@@ -321,7 +323,7 @@ export function LineSidebar({
           '--line-smoothing': `${smoothing}ms`,
         } as React.CSSProperties
       }
-      aria-label="Sidebar main navigation"
+      aria-label={ariaLabel}
     >
       <ul
         ref={listRef}

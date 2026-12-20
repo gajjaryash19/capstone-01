@@ -1,13 +1,16 @@
 """Portfolio summary aggregation service."""
 from datetime import date
 from decimal import Decimal
+import json
 from typing import Any, Optional
 
 from sqlalchemy import and_, case, exists, func, literal, or_, select
 from sqlalchemy.orm import Session
 
+from backend.app.core.cache import summary_cache
+from backend.app.core.config import settings
 from backend.app.db.models import CustomerMetric, EvaluationMetric, ModelRun, Prediction, SYSTEM_OWNER_ID
-from backend.app.db.queries import resolve_workspace_with_run
+from backend.app.db.queries import resolve_workspace_scope, resolve_workspace_with_run
 from backend.app.schemas.summary import (
     DashboardSummaryResponse,
     KpiItem,
@@ -182,14 +185,32 @@ def build_dashboard_summary(
     db: Session,
     *,
     user_id: str = SYSTEM_OWNER_ID,
+    dataset_id: Optional[str] = None,
+    verified_email: Optional[str] = None,
     segment: str = "all",
 ) -> DashboardSummaryResponse:
     """Compute portfolio CLV summary metrics, segments, and insights from the user's active workspace."""
     owner_id, dataset_id, latest_run = resolve_workspace_with_run(
         db,
         user_id,
-        horizon_days=90,
+        dataset_id=dataset_id,
+        verified_email=verified_email,
+        horizon_days=None,
     )
+    segment_filter = segment.strip()
+    cache_key = (
+        owner_id,
+        dataset_id,
+        segment_filter.lower(),
+        latest_run.model_run_id if latest_run is not None else "none",
+        latest_run.currency if latest_run is not None else "GBP",
+        latest_run.horizon_days if latest_run is not None else 90,
+        id(db.get_bind()),
+    )
+    cached = summary_cache.get(cache_key, ttl_seconds=settings.summary_cache_ttl_seconds)
+    if cached is not None:
+        return cached
+
     if latest_run is not None:
         cutoff_date = latest_run.cutoff_date
     else:
@@ -200,7 +221,6 @@ def build_dashboard_summary(
             )
         )
 
-    segment_filter = segment.strip()
     is_filtered_segment = segment_filter.lower() != "all"
 
     segment_rows: list[Any] = []
@@ -452,7 +472,23 @@ def build_dashboard_summary(
         else []
     )
 
-    return DashboardSummaryResponse(
+    drift_summary = None
+    top_products = None
+    if latest_run is not None:
+        if getattr(latest_run, "drift_summary", None):
+            try:
+                drift_summary = json.loads(latest_run.drift_summary)
+            except json.JSONDecodeError:
+                drift_summary = None
+        if latest_run.evaluation_summary:
+            try:
+                parsed_eval = json.loads(latest_run.evaluation_summary)
+                if isinstance(parsed_eval, dict):
+                    top_products = parsed_eval.get("top_products")
+            except json.JSONDecodeError:
+                top_products = None
+
+    response = DashboardSummaryResponse(
         cutoffDate=cutoff_date.isoformat() if cutoff_date else None,
         currency=currency,
         totalCustomers=total_customers,
@@ -468,4 +504,8 @@ def build_dashboard_summary(
         segmentHealth=segment_health,
         actionableInsights=actionable_insights,
         modelMetadata=model_metadata,
+        driftSummary=drift_summary,
+        topProducts=top_products,
     )
+    summary_cache.set(cache_key, response, ttl_seconds=settings.summary_cache_ttl_seconds)
+    return response

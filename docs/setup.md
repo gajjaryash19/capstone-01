@@ -75,7 +75,7 @@ Copy-Item frontend/.env.example frontend/.env
 
 | Variable                                              | Scope                            | Default / Example                                                                         | Purpose                                                                                                                                                                                                      |
 | ----------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DATABASE_URL`                                        | Local backend, Alembic, `pytest` | `postgresql://user:password@localhost:5432/clv`                                           | PostgreSQL connection string for local host runs                                                                                                                                                             |
+| `DATABASE_URL`                                        | Local backend, Alembic, `pytest` | `postgresql://user:password@localhost:5432/vyora`                                         | PostgreSQL connection string for local host runs                                                                                                                                                             |
 | `CORS_ORIGINS`                                        | Local backend                    | `http://localhost:5173`                                                                   | Comma-separated allowed frontend origins                                                                                                                                                                     |
 | `VITE_API_BASE_URL`                                   | Frontend (local & Docker)        | `http://localhost:8000`                                                                   | FastAPI base URL called by the browser                                                                                                                                                                       |
 | `VITE_SUPABASE_URL`                                   | Frontend & Docker API            | `https://<project-ref>.supabase.co`                                                       | Supabase project URL for auth and JWKS verification (JWKS is used to securely verify user tokens; see [What is JWKS?](https://auth0.com/docs/secure/tokens/json-web-tokens/json-web-key-sets) for more info) |
@@ -168,7 +168,7 @@ DOCKER_DATABASE_URL=postgresql://postgres:[PASSWORD]@db.[PROJECT-REF].supabase.c
 
 ### Step 1: Prepare PostgreSQL
 
-Create a local PostgreSQL database matching `DATABASE_URL` in `.env` (for example, `clv`), or point `DATABASE_URL` to your Supabase PostgreSQL connection string.
+Create a local PostgreSQL database matching `DATABASE_URL` in `.env` (for example, `vyora` or `clv`), or point `DATABASE_URL` to your Supabase PostgreSQL connection string.
 
 ### Step 2: Quick Start (Automated Script)
 
@@ -249,8 +249,6 @@ Only required if you want to regenerate `data-pipeline/exports/` from the raw UC
 python data-pipeline/modeling.py
 
 # (Optional) Run tests to validate the data pipeline scripts
-pytest data-pipeline/tests -q
-python data-pipeline/modeling.py
 pytest data-pipeline/tests -q
 ```
 

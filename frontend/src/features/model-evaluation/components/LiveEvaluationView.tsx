@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { analyticsService } from '@/services/analytics'
+import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
+import { ConfidenceQualityBadges } from '@/features/datasets/ConfidenceQualityBadges'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
 import { GlossaryTerm } from '@/components/ui/GlossaryTerm'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -38,6 +40,12 @@ const LiveEvaluationComparisonChart = lazy(() =>
   })),
 )
 
+const EvaluationDiagnosticsSection = lazy(() =>
+  import('./EvaluationDiagnosticsSection').then((m) => ({
+    default: m.EvaluationDiagnosticsSection,
+  })),
+)
+
 const METRIC_GLOSSARY = [
   {
     term: 'MAE (Average Miss in Money)',
@@ -63,9 +71,17 @@ const DEFAULT_SCOPE_LIMITATIONS = [
 ] as const
 
 export function LiveEvaluationView() {
+  const datasetId = useActiveDatasetId()
   const evaluationQuery = useQuery({
-    queryKey: ['analytics', 'model-evaluation'],
-    queryFn: () => analyticsService.getModelEvaluation(),
+    queryKey: datasetId
+      ? ['analytics', 'model-evaluation', datasetId]
+      : ['analytics', 'model-evaluation'],
+    queryFn: () => analyticsService.getModelEvaluation(datasetId),
+  })
+
+  const runsQuery = useQuery({
+    queryKey: datasetId ? ['analytics', 'model-runs', datasetId] : ['analytics', 'model-runs'],
+    queryFn: () => analyticsService.getModelRuns(datasetId),
   })
 
   const evaluation = evaluationQuery.data
@@ -156,13 +172,18 @@ export function LiveEvaluationView() {
             </Badge>
           }
         />
+        <ConfidenceQualityBadges
+          totalCustomers={evaluation.trainingCohortSize}
+          evaluationStatus={evaluation.status}
+          className="mt-2"
+        />
       </div>
 
       {/* Top Specification Bento Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden">
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="text-xs font-medium text-foreground-subtle">Active Model</div>
-          <div className="text-sm sm:text-base font-medium text-foreground break-words">
+          <div className="text-sm sm:text-base font-medium text-foreground wrap-break-word">
             {evaluation.modelName ?? 'Unavailable'}{' '}
             {evaluation.version ? `(${evaluation.version})` : ''}
           </div>
@@ -228,6 +249,17 @@ export function LiveEvaluationView() {
           />
         </Suspense>
       </div>
+
+      {/* Gains / Lift, Rank Correlation, Bootstrap Significance, Classifier Check & Run History */}
+      <Suspense
+        fallback={<LoadingState message="Loading evaluation diagnostics…" className="h-48" />}
+      >
+        <EvaluationDiagnosticsSection
+          diagnostics={evaluation.diagnostics}
+          runs={runsQuery.data?.runs ?? []}
+          currency={currency}
+        />
+      </Suspense>
 
       {/* Plain-Language Metric Explanations & Observed Limitations */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

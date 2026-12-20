@@ -47,7 +47,7 @@ export function PasswordInput({
         onClick={onToggleShowPassword}
         aria-pressed={showPassword}
         aria-label={showPassword ? 'Hide password' : 'Show password'}
-        className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] flex items-center justify-center text-foreground-muted hover-fine:hover:text-foreground transition-colors cursor-pointer rounded-lg outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-9 min-w-9 flex items-center justify-center text-foreground-muted hover-fine:hover:text-foreground transition-colors cursor-pointer rounded-lg outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         {showPassword ? (
           <EyeOff className="h-4 w-4" aria-hidden="true" />
