@@ -45,6 +45,7 @@ jobs:
       - name: Run backend tests
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clv_test
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clv_test
         run: python -m pytest
 
   frontend-checks:
