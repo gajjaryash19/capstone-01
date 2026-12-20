@@ -64,7 +64,7 @@ export function VyoraCurtainChrome({
         ref={topMetaRef}
         className="pointer-events-none hidden sm:block absolute top-11 right-8 sm:top-14 sm:right-14 lg:top-15 lg:right-16 font-mono text-[11px] tracking-[0.04em] text-foreground-subtle will-change-transform"
       >
-        Signed Net Cohort Telemetry
+        Signed Net Revenue Forecasts
       </div>
     </>
   )

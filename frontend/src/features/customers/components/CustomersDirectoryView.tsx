@@ -1,6 +1,6 @@
-import { useCallback, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
-import { Download, Check } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Download, Check, Upload } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
@@ -24,6 +24,17 @@ export function CustomersDirectoryView() {
   const activeDatasetId = useActiveDatasetId()
   const [previewCustomer, setPreviewCustomer] = useState<CustomerListItem | null>(null)
   const [isExportingAll, setIsExportingAll] = useState(false)
+  const [exportAllError, setExportAllError] = useState<string | null>(null)
+  const [exportAllSuccess, setExportAllSuccess] = useState(false)
+  const exportAllTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (exportAllTimerRef.current !== null) {
+        window.clearTimeout(exportAllTimerRef.current)
+      }
+    }
+  }, [])
   const {
     customers,
     totalItems,
@@ -58,12 +69,24 @@ export function CustomersDirectoryView() {
 
   const handleExportAll = useCallback(async () => {
     setIsExportingAll(true)
+    setExportAllError(null)
+    setExportAllSuccess(false)
     try {
       const targetId = activeDatasetId || 'default'
       await analyticsService.downloadDatasetCustomersCsv(targetId, {
         segment: segmentFilter !== 'all' ? segmentFilter : undefined,
         churnRisk: churnRiskFilter !== 'all' ? churnRiskFilter : undefined,
       })
+      setExportAllSuccess(true)
+      if (exportAllTimerRef.current !== null) {
+        window.clearTimeout(exportAllTimerRef.current)
+      }
+      exportAllTimerRef.current = window.setTimeout(() => {
+        setExportAllSuccess(false)
+        exportAllTimerRef.current = null
+      }, 2200)
+    } catch (err) {
+      setExportAllError(err instanceof Error ? err.message : 'Unable to export customer CSV.')
     } finally {
       setIsExportingAll(false)
     }
@@ -106,7 +129,11 @@ export function CustomersDirectoryView() {
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <span role="status" aria-live="polite" className="sr-only">
-                {exportSuccess ? `Exported ${customers.length} customer records to CSV.` : ''}
+                {exportSuccess
+                  ? `Exported ${customers.length} customer records to CSV.`
+                  : exportAllSuccess
+                    ? 'Full customer CSV export downloaded.'
+                    : ''}
               </span>
               <Button
                 variant="outline"
@@ -137,8 +164,17 @@ export function CustomersDirectoryView() {
                 className="gap-1.5 cursor-pointer text-xs"
                 aria-label="Export all customers from backend CSV endpoint"
               >
-                <Download className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                <span>Export All (CSV)</span>
+                {exportAllSuccess ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                    <span>Downloaded</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                    <span>Export All (CSV)</span>
+                  </>
+                )}
               </Button>
             </div>
           }
@@ -169,6 +205,18 @@ export function CustomersDirectoryView() {
           totalAll={globalKpis.totalCustomers}
         />
       </section>
+
+      {exportAllError && (
+        <div
+          className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive flex flex-wrap items-center justify-between gap-3"
+          role="alert"
+        >
+          <span>Could not export customer CSV: {exportAllError}</span>
+          <Button variant="outline" size="sm" onClick={() => setExportAllError(null)}>
+            Dismiss
+          </Button>
+        </div>
+      )}
 
       {error && (
         <div
@@ -218,10 +266,19 @@ export function CustomersDirectoryView() {
                   ? 'No customers match your criteria.'
                   : 'No customer records imported.'}
               </p>
-              {hasActiveFilters && (
+              {hasActiveFilters ? (
                 <div className="mt-3">
                   <Button variant="outline" size="sm" onClick={resetFilters}>
                     Reset All Filters
+                  </Button>
+                </div>
+              ) : (
+                <div className="mt-3">
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/app/upload">
+                      <Upload className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                      Upload CSV
+                    </Link>
                   </Button>
                 </div>
               )}

@@ -60,6 +60,10 @@ const UploadPage = lazy(() =>
 const ProfilePage = lazy(() =>
   import('./routes/ProfilePage').then((m) => ({ default: m.ProfilePage })),
 )
+const PrivacyPolicyPage = lazy(() =>
+  import('./routes/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage })),
+)
+const TermsPage = lazy(() => import('./routes/TermsPage').then((m) => ({ default: m.TermsPage })))
 const NotFoundPage = lazy(() =>
   import('./routes/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 )
@@ -85,6 +89,8 @@ export function Router() {
         <Suspense fallback={<RouterSuspenseFallback />}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
+            <Route path="/privacy" element={<PrivacyPolicyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
 
             {/* Persistent Auth Stage Shell (keeps VyoraDotMark WebGL canvas mounted across auth routes) */}
             <Route element={<AuthLayout />}>

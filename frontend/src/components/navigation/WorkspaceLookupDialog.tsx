@@ -30,7 +30,7 @@ const WORKSPACE_ROUTES: RouteShortcut[] = [
   {
     id: 'r-customers',
     label: 'Customers',
-    description: 'Search and filter individual buyer ledgers',
+    description: 'Search and filter individual customer accounts',
     to: '/app/customers',
     prefetchKey: 'customers',
   },
@@ -51,7 +51,7 @@ const WORKSPACE_ROUTES: RouteShortcut[] = [
   {
     id: 'r-evaluation',
     label: 'Model Evaluation',
-    description: 'Chronological holdout MAE and RMSE baselines',
+    description: 'Past-order accuracy tests and error metrics (MAE / RMSE)',
     to: '/app/evaluation',
     prefetchKey: 'evaluation',
   },

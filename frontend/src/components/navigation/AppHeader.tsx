@@ -153,14 +153,6 @@ export function AppHeader({
   }
 
   useEffect(() => {
-    const tabTitle =
-      location.pathname === '/app' || location.pathname === '/app/'
-        ? 'Vyora — Overview'
-        : `${currentTitle} — Vyora`
-    document.title = tabTitle
-  }, [location.pathname, currentTitle])
-
-  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()

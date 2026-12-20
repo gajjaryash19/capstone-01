@@ -3,6 +3,8 @@ import { useLocation } from 'react-router-dom'
 
 const ROUTE_TITLES: Readonly<Record<string, string>> = {
   '/': 'Vyora Home',
+  '/privacy': 'Privacy Policy',
+  '/terms': 'Terms of Service',
   '/login': 'Sign In',
   '/signup': 'Sign Up',
   '/forgot-password': 'Forgot Password',

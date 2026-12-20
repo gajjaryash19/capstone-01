@@ -7,7 +7,7 @@ import {
   type ReducedMotionPreference,
 } from '@/experience/a11y/reducedMotionUtils'
 
-export type ActiveScene = 'landing' | 'auth' | 'ambient' | '404'
+export type ActiveScene = 'landing' | 'auth' | 'ambient' | 'legal' | '404'
 
 export interface ExperienceState {
   reducedMotionPreference: ReducedMotionPreference

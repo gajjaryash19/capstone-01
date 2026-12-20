@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { useLocation, useParams, useNavigate } from 'react-router-dom'
 import { useReducedMotion } from 'motion/react'
 import { useQuery } from '@tanstack/react-query'
@@ -136,11 +136,23 @@ export function LiveCustomerProfileView() {
     )
   }
 
-  const profileRows: Array<[string, string]> = [
+  const profileRows: Array<[string, ReactNode]> = [
     ['Customer ID', customer.id],
     ['Country', customer.country ?? '—'],
     ['Company', customer.company ?? '—'],
-    ['Email', customer.email ?? '—'],
+    [
+      'Email',
+      customer.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email.trim()) ? (
+        <a
+          href={`mailto:${customer.email.trim()}`}
+          className="text-accent hover:underline underline-offset-2"
+        >
+          {customer.email.trim()}
+        </a>
+      ) : (
+        (customer.email ?? '—')
+      ),
+    ],
     ['Source segment', customer.segment ?? '—'],
     ['Status', customer.status ?? '—'],
     ['First order', formatDate(customer.joinedDate)],
@@ -172,7 +184,7 @@ export function LiveCustomerProfileView() {
       <div>
         <PageHeader
           title={customer.name ?? `Customer ${customer.id}`}
-          description={`Ledger record ${customer.id}. Monetary totals represent signed net spend in ${currency}.`}
+          description={`Account ${customer.id}. All money totals include returns and are shown in ${currency}.`}
           badge={<Badge variant="neutral">{customer.country ?? 'Live Account'}</Badge>}
           actions={
             <div className="flex items-center gap-3">
@@ -198,7 +210,9 @@ export function LiveCustomerProfileView() {
               formatter={(v) => formatCurrency(v, currency)}
             />
           </div>
-          <div className="text-xs text-foreground-muted">90-day signed net-revenue forecast</div>
+          <div className="text-xs text-foreground-muted">
+            90-day sales forecast (returns included)
+          </div>
         </div>
 
         <div className="p-4 sm:p-5 space-y-1.5">
@@ -209,9 +223,7 @@ export function LiveCustomerProfileView() {
               formatter={(v) => formatCurrency(v, currency)}
             />
           </div>
-          <div className="text-xs text-foreground-muted">
-            Cumulative pre-cutoff orders net of returns
-          </div>
+          <div className="text-xs text-foreground-muted">Total past spend minus returns</div>
         </div>
 
         <div className="p-4 sm:p-5 space-y-1.5">
@@ -253,7 +265,7 @@ export function LiveCustomerProfileView() {
               )}
               <Badge variant="neutral">
                 {customer.prediction?.drivers && customer.prediction.drivers.length > 0
-                  ? 'Permutation model drivers'
+                  ? 'Main reasons behind this estimate'
                   : 'From customer order history'}
               </Badge>
             </div>
@@ -271,7 +283,7 @@ export function LiveCustomerProfileView() {
                 parts.push(`Typical order size is ${formatCurrency(aov, currency)}.`)
               }
               if (recency !== undefined) {
-                parts.push(`Last ordered ${formatNumber(recency)} days before the snapshot cutoff.`)
+                parts.push(`Last ordered ${formatNumber(recency)} days before the cutoff date.`)
               }
               if (customer.churnRisk === 'high') {
                 parts.push(
@@ -408,7 +420,7 @@ export function LiveCustomerProfileView() {
               </div>
               <div className="px-3 py-2 space-y-0.5 min-w-0">
                 <div className="text-[11px] text-foreground-subtle truncate">
-                  Horizon vs Hist. Delta
+                  90-Day vs. Past Spend
                 </div>
                 <div className="font-mono font-medium tabular-nums text-foreground">
                   {customer.historicalRevenue !== null && customer.prediction
@@ -470,9 +482,9 @@ export function LiveCustomerProfileView() {
 
         <Card className="lg:col-span-5 p-5 space-y-4">
           <div className="space-y-1 border-b border-border/70 pb-3">
-            <h2 className="text-sm font-medium text-foreground">90-Day Forecast Contract</h2>
+            <h2 className="text-sm font-medium text-foreground">90-Day Forecast Details</h2>
             <p className="text-xs text-foreground-muted">
-              Inference metadata linking this account to its published model run.
+              Model run and date range used to calculate this estimate.
             </p>
           </div>
 
@@ -534,10 +546,10 @@ export function LiveCustomerProfileView() {
         <div className="border-b border-border/70 pb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-medium text-foreground">
-              <GlossaryTerm termKey="rfm" label="Behavioral & Account Record" />
+              <GlossaryTerm termKey="rfm" label="Order History & Risk Summary" />
             </h2>
             <p className="text-xs text-foreground-muted mt-0.5">
-              Ledger attributes and rule-based RFM scores stored for this customer entity.
+              Saved details and rule-based scores for this customer.
             </p>
           </div>
           <Badge variant="neutral">Rule-based risk score</Badge>
@@ -547,7 +559,7 @@ export function LiveCustomerProfileView() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border border-border bg-surface-elevated/35 p-4 text-xs">
           {[
             {
-              label: 'P(Active) Signal (rule-based)',
+              label: 'Chance still buying (rule-based)',
               ratio: customer.rfm?.pActive ?? null,
               barClass: 'bg-accent',
             },

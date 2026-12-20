@@ -32,29 +32,29 @@ const PIPELINE_STAGES: PipelineStage[] = [
   {
     id: 'cutoff',
     step: '02',
-    title: 'Isolate Signals Before Cutoff T0',
+    title: 'Isolate Signals Before Cutoff Date',
     shortSummary:
-      'Compute behavioral features strictly up to T0 so zero future data leaks backward.',
-    inputs: ['Recency (days elapsed)', 'Repeat order cadence', 'Pre-T0 signed net revenue'],
+      'Use only past orders up to the cutoff date so future sales never leak into predictions.',
+    inputs: ['Days since last order', 'Repeat order frequency', 'Past spend minus returns'],
     guarantee:
-      'Every predictor uses strictly pre-cutoff purchases; later months form the unseen 90d target.',
+      'Every input uses only orders placed before the cutoff date; later months are saved for testing.',
     limitation:
-      'Requires sufficient longitudinal order depth (>= 135 days) for full out-of-time validation.',
+      'Needs enough order history (about 9 months) for full future-month accuracy checks.',
   },
   {
     id: 'audit',
     step: '03',
-    title: 'Benchmark Before Acting',
+    title: 'Compare Against Simple Rules',
     shortSummary:
-      'Compare RandomForest forecasts side-by-side with naive heuristics on unseen months.',
+      'Check our forecast model side-by-side against simple rules on unseen future months.',
     inputs: [
-      'RandomForest Regressor',
-      'Linear RFM baseline',
-      'Mean & Median baselines (MAE / RMSE)',
+      'Forecast model (RandomForest)',
+      'Simple daily spend rate',
+      'Last 90 days repeat guess',
     ],
     guarantee:
-      'Displays native-currency holdout errors right beside predictions so teams inspect lift directly.',
-    limitation: 'Estimates 90-day forward revenue only—not speculative lifetime profit margins.',
+      'Shows average prediction error in your currency right beside forecasts so you can see whether the model helps.',
+    limitation: 'Estimates next 90-day sales only — not profit or multi-year lifetime value.',
   },
 ]
 
@@ -173,8 +173,8 @@ export function LandingClvValueSection() {
           </div>
 
           <p className="lg:col-span-5 text-sm sm:text-base leading-[1.68] text-foreground-muted lg:text-right text-pretty">
-            Inspect each stage of the pipeline to see which behavioral inputs Vyora uses and what
-            safeguards prevent optimistic overfitting.
+            See what goes into each step and how we check our forecasts so results stay honest and
+            easy to trust.
           </p>
         </div>
 

@@ -51,8 +51,10 @@ let lenisInstance: Lenis | null = null
 let rafCallback: ((time: number) => void) | null = null
 let scrollUpdateCallback: (() => void) | null = null
 
-export { isTouchOrMobileDevice, prefersReducedMotion } from './device'
-import { isTouchOrMobileDevice, prefersReducedMotion } from './device'
+export { canUseSmoothWheelScroll, isTouchOrMobileDevice, prefersReducedMotion } from './device'
+import { canUseSmoothWheelScroll, prefersReducedMotion } from './device'
+
+const MAX_FRAME_DELTA_MS = 50
 
 /**
  * Initializes the singleton Lenis smooth-scroll instance and binds it with ScrollTrigger.
@@ -66,19 +68,19 @@ export function initSmoothScroll(options: SmoothScrollOptions = {}): Lenis | nul
   }
 
   const isReduced = prefersReducedMotion()
-  const isMobile = isTouchOrMobileDevice()
+  const useSmoothWheel = canUseSmoothWheelScroll()
 
-  // On touch/mobile devices or reduced-motion, disable Lenis completely for 100% native compositor scrolling
-  if (isReduced || isMobile) {
+  // On touch-only/mobile viewports or reduced-motion, keep 100% native compositor scrolling
+  if (isReduced || !useSmoothWheel) {
     return null
   }
 
   lenisInstance = new Lenis({
-    lerp: options.lerp ?? 0.088,
+    lerp: options.lerp ?? 0.045,
     duration: options.duration,
     smoothWheel: options.smoothWheel ?? !isReduced,
     syncTouch: false,
-    wheelMultiplier: options.wheelMultiplier ?? 0.94,
+    wheelMultiplier: options.wheelMultiplier ?? 1.1,
     respectReducedMotion: options.respectReducedMotion ?? true,
     anchors: options.anchors ?? false,
     autoToggle: true,
@@ -90,10 +92,22 @@ export function initSmoothScroll(options: SmoothScrollOptions = {}): Lenis | nul
   }
   lenisInstance.on('scroll', scrollUpdateCallback)
 
-  // Drive Lenis from GSAP's central ticker so there is strictly one RAF loop in the app
+  // Drive Lenis from GSAP's central ticker (single RAF loop) with clamped frame deltas
+  // so heavy WebGL/ScrollTrigger frames never cause sudden scroll jumps
+  let lastRawMs: number | null = null
+  let virtualTimeMs = 0
   rafCallback = (time: number) => {
     // gsap.ticker time is in seconds; Lenis.raf expects milliseconds
-    lenisInstance?.raf(time * 1000)
+    const rawMs = time * 1000
+    if (lastRawMs === null) {
+      lastRawMs = rawMs
+      virtualTimeMs = rawMs
+    } else {
+      const deltaMs = Math.max(0, rawMs - lastRawMs)
+      lastRawMs = rawMs
+      virtualTimeMs += Math.min(deltaMs, MAX_FRAME_DELTA_MS)
+    }
+    lenisInstance?.raf(virtualTimeMs)
   }
   gsap.ticker.add(rafCallback)
   // Turn off lagSmoothing in ticker to avoid jumps when ScrollTrigger performs pinning calculations

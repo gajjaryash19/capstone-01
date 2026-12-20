@@ -234,6 +234,7 @@ export function WorkspaceTeamSharingCard() {
   const queryClient = useQueryClient()
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<'editor' | 'viewer'>('editor')
+  const [statusMsg, setStatusMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   const membersQuery = useQuery({
@@ -243,14 +244,17 @@ export function WorkspaceTeamSharingCard() {
   })
 
   const inviteMutation = useMutation({
-    mutationFn: () => analyticsService.inviteWorkspaceMember({ email: email.trim(), role }),
-    onSuccess: () => {
+    mutationFn: (invitedEmail: string) =>
+      analyticsService.inviteWorkspaceMember({ email: invitedEmail, role }),
+    onSuccess: (_data, invitedEmail) => {
       setEmail('')
       setErrorMsg(null)
+      setStatusMsg(`Invitation recorded for ${invitedEmail}.`)
       void queryClient.invalidateQueries({ queryKey: ['datasets', 'members'] })
       void queryClient.invalidateQueries({ queryKey: ['datasets', 'audit-logs'] })
     },
     onError: (err) => {
+      setStatusMsg(null)
       setErrorMsg(err instanceof Error ? err.message : 'Unable to invite teammate.')
     },
   })
@@ -258,15 +262,33 @@ export function WorkspaceTeamSharingCard() {
   const removeMutation = useMutation({
     mutationFn: (memberId: string) => analyticsService.removeWorkspaceMember(memberId),
     onSuccess: () => {
+      setErrorMsg(null)
+      setStatusMsg('Teammate removed from workspace.')
       void queryClient.invalidateQueries({ queryKey: ['datasets', 'members'] })
       void queryClient.invalidateQueries({ queryKey: ['datasets', 'audit-logs'] })
+    },
+    onError: (err) => {
+      setStatusMsg(null)
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to remove teammate.')
     },
   })
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!email.trim()) return
-    inviteMutation.mutate()
+    const trimmed = email.trim()
+    if (!trimmed) {
+      setStatusMsg(null)
+      setErrorMsg('Please enter a teammate email address.')
+      return
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setStatusMsg(null)
+      setErrorMsg('Please enter a valid email address.')
+      return
+    }
+    setStatusMsg(null)
+    setErrorMsg(null)
+    inviteMutation.mutate(trimmed)
   }
 
   const members = membersQuery.data?.members ?? []
@@ -290,10 +312,12 @@ export function WorkspaceTeamSharingCard() {
             value={email}
             onChange={(e) => {
               setEmail(e.target.value)
-              setErrorMsg(null)
+              if (errorMsg) setErrorMsg(null)
+              if (statusMsg) setStatusMsg(null)
             }}
             placeholder="teammate@yourshop.com"
             aria-label="Teammate email address"
+            aria-invalid={Boolean(errorMsg)}
             className="h-10 text-xs flex-1"
           />
           <select
@@ -317,13 +341,26 @@ export function WorkspaceTeamSharingCard() {
           </Button>
         </form>
 
+        {statusMsg && (
+          <p role="status" className="text-xs text-success">
+            {statusMsg}
+          </p>
+        )}
         {errorMsg && (
           <p role="alert" className="text-xs text-destructive">
             {errorMsg}
           </p>
         )}
 
-        {members.length === 0 ? (
+        {membersQuery.isPending ? (
+          <p role="status" className="text-xs text-muted-foreground">
+            Loading workspace members…
+          </p>
+        ) : membersQuery.isError ? (
+          <p role="alert" className="text-xs text-destructive">
+            Unable to load workspace members.
+          </p>
+        ) : members.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             Only you currently have access to this workspace.
           </p>
@@ -347,6 +384,7 @@ export function WorkspaceTeamSharingCard() {
                   type="button"
                   variant="ghost"
                   size="sm"
+                  disabled={removeMutation.isPending}
                   onClick={() => removeMutation.mutate(member.id)}
                   className="h-7 px-2 text-xs text-destructive hover:text-destructive"
                 >

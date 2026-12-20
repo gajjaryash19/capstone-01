@@ -272,7 +272,25 @@ export function SignupPage() {
             onChange={(e) => setAgreeTerms(e.target.checked)}
             className="mt-0.5 h-4 w-4 rounded border-border bg-background text-accent focus-visible:ring-2 focus-visible:ring-ring cursor-pointer shrink-0"
           />
-          <span>I agree to the Vyora Terms of Service and Privacy Policy.</span>
+          <span>
+            I agree to the Vyora{' '}
+            <Link
+              to="/terms"
+              onPointerEnter={() => prefetchRoute('terms')}
+              className="text-foreground font-medium underline underline-offset-4 hover:text-accent transition-colors"
+            >
+              Terms of Service
+            </Link>{' '}
+            and{' '}
+            <Link
+              to="/privacy"
+              onPointerEnter={() => prefetchRoute('privacy')}
+              className="text-foreground font-medium underline underline-offset-4 hover:text-accent transition-colors"
+            >
+              Privacy Policy
+            </Link>
+            .
+          </span>
         </label>
 
         <Button

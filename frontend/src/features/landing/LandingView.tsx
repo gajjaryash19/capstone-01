@@ -39,7 +39,6 @@ export function LandingView({ isRevealed = true, onHeroFieldReady }: LandingView
   const [mountStage, setMountStage] = useState<number>(0)
 
   useEffect(() => {
-    document.title = 'Vyora'
     window.scrollTo({ top: 0, behavior: 'instant' })
 
     // Stage below-the-fold sections using React concurrent transitions so cold Hero paint stays responsive
@@ -87,7 +86,7 @@ export function LandingView({ isRevealed = true, onHeroFieldReady }: LandingView
   }, [mountStage, isRevealed])
 
   return (
-    <div className="min-h-screen bg-background text-foreground antialiased selection:bg-accent selection:text-accent-foreground flex flex-col overflow-x-clip">
+    <div className="min-h-svh bg-background text-foreground antialiased selection:bg-accent selection:text-accent-foreground flex flex-col overflow-x-clip">
       <a
         href="#landing-main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-60 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-primary-foreground focus:shadow-lg"

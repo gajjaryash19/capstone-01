@@ -251,6 +251,7 @@ function EditableDatasetRow({
 export function WorkspaceDatasetsCard() {
   const queryClient = useQueryClient()
   const selectedDatasetId = useActiveDatasetId()
+  const [listStatus, setListStatus] = useState<string | null>(null)
   const datasetsQuery = useQuery({
     queryKey: ['datasets', 'list'],
     queryFn: analyticsService.getDatasets,
@@ -278,8 +279,19 @@ export function WorkspaceDatasetsCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
+        {listStatus && (
+          <p role="status" className="text-xs text-success">
+            {listStatus}
+          </p>
+        )}
         {datasetsQuery.isPending ? (
-          <p className="text-xs text-muted-foreground">Loading datasets…</p>
+          <p role="status" className="text-xs text-muted-foreground">
+            Loading datasets…
+          </p>
+        ) : datasetsQuery.isError ? (
+          <p role="alert" className="text-xs text-destructive">
+            Unable to load workspace datasets.
+          </p>
         ) : datasets.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             No store datasets are loaded yet. Upload a CSV to manage store settings.
@@ -291,14 +303,19 @@ export function WorkspaceDatasetsCard() {
               dataset={dataset}
               isActive={dataset.datasetId === currentActiveId}
               onSelectActive={(id) => {
+                setListStatus(null)
                 setActiveDatasetId(id)
                 invalidateWorkspace()
               }}
-              onUpdated={invalidateWorkspace}
+              onUpdated={() => {
+                setListStatus(null)
+                invalidateWorkspace()
+              }}
               onDeleted={(deletedId) => {
                 if (selectedDatasetId === deletedId) {
                   resetActiveDataset()
                 }
+                setListStatus('Dataset deleted.')
                 invalidateWorkspace()
               }}
             />

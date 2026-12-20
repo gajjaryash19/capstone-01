@@ -325,8 +325,8 @@ export function LandingFooter() {
             className="grid grid-cols-1 items-end gap-8 lg:grid-cols-12 lg:gap-12"
           >
             <p className="lg:col-span-6 max-w-xl text-base sm:text-lg leading-[1.65] text-foreground-muted text-pretty">
-              Turn customer transaction history into 90-day forward revenue insight, transparent
-              return handling, and empirical holdout verification.
+              Turn past order history into 90-day sales forecasts with returns included and honest
+              accuracy checks against past months.
             </p>
 
             <div className="lg:col-span-6 flex flex-wrap items-center gap-3.5 lg:justify-end">
@@ -386,7 +386,7 @@ export function LandingFooter() {
             </div>
 
             <div className="font-mono text-xs text-foreground-subtle">
-              Signed Net Ledger · 90-Day Forecast Engine
+              Orders &amp; Returns · 90-Day Sales Forecasts
             </div>
           </div>
 
@@ -529,7 +529,25 @@ export function LandingFooter() {
             ref={bottomBarRef}
             className="pt-5 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono text-xs text-foreground-subtle"
           >
-            <span>&copy; {currentYear} Vyora</span>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <span>&copy; {currentYear} Vyora</span>
+              <Link
+                to="/privacy"
+                onPointerEnter={() => prefetchRoute('privacy')}
+                onFocus={() => prefetchRoute('privacy')}
+                className="text-foreground-muted hover-fine:hover:text-accent transition-colors rounded-xs outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                Privacy Policy
+              </Link>
+              <Link
+                to="/terms"
+                onPointerEnter={() => prefetchRoute('terms')}
+                onFocus={() => prefetchRoute('terms')}
+                className="text-foreground-muted hover-fine:hover:text-accent transition-colors rounded-xs outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                Terms of Service
+              </Link>
+            </div>
             <button
               type="button"
               onClick={() => scrollTo(0)}

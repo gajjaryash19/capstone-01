@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useLocation, useNavigate, type To } from 'react-router-dom'
 import { RouteAnnouncer } from './a11y/RouteAnnouncer'
 import { markSpaNavigated } from '@/components/brand/loaderState'
+import { applyRouteMeta } from '@/lib/seo/routeMeta'
 import { SceneTransitionCurtain, type SceneTransitionCurtainHandle } from './SceneTransitionCurtain'
 import {
   SceneTransitionContext,
@@ -23,6 +24,7 @@ export function ExperienceShell({ children }: ExperienceShellProps) {
 
   useEffect(() => {
     setActiveScene(scene)
+    applyRouteMeta(pathname)
     if (pathname !== '/' && pathname !== '') {
       markSpaNavigated()
     }

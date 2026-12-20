@@ -20,7 +20,7 @@ export function NotFoundPage() {
   }
 
   return (
-    <div className="relative overflow-hidden min-h-screen flex items-center justify-center bg-background text-foreground px-6 py-16">
+    <div className="relative overflow-hidden min-h-dvh flex items-center justify-center bg-background text-foreground px-6 py-16 pb-[max(4rem,env(safe-area-inset-bottom))]">
       {/* Single theme-token WebGL2 DotGrid canvas (static logo eliminates second context) */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
         <DotGrid

@@ -264,7 +264,9 @@ describe('Phase 6 Workspace Modules', () => {
       </ThemeProvider>,
     )
 
-    expect(await screen.findByText('P(Active) Signal (rule-based)')).toBeInTheDocument()
+    expect(
+      (await screen.findAllByText('Chance still buying (rule-based)')).length,
+    ).toBeGreaterThanOrEqual(1)
     await user.click(screen.getByRole('button', { name: /All Customers/i }))
     expect(await screen.findByTestId('customers-location')).toHaveTextContent(
       '/app/customers?segment=Champions&page=2',

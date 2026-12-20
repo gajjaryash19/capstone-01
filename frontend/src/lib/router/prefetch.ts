@@ -21,6 +21,8 @@ export const routeLoaders = {
   insights: () => import('@/app/routes/InsightsPage'),
   upload: () => import('@/app/routes/UploadPage'),
   profile: () => import('@/app/routes/ProfilePage'),
+  privacy: () => import('@/app/routes/PrivacyPolicyPage'),
+  terms: () => import('@/app/routes/TermsPage'),
 } as const
 
 type RouteKey = keyof typeof routeLoaders
@@ -96,6 +98,10 @@ export async function preloadRouteForPath(pathname: string, timeoutMs = 1400): P
   const keys: RouteKey[] = []
   if (clean === '/') {
     keys.push('landing')
+  } else if (clean === '/privacy') {
+    keys.push('privacy')
+  } else if (clean === '/terms') {
+    keys.push('terms')
   } else if (
     clean === '/login' ||
     clean === '/signup' ||

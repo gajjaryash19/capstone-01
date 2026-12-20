@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import { ThemeToggle } from '@/components/navigation/ThemeToggle'
 import { useTheme } from '@/hooks/useTheme'
 import { VyoraStaticLogo, VyoraStaticSymbol } from '@/components/brand/VyoraStaticLogo'
+import { VYORA_MARK_PATH } from '@/components/brand/vyora-logo-tokens'
 import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { cn } from '@/lib/utils'
@@ -40,7 +41,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   const isAuthSwitchable = location.pathname === '/login' || location.pathname === '/signup'
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-background text-foreground antialiased selection:bg-accent selection:text-accent-foreground">
+    <div className="min-h-dvh flex flex-col lg:flex-row bg-background text-foreground antialiased selection:bg-accent selection:text-accent-foreground">
       {/* Left Sculptural Analyst Gallery Panel */}
       <aside
         aria-label="Vyora overview"
@@ -72,21 +73,48 @@ export function AuthLayout({ children }: AuthLayoutProps) {
 
         {/* Centerpiece Masked DotGrid V Emblem (mounted strictly on lg+ viewports) */}
         <div className="relative z-10 flex-1 flex items-center justify-center py-6">
-          <Suspense fallback={<div className="aspect-square w-[clamp(240px,28vw,390px)]" />}>
-            {isDesktopPanel && (
-              <LazyVyoraDotMark
-                size="clamp(240px, 28vw, 390px)"
-                tone={isLightMode ? 'light' : 'dark'}
-                dotSize={4.5}
-                gap={14}
-                proximity={150}
-                shockRadius={320}
-                glow={0.55}
-                swell={0.85}
-                intro={true}
-              />
-            )}
-          </Suspense>
+          <div className="relative aspect-square w-[clamp(240px,28vw,390px)]">
+            <Suspense fallback={<div className="h-full w-full" />}>
+              {isDesktopPanel && (
+                <>
+                  <LazyVyoraDotMark
+                    size="100%"
+                    tone={isLightMode ? 'light' : 'dark'}
+                    dotSize={4.5}
+                    gap={14}
+                    proximity={150}
+                    shockRadius={320}
+                    glow={0.55}
+                    swell={0.85}
+                    intro={true}
+                  />
+                  {/* Thin glowing accent border hugging the exact V silhouette */}
+                  <svg
+                    viewBox="200 200 624 624"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+                    style={{
+                      filter: isLightMode
+                        ? 'drop-shadow(0 0 8px rgba(51, 80, 196, 0.55)) drop-shadow(0 0 22px rgba(51, 80, 196, 0.32))'
+                        : 'drop-shadow(0 0 8px rgba(164, 183, 255, 0.65)) drop-shadow(0 0 24px rgba(164, 183, 255, 0.42))',
+                    }}
+                  >
+                    <path
+                      fillRule="evenodd"
+                      clipRule="evenodd"
+                      d={VYORA_MARK_PATH}
+                      fill="none"
+                      stroke="var(--accent)"
+                      strokeWidth="2.5"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </>
+              )}
+            </Suspense>
+          </div>
         </div>
 
         {/* Lower Editorial Lockup Framed Cleanly Over Sculpture Horizon */}
@@ -100,14 +128,14 @@ export function AuthLayout({ children }: AuthLayoutProps) {
               </span>
             </h2>
             <p className="text-sm xl:text-base leading-relaxed max-w-md text-foreground-muted text-pretty">
-              90-day signed net-revenue forecasts, chronological baseline verification, and honest
-              pipeline scoring in one workspace.
+              Next 90-day sales forecasts tested against past orders and simple comparison rules,
+              all in one workspace.
             </p>
           </div>
 
           <div className="flex items-center justify-between border-t border-border pt-5 font-mono text-xs text-foreground-subtle">
-            <span>Signed Net Ledger</span>
-            <span>Out-of-Time Holdout</span>
+            <span>Returns Included</span>
+            <span>Tested on Past Data</span>
           </div>
         </div>
       </aside>
@@ -115,7 +143,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
       {/* Right Open Architectural Entrance */}
       <main
         id="auth-main"
-        className="flex-1 flex flex-col justify-between p-5 sm:p-10 lg:p-14 min-h-screen lg:min-h-0 bg-background"
+        className="flex-1 flex flex-col justify-between p-5 sm:p-10 lg:p-14 min-h-dvh lg:min-h-0 bg-background"
       >
         {/* Top Bar */}
         <div className="flex items-center justify-between gap-3 pb-5 lg:pb-0 border-b lg:border-b-0 border-border select-none">
@@ -234,8 +262,24 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         </div>
 
         {/* Footer Strip */}
-        <div className="pt-5 border-t border-border/70 flex items-center justify-between gap-2 font-mono text-xs text-foreground-subtle select-none">
-          <span>Vyora Platform</span>
+        <div className="pt-5 border-t border-border/70 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-foreground-subtle select-none">
+          <div className="flex items-center gap-3">
+            <Link
+              to="/privacy"
+              onPointerEnter={() => prefetchRoute('privacy')}
+              className="hover:text-foreground transition-colors"
+            >
+              Privacy
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link
+              to="/terms"
+              onPointerEnter={() => prefetchRoute('terms')}
+              className="hover:text-foreground transition-colors"
+            >
+              Terms
+            </Link>
+          </div>
           <Link
             to="/"
             onPointerEnter={() => prefetchRoute('landing')}

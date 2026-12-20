@@ -24,7 +24,7 @@ const DECISION_TIERS: DecisionTier[] = [
     title: 'Protect High-Cadence Accounts',
     action: 'Retain & deepen replenishment timing',
     summary:
-      'Accounts with short recency intervals and positive net spend drive dependable 90-day revenue.',
+      'Customers who order frequently and spend consistently drive the most dependable sales over the next 90 days.',
   },
   {
     id: 'drift',
@@ -45,12 +45,12 @@ const DECISION_TIERS: DecisionTier[] = [
 ]
 
 const TICKER_ITEMS = [
-  'Signed Net Revenue',
-  'Zero Future Leakage',
-  '90-Day Conditional Window',
-  'Returns & Credits Preserved',
-  'Holdout MAE & RMSE Audited',
-  'Explicit Null Handling',
+  'Returns Included',
+  'No Peeking at Future Orders',
+  'Next 90-Day Forecast',
+  'Refunds Subtracted Honestly',
+  'Tested on Past Months',
+  'Missing Data Shown Clearly',
 ] as const
 
 interface FaqItem {
@@ -70,25 +70,25 @@ const FAQ_ITEMS: FaqItem[] = [
     id: 'horizon-scope',
     question: 'Why predict 90 days instead of full customer lifetime value?',
     answer:
-      'Multi-year lifetime value assumes fixed retention and undisclosed margins. Predicting the next 90 days of signed net revenue keeps expectations anchored to verifiable order cadence and observable holdout months.',
+      'Multi-year lifetime value assumes customers stay forever and guesses unknown profit margins. Predicting the next 90 days of sales keeps expectations grounded in real order habits you can verify.',
   },
   {
     id: 'returns',
     question: 'How are cancellations and refunds handled?',
     answer:
-      'Negative credit rows reduce historical signed net spend rather than being dropped, ensuring high-return customers are ranked below genuinely profitable repeat accounts.',
+      'Negative credit rows lower total past spend instead of being removed, so high-return buyers are ranked below steady repeat customers.',
   },
   {
     id: 'validation',
     question: 'How can our team trust model accuracy?',
     answer:
-      'Every run tests chronologically on unseen future months after Cutoff T0 and plots RandomForest MAE and RMSE side-by-side against Linear RFM, Mean, and Median baselines.',
+      'Every full run tests on later months the model never saw and shows error numbers beside simple comparison rules (like repeating the last 90 days or daily spend rate).',
   },
   {
     id: 'risk-labels',
-    question: 'What appears when optional survival probabilities are unavailable?',
+    question: 'What appears when optional risk scores are unavailable?',
     answer:
-      'Vyora displays measured recency days, repeat counts, and an explicit em-dash instead of fabricating synthetic risk scores.',
+      'Vyora shows measured days since last order, repeat order counts, and a dash (—) instead of making up numbers.',
   },
 ]
 
@@ -337,8 +337,8 @@ export function LandingRetentionSection() {
                 Clear scope, zero black-box promises.
               </h2>
               <p className="text-sm sm:text-base leading-[1.68] text-foreground-muted text-pretty">
-                Direct answers on CSV preparation, return adjustments, and chronological model
-                validation.
+                Direct answers on preparing your CSV, handling returns, and checking forecast
+                accuracy.
               </p>
             </div>
 

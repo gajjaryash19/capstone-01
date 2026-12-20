@@ -273,7 +273,38 @@ describe('ProfilePage consolidated account and settings workflow', () => {
     await user.click(screen.getByRole('button', { name: /Invite/i }))
 
     expect(await screen.findByText('partner@vyora.example')).toBeInTheDocument()
+    expect(screen.getByText('Invitation recorded for partner@vyora.example.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Remove/i }))
+    expect(await screen.findByText('Teammate removed from workspace.')).toBeInTheDocument()
     expect(await screen.findByText(/Only you currently have access/i)).toBeInTheDocument()
+  })
+
+  it('shows an error alert when removing a workspace teammate fails', async () => {
+    const user = userEvent.setup()
+
+    server.use(
+      http.get(`${API_BASE_URL}/api/v1/workspace/members`, () =>
+        HttpResponse.json({
+          members: [
+            {
+              id: 'mem-fail',
+              memberEmail: 'blocked@vyora.example',
+              role: 'viewer',
+              status: 'invited',
+              createdAt: '2026-02-01T10:00:00Z',
+            },
+          ],
+        }),
+      ),
+      http.delete(`${API_BASE_URL}/api/v1/workspace/members/mem-fail`, () =>
+        HttpResponse.json({ detail: 'Cannot remove last teammate.' }, { status: 400 }),
+      ),
+    )
+
+    renderProfilePage(createAuthMock())
+
+    expect(await screen.findByText('blocked@vyora.example')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Remove/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Cannot remove last teammate/i)
   })
 })

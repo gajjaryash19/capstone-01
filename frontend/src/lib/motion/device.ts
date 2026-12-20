@@ -21,6 +21,17 @@ export function isTouchOrMobileDevice(): boolean {
 }
 
 /**
+ * Returns true when wheel smoothing should run (non-phone viewport with a fine pointer
+ * such as a mouse or trackpad), including touchscreen laptops while touch stays native.
+ */
+export function canUseSmoothWheelScroll(): boolean {
+  if (typeof window === 'undefined') return false
+  if (window.matchMedia('(max-width: 768px)').matches) return false
+  if (window.matchMedia('(any-pointer: fine)').matches) return true
+  return !isTouchOrMobileDevice()
+}
+
+/**
  * Check if user prefers reduced motion (honors persisted user preference or OS setting).
  */
 export function prefersReducedMotion(): boolean {

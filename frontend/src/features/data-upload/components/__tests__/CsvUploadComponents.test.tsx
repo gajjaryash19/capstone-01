@@ -185,6 +185,14 @@ describe('CsvUploadView and upload job status components', () => {
 
     renderUploadView()
 
+    const notice = screen.getByRole('note', { name: 'Data privacy and model training notice' })
+    expect(notice).toHaveTextContent(/strictly inside your own workspace/i)
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
+    expect(screen.getByRole('link', { name: 'Profile & Settings' })).toHaveAttribute(
+      'href',
+      '/app/profile#delete-account-data',
+    )
+
     expect(await screen.findByText('How Vyora works in 3 steps')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /Use Sample CSV/i }))

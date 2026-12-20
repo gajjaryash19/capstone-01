@@ -6,12 +6,16 @@ export const SCENE_STATUS: Record<ActiveScene, string> = {
   landing: 'Returning to overview',
   auth: 'Opening authentication',
   ambient: 'Entering workspace',
+  legal: 'Opening document',
   '404': 'Resolving route',
 }
 
 export function resolveSceneForPath(pathname: string): ActiveScene {
   if (pathname === '/' || pathname === '') {
     return 'landing'
+  }
+  if (pathname === '/privacy' || pathname === '/terms') {
+    return 'legal'
   }
   if (
     pathname === '/login' ||

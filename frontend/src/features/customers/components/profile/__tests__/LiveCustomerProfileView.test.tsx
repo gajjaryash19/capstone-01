@@ -50,10 +50,14 @@ describe('Customer profile currency, rule-based labels, and known limitations', 
     )
 
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
-    expect(screen.getByText(/signed net spend in USD/i)).toBeInTheDocument()
+    expect(screen.getByText(/include returns and are shown in USD/i)).toBeInTheDocument()
     expect(await screen.findByText('$210.00')).toBeInTheDocument()
     expect(screen.getByText('Rule-based risk score')).toBeInTheDocument()
     expect(screen.getByText('Risk tier (rule-based)')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'ada@example.test' })).toHaveAttribute(
+      'href',
+      'mailto:ada@example.test',
+    )
     expect(screen.getByRole('link', { name: /Known limitations/i })).toHaveAttribute(
       'href',
       '/app/evaluation#limitations',

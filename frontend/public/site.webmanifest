@@ -1,8 +1,10 @@
 {
   "name": "Vyora",
   "short_name": "Vyora",
-  "theme_color": "#090a0f",
-  "background_color": "#090a0f",
+  "description": "90-day signed net customer revenue forecasting and retail analytics.",
+  "start_url": "/",
+  "theme_color": "#040405",
+  "background_color": "#040405",
   "display": "standalone",
   "icons": [
     {

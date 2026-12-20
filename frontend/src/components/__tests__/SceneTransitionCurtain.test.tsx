@@ -44,7 +44,7 @@ describe('SceneTransitionCurtain, VyoraLoader & Dropdown polish', () => {
 
     expect(screen.getByText('Vyora')).toBeInTheDocument()
     expect(screen.getByText('90D Revenue Engine')).toBeInTheDocument()
-    expect(screen.getByText('Signed Net Cohort Telemetry')).toBeInTheDocument()
+    expect(screen.getByText('Signed Net Revenue Forecasts')).toBeInTheDocument()
     expect(screen.getByText('Customer Spend Intelligence')).toBeInTheDocument()
     expect(screen.getByText('Loading forecast modules')).toBeInTheDocument()
     expect(screen.getByText('%')).toBeInTheDocument()

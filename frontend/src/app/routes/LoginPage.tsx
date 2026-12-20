@@ -115,7 +115,7 @@ export function LoginPage() {
           </span>
         </h1>
         <p className="text-sm leading-relaxed text-foreground-muted">
-          Access 90-day net-revenue forecasts, customer cohorts, and baseline evaluation benchmarks.
+          Access 90-day sales forecasts, customer groups, and accuracy checks.
         </p>
       </div>
 

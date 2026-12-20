@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowUpDown, ArrowUp, ArrowDown, ArrowUpRight, Plus, Users } from 'lucide-react'
+import { ArrowUpDown, ArrowUp, ArrowDown, ArrowUpRight, Plus, Upload, Users } from 'lucide-react'
 import {
   Table,
   TableHeader,
@@ -267,7 +267,7 @@ function CustomerTableComponent({
                           : 'Import customer ledger metrics to populate the directory.'}
                       </p>
                     )}
-                    {hasActiveFilters && !isError && (
+                    {hasActiveFilters && !isError ? (
                       <Button
                         variant="outline"
                         size="sm"
@@ -276,7 +276,14 @@ function CustomerTableComponent({
                       >
                         Reset Filters
                       </Button>
-                    )}
+                    ) : !isLoading && !isError ? (
+                      <Button asChild variant="outline" size="sm" className="mt-2 text-xs">
+                        <Link to="/app/upload">
+                          <Upload className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                          Upload CSV
+                        </Link>
+                      </Button>
+                    ) : null}
                   </div>
                 </TableCell>
               </TableRow>

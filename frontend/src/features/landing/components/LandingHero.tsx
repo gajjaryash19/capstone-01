@@ -293,7 +293,7 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
         <div className="mx-auto w-full max-w-5xl px-5 sm:px-8 lg:px-12">
           <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
             <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.16em] text-foreground-subtle">
-              90-Day Signed Net Revenue · Holdout Verified · Credit-Preserving
+              Next 90-Day Sales Forecast · Returns Included · Tested on Past Data
             </p>
             <h1 className="font-display text-[clamp(2.85rem,7.4vw,6.35rem)] font-semibold tracking-[-0.045em] leading-[1.01] text-foreground">
               <span className="sr-only">

@@ -57,7 +57,7 @@ export function LandingPage() {
         type="font/woff2"
         crossOrigin="anonymous"
       />
-      <div className="min-h-screen bg-background text-foreground">
+      <div className="min-h-svh bg-background text-foreground">
         <VyoraLoader onReveal={handleReveal} fieldReady={isFieldReady} />
         <LandingView isRevealed={isRevealed} onHeroFieldReady={handleFieldReady} />
       </div>

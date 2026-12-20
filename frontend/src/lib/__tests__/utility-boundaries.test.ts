@@ -5,7 +5,11 @@ import {
   readStoredReducedMotionPreference,
   resolveReducedMotion,
 } from '@/experience/a11y/reducedMotionUtils'
-import { isTouchOrMobileDevice, prefersReducedMotion } from '@/lib/motion/device'
+import {
+  canUseSmoothWheelScroll,
+  isTouchOrMobileDevice,
+  prefersReducedMotion,
+} from '@/lib/motion/device'
 import { summarizeUploadQuality } from '@/features/data-upload/utils/uploadQuality'
 import type { UploadJobResponse, UploadSummaryNotes } from '@/services/uploads'
 
@@ -121,5 +125,55 @@ describe('utility boundaries and normalization', () => {
     expect(prefersReducedMotion()).toBe(true)
     document.documentElement.setAttribute('data-reduced-motion', 'false')
     expect(prefersReducedMotion()).toBe(false)
+  })
+
+  it('enables smooth wheel scroll on fine-pointer desktop viewports including touchscreen laptops', () => {
+    const matchMedia = vi.spyOn(window, 'matchMedia')
+    const originalTouchPoints = navigator.maxTouchPoints
+    Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: 5 })
+
+    // Touchscreen laptop: wide viewport, has touch points, AND has a fine pointer (mouse/trackpad)
+    matchMedia.mockImplementation((query) => ({
+      matches: query.includes('any-pointer: fine'),
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    }))
+    expect(canUseSmoothWheelScroll()).toBe(true)
+
+    // Phone viewport: disabled even if fine pointer matches
+    matchMedia.mockImplementation((query) => ({
+      matches: query.includes('max-width') || query.includes('any-pointer: fine'),
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    }))
+    expect(canUseSmoothWheelScroll()).toBe(false)
+
+    // Touch-only tablet (wide viewport, no fine pointer)
+    matchMedia.mockImplementation((query) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    }))
+    expect(canUseSmoothWheelScroll()).toBe(false)
+
+    Object.defineProperty(navigator, 'maxTouchPoints', {
+      configurable: true,
+      value: originalTouchPoints,
+    })
   })
 })

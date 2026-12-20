@@ -15,6 +15,8 @@ html {
   font-optical-sizing: auto;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   caret-color: var(--accent);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
 
 html[data-theme='dark'] {
@@ -221,6 +223,29 @@ h3 {
 [data-workspace='true'] h3 {
   font-family: var(--font-sans);
   letter-spacing: -0.02em;
+}
+
+@layer base {
+  button,
+  a,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+
+  button,
+  [role='button'] {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+
+/* Prevent iOS Safari auto-zoom when focusing inputs styled below 16px on touch devices */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {

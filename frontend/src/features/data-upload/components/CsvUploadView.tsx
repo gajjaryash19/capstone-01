@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   uploadsService,
@@ -11,7 +11,7 @@ import {
 } from '@/services/uploads'
 import { setActiveDatasetId } from '@/features/datasets/useActiveDataset'
 import { UploadValidationReportCard } from './UploadValidationReportCard'
-import { Check } from 'lucide-react'
+import { Check, ShieldAlert } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Badge } from '@/components/ui/Badge'
 import { cn } from '@/lib/utils'
@@ -341,6 +341,39 @@ export function CsvUploadView() {
           )
         })}
       </ol>
+
+      <aside
+        role="note"
+        aria-label="Data privacy and model training notice"
+        className="flex items-start gap-3 rounded-xl border border-warning/35 bg-warning/10 px-4 py-3.5 text-xs text-foreground"
+      >
+        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+        <div className="space-y-1 leading-relaxed">
+          <p className="font-medium text-foreground">
+            Before uploading your own CSV: isolated model training &amp; data safety
+          </p>
+          <p className="text-foreground-muted">
+            Uploaded rows are used to train a RandomForest model strictly inside your own workspace
+            — never pooled across accounts or used for a shared model. Avoid payment card numbers,
+            passwords, or unnecessary personal details (anonymized customer IDs work fine). You can
+            delete any dataset anytime in{' '}
+            <Link
+              to="/app/profile#delete-account-data"
+              className="font-medium text-foreground underline underline-offset-4 hover:text-accent transition-colors"
+            >
+              Profile &amp; Settings
+            </Link>
+            . See the{' '}
+            <Link
+              to="/privacy"
+              className="font-medium text-foreground underline underline-offset-4 hover:text-accent transition-colors"
+            >
+              Privacy Policy
+            </Link>
+            .
+          </p>
+        </div>
+      </aside>
 
       {!preview && jobsQuery.data?.length === 0 && <FirstTimeGuideCard showActions={false} />}
 
