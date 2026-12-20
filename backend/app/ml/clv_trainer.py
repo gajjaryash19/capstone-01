@@ -242,13 +242,14 @@ def train_and_predict_clv(
                 },
             )
 
-    # Single chronological holdout split for medium histories (>= horizon + 45 days)
+    # Keep at least 21 days of history and finish training labels before test.
     if span_days >= horizon_days + 45:
         single_test_cutoff = max_date - pd.Timedelta(days=horizon_days - 1)
-        single_train_cutoff = min_date + pd.Timedelta(
-            days=max(21, (single_test_cutoff - min_date).days // 2)
+        single_train_cutoff = min(
+            min_date + pd.Timedelta(days=(single_test_cutoff - min_date).days // 2),
+            single_test_cutoff - pd.Timedelta(days=horizon_days),
         )
-        if single_train_cutoff < single_test_cutoff:
+        if single_train_cutoff >= min_date + pd.Timedelta(days=21):
             tr_df = build_feature_snapshot(clean, single_train_cutoff, horizon_days, with_target=True)
             te_df = build_feature_snapshot(clean, single_test_cutoff, horizon_days, with_target=True)
             if len(tr_df) >= 15 and len(te_df) >= 10:
