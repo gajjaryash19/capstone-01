@@ -427,7 +427,8 @@ def run(generated_on):
     sensitivity = cleaning_sensitivity(lines, ev)
     sensitivity.round(4).to_csv(out / "cleaning_sensitivity.csv", index=False)
 
-    rolling_predictions.round(2).to_csv(out / "rolling_origin_predictions.csv", index=False)
+    precision = {col: 2 for col in rolling_predictions.select_dtypes(include="number")}
+    rolling_predictions.round(precision).to_csv(out / "rolling_origin_predictions.csv", index=False)
     rolling_evaluation.round(4).to_csv(out / "rolling_origin_evaluation.csv", index=False)
     rolling_summary.round(4).to_csv(out / "rolling_origin_summary.csv", index=False)
 
