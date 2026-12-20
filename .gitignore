@@ -10,6 +10,10 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
 test-results/
 .vscode/
 .idea/
@@ -32,3 +36,4 @@ PLAN.md
 MY_WORK_NOTES.md
 frontend/coverage/
 .unslop-anything/
+TESTING_REPORT.md

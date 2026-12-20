@@ -15,13 +15,17 @@ MAX_UPLOAD_ROWS = 250_000
 
 
 def signed_line_revenue(
-    quantity: pd.Series,
-    unit_price: pd.Series,
-    is_cancellation: pd.Series,
-) -> pd.Series:
+    quantity: pd.Series | float,
+    unit_price: pd.Series | float,
+    is_cancellation: pd.Series | bool,
+) -> pd.Series | float:
     """Calculate signed line revenue, forcing cancellation invoices non-positive."""
     amount = quantity * unit_price
-    return amount.where(~is_cancellation, -amount.abs())
+    if isinstance(is_cancellation, pd.Series):
+        if not isinstance(amount, pd.Series):
+            amount = pd.Series(amount, index=is_cancellation.index)
+        return amount.where(~is_cancellation, -amount.abs())
+    return -abs(amount) if is_cancellation else amount
 
 
 def normalize_customer_ids(series: pd.Series) -> pd.Series:

@@ -51,6 +51,7 @@ jobs:
       - name: Run backend and pipeline tests with coverage gate
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clv_test
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clv_test
         run: python -m pytest --cov=backend --cov=clv_core --cov-report=term-missing --cov-fail-under=75
 
       - name: Run deploy smoke and load speed checks

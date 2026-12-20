@@ -1,0 +1,81 @@
+"""Phase 3 coverage for offline signed CLV analytics and model evaluation."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import clean
+import config
+import features
+import modeling
+
+
+def _labelled_frame():
+    rows = []
+    for customer_number in range(8):
+        for order_number in range(2):
+            rows.append(
+                (
+                    customer_number,
+                    f"i{customer_number}-{order_number}",
+                    pd.Timestamp("2011-01-01") + pd.Timedelta(days=customer_number * 3 + order_number),
+                    float(customer_number + order_number + 1),
+                    False,
+                )
+            )
+    rows.extend(
+        [
+            (0, "return", pd.Timestamp("2011-01-20"), -3.0, True),
+            (0, "future", pd.Timestamp("2011-04-10"), -5.0, True),
+            (99, "observation-end", pd.Timestamp("2011-05-03"), 1.0, False),
+        ]
+    )
+    lines = pd.DataFrame(rows, columns=["customer_id", "invoice", "invoice_date", "line_revenue", "is_cancellation"])
+    return lines
+
+
+def test_signed_line_revenue_preserves_negative_returns_and_zero_values():
+    assert clean.signed_line_revenue(2, 10, False) == 20
+    assert clean.signed_line_revenue(2, 10, True) == -20
+    assert clean.signed_line_revenue(-2, 10, True) == -20
+    assert clean.signed_line_revenue(0, 10, False) == 0
+
+
+def test_pipeline_snapshot_keeps_signed_target_and_target_purchase_semantics():
+    snapshot = features.build_snapshot(_labelled_frame(), pd.Timestamp("2011-02-01"), 90).set_index("customer_id")
+    assert snapshot.loc[0, "net_revenue"] < snapshot.loc[0, "sales_revenue"]
+    assert snapshot.loc[0, "target_net_revenue_90d"] == -5.0
+    assert not bool(snapshot.loc[0, "target_has_purchase_90d"])
+
+
+def test_pipeline_metrics_reject_invalid_evaluation_vectors():
+    with pytest.raises(ValueError):
+        modeling.metrics(pd.Series([1.0, 2.0]), pd.Series([1.0]))
+    with pytest.raises(ValueError):
+        modeling.metrics(pd.Series([np.nan]), pd.Series([1.0]))
+
+
+def test_pipeline_random_forest_candidates_train_and_preserve_prediction_shape(monkeypatch):
+    monkeypatch.setenv("ML_N_JOBS", "1")
+    lines = _labelled_frame()
+    labelled = features.build_labelled(lines, [pd.Timestamp("2011-02-01")])
+    models = modeling.fit_model_candidates(labelled)
+    predictions = modeling.predict_model_candidates(models, labelled)
+    assert set(predictions) == {config.MODEL_NAME, modeling.GRADIENT_BOOSTING_NAME, modeling.TWO_STEP_NAME}
+    assert all(len(values) == len(labelled) for values in predictions.values())
+    assert all(np.isfinite(values.to_numpy()).all() for values in predictions.values())
+
+
+def test_pipeline_candidate_training_handles_single_class_purchase_target(monkeypatch):
+    monkeypatch.setenv("ML_N_JOBS", "1")
+    lines = _labelled_frame()
+    labelled = features.build_labelled(lines, [pd.Timestamp("2011-02-01")])
+    labelled["target_has_purchase_90d"] = False
+    models = modeling.fit_model_candidates(labelled)
+    predictions = modeling.predict_model_candidates(models, labelled)
+    assert np.allclose(predictions[modeling.TWO_STEP_NAME], 0.0)
+
+
+def test_pipeline_target_observation_guard_rejects_censored_window():
+    with pytest.raises(ValueError, match="target would be incomplete"):
+        features.check_target_is_observed(_labelled_frame(), pd.Timestamp("2011-03-01"), horizon_days=90)

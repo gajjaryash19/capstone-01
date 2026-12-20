@@ -297,8 +297,8 @@ def test_invalid_customer_query_returns_safe_contract_error(backend_db):
     assert "detail" not in response.json()
 
 
-def test_import_preserves_signed_values_and_dry_run_does_not_commit(backend_db, tmp_path):
-    _, test_sessions = backend_db
+@pytest.fixture
+def signed_artifacts(tmp_path):
     metrics_path = tmp_path / "metrics.json"
     predictions_path = tmp_path / "predictions.json"
     evaluation_path = tmp_path / "evaluation.json"
@@ -346,6 +346,66 @@ def test_import_preserves_signed_values_and_dry_run_does_not_commit(backend_db, 
         json.dumps({"model_run_id": "signed-run", "splits": []}),
         encoding="utf-8",
     )
+    return metrics_path, predictions_path, evaluation_path
+
+
+@pytest.mark.parametrize(
+    "case,message",
+    [
+        ("customers", "metrics contain duplicate"),
+        ("predictions", "Predictions contain duplicate"),
+        ("date", "snapshot_date must match"),
+        ("run", "model_run_id does not match"),
+        ("scores", "duplicate split/metric"),
+    ],
+)
+def test_import_rejects_inconsistent_artifacts_before_db_access(signed_artifacts, case, message):
+    metrics, predictions, evaluation = [
+        json.loads(path.read_text(encoding="utf-8")) for path in signed_artifacts
+    ]
+    if case == "customers":
+        metrics *= 2
+    elif case == "predictions":
+        predictions["predictions"] *= 2
+    elif case == "date":
+        metrics[0]["snapshot_date"] = "2011-12-11"
+    elif case == "run":
+        evaluation["model_run_id"] = "other"
+    else:
+        evaluation["splits"] = [
+            dict(split_name="test", metric_name="MAE", metric_value=1, sample_count=5)
+        ] * 2
+    for path, data in zip(signed_artifacts, (metrics, predictions, evaluation)):
+        path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        PipelineImporter(None).import_from_files(*signed_artifacts)
+
+
+def test_published_evaluation_is_immutable(backend_db, signed_artifacts):
+    _, sessions = backend_db
+    score = dict(split_name="test", metric_name="MAE", metric_value=2, sample_count=5)
+
+    def publish(importer):
+        payload = {"model_run_id": "signed-run", "splits": [score]}
+        signed_artifacts[2].write_text(json.dumps(payload), encoding="utf-8")
+        return importer.import_from_files(*signed_artifacts)
+
+    with sessions() as db:
+        importer = PipelineImporter(db)
+        assert publish(importer).eval_metrics_imported == 1
+        assert publish(importer).status == "success"
+        score["metric_value"] = 3
+        with pytest.raises(ValueError, match="already exists with different values"):
+            publish(importer)
+        score["metric_name"] = "RMSE"
+        with pytest.raises(ValueError, match="already published"):
+            publish(importer)
+        assert db.scalars(select(EvaluationMetric.metric_value)).all() == [Decimal("2")]
+
+
+def test_import_preserves_signed_values_and_dry_run_does_not_commit(backend_db, signed_artifacts):
+    _, test_sessions = backend_db
+    metrics_path, predictions_path, evaluation_path = signed_artifacts
 
     db = test_sessions()
     report = PipelineImporter(db).import_from_files(

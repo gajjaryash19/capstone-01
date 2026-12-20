@@ -118,7 +118,13 @@ def predict_model_candidates(models, df):
 
 # ---------------------------------------------------------------- metrics
 def metrics(actual, predicted):
-    err = predicted - actual
+    actual_values = np.asarray(actual, dtype=float).reshape(-1)
+    predicted_values = np.asarray(predicted, dtype=float).reshape(-1)
+    if len(actual_values) == 0 or len(actual_values) != len(predicted_values):
+        raise ValueError("Actual and predicted values must be non-empty and have equal lengths.")
+    if not np.isfinite(actual_values).all() or not np.isfinite(predicted_values).all():
+        raise ValueError("Actual and predicted values must be finite.")
+    err = predicted_values - actual_values
     return {
         "mae": float(np.abs(err).mean()),
         "rmse": float(np.sqrt((err ** 2).mean())),

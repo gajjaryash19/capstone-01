@@ -202,6 +202,12 @@ def fit_predict_bgnbd_gamma_gamma(
 
 def compute_eval_metrics(actual: pd.Series, predicted: pd.Series) -> Dict[str, float]:
     """Compute MAE, RMSE, Bias, and zero-spend share."""
+    actual = np.asarray(actual, dtype=float).reshape(-1)
+    predicted = np.asarray(predicted, dtype=float).reshape(-1)
+    if not len(actual) or len(actual) != len(predicted):
+        raise ValueError("Actual and predicted values must be non-empty and have equal lengths.")
+    if not np.isfinite(actual).all() or not np.isfinite(predicted).all():
+        raise ValueError("Actual and predicted values must be finite.")
     err = predicted - actual
     return {
         "MAE": float(np.abs(err).mean()),
@@ -717,10 +723,12 @@ def train_and_predict_clv(
 
     if span_days >= horizon_days + 45:
         single_test_cutoff = max_date - pd.Timedelta(days=horizon_days - 1)
-        single_train_cutoff = min_date + pd.Timedelta(
-            days=max(21, (single_test_cutoff - min_date).days // 2)
+        # Keep the complete training target window before the test period.
+        single_train_cutoff = min(
+            min_date + pd.Timedelta(days=(single_test_cutoff - min_date).days // 2),
+            single_test_cutoff - pd.Timedelta(days=horizon_days),
         )
-        if single_train_cutoff < single_test_cutoff:
+        if single_train_cutoff >= min_date + pd.Timedelta(days=21):
             tr_df = build_feature_snapshot(clean, single_train_cutoff, horizon_days, with_target=True)
             te_df = build_feature_snapshot(clean, single_test_cutoff, horizon_days, with_target=True)
             if len(tr_df) >= 15 and len(te_df) >= 10:
