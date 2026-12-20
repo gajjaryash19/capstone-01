@@ -10,6 +10,10 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
 test-results/
 .vscode/
 .idea/
@@ -19,6 +23,10 @@ test-results/
 *.xls
 data/raw/
 data/processed/
+ml/data/raw/
+ml/data/processed/
+ml/models/*.joblib
+ml/models/*.pkl
 *.pkl
 *.joblib
 *.dump
@@ -30,5 +38,7 @@ AGENTS.md
 GEMINI.md
 PLAN.md
 MY_WORK_NOTES.md
+frontend/web/coverage/
 frontend/coverage/
 .unslop-anything/
+TESTING_REPORT.md

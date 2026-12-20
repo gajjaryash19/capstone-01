@@ -1,6 +1,6 @@
 # Backend
 
-FastAPI analytics API backed by SQLAlchemy, Alembic, and PostgreSQL (`DATABASE_URL` is required; there is no SQLite fallback). It serves customer lifetime value analytics imported from `data-pipeline/exports` as well as dynamic CSV dataset uploads trained in-process.
+FastAPI analytics API backed by SQLAlchemy, Alembic, and PostgreSQL (`DATABASE_URL` is required; there is no SQLite fallback). It serves customer lifetime value analytics imported from `ml/data/exports` as well as dynamic CSV dataset uploads trained in-process or via `backend/app/worker.py`.
 
 ## Architecture
 
@@ -37,7 +37,7 @@ uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
 
 ## CLI Utilities
 
-- **Import offline pipeline exports** (`data-pipeline/exports` by default):
+- **Import offline pipeline exports** (`ml/data/exports` by default):
 
   ```powershell
   python -m backend.app.cli.import_pipeline --dry-run
@@ -94,4 +94,4 @@ From the repository root:
 python -m pytest -v
 ```
 
-See [docs/testing/README.md](../docs/testing/README.md) for PostgreSQL migration, dry-run, and diagnostic CLI verification steps. Automated tests require PostgreSQL (`TEST_DATABASE_URL` or `DATABASE_URL`) and run database-backed contract tests inside isolated temporary schemas.
+See [backend/.env.example](.env.example) for backend environment variable names (copy values into root `.env`). Backend pytest suites live under `backend/tests/`.

@@ -19,19 +19,19 @@ def main():
     parser.add_argument(
         "--metrics",
         type=Path,
-        default=REPO_ROOT / "data-pipeline" / "exports" / "customers_metrics.json",
+        default=REPO_ROOT / "ml" / "data" / "exports" / "customers_metrics.json",
         help="Path to customers metrics JSON file",
     )
     parser.add_argument(
         "--predictions",
         type=Path,
-        default=REPO_ROOT / "data-pipeline" / "exports" / "predictions_90d.json",
+        default=REPO_ROOT / "ml" / "data" / "exports" / "predictions_90d.json",
         help="Path to predictions JSON file",
     )
     parser.add_argument(
         "--evaluation",
         type=Path,
-        default=REPO_ROOT / "data-pipeline" / "exports" / "model_evaluation.json",
+        default=REPO_ROOT / "ml" / "data" / "exports" / "model_evaluation.json",
         help="Path to model evaluation JSON file",
     )
     parser.add_argument(

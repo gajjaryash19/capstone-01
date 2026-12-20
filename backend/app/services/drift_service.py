@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
@@ -52,6 +53,8 @@ def detect_upload_drift(
             parsed = json.loads(candidate.evaluation_summary)
         except json.JSONDecodeError:
             continue
+        if not isinstance(parsed, dict):
+            continue
         profile = parsed.get("cohort_profile")
         if isinstance(profile, dict) and "mean_aov" in profile:
             prev_run = candidate
@@ -68,8 +71,13 @@ def detect_upload_drift(
         ("cancel_share", "Return / cancellation share", 0.15),
     )
     for key, label, threshold in checks:
-        prev_val = float(prev_profile.get(key, 0.0))
-        curr_val = float(current_profile.get(key, 0.0))
+        try:
+            prev_val = float(prev_profile[key])
+            curr_val = float(current_profile[key])
+        except (KeyError, ValueError, TypeError):
+            continue
+        if not math.isfinite(prev_val) or not math.isfinite(curr_val):
+            continue
         if key == "cancel_share":
             delta = abs(curr_val - prev_val)
             rel_shift = delta

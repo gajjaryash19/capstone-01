@@ -34,8 +34,8 @@ jobs:
         with:
           python-version: "3.14"
 
-      - name: Install backend and data pipeline dependencies
-        run: pip install -r backend/requirements-dev.txt -r data-pipeline/requirements.txt
+      - name: Install backend and ML pipeline dependencies
+        run: pip install -r backend/requirements-dev.txt -r ml/requirements.txt
 
       - name: Run secret scanner
         run: python scripts/check_secrets.py
@@ -51,6 +51,7 @@ jobs:
       - name: Run backend and pipeline tests with coverage gate
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clv_test
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clv_test
         run: python -m pytest --cov=backend --cov=clv_core --cov-report=term-missing --cov-fail-under=75
 
       - name: Run deploy smoke and load speed checks
@@ -74,7 +75,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: frontend
+        working-directory: frontend/web
 
     steps:
       - name: Checkout repository
@@ -85,7 +86,7 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: frontend/web/package-lock.json
 
       - name: Install frontend dependencies
         run: npm ci
@@ -116,7 +117,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-test-results
-          path: frontend/test-results
+          path: frontend/web/test-results
           if-no-files-found: ignore
 
       - name: Run Lighthouse CI (Phase 6)
@@ -133,7 +134,7 @@ jobs:
       - name: Build backend and frontend Docker images and enforce size budgets
         run: |
           docker build -f backend/Dockerfile -t vyora-backend:ci .
-          docker build -f frontend/Dockerfile -t vyora-frontend:ci frontend
+          docker build -f frontend/web/Dockerfile -t vyora-frontend:ci frontend/web
           BACKEND_SIZE=$(docker image inspect vyora-backend:ci --format "{{.Size}}")
           FRONTEND_SIZE=$(docker image inspect vyora-frontend:ci --format "{{.Size}}")
           echo "vyora-backend:ci -> ${BACKEND_SIZE} bytes (budget: 1610612736 bytes / 1.5 GiB)"

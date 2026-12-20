@@ -2,7 +2,7 @@
 
 **Status: Approved by M1 (Tech Lead) (`m1-cleaning-policy-approved-v1`). Implemented in `clv_core/` and verified against PostgreSQL Schema v2.**
 
-The source pipeline writes CSV analysis artifacts and JSON files for the M3 importer into `data-pipeline/exports/`. Dates use ISO `YYYY-MM-DD`; monetary values are numeric GBP amounts rounded to two decimals in tabular exports. Source customer IDs are emitted as strings in the JSON handoff without fabricating `CUST-XXXX` identifiers. Each run records the approved `policy_version` (`m1-cleaning-policy-approved-v1`) and `policy_status` (`approved`).
+The source pipeline writes CSV analysis artifacts and JSON files for the M3 importer into `ml/data/exports/`. Dates use ISO `YYYY-MM-DD`; monetary values are numeric GBP amounts rounded to two decimals in tabular exports. Source customer IDs are emitted as strings in the JSON handoff without fabricating `CUST-XXXX` identifiers. Each run records the approved `policy_version` (`m1-cleaning-policy-approved-v1`) and `policy_status` (`approved`).
 
 ## Files
 
@@ -57,4 +57,4 @@ The implemented importer accepts finite signed `monetary_value`, `historical_rev
 
 Unavailable names, email, company, status, segment, churn risk, churn probability, confidence intervals, and predicted order counts remain null/omitted; they are not inferred by this pipeline. When an existing customer record already has profile attributes from another source, a null M2 field leaves that existing value untouched.
 
-The cleaning policy (`m1-cleaning-policy-approved-v1`), shared `clv_core/` engine, and PostgreSQL Schema v2 import path are approved and verified by automated tests against a real PostgreSQL instance. Note: existing historical baseline numbers in `data-pipeline/exports/` are historical UCI Online Retail II artifacts and should be regenerated whenever updating the source workbook.
+The cleaning policy (`m1-cleaning-policy-approved-v1`), shared `clv_core/` engine, and PostgreSQL Schema v2 import path are approved and verified by automated tests against a real PostgreSQL instance. Note: existing historical baseline numbers in `ml/data/exports/` are historical UCI Online Retail II artifacts and should be regenerated whenever updating the source workbook.

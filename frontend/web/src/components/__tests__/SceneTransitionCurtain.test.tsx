@@ -1,0 +1,136 @@
+import type { User } from '@supabase/supabase-js'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { LazyMotion, domAnimation } from 'motion/react'
+import { MemoryRouter } from 'react-router-dom'
+import { describe, expect, it, vi } from 'vitest'
+import { AuthContext, type AuthContextValue } from '@/context/AuthContext'
+import { ThemeProvider } from '@/context/ThemeProvider'
+import { VyoraLoader } from '@/components/brand/VyoraLoader'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/Dropdown'
+import { SceneTransitionCurtain } from '@/experience/SceneTransitionCurtain'
+import { ExperienceShell } from '@/experience/ExperienceShell'
+import { SceneCurtainHold, SceneRedirect } from '@/experience/SceneRedirect'
+import { LandingNav } from '@/features/landing/components/LandingNav'
+
+const mockSignedInAuth: AuthContextValue = {
+  user: {
+    id: 'user-1',
+    email: 'yash@example.test',
+    user_metadata: { full_name: 'Yash' },
+  } as unknown as User,
+  session: null,
+  isLoading: false,
+  isConfigured: true,
+  authEvent: null,
+  authError: null,
+  clearAuthError: () => undefined,
+  signIn: async () => ({ error: null }),
+  signInWithGoogle: async () => ({ error: null }),
+  signUp: async () => ({ error: null, user: null, session: null }),
+  signOut: async () => ({ error: null }),
+  resetPasswordForEmail: async () => ({ error: null }),
+  updatePassword: async () => ({ error: null }),
+  updateProfileName: async () => ({ error: null }),
+}
+
+describe('SceneTransitionCurtain, VyoraLoader & Dropdown polish', () => {
+  it('renders identical 4-corner VyoraCurtainChrome on initial VyoraLoader boot', () => {
+    render(<VyoraLoader force />)
+
+    expect(screen.getByText('Vyora')).toBeInTheDocument()
+    expect(screen.getByText('90D Revenue Engine')).toBeInTheDocument()
+    expect(screen.getByText('Signed Net Revenue Forecasts')).toBeInTheDocument()
+    expect(screen.getByText('Customer Spend Intelligence')).toBeInTheDocument()
+    expect(screen.getByText('Loading forecast modules')).toBeInTheDocument()
+    expect(screen.getByText('%')).toBeInTheDocument()
+  })
+
+  it('stays unmounted on initial load so VyoraLoader owns first reveal, then reveals identical split-mode chrome on scene change', () => {
+    const scrollSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+
+    const { container, rerender } = render(
+      <MemoryRouter initialEntries={['/']}>
+        <SceneTransitionCurtain scene="landing" pathname="/" />
+      </MemoryRouter>,
+    )
+    expect(screen.queryByText('Customer Spend Intelligence')).not.toBeInTheDocument()
+
+    rerender(
+      <MemoryRouter initialEntries={['/login']}>
+        <SceneTransitionCurtain scene="auth" pathname="/login" />
+      </MemoryRouter>,
+    )
+    expect(scrollSpy).toHaveBeenCalled()
+    expect(screen.getByText('Vyora')).toBeInTheDocument()
+    expect(screen.getByText('90D Revenue Engine')).toBeInTheDocument()
+    expect(screen.getByText('Customer Spend Intelligence')).toBeInTheDocument()
+    expect(screen.getByText('Opening authentication')).toBeInTheDocument()
+    expect(container.querySelectorAll('.h-1\\/2')).toHaveLength(2)
+
+    scrollSpy.mockRestore()
+  })
+
+  it('holds and transitions declaratively through SceneRedirect and SceneCurtainHold without snapping', async () => {
+    render(
+      <MemoryRouter initialEntries={['/app']}>
+        <ExperienceShell>
+          <SceneCurtainHold message="Authenticating session…" />
+          <SceneRedirect to="/login" statusText="Opening authentication" />
+        </ExperienceShell>
+      </MemoryRouter>,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('Customer Spend Intelligence')).toBeInTheDocument()
+      expect(screen.getByText('Opening authentication')).toBeInTheDocument()
+    })
+  })
+
+  it('omits header chapter pill & signed-in Upload CSV card and renders Profile & Security as a pill box', () => {
+    const { container } = render(
+      <LazyMotion features={domAnimation}>
+        <ThemeProvider>
+          <AuthContext.Provider value={mockSignedInAuth}>
+            <MemoryRouter>
+              <LandingNav isRevealed />
+            </MemoryRouter>
+          </AuthContext.Provider>
+        </ThemeProvider>
+      </LazyMotion>,
+    )
+
+    const header = container.querySelector('header')!
+    expect(header.textContent).not.toContain('01 / 05')
+
+    const trigger = screen.getByRole('button', { name: 'Open navigation menu' })
+    fireEvent.click(trigger)
+
+    expect(screen.queryByText('Upload Orders CSV')).not.toBeInTheDocument()
+    const profilePill = screen.getByRole('link', { name: /Profile & Security/i })
+    expect(profilePill.className).toContain('rounded-full')
+    expect(profilePill.className).toContain('border')
+  })
+
+  it('uses primary-light surface highlights instead of washed-out accent fills on DropdownMenuItem', () => {
+    render(
+      <DropdownMenu open>
+        <DropdownMenuTrigger asChild>
+          <button type="button">Menu</button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>Homepage</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    )
+
+    const item = screen.getByRole('menuitem', { name: 'Homepage' })
+    expect(item.className).toContain('focus:bg-primary-light/85')
+    expect(item.className).toContain('data-highlighted:bg-primary-light/85')
+    expect(item.className).not.toContain('focus:bg-accent')
+  })
+})

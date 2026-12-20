@@ -60,6 +60,23 @@ def main() -> int:
             print(line, file=sys.stderr)
         return 1
 
+    yaml_path = REPO_ROOT / "docs" / "openapi.yaml"
+    if yaml_path.is_file():
+        try:
+            import yaml  # type: ignore[import-untyped]
+        except ImportError:
+            print("NOTE: PyYAML not installed; skipped docs/openapi.yaml sync check.")
+        else:
+            expected_yaml = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
+            if normalize_openapi(expected_yaml) != normalize_openapi(actual):
+                print(
+                    "ERROR: docs/openapi.yaml is out of sync with FastAPI routes/schemas.\n"
+                    "Regenerate it before committing.",
+                    file=sys.stderr,
+                )
+                return 1
+            print(f"OK: docs/openapi.yaml matches FastAPI schema ({len(actual.get('paths', {}))} paths).")
+
     print(f"OK: docs/api/openapi.json matches FastAPI schema ({len(actual.get('paths', {}))} paths).")
     return 0
 

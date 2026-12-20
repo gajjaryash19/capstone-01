@@ -8,14 +8,14 @@ Run the complete frontend unit and component suite from the repository root:
 npm test
 ```
 
-Run from the repository root with coverage if desired (`npm --prefix frontend test` or `npx --prefix frontend vitest run --coverage`).
+Run from the repository root with coverage if desired (`npm --prefix frontend/web test` or `npx --prefix frontend/web vitest run --coverage`).
 
 Run commands from the repository root unless specified otherwise.
 
 ## Install backend dependencies
 
 ```powershell
-python -m pip install -r backend\requirements-dev.txt -r data-pipeline\requirements.txt
+python -m pip install -r backend\requirements-dev.txt -r ml\requirements.txt
 ```
 
 The development requirements include `backend\requirements.txt` plus `pytest` and `httpx2` for
@@ -23,16 +23,37 @@ Starlette's test client. If the test client reports a dependency deprecation war
 verify the active environment matches these requirements (`python -m pip check`) before
 changing project dependencies.
 
-## Run tests
+## Run the backend CI checks
+
+Use Python 3.14 and a disposable PostgreSQL database. CI runs PostgreSQL 16.
+Set both database variables to the same disposable instance before starting.
+The migration contract test requires an explicit `TEST_DATABASE_URL`.
 
 ```powershell
-python -m pytest -q
+$env:DATABASE_URL = "postgresql://USER:PASSWORD@localhost:5432/clv_test"
+$env:TEST_DATABASE_URL = $env:DATABASE_URL
+python -m pip check
+python scripts/check_secrets.py
+python scripts/check_openapi.py
+python -m alembic upgrade head
+python -m pytest --cov=backend --cov=clv_core --cov-report=term-missing --cov-fail-under=75
 ```
 
-The suite covers API behavior, database-backed contracts, signed monetary values, and
-non-committing pipeline dry runs. Tests require a PostgreSQL database configured via
-`TEST_DATABASE_URL` or `DATABASE_URL`; contract tests run inside isolated temporary schemas
-and drop those schemas on teardown so they do not modify existing development tables.
+`pytest.ini` discovers `backend/tests` and `ml/tests` and enables branch coverage.
+The CI command measures both the backend and the shared CLV code against a combined
+75% threshold. For a local run with backend-only coverage, use `python -m pytest -q`.
+Database contract tests create temporary schemas and drop them during teardown.
+The pipeline tests include a synthetic workbook and verify the exported forecast dates
+and numeric precision.
+
+Start the API with `python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000`
+using the same disposable database. Once `/health` responds, run these checks from a
+second terminal and stop the server afterward.
+
+```powershell
+python scripts/deploy_smoke.py --base-url http://127.0.0.1:8000
+python scripts/load_smoke.py --base-url http://127.0.0.1:8000 --requests 50 --concurrency 10 --p95-budget-ms 500
+```
 
 ## Verify migrations on PostgreSQL
 
@@ -64,7 +85,7 @@ The dry run parses and validates the real JSON exports, performs database-level 
 transaction, and rolls it back. Omit `--dry-run` only when you intend to persist the batch.
 
 The database diagnostic can apply migrations and seed an empty database from
-`data-pipeline\exports`:
+`ml\data\exports`:
 
 ```powershell
 python -m backend.app.cli.verify_supabase --migrate --seed

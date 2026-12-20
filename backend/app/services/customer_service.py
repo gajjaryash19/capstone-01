@@ -31,7 +31,7 @@ def sanitize_csv_cell(value: Any) -> str:
     if value is None:
         return ""
     text = str(value)
-    if text and text[0] in _FORMULA_PREFIXES:
+    if text.startswith(("\t", "\r", "\n")) or text.lstrip().startswith(_FORMULA_PREFIXES):
         return "'" + text
     return text
 
