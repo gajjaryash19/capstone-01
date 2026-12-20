@@ -434,8 +434,7 @@ def delete_user_dataset(
         ).all()
     )
     run_ids = [r.model_run_id for r in run_rows]
-    for r in run_rows:
-        delete_model_artifact(getattr(r, "artifact_path", None))
+    artifact_paths = [r.artifact_path for r in run_rows]
 
     if run_ids:
         db.execute(
@@ -495,6 +494,8 @@ def delete_user_dataset(
         resource_name=dataset_name,
     )
     db.commit()
+    for path in artifact_paths:
+        delete_model_artifact(path)
     invalidate_owner_summary_cache(user_id)
 
 
@@ -524,8 +525,9 @@ def delete_user_workspace(db: Session, *, user_id: str) -> WorkspaceDeleteRespon
         or 0
     )
 
-    for run in db.scalars(select(ModelRun).where(ModelRun.owner_id == user_id)).all():
-        delete_model_artifact(getattr(run, "artifact_path", None))
+    artifact_paths = db.scalars(
+        select(ModelRun.artifact_path).where(ModelRun.owner_id == user_id)
+    ).all()
 
     for model_cls in (
         EvaluationMetric,
@@ -544,6 +546,8 @@ def delete_user_workspace(db: Session, *, user_id: str) -> WorkspaceDeleteRespon
         db.execute(delete(model_cls).where(model_cls.owner_id == user_id))
 
     db.commit()
+    for path in artifact_paths:
+        delete_model_artifact(path)
     invalidate_owner_summary_cache(user_id)
     return WorkspaceDeleteResponse(
         status="deleted",

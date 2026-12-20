@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any, Dict, Optional
 
 import joblib
@@ -38,8 +39,15 @@ def save_model_artifact(
         "model": fitted_model,
         "metadata": metadata,
     }
-    joblib.dump(bundle, target_path, compress=3)
-    raw_bytes = target_path.read_bytes()
+    # Stage on the same filesystem so a failed write preserves the previous model.
+    with NamedTemporaryFile(dir=target_dir, delete=False) as temp:
+        staged = Path(temp.name)
+    try:
+        joblib.dump(bundle, staged, compress=3)
+        raw_bytes = staged.read_bytes()
+        staged.replace(target_path)
+    finally:
+        staged.unlink(missing_ok=True)
     return {
         "artifact_path": str(target_path.as_posix()),
         "artifact_hash": hashlib.sha256(raw_bytes).hexdigest(),
