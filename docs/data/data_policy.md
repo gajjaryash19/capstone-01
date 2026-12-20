@@ -46,7 +46,7 @@ Cleaning-rule counts and revenue impacts overlap: a row can be counted under mul
 | Final test | 2011-09-09 | 2011-12-08 |
 | Dashboard prediction | Day after the last observed transaction | No observed target |
 
-The schedule is codified in `clv_core/config.py` and `data-pipeline/config.py` (`m1-cleaning-policy-approved-v1`).
+The schedule is codified in `clv_core/config.py` and `ml/src/config.py` (`m1-cleaning-policy-approved-v1`).
 
 ## Confirmed evaluation cutoffs
 

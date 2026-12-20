@@ -3,15 +3,15 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/dev_all.mjs dev",
-    "build": "npm --prefix frontend run build",
-    "lint": "npm --prefix frontend run lint",
-    "test": "npm --prefix frontend test",
-    "test:watch": "npm --prefix frontend run test:watch",
-    "format": "npm --prefix frontend run format",
-    "format:check": "npm --prefix frontend run format:check",
+    "build": "npm --prefix frontend/web run build",
+    "lint": "npm --prefix frontend/web run lint",
+    "test": "npm --prefix frontend/web test",
+    "test:watch": "npm --prefix frontend/web run test:watch",
+    "format": "npm --prefix frontend/web run format",
+    "format:check": "npm --prefix frontend/web run format:check",
     "preview": "node scripts/dev_all.mjs preview",
-    "check:size": "npm --prefix frontend run check:size",
-    "lhci": "npm --prefix frontend run lhci",
-    "pipeline:rerun": "python data-pipeline/rerun_local.py"
+    "check:size": "npm --prefix frontend/web run check:size",
+    "lhci": "npm --prefix frontend/web run lhci",
+    "pipeline:rerun": "python ml/src/rerun_local.py"
   }
 }

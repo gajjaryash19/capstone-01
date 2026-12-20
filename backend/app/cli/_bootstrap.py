@@ -24,7 +24,7 @@ def run_migrations() -> None:
 
 def seed_pipeline_exports(db: Session) -> Tuple[ImportReport, int]:
     """Import default pipeline exports and compute deterministic RFM segment scores."""
-    exports_dir = REPO_ROOT / "data-pipeline" / "exports"
+    exports_dir = REPO_ROOT / "ml" / "data" / "exports"
     metrics_file = exports_dir / "customers_metrics.json"
     predictions_file = exports_dir / "predictions_90d.json"
     eval_file = exports_dir / "model_evaluation.json"

@@ -56,4 +56,4 @@ The M2 offline pipeline estimates a customer's signed net revenue during the 90 
 
 ## Source and reproducibility
 
-Use the commands in `data-pipeline/README.md`. Keep the original workbook and processed source rows out of Git. The pipeline writes run metadata and evaluation outputs under `data-pipeline/exports/`; generated results should be reviewed before they are shared or imported.
+Use the commands in `ml/README.md`. Keep the original workbook and processed source rows out of Git. The pipeline writes run metadata and evaluation outputs under `ml/data/exports/`; generated results should be reviewed before they are shared or imported.
