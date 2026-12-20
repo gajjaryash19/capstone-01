@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Callable, Dict
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
@@ -89,6 +89,12 @@ def enforce_preview_rate_limit(owner_id: str) -> None:
 
 def enforce_upload_rate_limit(db: Session, owner_id: str) -> None:
     """Prevent accidental or abusive rapid repeat CSV uploads per authenticated user."""
+    # Serialize admission until create_upload_job commits the reservation.
+    if db.get_bind().dialect.name == "postgresql":
+        db.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+            {"key": f"vyora:upload:{owner_id}"},
+        )
     active_jobs = db.scalar(
         select(func.count())
         .select_from(UploadJob)
@@ -116,7 +122,7 @@ def enforce_upload_rate_limit(db: Session, owner_id: str) -> None:
             select(UploadJob.created_at)
             .where(
                 UploadJob.owner_id == owner_id,
-                UploadJob.created_at >= window_start,
+                UploadJob.created_at > window_start,
             )
             .order_by(UploadJob.created_at.asc())
         ).all()

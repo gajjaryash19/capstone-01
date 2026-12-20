@@ -39,7 +39,11 @@ from backend.app.schemas.upload import (
 )
 from backend.app.services.audit_service import record_audit_event
 from backend.app.services.drift_service import compute_snapshot_profile, detect_upload_drift
-from backend.app.services.model_artifact_service import compute_text_sha256, save_model_artifact
+from backend.app.services.model_artifact_service import (
+    compute_text_sha256,
+    delete_model_artifact,
+    save_model_artifact,
+)
 from backend.app.services.segmentation import classify_rfm_customer
 from clv_core.cleaning import clean_csv_transactions, validate_csv_transactions
 
@@ -321,7 +325,8 @@ def save_column_mapping_preset(
         existing.date_format = date_format
         existing.decimal_separator = decimal_separator
         existing.updated_at = now
-    db.commit()
+    # Persist the preset and queue entry in the same admission transaction.
+    db.flush()
 
 
 def find_saved_column_mapping_preset(
@@ -572,6 +577,7 @@ def process_csv_upload_job(
         db.commit()
         return
 
+    artifact_info = None
     try:
         now = datetime.now(timezone.utc)
         job.status = "processing"
@@ -866,9 +872,11 @@ def process_csv_upload_job(
             for chunk in iter_chunks(rows):
                 db.execute(insert(model_cls), chunk)
 
-        job = db.get(UploadJob, job_id)
+        job = db.get(UploadJob, job_id, populate_existing=True, with_for_update=True)
         if job is None:
             raise RuntimeError("Upload job disappeared before completion.")
+        if job.cancel_requested:
+            raise _JobCancelledError("Upload cancelled before publication.")
         job.status = "completed"
         job.stage = "completed"
         job.dataset_id = dataset_id
@@ -897,9 +905,12 @@ def process_csv_upload_job(
             },
         )
         db.commit()
+        artifact_info = None
         invalidate_owner_summary_cache(owner_id)
     except _JobCancelledError:
         db.rollback()
+        if artifact_info:
+            delete_model_artifact(artifact_info["artifact_path"])
         cancelled_job = db.get(UploadJob, job_id)
         if cancelled_job:
             cancelled_job.status = "cancelled"
@@ -909,6 +920,8 @@ def process_csv_upload_job(
             db.commit()
     except Exception as exc:
         db.rollback()
+        if artifact_info:
+            delete_model_artifact(artifact_info["artifact_path"])
         failed_job = db.get(UploadJob, job_id)
         if failed_job:
             failed_job.status = "failed"
@@ -966,8 +979,13 @@ def create_upload_job(
 
 def cancel_upload_job(db: Session, *, owner_id: str, job_id: str) -> UploadJob:
     """Cancel a queued job immediately or flag an active processing job for cooperative stop."""
-    job = db.get(UploadJob, job_id)
-    if not job or job.owner_id != owner_id:
+    job = db.scalar(
+        select(UploadJob)
+        .where(UploadJob.job_id == job_id, UploadJob.owner_id == owner_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if not job:
         raise ValueError("NOT_FOUND")
     if job.status in {"completed", "failed", "cancelled"}:
         raise RuntimeError(f"Upload job is already '{job.status}'.")
@@ -985,8 +1003,13 @@ def cancel_upload_job(db: Session, *, owner_id: str, job_id: str) -> UploadJob:
 
 def reset_job_for_retry(db: Session, *, owner_id: str, job_id: str) -> tuple[UploadJob, CsvColumnMapping]:
     """Re-queue a failed or cancelled upload job using its stored CSV text and column mapping."""
-    job = db.get(UploadJob, job_id)
-    if not job or job.owner_id != owner_id:
+    job = db.scalar(
+        select(UploadJob)
+        .where(UploadJob.job_id == job_id, UploadJob.owner_id == owner_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if not job:
         raise ValueError("NOT_FOUND")
     if job.status not in {"failed", "cancelled"}:
         raise RuntimeError(f"Only failed or cancelled jobs can be retried (current status: {job.status}).")
