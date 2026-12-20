@@ -34,7 +34,7 @@ class TTLCache:
             return
         now = self._clock()
         with self._lock:
-            if len(self._store) >= self._max_entries:
+            if key not in self._store and len(self._store) >= self._max_entries:
                 expired = [k for k, (exp, _) in self._store.items() if now >= exp]
                 for k in expired:
                     self._store.pop(k, None)

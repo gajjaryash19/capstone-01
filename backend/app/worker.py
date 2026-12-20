@@ -1,7 +1,6 @@
 """Dedicated PostgreSQL-backed background worker for CSV cleaning and ML training."""
 from __future__ import annotations
 
-import json
 import signal
 import socket
 import sys
@@ -10,6 +9,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -48,7 +48,7 @@ def enqueue_due_retrain_jobs(
                 Dataset.retrain_schedule.in_(("weekly", "monthly")),
                 Dataset.next_retrain_at.is_not(None),
                 Dataset.next_retrain_at <= effective_now,
-            )
+            ).with_for_update(skip_locked=True)
         ).all()
     )
     enqueued = 0
@@ -160,7 +160,14 @@ def process_one_queued_job(
             db.commit()
             return True
 
-        mapping = CsvColumnMapping(**json.loads(job.mapping_json))
+        try:
+            mapping = CsvColumnMapping.model_validate_json(job.mapping_json)
+        except ValidationError:
+            job.status = job.stage = "failed"
+            job.error_message = "Queued upload job has an invalid column mapping."
+            job.completed_at = datetime.now(timezone.utc)
+            db.commit()
+            return True
         date_fmt: DateFormatChoice = (
             job.date_format if job.date_format in {"auto", "day_first", "month_first"} else "auto"  # type: ignore[assignment]
         )

@@ -1,7 +1,7 @@
 """PostgreSQL / Supabase Row-Level Security (RLS) policy helpers and session binding."""
 from __future__ import annotations
 
-from sqlalchemy import text
+from sqlalchemy import event, text
 from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session
 
@@ -300,14 +300,24 @@ def set_rls_owner(
 ) -> None:
     """Bind PostgreSQL session settings used by RLS policies for the active tenant."""
     if db.bind and db.bind.dialect.name == "postgresql":
-        db.execute(
-            text(
-                "SELECT set_config('app.current_owner_id', :owner_id, false), "
-                "set_config('app.current_user_email', :verified_email, false)"
-            ),
-            {
-                "owner_id": owner_id,
-                "verified_email": (verified_email or "").strip().lower(),
-            },
-        )
-        db.info["rls_owner_set"] = True
+        db.info["rls_identity"] = {
+            "owner_id": owner_id,
+            "verified_email": (verified_email or "").strip().lower(),
+        }
+        if not event.contains(db, "after_begin", _bind_transaction):
+            event.listen(db, "after_begin", _bind_transaction)
+        if db.in_transaction():
+            _bind_transaction(db, db.get_transaction(), db.connection())
+        else:
+            db.connection()
+
+
+def _bind_transaction(session, transaction, connection: Connection) -> None:
+    """Rebind after commits without leaving tenant state in the pool."""
+    connection.execute(
+        text(
+            "SELECT set_config('app.current_owner_id', :owner_id, true), "
+            "set_config('app.current_user_email', :verified_email, true)"
+        ),
+        session.info["rls_identity"],
+    )
