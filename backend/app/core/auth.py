@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from email.utils import parsedate_to_datetime
+import math
 import threading
 import time
 from typing import Any, Dict
@@ -127,20 +128,17 @@ def _get_trusted_clock_offset(supabase_url: str | None, *, force_refresh: bool =
 
 def _validate_adjusted_timestamps(claims: Dict[str, Any], effective_now: float) -> None:
     """Strictly verify exp, nbf, and iat against Supabase server-synchronized UTC."""
-    exp = claims.get("exp")
-    if not isinstance(exp, (int, float)):
-        raise _unauthorized("Invalid or expired authentication token.")
-    if float(exp) < effective_now:
-        raise _unauthorized("Invalid or expired authentication token.")
-
-    nbf = claims.get("nbf")
-    if nbf is not None:
-        if not isinstance(nbf, (int, float)) or float(nbf) > effective_now + _CLOCK_LEEWAY_SEC:
+    for key in ("exp", "nbf", "iat"):
+        if key != "exp" and key not in claims:
+            continue
+        value = claims.get(key)
+        if type(value) not in (int, float) or (isinstance(value, float) and not math.isfinite(value)):
             raise _unauthorized("Invalid or expired authentication token.")
-
-    iat = claims.get("iat")
-    if iat is not None:
-        if not isinstance(iat, (int, float)) or float(iat) > effective_now + _CLOCK_LEEWAY_SEC:
+        if key == "exp":
+            invalid = value <= effective_now
+        else:
+            invalid = value > effective_now + _CLOCK_LEEWAY_SEC
+        if invalid:
             raise _unauthorized("Invalid or expired authentication token.")
 
 
