@@ -1,6 +1,6 @@
 # Vyora Presentation, 5-Minute Live Demo & Viva Q&A Guide (`F-104`–`F-107`)
 
-## Real Database Schema Reference (Aligned with Code & Alembic `0001`–`0008`)
+## Real Database Schema Reference (Aligned with Code & Alembic `0001`–`0009`)
 Never reference deprecated/non-existent table names (such as `pipeline_runs`). The live PostgreSQL schema consists of:
 - `workspaces`, `workspace_members`
 - `datasets`, `upload_jobs`, `validation_reports`
@@ -17,14 +17,14 @@ Never reference deprecated/non-existent table names (such as `pipeline_runs`). T
 7. **Database Schema & Tenant Isolation**: Show only the 12 live tables listed above (`workspaces`, `workspace_members`, `datasets`, `upload_jobs`, `validation_reports`, `customers`, `customer_metrics`, `model_runs`, `predictions`, `evaluation_metrics`, `audit_logs`, `column_mapping_presets`) with `owner_id` scoping and RLS policies.
 8. **Product Workflow**: Dataset Switcher, Customer Directory & Profile (low–high range, permutation drivers, insufficient-history gate), Action Center outreach queues, Email Tool export, What-If Win-Back Simulator, and Top Product insights.
 9. **Security & CI Quality Gates**: `X-Request-ID` tracing, upload rate limiting, production CORS/docs lockdown, secret scanning, OpenAPI sync & contract fuzzing, `@axe-core/playwright`, Docker size budgets + Trivy scan, deploy/load smoke tests.
-10. **Limitations & Next Steps**: Offline UCI workbook rerun awaiting local `online_retail_II.xlsx`, real second-shop external validation (current `validate_second_dataset.py` is synthetic EUR B2B), real shop-owner usability sessions (`F-70`), cross-user workspace RLS access grants (`F-112`), and live staging/production hosting.
+10. **Limitations & Next Steps**: Offline UCI workbook rerun awaiting local `online_retail_II.xlsx`, real second-shop external validation (current `validate_second_dataset.py` is synthetic EUR B2B), real shop-owner usability sessions (`F-70`), hosted verified-email hook verification (`F-112`), and live staging/production hosting.
 
 ## 5-Minute Live Demo Script
 1. **0:00–1:00 — Problem & Demo Workspace**: Sign in via Supabase Auth (`/login`), inspect `/app` KPIs on the read-only UCI Online Retail II baseline, and highlight the signed-revenue policy (returns preserved).
 2. **1:00–2:30 — CSV Upload & Pre-Flight Checks**: Open `/app/upload`, upload a store CSV, show remembered column mapping, mixed-currency check, 5-row date/decimal sample verification, and the 6-stage live pipeline (`validating` -> `cleaning` -> `features` -> `training` -> `evaluating` -> `saving`) with Cancel/Retry controls.
 3. **2:30–3:30 — Model Evaluation & Honest Diagnostics**: Open `/app/evaluation` to show Random Forest vs `LinearRidgeBaseline`, `BGNBD_GammaGamma`, `baseline_prev90`, `baseline_rate`, Gains/Lift curve (*"Top 20% captures X% of future spend"*), Spearman rank correlation, 80% spend range coverage, bootstrap 95% CI significance, and saved run provenance (`seed`, `dataHash`).
 4. **3:30–4:30 — Customer Profile & Action Center**: Open a customer profile (`/app/customers/:id`) to show low-to-high forecast spend range, permutation drivers, and insufficient-history gate; then open `/app/insights` for the Action Center queues, Email Tool export, and What-If Win-Back Simulator.
-5. **4:30–5:00 — Multi-Dataset Isolation & Account Controls**: Switch datasets in the header, export formula-safe CSV from `/app/customers`, and visit `/app/profile` to show Activity Log, Team Sharing, Auto-Retrain cadence, and one-click *Delete my account data*.
+5. **4:30–5:00 — Multi-Dataset Isolation & Account Controls**: Switch datasets in the header, export formula-safe CSV from `/app/customers`, and visit `/app/profile` to show Activity Log, Team Sharing, Auto-Retrain cadence, and the workspace deletion confirmation. Explain that Supabase login removal is separate.
 
 ## Viva Q&A Prep
 - **Q: How do you prevent data leakage in CLV forecasting?**

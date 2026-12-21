@@ -1,10 +1,12 @@
 # Hosting, Staging/Production Environments & Backup Strategy
 
 ## 1. Selected Hosting Topology (`F-89`)
-- **Frontend SPA**: Static build (`frontend/Dockerfile` / Netlify or Cloudflare Pages) served exclusively over HTTPS.
-- **API Server**: Containerized FastAPI (`backend/Dockerfile`) deployed on Render / Fly.io / Railway with HTTPS termination at edge proxy (`--proxy-headers --forwarded-allow-ips *`).
-- **Background Worker**: Dedicated worker container running `python -m backend.app.worker` (`USE_EXTERNAL_WORKER=true` on the API container) sharing the PostgreSQL database and artifact volume (`MODEL_ARTIFACTS_DIR`).
-- **Database & Auth**: Managed Supabase PostgreSQL + Supabase Auth (JWKS `ES256`/`RS256` JWT verification + database Row-Level Security policies enabled via Alembic migration `0007_rls_audit_and_mappings` and `0008_worker_models_and_ml_upgrades` through `0009_workspace_sharing_rls`).
+This is the proposed capstone deployment. No resources have been provisioned. Use separate environments and secrets for staging and production.
+
+- Serve the built SPA on Cloudflare Pages over HTTPS. Configure SPA routing, the public API origin and Supabase redirect allowlist for each environment.
+- Run the FastAPI and worker containers together on a Linux VM using Docker Compose. Terminate HTTPS at a reverse proxy, trust forwarded headers only from that proxy and keep the worker off the public network. Disable local CORS exceptions. Do not publish a database port.
+- Share the persistent artifact volume between API and worker. Set USE_EXTERNAL_WORKER=true. A single host simplifies artifact access for the demonstration but remains a single point of failure. Back up the volume independently and plan shared storage before scaling to multiple hosts.
+- Use managed Supabase PostgreSQL and Auth with migration 0009, the verified-email hook and separate deployment, API and scheduler roles. Target the managed service explicitly instead of the development database. Confirm data residency, budget and operator approval before provisioning.
 
 ### Database role separation
 

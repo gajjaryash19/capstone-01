@@ -1,12 +1,18 @@
 # Changelog
 
-## [1.0.0] - 2026-12-18
+## Unreleased
+
+- Added pre-validation rolling forecasts, independent CSV evaluation and qualified metric matching.
+- Added owner-only campaign exports from mapped contacts and dataset-specific lookup caching.
+- Retire superseded successful job CSV copies when a replacement is published.
+
+## 1.0.0 candidate notes from 2026-12-18
 
 ### Security & Tenant Isolation
 - Added PostgreSQL/Supabase Row-Level Security (RLS) policies across all workspace and analytics tables (`0007_rls_audit_and_mappings`, `0008_worker_models_and_ml_upgrades`).
 - Added per-user upload burst rate limiting (`429` + `Retry-After`) and concurrent upload caps.
 - Locked down production CORS (HTTPS-only, no wildcards/localhost) and disabled public `/docs` in production by default.
-- Added full account data deletion (`DELETE /api/v1/workspace`) and a workspace Activity Log (`GET /api/v1/audit-logs`).
+- Added workspace data deletion (`DELETE /api/v1/workspace`) and a workspace Activity Log (`GET /api/v1/audit-logs`).
 
 ### CSV Uploads, Worker & Saved Models
 - Added remembered CSV column mappings & formatting presets (`column_mapping_presets`), mixed-currency warnings, and optional product column mapping.
