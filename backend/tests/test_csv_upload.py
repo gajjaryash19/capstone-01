@@ -157,6 +157,9 @@ def test_csv_analyze_short_history_falls_back_cleanly_and_404_unknown_job(backen
     summary = client.get("/api/v1/summary").json()
     assert summary["currency"] == "EUR"
     assert summary["totalCustomers"] == 2
+    alias = client.get("/api/v1/dashboard/summary")
+    assert alias.status_code == 200
+    assert alias.json() == summary
     assert summary["modelMetadata"]["evaluationStatus"] == "not_available"
 
     missing_res = client.get("/api/v1/uploads/does-not-exist")
