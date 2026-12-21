@@ -10,6 +10,6 @@ Negative unit price (excluded from customer outputs),5,0.0,-158676.14
 Zero unit price (excluded from customer outputs),6202,0.581,0.0
 "Non-product stock codes (postage, fees, adjustments) (excluded)",5830,0.546,-98844.79
 Exact duplicate rows within worksheet (retained; sensitivity scenario),12133,1.137,55450.05
-Exact duplicate line overlaps across worksheets (excluded),22523,2.11,377488.45
+Exact duplicate line overlaps across worksheets (excluded),22202,2.08,376266.82
 Excess rows for repeated invoice + stock code (diagnostic only; not an exclusion),45947,4.305,522621.84
-ROWS KEPT after cleaning,805830,100.0,16411931.33
+ROWS KEPT after cleaning,806150,100.0,16413152.96
