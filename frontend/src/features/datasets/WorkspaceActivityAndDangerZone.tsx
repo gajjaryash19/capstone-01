@@ -166,7 +166,7 @@ export function WorkspaceDangerZoneCard() {
         <CardDescription>
           Permanently remove your entire workspace, uploaded datasets, customer metrics, saved
           column mappings, upload jobs, and activity log in one go. The shared demo dataset stays
-          read-only.
+          read-only. Your Supabase sign-in account remains active.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">

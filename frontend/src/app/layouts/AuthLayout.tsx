@@ -42,7 +42,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background text-foreground antialiased selection:bg-accent selection:text-accent-foreground">
       {/* Left Sculptural Analyst Gallery Panel */}
-      <aside
+      <section
         aria-label="Vyora overview"
         className="hidden lg:flex lg:w-[48%] xl:w-[50%] relative overflow-hidden flex-col justify-between p-10 xl:p-14 border-r border-border bg-surface text-foreground select-none transition-colors"
       >
@@ -110,7 +110,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             <span>Out-of-Time Holdout</span>
           </div>
         </div>
-      </aside>
+      </section>
 
       {/* Right Open Architectural Entrance */}
       <main

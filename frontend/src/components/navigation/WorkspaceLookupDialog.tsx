@@ -1,3 +1,4 @@
+import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -101,6 +102,7 @@ function WorkspaceLookupPanel({
   onOpenChange,
   triggerRef,
 }: Omit<WorkspaceLookupDialogProps, 'open'>) {
+  const datasetId = useActiveDatasetId()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { user } = useAuth()
@@ -112,19 +114,20 @@ function WorkspaceLookupPanel({
   const previousFocusRef = useRef<HTMLElement | null>(null)
 
   const summaryQuery = useQuery({
-    queryKey: ['analytics', 'summary'],
-    queryFn: () => analyticsService.getSummary(),
+    queryKey: datasetId ? ['analytics', 'summary', datasetId] : ['analytics', 'summary'],
+    queryFn: () => analyticsService.getSummary('all', datasetId),
     enabled: Boolean(user),
     staleTime: 30_000,
   })
   const currency = summaryQuery.data?.currency ?? 'GBP'
 
   const customersQuery = useQuery({
-    queryKey: ['analytics', 'lookup-customers', debouncedQuery],
+    queryKey: ['analytics', 'lookup-customers', datasetId, debouncedQuery],
     queryFn: () =>
       analyticsService.getCustomers({
         page: 1,
         pageSize: 6,
+        datasetId,
         q: debouncedQuery || undefined,
         sort: 'predictedClv',
         dir: 'desc',
