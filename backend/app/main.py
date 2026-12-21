@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 import re
 import uuid
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -51,6 +51,7 @@ class RequestIdMiddleware:
         if req_id is None:
             req_id = uuid.uuid4().hex[:16]
 
+        scope.setdefault("state", {})["request_id"] = req_id
         token = request_id_ctx.set(req_id)
 
         async def send_with_request_id(message):
@@ -123,7 +124,15 @@ def create_app(app_settings: Settings = settings) -> FastAPI:
     # Exception handlers
     application.add_exception_handler(HTTPException, handle_http_exception)
     application.add_exception_handler(RequestValidationError, handle_validation_exception)
-    application.add_exception_handler(Exception, handle_unhandled_exception)
+    # Starlette handles uncaught exceptions outside the user middleware stack,
+    # after the request ContextVar was reset. Rebind only for logging and rendering.
+    @application.exception_handler(Exception)
+    async def report_server_error(request: Request, exc: Exception):
+        token = request_id_ctx.set(getattr(request.state, "request_id", "-"))
+        try:
+            return await handle_unhandled_exception(request, exc)
+        finally:
+            request_id_ctx.reset(token)
 
     # Middleware (LIFO: RequestId -> CORSMiddleware runs outermost)
     application.add_middleware(GZipMiddleware, minimum_size=1024)
