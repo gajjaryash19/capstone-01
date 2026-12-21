@@ -315,7 +315,8 @@ export function EvaluationDiagnosticsSection({
               <div>
                 <h2 className="text-sm font-medium text-foreground">Temporal Holdout Windows</h2>
                 <p className="text-xs text-foreground-muted">
-                  Out-of-time error stability across sequential validation and test windows.
+                  Rolling rows refit a fixed forest before each start date. End dates are exclusive.
+                  Validation selects settings for the final test. Bias is forecast minus actual.
                 </p>
               </div>
               <Table aria-label="Temporal validation windows">
@@ -325,6 +326,8 @@ export function EvaluationDiagnosticsSection({
                     <TableHead className="text-right">Customers</TableHead>
                     <TableHead className="text-right">MAE</TableHead>
                     <TableHead className="text-right">RMSE</TableHead>
+                    <TableHead className="text-right">Bias</TableHead>
+                    <TableHead className="text-right">Prior 90d MAE</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -332,6 +335,9 @@ export function EvaluationDiagnosticsSection({
                     <TableRow key={win.window}>
                       <TableCell className="font-mono text-xs text-foreground">
                         {win.window}
+                        {win.evaluationEndExclusive && (
+                          <div>until {win.evaluationEndExclusive}</div>
+                        )}
                       </TableCell>
                       <TableCell className="text-right font-mono tabular-nums">
                         {formatNumber(win.sampleCount)}
@@ -341,6 +347,14 @@ export function EvaluationDiagnosticsSection({
                       </TableCell>
                       <TableCell className="text-right font-mono tabular-nums">
                         {formatCurrency(win.rmse, currency)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {win.bias == null ? '\u2014' : formatCurrency(win.bias, currency)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {win.previous90Mae == null
+                          ? '\u2014'
+                          : formatCurrency(win.previous90Mae, currency)}
                       </TableCell>
                     </TableRow>
                   ))}

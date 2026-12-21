@@ -550,6 +550,42 @@ def _evaluate_online_split(
     return records
 
 
+def _rolling_backtest(clean: pd.DataFrame, validation_start: pd.Timestamp, horizon_days: int) -> list[dict]:
+    """Expand training by fully observed cohorts, reserving validation and test for later."""
+    step = pd.Timedelta(days=horizon_days)
+    earliest = clean["invoice_date"].min() + pd.Timedelta(days=30)
+    history = []
+    windows = []
+    for offset in range(4, 0, -1):
+        origin = validation_start - offset * step
+        if origin < earliest:
+            continue
+        cohort = build_feature_snapshot(clean, origin, horizon_days, with_target=True)
+        if cohort.empty:
+            continue
+        if history and len(cohort) >= 15:
+            train = pd.concat(history, ignore_index=True)
+            if len(train) >= 20:
+                # Fixed parameters avoid using the later validation winner in earlier folds.
+                model = fit_random_forest(train)
+                actual = cohort[TARGET_COLUMN]
+                scores = compute_eval_metrics(actual, model.predict(cohort[FEATURE_COLUMNS]))
+                baseline = compute_eval_metrics(actual, baseline_prev90(cohort))
+                windows.append({
+                    "window": f"Rolling ({origin.date()})",
+                    "trainingCutoff": str(origin.date()),
+                    "evaluationStart": str(origin.date()),
+                    "evaluationEndExclusive": str((origin + step).date()),
+                    "sampleCount": len(cohort),
+                    "mae": round(scores["MAE"], 2),
+                    "rmse": round(scores["RMSE"], 2),
+                    "bias": round(scores["Bias"], 2),
+                    "previous90Mae": round(baseline["MAE"], 2),
+                })
+        history.append(cohort)
+    return windows
+
+
 def train_and_predict_clv(
     clean: pd.DataFrame,
     horizon_days: int = HORIZON_DAYS,
@@ -682,7 +718,7 @@ def train_and_predict_clv(
                 str(cid): (round(float(lo), 2), round(float(hi), 2))
                 for cid, lo, hi in zip(snap["customer_id"], snap_low, snap_high)
             }
-            rolling_windows = [
+            rolling_windows = _rolling_backtest(clean, val_cutoff, horizon_days) + [
                 {
                     "window": f"val ({val_cutoff.date().isoformat()})",
                     "sampleCount": int(len(val_df)),

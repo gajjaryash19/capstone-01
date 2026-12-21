@@ -1,6 +1,7 @@
 """Validate clv_core on a second distinct non-UK specialty/B2B retail dataset (F-46)."""
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -60,16 +61,20 @@ def build_second_retail_dataset(seed: int = 109) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def run_validation() -> dict:
-    raw = build_second_retail_dataset()
-    mapping = {
-        "customerId": "buyer_id",
-        "invoiceDate": "order_dt",
-        "invoiceId": "order_ref",
-        "amountMode": "line_total",
-        "amountColumn": "net_eur",
-        "countryColumn": "market",
-    }
+def run_validation(source: Path | None = None, mapping: dict | None = None) -> dict:
+    if (source is None) != (mapping is None):
+        raise ValueError("Supply both a CSV and a column mapping.")
+    raw = (pd.read_csv(source, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+           if source is not None else build_second_retail_dataset())
+    if source is None:
+        mapping = {
+            "customerId": "buyer_id",
+            "invoiceDate": "order_dt",
+            "invoiceId": "order_ref",
+            "amountMode": "line_total",
+            "amountColumn": "net_eur",
+            "countryColumn": "market",
+        }
     clean, notes = clean_csv_transactions(raw, mapping)
     snap, pred_series, eval_records, meta = train_and_predict_clv(clean, horizon_days=90)
     test_metrics = {
@@ -78,7 +83,9 @@ def run_validation() -> dict:
         if rec["split_name"] == "test" and rec["metric_name"].endswith(".MAE")
     }
     return {
-        "dataset": "EU B2B Specialty Store (EUR)",
+        "dataset": "External CSV" if source else "Synthetic EU B2B Specialty Store (EUR)",
+        "synthetic": source is None,
+        "rolling_windows": meta["diagnostics"].get("rollingWindows", []),
         "raw_rows": notes["raw_rows"],
         "clean_rows": notes["clean_rows"],
         "customers": int(len(snap)),
@@ -86,9 +93,19 @@ def run_validation() -> dict:
         "test_mae_by_model": test_metrics,
         "spearman_rank": meta["diagnostics"].get("spearmanRank"),
         "interval_coverage_80": meta["diagnostics"].get("intervalCoverage80"),
-        "predicted_total_eur": round(float(pred_series.sum()), 2),
+        "predicted_total": round(float(pred_series.sum()), 2),
     }
 
 
 if __name__ == "__main__":
-    print(json.dumps(run_validation(), indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", type=Path)
+    parser.add_argument("--mapping", type=Path, help="JSON upload mapping file")
+    args = parser.parse_args()
+    if bool(args.input) != bool(args.mapping):
+        parser.error("Supply both --input and --mapping or neither for the synthetic check.")
+    columns = json.loads(args.mapping.read_text(encoding="utf-8-sig")) if args.mapping else None
+    result = run_validation(args.input, columns)
+    print(json.dumps(result, indent=2, allow_nan=False))
+    if args.input and not result["test_mae_by_model"]:
+        parser.error("No observed test metrics. Supply more history and repeat buyers.")

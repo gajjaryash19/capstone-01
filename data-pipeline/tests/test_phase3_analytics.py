@@ -79,3 +79,26 @@ def test_pipeline_candidate_training_handles_single_class_purchase_target(monkey
 def test_pipeline_target_observation_guard_rejects_censored_window():
     with pytest.raises(ValueError, match="target would be incomplete"):
         features.check_target_is_observed(_labelled_frame(), pd.Timestamp("2011-03-01"), horizon_days=90)
+
+
+def test_external_validation_rolling_origins(tmp_path):
+    from validate_second_dataset import build_second_retail_dataset, run_validation
+
+    raw = build_second_retail_dataset()
+    path = tmp_path / "shop.csv"
+    mapping = dict(customerId="buyer_id", invoiceDate="order_dt", invoiceId="order_ref",
+                   amountMode="line_total", amountColumn="net_eur")
+    raw.to_csv(path, index=False)
+    result = run_validation(path, mapping)
+    assert not result["synthetic"]
+    folds = result["rolling_windows"][:-2]
+    assert len(folds) == 3
+    for fold in folds:
+        start = pd.Timestamp(fold["trainingCutoff"])
+        assert fold["evaluationStart"] == fold["trainingCutoff"]
+        assert pd.Timestamp(fold["evaluationEndExclusive"]) - start == pd.Timedelta(days=90)
+        assert fold["rmse"] >= fold["mae"] >= abs(fold["bias"])
+        assert fold["previous90Mae"] >= 0
+    raw.loc[raw.order_dt >= folds[0]["evaluationEndExclusive"], "net_eur"] = "-99"
+    raw.to_csv(path, index=False)
+    assert run_validation(path, mapping)["rolling_windows"][0] == folds[0]

@@ -68,7 +68,18 @@ const diagnostics: ModelEvaluationDiagnostics = {
     ruleBasedAccuracy: 0.7,
   },
   permutationImportance: [{ feature: 'total_spend', label: 'Total spend', importance: 0.5 }],
-  rollingWindows: [{ window: 'validation', sampleCount: 40, mae: 20, rmse: 35 }],
+  rollingWindows: [
+    {
+      window: 'Rolling (2024-01-01)',
+      evaluationEndExclusive: '2024-03-31',
+      sampleCount: 42,
+      mae: 23,
+      rmse: 34,
+      bias: -7,
+      previous90Mae: 26,
+    },
+    { window: 'validation', sampleCount: 40, mae: 20, rmse: 35 },
+  ],
 }
 
 const runs: ModelRunHistoryItem[] = [
@@ -100,6 +111,8 @@ describe('EvaluationDiagnosticsSection', () => {
     expect(screen.getByText('Statistically significant')).toBeInTheDocument()
     expect(screen.getByText('Inconclusive')).toBeInTheDocument()
     expect(screen.getByText('Trained Buy Classifier vs Rule-Based Risk')).toBeInTheDocument()
+    expect(screen.getByText('until 2024-03-31')).toBeInTheDocument()
+    expect(screen.getByText('Prior 90d MAE')).toBeInTheDocument()
     expect(screen.getByText('Temporal Holdout Windows')).toBeInTheDocument()
     expect(screen.getByText('Saved Model Run History')).toBeInTheDocument()
     expect(screen.getByText('run-001')).toBeInTheDocument()
