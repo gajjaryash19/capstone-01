@@ -384,6 +384,28 @@ describe('M7 Workspace Dataset Switcher, Validation Report, Action Center, and S
     expect(screen.getByText('+\u00a333.00')).toBeInTheDocument()
   })
 
+  it('allows shared editors to edit settings without offering owner deletion', async () => {
+    server.use(
+      http.get(API_BASE_URL + '/api/v1/datasets', () =>
+        HttpResponse.json({
+          ...mockDatasetsResponse,
+          datasets: [
+            {
+              ...mockDatasetsResponse.datasets[0],
+              ownerId: 'another-owner',
+              isDemo: false,
+              isEditable: true,
+            },
+          ],
+        }),
+      ),
+    )
+    wrapWithProviders(<WorkspaceDatasetsCard />)
+    expect(await screen.findByRole('button', { name: 'Save Dataset Settings' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Delete Dataset' })).not.toBeInTheDocument()
+    expect(screen.getByText('Only the owner can delete this dataset.')).toBeInTheDocument()
+  })
+
   it('updates and deletes editable dataset in WorkspaceDatasetsCard', async () => {
     const user = userEvent.setup()
     let deletedCalled = false

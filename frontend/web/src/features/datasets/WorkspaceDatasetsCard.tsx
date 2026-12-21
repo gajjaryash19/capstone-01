@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAuth } from '@/context/AuthContext'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Database, Trash2 } from 'lucide-react'
 import { analyticsService, type WorkspaceDatasetItem } from '@/services/analytics'
@@ -28,6 +29,7 @@ function EditableDatasetRow({
   onUpdated: () => void
   onDeleted: (id: string) => void
 }) {
+  const { user } = useAuth()
   const [name, setName] = useState(dataset.name)
   const [currency, setCurrency] = useState(dataset.currency)
   const [horizonDays, setHorizonDays] = useState(String(dataset.horizonDays))
@@ -203,7 +205,11 @@ function EditableDatasetRow({
               )}
             </div>
 
-            {!confirmingDelete ? (
+            {user?.id !== dataset.ownerId ? (
+              <span className="text-xs text-foreground-muted">
+                Only the owner can delete this dataset.
+              </span>
+            ) : !confirmingDelete ? (
               <Button
                 type="button"
                 variant="outline"
