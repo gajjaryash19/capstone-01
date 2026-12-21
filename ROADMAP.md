@@ -61,7 +61,7 @@ This checklist tracks the original 39 groups. See the [feature audit](docs/testi
 
 - [ ] **User testing with 3–5 real small-shop owners** (`F-70`): Watch real people upload a CSV and read the dashboard, write down where they get stuck, and fix the top 5 issues. *(Manual human usability sessions required.)*
 - [ ] **End-to-end delete & multi-dataset browser tests** (`F-72`): Browser tests use intercepted responses. PostgreSQL tests cover switching, currency and deletion separately. A combined browser and API run is outstanding.
-- [ ] **CI coverage, security & speed gates** (`F-75`, `F-76`, `F-77`, `F-78`, `F-79`, `F-80`, `F-85`): Enforce test coverage minimums (`80%` backend / `70%` frontend), automated OpenAPI contract fuzzing (`tests/test_openapi_contract_fuzz.py`), `axe` accessibility tests in CI (note: `color-contrast` rule currently excluded), Docker image Trivy vulnerability scan & size budgets (`1.5 GiB` backend / `200 MiB` frontend), deploy & load speed smoke tests (`scripts/deploy_smoke.py`, `scripts/load_smoke.py`), and secret scanning (`scripts/check_secrets.py`).
+- [x] **CI coverage, security & speed gates** (`F-75`, `F-76`, `F-77`, `F-78`, `F-79`, `F-80`, `F-85`): Enforce test coverage minimums (`80%` backend / `70%` frontend), automated OpenAPI contract fuzzing (`backend/tests/test_openapi_contract_fuzz.py`), `axe` accessibility tests in CI (note: `color-contrast` rule currently excluded), Docker image Trivy vulnerability scan & size budgets (`1.5 GiB` backend / `200 MiB` frontend), deploy & load speed smoke tests (`scripts/deploy_smoke.py`, `scripts/load_smoke.py`), and secret scanning (`scripts/check_secrets.py`).
 
 ---
 

@@ -1,8 +1,8 @@
 # Vyora roadmap audit
 
-The supplied roadmap contains 39 unchecked groups covering 61 unique feature IDs plus one unnumbered workbook task. After local verification 26 groups meet every listed criterion. Grouped IDs use the order of the supplied descriptions where the document gives no separate definition. Complete refers to the stated local deliverable. Hosted configuration is assessed separately.
+The supplied roadmap contains 39 unchecked groups covering 61 unique feature IDs plus one unnumbered workbook task. After local verification 27 groups meet every listed criterion. Grouped IDs use the order of the supplied descriptions where the document gives no separate definition. Complete refers to the stated local deliverable. Hosted configuration is assessed separately.
 
-41 complete, 6 partially complete, 3 implemented but unverified, 8 blocked by external dependency, 3 manual or administrative task, 0 missing.
+42 complete, 6 partially complete, 2 implemented but unverified, 8 blocked by external dependency, 3 manual or administrative task, 0 missing.
 
 The original checkout already included owner isolation, worker publication, signed model evaluation, saved mappings, analytics, CI checks, hosting notes and presentation material. The main discrepancies were two holdouts labeled rolling, synthetic-only validation, missing campaign addresses, lookup cache keys, retained retraining copies, an optional monitoring SDK absent from the image and lower coverage floors.
 
@@ -46,7 +46,7 @@ Source names refer to backend/app, its services and API routes, clv_core/models.
 | F-76 | COMPLETE AND VERIFIED | Backend and frontend coverage | .github/workflows/ci.yml | pytest and Vitest coverage | Monitor 80 and 70 percent floors |
 | F-77 | COMPLETE AND VERIFIED | Contract fuzzing | docs/api/openapi.json, CI pytest | openapi_contract_fuzz | None |
 | F-78 | COMPLETE AND VERIFIED | Automated axe checks | frontend/web/e2e/app-flows.spec.ts | Playwright | Existing color contrast exclusion limits scope |
-| F-79 | IMPLEMENTED BUT UNVERIFIED | Image budgets and critical CVEs | CI docker-build-check | Docker build and Trivy steps | Run both images on Docker runner with Trivy |
+| F-79 | COMPLETE AND VERIFIED | Image budgets and critical CVEs | CI docker-build-check | Actions run 50805064057 | Both image budgets and critical scans passed |
 | F-80 | COMPLETE AND VERIFIED | Local load budget | scripts/load_smoke.py | 50 requests at concurrency 10 | Repeat against authorized staging |
 | F-85 | COMPLETE AND VERIFIED | Secret checks | scripts/check_secrets.py | roadmap_sections_3_to_9, CI | None |
 | F-89 | COMPLETE AND VERIFIED | Hosting choice | docs/guides/DEPLOYMENT_AND_HOSTING.md | Design review only | Proposed Cloudflare Pages, Linux VM with shared volume, Supabase. Verify hosting before launch |
@@ -81,6 +81,8 @@ The current workflow collects backend/tests and ml/tests. Legacy copies in tests
 - The integrated web suite passed 136 tests at 70.34% lines. Prettier, lint, the production build, bundle checks and four Playwright flows passed. A new test verifies that shared editors can change settings without seeing owner-only deletion controls.
 - Changing the next training window preserves the horizon of published results. Re-saving an unchanged cadence no longer postpones a due job. Display currency changes do not convert values.
 - Campaign export tests verify one address per case-insensitive match, blank and malformed address exclusion, plus addressing and spreadsheet safety. File contents cannot establish consent or deliverability.
+
+[GitHub Actions run 50805064057](https://github.com/gajjaryash19/capstone-01/actions/runs/50805064057) passed backend, frontend and Docker jobs for aa50ed8 on PR #71. The Docker job built both images, checked sizes and ran both Trivy scans. It does not exercise a running Compose stack. The integrated local Lighthouse run passed with a landing LCP warning at 4.69 seconds. Hosted Lighthouse passed as well. Supabase Preview was skipped.
 
 ## Earlier local evidence and limitations
 
