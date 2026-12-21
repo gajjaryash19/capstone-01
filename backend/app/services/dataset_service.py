@@ -348,9 +348,8 @@ def update_user_dataset(
         if payload.horizonDays != dataset.horizon_days:
             changed_fields["horizonDays"] = payload.horizonDays
         dataset.horizon_days = payload.horizonDays
-    if payload.retrainSchedule is not None:
-        if payload.retrainSchedule != getattr(dataset, "retrain_schedule", "manual"):
-            changed_fields["retrainSchedule"] = payload.retrainSchedule
+    if payload.retrainSchedule is not None and payload.retrainSchedule != dataset.retrain_schedule:
+        changed_fields["retrainSchedule"] = payload.retrainSchedule
         dataset.retrain_schedule = payload.retrainSchedule
         if payload.retrainSchedule == "weekly":
             dataset.next_retrain_at = datetime.now(timezone.utc) + timedelta(days=7)
@@ -359,31 +358,28 @@ def update_user_dataset(
         else:
             dataset.next_retrain_at = None
 
-    runs = db.scalars(
-        select(ModelRun).where(
-            ModelRun.owner_id == target_owner_id,
-            ModelRun.dataset_id == dataset_id,
-        )
-    ).all()
-    for run in runs:
-        if payload.currency is not None:
-            run.currency = payload.currency.upper()
-        if payload.horizonDays is not None:
-            run.horizon_days = payload.horizonDays
-
-    # upload_jobs remain strictly owner-private under PostgreSQL RLS.
-    if target_owner_id == user_id:
-        jobs = db.scalars(
-            select(UploadJob).where(
-                UploadJob.owner_id == target_owner_id,
-                UploadJob.dataset_id == dataset_id,
+    # Only the next scheduled job takes the configured horizon. Existing labels
+    # and predictions belong to the horizon used when the job was created.
+    if "currency" in changed_fields:
+        runs = db.scalars(
+            select(ModelRun).where(
+                ModelRun.owner_id == target_owner_id,
+                ModelRun.dataset_id == dataset_id,
             )
         ).all()
-        for job in jobs:
-            if payload.currency is not None:
-                job.currency = payload.currency.upper()
-            if payload.horizonDays is not None:
-                job.horizon_days = payload.horizonDays
+        for run in runs:
+            run.currency = dataset.currency
+
+        # Upload jobs remain owner-private under PostgreSQL RLS.
+        if target_owner_id == user_id:
+            jobs = db.scalars(
+                select(UploadJob).where(
+                    UploadJob.owner_id == target_owner_id,
+                    UploadJob.dataset_id == dataset_id,
+                )
+            ).all()
+            for job in jobs:
+                job.currency = dataset.currency
 
     audit_details = dict(changed_fields or {"updated": True})
     if target_owner_id != user_id:
@@ -785,7 +781,7 @@ def build_action_center(
             likely_to_buy_soon.append(
                 ActionCustomerItem(
                     **base_kwargs,
-                    reason=f"Ordered {recency} days ago across {orders} orders — active buying cadence.",
+                    reason=f"Ordered {recency} days ago across {orders} orders â€” active buying cadence.",
                 )
             )
         elif recency > 150 or row.segment in {"Dormant", "Needs Attention"}:

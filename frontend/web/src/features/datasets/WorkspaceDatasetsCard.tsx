@@ -146,7 +146,7 @@ function EditableDatasetRow({
 
             <label className="space-y-1 block">
               <span className="text-[11px] font-medium text-foreground-subtle">
-                Forecast Window (Days)
+                Next Training Window (Days)
               </span>
               <Input
                 type="number"
