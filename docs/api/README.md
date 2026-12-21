@@ -47,3 +47,9 @@ Run the frontend with `npm --prefix frontend/web run dev`. See [`frontend/web/.e
 ## Action queue and evaluation additions
 
 GET /api/v1/actions returns nullable email on each queue item for the owner only. Collaborators receive null in this endpoint. Other customer detail permissions are unchanged. Treat these responses as private. GET /api/v1/model/evaluation keeps existing diagnostics.rollingWindows rows and may include trainingCutoff, evaluationStart, evaluationEndExclusive, bias and previous90Mae. See [window conventions](../data/second_dataset_validation.md).
+
+### Dataset metadata and errors
+
+PATCH /api/v1/datasets/{dataset_id} changes the horizon for future training. Read the published horizon from GET /api/v1/model/evaluation for the selected dataset. Saving the same retrainSchedule preserves the next due time. Currency is a label and does not convert amounts.
+
+For an unhandled API error, use the X-Request-ID response header or error.requestId when reporting the failure. Both identify the same request. The server replaces invalid incoming IDs.
