@@ -23,6 +23,8 @@ def init_observability(app_settings: Settings) -> bool:
         release=app_settings.app_version,
         traces_sample_rate=app_settings.sentry_traces_sample_rate,
         send_default_pii=False,
+        max_request_body_size="never",
+        include_local_variables=False,
     )
     logger.info("Sentry observability initialized for environment=%s", app_settings.environment)
     return True
