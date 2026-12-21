@@ -1,5 +1,5 @@
 import type { User } from '@supabase/supabase-js'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { LazyMotion, domAnimation } from 'motion/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -15,6 +15,7 @@ import {
 import { SceneTransitionCurtain } from '@/experience/SceneTransitionCurtain'
 import { ExperienceShell } from '@/experience/ExperienceShell'
 import { SceneCurtainHold, SceneRedirect } from '@/experience/SceneRedirect'
+import { useGsapAnimation } from '@/lib/motion/useGsapAnimation'
 import { LandingNav } from '@/features/landing/components/LandingNav'
 
 const mockSignedInAuth: AuthContextValue = {
@@ -132,5 +133,44 @@ describe('SceneTransitionCurtain, VyoraLoader & Dropdown polish', () => {
     expect(item.className).toContain('focus:bg-primary-light/85')
     expect(item.className).toContain('data-highlighted:bg-primary-light/85')
     expect(item.className).not.toContain('focus:bg-accent')
+  })
+})
+
+describe('Landing section animations', () => {
+  it('initializes once near the viewport and ignores callbacks after unmount', () => {
+    let notify: (visible: boolean) => void = () => {}
+    const disconnect = vi.fn()
+    const observe = vi.fn()
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+          notify = (visible) => callback([{ isIntersecting: visible }])
+        }
+        observe = observe
+        disconnect = disconnect
+      },
+    )
+    try {
+      const scope = { current: document.createElement('section') }
+      const cleanup = vi.fn()
+      const start = vi.fn(() => cleanup)
+      const view = renderHook(() => useGsapAnimation(start, { scope, respectReducedMotion: false }))
+      expect(observe).toHaveBeenCalledWith(scope.current)
+      notify(false)
+      expect(start).not.toHaveBeenCalled()
+      notify(true)
+      notify(true)
+      expect(start).toHaveBeenCalledOnce()
+      expect(disconnect).toHaveBeenCalled()
+      view.unmount()
+      expect(cleanup).toHaveBeenCalledOnce()
+      const next = renderHook(() => useGsapAnimation(start, { scope, respectReducedMotion: false }))
+      next.unmount()
+      notify(true)
+      expect(start).toHaveBeenCalledOnce()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
