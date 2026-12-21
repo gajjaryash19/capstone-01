@@ -781,7 +781,7 @@ def build_action_center(
             likely_to_buy_soon.append(
                 ActionCustomerItem(
                     **base_kwargs,
-                    reason=f"Ordered {recency} days ago across {orders} orders â€” active buying cadence.",
+                    reason=f"Ordered {recency} days ago across {orders} orders — active buying cadence.",
                 )
             )
         elif recency > 150 or row.segment in {"Dormant", "Needs Attention"}:
