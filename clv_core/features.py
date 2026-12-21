@@ -108,6 +108,8 @@ def check_target_is_observed(
     """Guard against censoring: the full horizon window after `cutoff` must exist."""
     last_date = lines["invoice_date"].max()
     needed = pd.Timestamp(cutoff) + pd.Timedelta(days=horizon_days)
+    if pd.isna(last_date):
+        raise ValueError("The target window is incomplete because no transaction dates are available.")
     if needed > last_date + pd.Timedelta(days=1):
         raise ValueError(
             f"Cutoff {pd.Timestamp(cutoff).date()} needs data until {needed.date()}, "
