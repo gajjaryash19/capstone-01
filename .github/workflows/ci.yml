@@ -52,7 +52,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clv_test
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clv_test
-        run: python -m pytest --cov=backend --cov=clv_core --cov-report=term-missing --cov-fail-under=75
+        run: python -m pytest --cov=backend --cov=clv_core --cov-report=term-missing --cov-fail-under=80
 
       - name: Run deploy smoke and load speed checks
         env:
@@ -98,7 +98,7 @@ jobs:
         run: npm run format:check
 
       - name: Run unit and component tests with coverage
-        run: npx vitest run --coverage --coverage.thresholds.lines=65
+        run: npx vitest run --coverage --coverage.thresholds.lines=70
 
       - name: Build frontend
         run: npm run build
