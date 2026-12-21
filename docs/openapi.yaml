@@ -1007,6 +1007,11 @@ components:
       title: ActionCenterResponse
     ActionCustomerItem:
       properties:
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Email
         customerId:
           type: string
           title: Customerid
