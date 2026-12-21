@@ -2,7 +2,7 @@
 
 Source: Chen, D. (2012). Online Retail II. UCI Machine Learning Repository. https://doi.org/10.24432/C5CG6D (CC BY 4.0). Currency: GBP. Raw file is unchanged.
 
-- Cleaning policy: M2 proposal; pending M1/M3 approval.
+- Cleaning policy: M1 approved cleaning policy (`clv_core`).
 - Date range: 2009-12-01 07:45:00 to 2011-12-09 12:50:00
 - Rows per worksheet: {'Year 2009-2010': 525461, 'Year 2010-2011': 541910}
 - Customers after cleaning: 5875
@@ -32,9 +32,9 @@ Repeated invoice + stock-code groups with more than one row: 42638 (diagnostic; 
 | Zero unit price (excluded from customer outputs) | 6202 | 0.581 | 0.0 |
 | Non-product stock codes (postage, fees, adjustments) (excluded) | 5830 | 0.546 | -98844.79 |
 | Exact duplicate rows within worksheet (retained; sensitivity scenario) | 12133 | 1.137 | 55450.05 |
-| Exact duplicate line overlaps across worksheets (excluded) | 22523 | 2.11 | 377488.45 |
+| Exact duplicate line overlaps across worksheets (excluded) | 22202 | 2.08 | 376266.82 |
 | Excess rows for repeated invoice + stock code (diagnostic only; not an exclusion) | 45947 | 4.305 | 522621.84 |
-| ROWS KEPT after cleaning | 805830 | 100.0 | 16411931.33 |
+| ROWS KEPT after cleaning | 806150 | 100.0 | 16413152.96 |
 
 ## By calendar year (raw data)
 
