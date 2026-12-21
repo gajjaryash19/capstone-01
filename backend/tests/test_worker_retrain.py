@@ -82,6 +82,14 @@ def test_enqueue_and_process_due_scheduled_retrain(isolated_auth_db, monkeypatch
         ds.next_retrain_at = due_time
         db.commit()
 
+        # Saving unrelated settings with the current cadence must not postpone a due run.
+        saved = client.patch(
+            f"/api/v1/datasets/{dataset_id}",
+            headers=headers,
+            json={"name": "Renamed", "retrainSchedule": "weekly"},
+        )
+        assert saved.status_code == 200
+
         # First call enqueues exactly one job and advances next_retrain_at
         enqueued = enqueue_due_retrain_jobs(db, now=datetime.now(timezone.utc))
         assert enqueued == 1
@@ -120,6 +128,9 @@ def test_enqueue_and_process_due_scheduled_retrain(isolated_auth_db, monkeypatch
         assert retrain_job is not None
         assert retrain_job.status == "completed", retrain_job.error_message
         assert retrain_job.dataset_id == dataset_id
+        assert retrain_job.csv_text == _build_retrain_csv()
+        assert db.get(UploadJob, dataset_id).csv_text is None
+        assert enqueue_due_retrain_jobs(db, now=next_at + timedelta(minutes=1)) == 1
 
         runs = db.query(ModelRun).filter(
             ModelRun.owner_id == owner_id,

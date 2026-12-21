@@ -105,12 +105,14 @@ function buildSplitComparison(
     const metricType = upper.includes('RMSE') ? 'RMSE' : upper.includes('MAE') ? 'MAE' : null
     if (!metricType) continue
 
-    const matchingModel = modelMetrics.find((m) => m.metricName.toUpperCase() === metricType)
+    const matchingModel = modelMetrics.find(
+      (m) => m.metricName.split('.').pop()?.toUpperCase() === metricType,
+    )
     if (!matchingModel) continue
 
     const cleanBaselineName = base.metricName
       .replace(/^baseline[_-]?/i, '')
-      .replace(/[_-]?(mae|rmse)$/i, '')
+      .replace(/[._-]?(mae|rmse)$/i, '')
       .replace(/_/g, ' ')
       .trim()
 

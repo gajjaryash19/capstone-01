@@ -56,7 +56,9 @@ services:
       - "${DOCKER_API_PORT:-8000}:8000"
     environment:
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
-      DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-vyora}}
+      DATABASE_URL: ${DOCKER_API_DATABASE_URL:-${DOCKER_DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-vyora}}}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0.1}
       ENVIRONMENT: ${ENVIRONMENT:-production}
       CORS_ORIGINS: ${DOCKER_CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173,http://127.0.0.1:5173}
       ALLOW_LOCAL_CORS: ${ALLOW_LOCAL_CORS:-true}
@@ -85,7 +87,9 @@ services:
       migrate:
         condition: service_completed_successfully
     environment:
-      DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-vyora}}
+      DATABASE_URL: ${DOCKER_WORKER_DATABASE_URL:-${DOCKER_DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-vyora}}}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0.1}
       ENVIRONMENT: ${ENVIRONMENT:-production}
       MODEL_ARTIFACTS_DIR: /app/data/model_artifacts
     volumes:

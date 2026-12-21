@@ -157,6 +157,10 @@ def test_datasets_switch_update_delete_and_actions_isolation(isolated_auth_db):
     assert summary_res.status_code == 200
     assert summary_res.json()["currency"] == "USD"
 
+    evaluation = client.get(f"/api/v1/model/evaluation?datasetId={dataset_id}", headers=headers_a)
+    assert evaluation.status_code == 200
+    assert evaluation.json()["horizonDays"] == 90
+
     # Strict cross-tenant isolation: User B gets 404 when accessing or deleting User A datasetId
     assert client.get(f"/api/v1/summary?datasetId={dataset_id}", headers=headers_b).status_code == 404
     assert client.get(f"/api/v1/actions?datasetId={dataset_id}", headers=headers_b).status_code == 404

@@ -35,6 +35,7 @@ class DatasetUpdateRequest(BaseModel):
 
 
 class ActionCustomerItem(BaseModel):
+    email: Optional[str] = None
     customerId: str
     name: Optional[str] = None
     country: Optional[str] = None

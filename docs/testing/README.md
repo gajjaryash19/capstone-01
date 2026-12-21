@@ -12,6 +12,8 @@ Run from the repository root with coverage if desired (`npm --prefix frontend/we
 
 Run commands from the repository root unless specified otherwise.
 
+Run `npx vitest run --coverage --coverage.thresholds.lines=70` in `frontend/web/` for the CI line gate.
+
 ## Install backend dependencies
 
 ```powershell
@@ -36,12 +38,12 @@ python -m pip check
 python scripts/check_secrets.py
 python scripts/check_openapi.py
 python -m alembic upgrade head
-python -m pytest --cov=backend --cov=clv_core --cov-report=term-missing --cov-fail-under=75
+python -m pytest --cov=backend --cov=clv_core --cov-report=term-missing --cov-fail-under=80
 ```
 
 `pytest.ini` discovers `backend/tests` and `ml/tests` and enables branch coverage.
 The CI command measures both the backend and the shared CLV code against a combined
-75% threshold. For a local run with backend-only coverage, use `python -m pytest -q`.
+80% threshold. For a local run with backend-only coverage, use `python -m pytest -q`.
 Database contract tests create temporary schemas and drop them during teardown.
 The pipeline tests include a synthetic workbook and verify the exported forecast dates
 and numeric precision.

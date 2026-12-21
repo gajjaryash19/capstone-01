@@ -55,7 +55,7 @@ def _sign_token(
 def _seed_owner_dataset(test_sessions, *, owner_id: str, dataset_id: str) -> None:
     cutoff = date(2025, 11, 1)
     with test_sessions() as db:
-        db.add(Workspace(id=owner_id, owner_id=owner_id, name="Owner Store"))
+        db.merge(Workspace(id=owner_id, owner_id=owner_id, name="Owner Store"))
         db.flush()
         db.add(
             Dataset(
@@ -74,6 +74,7 @@ def _seed_owner_dataset(test_sessions, *, owner_id: str, dataset_id: str) -> Non
                 dataset_id=dataset_id,
                 customer_id="C-100",
                 name="Ada Buyer",
+                email="ada@example.test",
                 country="United Kingdom",
             )
         )
@@ -207,6 +208,10 @@ def test_verified_viewer_editor_roles_and_revocation(isolated_auth_db):
     assert client.get(f"/api/v1/model/evaluation?datasetId={ds_id}", headers=viewer_headers).status_code == 200
     assert client.get(f"/api/v1/model/runs?datasetId={ds_id}", headers=viewer_headers).status_code == 200
     assert client.get(f"/api/v1/actions?datasetId={ds_id}", headers=viewer_headers).status_code == 200
+    for headers, expected in ((owner_headers, "ada@example.test"), (viewer_headers, None), (editor_headers, None)):
+        response = client.get(f"/api/v1/actions?datasetId={ds_id}", headers=headers)
+        assert response.status_code == 200
+        assert response.json()["likelyToBuySoon"][0]["email"] == expected
     export_resp = client.get(f"/api/v1/datasets/{ds_id}/export/customers.csv", headers=viewer_headers)
     assert export_resp.status_code == 200
     assert "C-100" in export_resp.text
@@ -356,3 +361,24 @@ def test_postgres_rls_enforces_shared_workspace_roles(isolated_auth_db):
     finally:
         db.rollback()
         db.close()
+
+
+def test_owner_switch_currency_and_delete_one_dataset(isolated_auth_db):
+    client, sessions, url, key = isolated_auth_db
+    owner = "dataset-switch-owner"
+    headers = {"Authorization": f"Bearer {_sign_token(key, url, sub=owner)}"}
+    for dataset_id in ("spring", "autumn"):
+        _seed_owner_dataset(sessions, owner_id=owner, dataset_id=dataset_id)
+
+    def summary(dataset_id):
+        return client.get("/api/v1/summary", params={"datasetId": dataset_id}, headers=headers)
+
+    assert summary("spring").json()["currency"] == "GBP"
+    assert client.patch("/api/v1/datasets/spring", headers=headers, json={"currency": "EUR"}).is_success
+    assert summary("autumn").json()["currency"] == "GBP"
+    assert summary("spring").json()["currency"] == "EUR"
+    assert client.delete("/api/v1/datasets/spring", headers=headers).is_success
+    assert summary("spring").status_code == 404
+    assert summary("autumn").json()["currency"] == "GBP"
+    datasets = client.get("/api/v1/datasets", headers=headers).json()["datasets"]
+    assert {row["datasetId"] for row in datasets if row["ownerId"] == owner} == {"autumn"}

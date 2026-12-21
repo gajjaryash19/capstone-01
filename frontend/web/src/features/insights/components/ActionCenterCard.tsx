@@ -103,30 +103,31 @@ export function ActionCenterCard() {
     window.setTimeout(() => setExported(false), 2000)
   }
 
+  const contacts = new Map<string, string>()
+  for (const row of activeRows) {
+    const email = row.email?.trim()
+    if (!email || email.length > 254 || /^[=+@-]/.test(email)) continue
+    const [local, domain, ...extra] = email.split('@')
+    if (!local || local.length > 64 || !domain || extra.length > 0) continue
+    if (!local.split('.').every((part) => /^[a-z0-9!#$%&'*+/=?^_{|}~-]+$/i.test(part))) continue
+    const labels = domain.split('.')
+    if (
+      labels.length < 2 ||
+      labels.some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))
+    )
+      continue
+    const key = email.toLowerCase()
+    if (!contacts.has(key)) contacts.set(key, email)
+  }
+
   const handleExportEmailCampaign = () => {
-    if (activeRows.length === 0) return
+    if (!contacts.size) return
     downloadCsvReport({
-      title: `Vyora Email Campaign List - ${activeMeta.label}`,
-      filenamePrefix: `email-campaign-${selectedQueue.toLowerCase()}`,
-      summaryComment: `Formatted for Mailchimp / Klaviyo import (${activeRows.length} contacts)`,
-      headers: [
-        'Customer ID',
-        'Full Name',
-        'Country',
-        'Segment',
-        'Risk Tier',
-        `Expected 90d Value (${currency})`,
-        'Campaign Tag',
-      ],
-      rows: activeRows.map((row) => [
-        row.customerId,
-        row.name ?? `Customer ${row.customerId}`,
-        row.country,
-        row.segment,
-        row.churnRisk,
-        row.predictedClv,
-        `vyora_${selectedQueue}`,
-      ]),
+      title: activeMeta.label,
+      includeMetadata: false,
+      filenamePrefix: 'email-campaign-' + selectedQueue.toLowerCase(),
+      headers: ['Email Address', 'Campaign Tag'],
+      rows: Array.from(contacts.values(), (email) => [email, 'vyora_' + selectedQueue]),
     })
     setEmailExported(true)
     window.setTimeout(() => setEmailExported(false), 2000)
@@ -152,7 +153,8 @@ export function ActionCenterCard() {
           </div>
           <p className="text-xs text-foreground-muted">
             Prioritized customer outreach lists built from your latest snapshot and rule-based RFM
-            rules.
+            rules. {contacts.size} unique email addresses available to the owner in this queue.
+            Check marketing consent before import.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -161,7 +163,7 @@ export function ActionCenterCard() {
             variant="outline"
             size="sm"
             onClick={handleExportEmailCampaign}
-            disabled={activeRows.length === 0}
+            disabled={!contacts.size}
           >
             {emailExported ? (
               <>
@@ -231,6 +233,13 @@ export function ActionCenterCard() {
 
       {actionsQuery.isPending && !data ? (
         <div className="py-6 text-xs text-foreground-muted">Loading priority queues…</div>
+      ) : actionsQuery.isError ? (
+        <div role="alert" className="text-xs text-destructive">
+          Could not load contact queues.
+          <Button variant="outline" size="sm" onClick={() => void actionsQuery.refetch()}>
+            Retry
+          </Button>
+        </div>
       ) : activeRows.length === 0 ? (
         <div className="rounded-md border border-border/70 bg-surface-elevated/30 p-5 text-center text-xs text-foreground-muted">
           {activeMeta.emptyMessage}
@@ -300,12 +309,14 @@ export function ActionCenterCard() {
               <p className="text-[11px] text-foreground-muted">
                 Estimate recovered 90-day sales if you win back {winBackRate}% of{' '}
                 {sleepingPool.length > 0 ? 'sleeping' : 'going-quiet'} customers (
-                {formatNumber(winBackPool.length)} queued).
+                {formatNumber(winBackPool.length)} queued). This scenario uses forecast revenue or
+                25% of past spend when a forecast is missing. Campaign impact is unmeasured.
               </p>
             </div>
             <div className="text-right font-mono">
               <div className="text-sm font-semibold text-accent tabular-nums">
-                +{formatCurrency(simulatedRecoveredSales, currency)}
+                {simulatedRecoveredSales > 0 ? '+' : ''}
+                {formatCurrency(simulatedRecoveredSales, currency)}
               </div>
               <div className="text-[11px] text-foreground-subtle tabular-nums">
                 ~{formatNumber(simulatedCustomersSaved)} customers reactivated

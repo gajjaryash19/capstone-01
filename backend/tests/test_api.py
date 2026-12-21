@@ -53,3 +53,25 @@ def test_system_endpoint():
     assert "app_name" in data
     assert "version" in data
     assert data["status"] == "healthy"
+
+
+def test_unhandled_error_keeps_request_id_without_leaking_to_next_request():
+    from backend.app.main import create_app
+    from backend.app.core.logging import request_id_ctx
+
+    application = create_app()
+
+    @application.get("/broken")
+    def broken():
+        raise RuntimeError("sensitive detail")
+
+    with TestClient(application, raise_server_exceptions=False) as test_client:
+        response = test_client.get("/broken", headers={"X-Request-ID": "failure-42"})
+        assert response.status_code == 500
+        assert response.headers.get("x-request-id") == "failure-42"
+        assert response.json()["error"]["requestId"] == "failure-42"
+        assert "sensitive detail" not in response.text
+        second = test_client.get("/broken", headers={"X-Request-ID": "invalid id"})
+        assert second.headers["x-request-id"] == second.json()["error"]["requestId"]
+        assert second.headers["x-request-id"] not in {"failure-42", "invalid id", "-"}
+    assert request_id_ctx.get() == "-"

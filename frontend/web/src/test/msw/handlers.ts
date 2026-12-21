@@ -231,6 +231,7 @@ export const mockActionsResponse: ActionCenterResponse = {
   cutoffDate: '2025-11-26',
   bestGoingQuiet: [
     {
+      email: 'grace@example.test',
       customerId: 'CUST-002',
       name: 'Grace Hopper',
       country: 'United States',

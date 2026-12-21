@@ -34,15 +34,39 @@ export function useGsapAnimation(
   useIsomorphicLayoutEffect(() => {
     const isReduced = respectReducedMotion && prefersReducedMotion()
 
-    const ctx = gsap.context((self) => {
-      if (isReduced) {
-        self.data.isReduced = true
-      }
-      return callbackRef.current(self)
-    }, scope?.current ?? undefined)
+    const element = scope?.current
+    let ctx: gsap.Context | undefined
+    let observer: IntersectionObserver | undefined
+    let disposed = false
+
+    const initialize = () => {
+      if (disposed || ctx) return
+      observer?.disconnect()
+      ctx = gsap.context((self) => {
+        if (isReduced) {
+          self.data.isReduced = true
+        }
+        return callbackRef.current(self)
+      }, element ?? undefined)
+    }
+
+    // Leave content and anchor targets in the DOM, but avoid measuring distant sections.
+    if (element && !isReduced && typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) initialize()
+        },
+        { rootMargin: '200px 0px' },
+      )
+      observer.observe(element)
+    } else {
+      initialize()
+    }
 
     return () => {
-      ctx.revert()
+      disposed = true
+      observer?.disconnect()
+      ctx?.revert()
     }
   }, dependencies)
 }

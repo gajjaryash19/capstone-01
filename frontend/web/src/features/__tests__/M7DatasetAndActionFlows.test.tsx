@@ -1,6 +1,13 @@
+import { CustomersDirectoryView } from '@/features/customers/components/CustomersDirectoryView'
+import { LivePredictionsView } from '@/features/predictions/components/LivePredictionsView'
+import { WorkspaceLookupDialog } from '@/components/navigation/WorkspaceLookupDialog'
+import { setActiveDatasetId } from '@/features/datasets/useActiveDataset'
+import { AppLayout } from '@/app/layouts/AppLayout'
+import { LiveOverviewView } from '@/features/clv-overview/components/LiveOverviewView'
+import { FloatingScrollIndicator } from '@/components/ui/FloatingScrollIndicator'
 import type { User } from '@supabase/supabase-js'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MotionConfig } from 'motion/react'
 import { http, HttpResponse } from 'msw'
@@ -16,7 +23,12 @@ import { resetActiveDataset } from '@/features/datasets/useActiveDataset'
 import { ActionCenterCard } from '@/features/insights/components/ActionCenterCard'
 import { UploadValidationReportCard } from '@/features/data-upload/components/UploadValidationReportCard'
 import { LiveCustomerProfileView } from '@/features/customers/components/profile/LiveCustomerProfileView'
-import { mockDatasetsResponse } from '@/test/msw/handlers'
+import {
+  mockActionsResponse,
+  mockDatasetsResponse,
+  mockSummaryResponse,
+  mockModelEvaluation,
+} from '@/test/msw/handlers'
 import { server } from '@/test/msw/server'
 
 vi.mock('@/lib/supabase', () => ({
@@ -65,6 +77,182 @@ function wrapWithProviders(ui: React.ReactElement, initialEntries = ['/app']) {
 describe('M7 Workspace Dataset Switcher, Validation Report, Action Center, and Settings', () => {
   beforeEach(() => {
     resetActiveDataset()
+  })
+
+  it('locks the drawer, restores keyboard focus and releases page scroll', async () => {
+    const user = userEvent.setup()
+    const previous = HTMLElement.prototype.scrollTo
+    HTMLElement.prototype.scrollTo = vi.fn()
+    try {
+      const view = wrapWithProviders(<AppLayout />)
+      const trigger = screen.getByLabelText('Open navigation menu')
+      await user.click(trigger)
+      await waitFor(() => expect(screen.getByLabelText('Close navigation')).toHaveFocus())
+      expect(document.body.style.overflow).toBe('hidden')
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(trigger).toHaveFocus())
+      expect(document.body.style.overflow).toBe('')
+      fireEvent.keyDown(window, { ctrlKey: true, key: 'b' })
+      expect(screen.getAllByLabelText('Expand sidebar').length).toBeGreaterThan(0)
+      view.unmount()
+      expect(document.body).not.toHaveClass('overflow-hidden')
+    } finally {
+      HTMLElement.prototype.scrollTo = previous
+    }
+  })
+
+  it('renders measured segments and the active run on a populated overview', async () => {
+    server.use(
+      http.get(API_BASE_URL + '/api/v1/summary', () =>
+        HttpResponse.json({
+          ...mockSummaryResponse,
+          tierDistribution: [
+            {
+              tier: 'Champions',
+              label: 'Champions',
+              customerShare: 100,
+              revenueShare: 100,
+              customerCount: 2,
+              totalRevenue: 500,
+              avgClv: 250,
+            },
+          ],
+          segmentHealth: [
+            {
+              id: 'champ',
+              name: 'Champions',
+              tier: 'Champions',
+              customerCount: 2,
+              averageSpend: 250,
+              retentionRate: 80,
+              churnRisk: 'low',
+              clvGrowth: null,
+              status: 'active',
+            },
+          ],
+        }),
+      ),
+      http.get(API_BASE_URL + '/api/v1/model/evaluation', () =>
+        HttpResponse.json({
+          ...mockModelEvaluation,
+          splits: { ...mockModelEvaluation.splits, validation: mockModelEvaluation.splits.test },
+        }),
+      ),
+    )
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+        unobserve() {}
+      },
+    )
+    try {
+      wrapWithProviders(<LiveOverviewView />)
+      expect(await screen.findByText('Active Model Run')).toBeInTheDocument()
+      expect(screen.getByRole('table', { name: 'Source segment breakdown' })).toHaveTextContent(
+        'Champions',
+      )
+      const validation = await screen.findByRole(
+        'button',
+        { name: 'Validation' },
+        { timeout: 4000 },
+      )
+      fireEvent.click(validation)
+      expect(validation).toHaveAttribute('aria-pressed', 'true')
+      fireEvent.click(screen.getByRole('button', { name: 'Test' }))
+      expect(validation).toHaveAttribute('aria-pressed', 'false')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('clamps scroll dragging to the workspace and releases pointer capture', async () => {
+    const panel = document.createElement('main')
+    Object.defineProperties(panel, { clientHeight: { value: 100 }, scrollHeight: { value: 500 } })
+    panel.scrollTo = vi.fn()
+    const { container } = render(<FloatingScrollIndicator containerRef={{ current: panel }} />)
+    const handle = container.firstElementChild as HTMLElement
+    const track = handle.firstElementChild as HTMLElement
+    Object.defineProperty(track, 'clientHeight', { value: 200 })
+    track.getBoundingClientRect = () => new DOMRect(0, 0, 10, 200)
+    handle.setPointerCapture = vi.fn()
+    handle.hasPointerCapture = () => true
+    handle.releasePointerCapture = vi.fn()
+    fireEvent.resize(window)
+    panel.scrollTop = 200
+    fireEvent.scroll(panel)
+    await waitFor(() =>
+      expect(track.firstElementChild).toHaveStyle({ transform: 'translate3d(0, 80.0px, 0)' }),
+    )
+    fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientY: -10 })
+    expect(panel.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' })
+    fireEvent.pointerMove(handle, { pointerId: 1, clientY: 300 })
+    expect(panel.scrollTo).toHaveBeenLastCalledWith({ top: 400, behavior: 'instant' })
+    fireEvent.pointerUp(handle, { pointerId: 1 })
+    expect(handle.releasePointerCapture).toHaveBeenCalledWith(1)
+  })
+
+  it('refreshes lookup contacts when the active dataset changes', async () => {
+    const close = vi.fn()
+    server.use(
+      http.get(API_BASE_URL + '/api/v1/customers', ({ request }) => {
+        const id = new URL(request.url).searchParams.get('datasetId')
+        return HttpResponse.json({ items: [{ id, name: 'Buyer ' + id }] })
+      }),
+    )
+    setActiveDatasetId('spring')
+    wrapWithProviders(<WorkspaceLookupDialog open onOpenChange={close} />)
+    expect(await screen.findByText('Buyer spring')).toBeInTheDocument()
+    act(() => setActiveDatasetId('autumn'))
+    expect(await screen.findByText('Buyer autumn')).toBeInTheDocument()
+    expect(screen.queryByText('Buyer spring')).not.toBeInTheDocument()
+    const input = screen.getByLabelText('Search routes or customer accounts')
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    fireEvent.keyDown(input, { key: 'ArrowUp' })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(close).toHaveBeenCalledWith(false)
+  })
+
+  it('shows the customer directory and exports the current page', async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    try {
+      wrapWithProviders(<CustomersDirectoryView />)
+      expect((await screen.findAllByText('Ada Lovelace')).length).toBeGreaterThan(0)
+      fireEvent.click(screen.getByLabelText('Export current customer page to CSV'))
+      expect(click).toHaveBeenCalledOnce()
+      expect(await screen.findByText(/Exported 2 customer records/)).toBeInTheDocument()
+    } finally {
+      click.mockRestore()
+    }
+  })
+
+  it('previews a forecast, clears search and exports measured predictions', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+        unobserve() {}
+      },
+    )
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    try {
+      wrapWithProviders(<LivePredictionsView />)
+      const input = await screen.findByLabelText('Search predicted accounts')
+      fireEvent.change(input, { target: { value: 'Ada' } })
+      fireEvent.click(screen.getByLabelText('Clear search'))
+      expect(input).toHaveValue('')
+      fireEvent.click(screen.getByText('Export CSV'))
+      expect(click).toHaveBeenCalledOnce()
+      fireEvent.click(screen.getByLabelText(/Quick preview Ada/))
+      expect(await screen.findByRole('dialog')).toHaveTextContent('Ada Lovelace')
+      fireEvent.click(screen.getByLabelText('Close quick inspect'))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    } finally {
+      click.mockRestore()
+      vi.unstubAllGlobals()
+    }
   })
 
   it('switches workspace dataset from AppHeader dropdown', async () => {
@@ -159,8 +347,59 @@ describe('M7 Workspace Dataset Switcher, Validation Report, Action Center, and S
     await user.click(screen.getByRole('button', { name: /Likely to buy soon/i }))
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Export Queue CSV/i })).toBeEnabled()
-    expect(screen.getByRole('button', { name: /Email Tool Export/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Email Tool Export/i })).toBeDisabled()
     expect(screen.getByText('What-If Win-Back Simulator')).toBeInTheDocument()
+  })
+
+  it('distinguishes a failed queue request from an empty list and retries', async () => {
+    server.use(
+      http.get(API_BASE_URL + '/api/v1/actions', () => new HttpResponse(null, { status: 500 }), {
+        once: true,
+      }),
+    )
+    wrapWithProviders(<ActionCenterCard />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load contact queues')
+    fireEvent.click(screen.getByText('Retry'))
+    expect(await screen.findByText('Grace Hopper')).toBeInTheDocument()
+  })
+
+  it('exports only distinct usable contacts from the selected campaign queue', async () => {
+    const emails = [
+      ' buyer+vip@example.test ',
+      'BUYER+vip@example.test',
+      null,
+      '=x@example.test',
+      'a..b@example.test',
+      'buyer@-shop.test',
+      'x@example..test',
+      'x@shop.test\nother@shop.test',
+    ]
+    server.use(
+      http.get(API_BASE_URL + '/api/v1/actions', () =>
+        HttpResponse.json({
+          ...mockActionsResponse,
+          bestGoingQuiet: emails.map((email, i) => ({
+            ...mockActionsResponse.bestGoingQuiet[0],
+            customerId: String(i),
+            email,
+          })),
+        }),
+      ),
+    )
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    try {
+      wrapWithProviders(<ActionCenterCard />)
+      await screen.findByText(/1 unique email/)
+      fireEvent.click(screen.getByRole('button', { name: 'Email Tool Export' }))
+      const link = click.mock.contexts[0]
+      if (!(link instanceof HTMLAnchorElement)) throw new Error('Missing campaign download')
+      expect(decodeURIComponent(link.href.split(',')[1]).split('\n')).toEqual([
+        '"Email Address","Campaign Tag"',
+        '"buyer+vip@example.test","vyora_bestGoingQuiet"',
+      ])
+    } finally {
+      click.mockRestore()
+    }
   })
 
   it('exports the active action queue and updates the win-back simulation', async () => {
@@ -169,7 +408,14 @@ describe('M7 Workspace Dataset Switcher, Validation Report, Action Center, and S
 
     await screen.findByText('Grace Hopper')
 
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     await user.click(screen.getByRole('button', { name: /Email Tool Export/i }))
+    const link = click.mock.contexts[0]
+    if (!(link instanceof HTMLAnchorElement)) throw new Error('Missing CSV download link')
+    const csv = decodeURIComponent(link.href.split(',')[1])
+    click.mockRestore()
+    expect(csv).toMatch(/^"Email Address","Campaign Tag"\n"grace@example.test","vyora_/)
+    expect(csv).not.toContain('Grace Hopper')
     expect(await screen.findByRole('button', { name: /Email CSV Ready/i })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /Export Queue CSV/i }))
@@ -179,6 +425,29 @@ describe('M7 Workspace Dataset Switcher, Validation Report, Action Center, and S
       target: { value: '30' },
     })
     expect(screen.getByText('Win-back rate: 30%')).toBeInTheDocument()
+    expect(screen.getByText('+\u00a333.00')).toBeInTheDocument()
+  })
+
+  it('allows shared editors to edit settings without offering owner deletion', async () => {
+    server.use(
+      http.get(API_BASE_URL + '/api/v1/datasets', () =>
+        HttpResponse.json({
+          ...mockDatasetsResponse,
+          datasets: [
+            {
+              ...mockDatasetsResponse.datasets[0],
+              ownerId: 'another-owner',
+              isDemo: false,
+              isEditable: true,
+            },
+          ],
+        }),
+      ),
+    )
+    wrapWithProviders(<WorkspaceDatasetsCard />)
+    expect(await screen.findByRole('button', { name: 'Save Dataset Settings' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Delete Dataset' })).not.toBeInTheDocument()
+    expect(screen.getByText('Only the owner can delete this dataset.')).toBeInTheDocument()
   })
 
   it('updates and deletes editable dataset in WorkspaceDatasetsCard', async () => {
