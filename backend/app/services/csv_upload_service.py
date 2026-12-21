@@ -12,7 +12,7 @@ from decimal import Decimal
 from typing import Any, Dict, List, Optional, Tuple
 
 import pandas as pd
-from sqlalchemy import delete, func, insert, select
+from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.orm import Session
 
 from backend.app.core.cache import invalidate_owner_summary_cache
@@ -888,6 +888,20 @@ def process_csv_upload_job(
         job.drift_json = json.dumps(drift_summary) if drift_summary else None
         job.completed_at = datetime.now(timezone.utc)
         job.heartbeat_at = job.completed_at
+        # The scheduler needs one usable source. Preserve failed/cancelled jobs for retry.
+        if job.csv_text and job.mapping_json:
+            db.execute(
+                update(UploadJob)
+                .where(
+                    UploadJob.owner_id == owner_id,
+                    UploadJob.dataset_id == dataset_id,
+                    UploadJob.job_id != job_id,
+                    UploadJob.status == "completed",
+                    UploadJob.csv_text.is_not(None),
+                    UploadJob.created_at <= job.created_at,
+                )
+                .values(csv_text=None)
+            )
         record_audit_event(
             db,
             owner_id=owner_id,

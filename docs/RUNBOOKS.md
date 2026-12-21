@@ -34,3 +34,11 @@
 ## 4. Incident Tracing via `X-Request-ID`
 - Every API response and error JSON includes `X-Request-ID` / `error.requestId`.
 - Filter backend logs by `req=<request_id>` to trace the exact request lifecycle.
+
+## Retention and deletion
+
+Upload admission serializes each owner with a PostgreSQL transaction advisory lock and counts current and recent jobs. The additional in-memory guard and preview throttle are per process. Deleting jobs removes their database history from the window. Use a shared ingress limit if preview traffic needs a cluster-wide cap.
+
+Weekly and monthly jobs reuse the last successful CSV. They do not fetch fresh orders. Successful publication clears earlier completed payload copies for that owner and dataset in the same transaction. The current source remains available for scheduling. Failed and cancelled jobs keep their source for retry. There is no automatic expiry. Agree a retention period and communicate retry expiry before adding a purge.
+
+Workspace deletion removes owned rows including job payloads and audit history and attempts artifact cleanup after commit. Verify the artifact store separately. It leaves Supabase Auth, backups and invitations owned by others outside its scope. For full erasure verify the request, use the approved Supabase administrator process for identity removal and session revocation, reconcile outstanding invitations and document backup expiry. Never place administrator credentials in the browser.

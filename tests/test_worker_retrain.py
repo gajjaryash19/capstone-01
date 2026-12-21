@@ -120,6 +120,9 @@ def test_enqueue_and_process_due_scheduled_retrain(isolated_auth_db, monkeypatch
         assert retrain_job is not None
         assert retrain_job.status == "completed", retrain_job.error_message
         assert retrain_job.dataset_id == dataset_id
+        assert retrain_job.csv_text == _build_retrain_csv()
+        assert db.get(UploadJob, dataset_id).csv_text is None
+        assert enqueue_due_retrain_jobs(db, now=next_at + timedelta(minutes=1)) == 1
 
         runs = db.query(ModelRun).filter(
             ModelRun.owner_id == owner_id,
