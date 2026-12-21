@@ -247,8 +247,9 @@ def compute_gains_and_lift(
         sub = frame.iloc[:cutoff_idx]
         cum_cust_share = cutoff_idx / n
         cum_rev = float(sub["actual"].sum())
-        capture = round(cum_rev / total_actual, 4) if total_actual > 0 else None
-        lift = round(capture / cum_cust_share, 3) if capture is not None and cum_cust_share > 0 else None
+        share = cum_rev / total_actual if total_actual > 0 else None
+        capture = round(share, 4) if share is not None else None
+        lift = round(share / cum_cust_share, 3) if share is not None else None
         rows.append(
             {
                 "stage": stage,
