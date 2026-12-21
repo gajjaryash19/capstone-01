@@ -28,7 +28,7 @@ COPY --from=builder /opt/venv /opt/venv
 COPY alembic.ini ./alembic.ini
 COPY backend ./backend
 COPY clv_core ./clv_core
-COPY data-pipeline/exports/*.json ./data-pipeline/exports/
+COPY ml/data/exports/*.json ./ml/data/exports/
 
 RUN chown -R appuser:appuser /app
 

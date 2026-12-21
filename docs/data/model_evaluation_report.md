@@ -1,6 +1,6 @@
 # M2 model evaluation report
 
-**Status:** Historical baseline snapshot from the earlier `m2-rf-v1` pipeline (generated under the prior `m2-cleaning-policy-proposed-v1` draft before `clv_core/` and `m1-cleaning-policy-approved-v1`). Rerun `data-pipeline/modeling.py` with the source workbook to regenerate figures under the approved policy.
+**Status:** Historical baseline snapshot from the earlier `m2-rf-v1` pipeline (generated under the prior `m2-cleaning-policy-proposed-v1` draft before `clv_core/` and `m1-cleaning-policy-approved-v1`). Rerun `ml/src/modeling.py` with the source workbook to regenerate figures under the approved policy.
 
 Source: Chen, D. (2012), *Online Retail II*, UCI Machine Learning Repository, DOI https://doi.org/10.24432/C5CG6D, CC BY 4.0. Currency: GBP.
 

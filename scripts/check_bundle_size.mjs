@@ -8,9 +8,9 @@ const __dirname = path.dirname(__filename);
 
 // Locate dist/assets directory
 const candidateDirs = [
-  path.resolve(__dirname, '../frontend/dist/assets'),
+  path.resolve(__dirname, '../frontend/web/dist/assets'),
   path.resolve(__dirname, '../dist/assets'),
-  path.resolve(process.cwd(), 'frontend/dist/assets'),
+  path.resolve(process.cwd(), 'frontend/web/dist/assets'),
   path.resolve(process.cwd(), 'dist/assets'),
 ];
 
@@ -24,7 +24,7 @@ for (const dir of candidateDirs) {
 
 if (!assetsDir) {
   console.error('❌ Error: Could not find build assets directory (dist/assets).');
-  console.error('   Please run `npm run build` in /frontend first.');
+  console.error('   Please run `npm run build` in /frontend/web first.');
   process.exit(1);
 }
 
@@ -168,7 +168,7 @@ if (!fs.existsSync(indexHtmlPath)) {
 
 // Budget 5: Optimized 512px PWA icon (< 35 kB)
 const publicIconCandidates = [
-  path.resolve(__dirname, '../frontend/public/icon-512.png'),
+  path.resolve(__dirname, '../frontend/web/public/icon-512.png'),
   path.resolve(process.cwd(), 'public/icon-512.png'),
 ];
 const iconPath = publicIconCandidates.find((p) => fs.existsSync(p));

@@ -6,7 +6,7 @@ The supplied roadmap contains 39 unchecked groups covering 61 unique feature IDs
 
 The original checkout already included owner isolation, worker publication, signed model evaluation, saved mappings, analytics, CI checks, hosting notes and presentation material. The main discrepancies were two holdouts labeled rolling, synthetic-only validation, missing campaign addresses, lookup cache keys, retained retraining copies, an optional monitoring SDK absent from the image and lower coverage floors.
 
-Source names refer to backend/app, its services and API routes, clv_core/models.py, data-pipeline or frontend/src. Test stems denote test_NAME.py or NAME.test.ts(x). The final column distinguishes follow-up deployment checks from gaps.
+Source names refer to backend/app, its services and API routes, clv_core/models.py, ml/src or frontend/web/src. Test stems denote test_NAME.py or NAME.test.ts(x). The final column distinguishes follow-up deployment checks from gaps.
 
 | ID | Status | Deliverable | Implementation | Evidence | Follow-up |
 |---|---|---|---|---|---|
@@ -41,27 +41,27 @@ Source names refer to backend/app, its services and API routes, clv_core/models.
 | F-53 | COMPLETE | Safe server CSV | routes/datasets.py, CustomersDirectoryView | release_boundaries, workspace_sharing | None |
 | F-54 | COMPLETE | Dashboard cache | summary_service, invalidate_owner_summary_cache | release_boundaries, workspace_sharing | None |
 | F-70 | MANUAL OR ADMINISTRATIVE TASK | Owner usability | docs/testing/SHOP_OWNER_SESSIONS.md | No participant data | Recruit 3 to 5 owners and fix and retest top five observed issues |
-| F-72 | PARTIALLY COMPLETE | Dataset management | frontend/e2e/app-flows.spec.ts, WorkspaceDatasetsCard | workspace_sharing, M7DatasetAndActionFlows | Use disposable Auth and API for full browser run. Current browser intercepts HTTP |
+| F-72 | PARTIALLY COMPLETE | Dataset management | frontend/web/e2e/app-flows.spec.ts, WorkspaceDatasetsCard | workspace_sharing, M7DatasetAndActionFlows | Use disposable Auth and API for full browser run. Current browser intercepts HTTP |
 | F-75 | COMPLETE | Backend and frontend coverage | .github/workflows/ci.yml | pytest and Vitest coverage | Monitor 80 and 70 percent floors |
 | F-76 | COMPLETE | Backend and frontend coverage | .github/workflows/ci.yml | pytest and Vitest coverage | Monitor 80 and 70 percent floors |
 | F-77 | COMPLETE | Contract fuzzing | docs/api/openapi.json, CI pytest | openapi_contract_fuzz | None |
-| F-78 | COMPLETE | Automated axe checks | frontend/e2e/app-flows.spec.ts | Playwright | Existing color contrast exclusion limits scope |
+| F-78 | COMPLETE | Automated axe checks | frontend/web/e2e/app-flows.spec.ts | Playwright | Existing color contrast exclusion limits scope |
 | F-79 | IMPLEMENTED BUT UNVERIFIED | Image budgets and critical CVEs | CI docker-build-check | Docker build and Trivy steps | Run both images on Docker runner with Trivy |
 | F-80 | COMPLETE | Local load budget | scripts/load_smoke.py | 50 requests at concurrency 10 | Repeat against authorized staging |
 | F-85 | COMPLETE | Secret checks | scripts/check_secrets.py | roadmap_sections_3_to_9, CI | None |
-| F-89 | COMPLETE | Hosting choice | docs/DEPLOYMENT_AND_HOSTING.md | Design review only | Proposed Cloudflare Pages, Linux VM with shared volume, Supabase. Verify hosting before launch |
+| F-89 | COMPLETE | Hosting choice | docs/guides/DEPLOYMENT_AND_HOSTING.md | Design review only | Proposed Cloudflare Pages, Linux VM with shared volume, Supabase. Verify hosting before launch |
 | F-87 | BLOCKED BY EXTERNAL DEPENDENCY | Hosting, HTTPS, secrets, alerts and deploy smoke | environment examples, core/observability.py, scripts/deploy_smoke.py | settings, local deploy smoke | Provision separate environments and secrets, verify TLS, send sanitized staging event and wire post-deploy smoke |
 | F-88 | BLOCKED BY EXTERNAL DEPENDENCY | Hosting, HTTPS, secrets, alerts and deploy smoke | environment examples, core/observability.py, scripts/deploy_smoke.py | settings, local deploy smoke | Provision separate environments and secrets, verify TLS, send sanitized staging event and wire post-deploy smoke |
 | F-90 | BLOCKED BY EXTERNAL DEPENDENCY | Hosting, HTTPS, secrets, alerts and deploy smoke | environment examples, core/observability.py, scripts/deploy_smoke.py | settings, local deploy smoke | Provision separate environments and secrets, verify TLS, send sanitized staging event and wire post-deploy smoke |
 | F-91 | BLOCKED BY EXTERNAL DEPENDENCY | Hosting, HTTPS, secrets, alerts and deploy smoke | environment examples, core/observability.py, scripts/deploy_smoke.py | settings, local deploy smoke | Provision separate environments and secrets, verify TLS, send sanitized staging event and wire post-deploy smoke |
 | F-92 | BLOCKED BY EXTERNAL DEPENDENCY | Hosting, HTTPS, secrets, alerts and deploy smoke | environment examples, core/observability.py, scripts/deploy_smoke.py | settings, local deploy smoke | Provision separate environments and secrets, verify TLS, send sanitized staging event and wire post-deploy smoke |
 | F-93 | BLOCKED BY EXTERNAL DEPENDENCY | Hosting, HTTPS, secrets, alerts and deploy smoke | environment examples, core/observability.py, scripts/deploy_smoke.py | settings, local deploy smoke | Provision separate environments and secrets, verify TLS, send sanitized staging event and wire post-deploy smoke |
-| F-94 | BLOCKED BY EXTERNAL DEPENDENCY | Daily recovery | docs/DEPLOYMENT_AND_HOSTING.md restore acceptance | Local synthetic restore only | Schedule encrypted backups and record isolated restore results |
-| F-06 | MANUAL OR ADMINISTRATIVE TASK | GitHub governance | .github/CODEOWNERS, issue templates | No remote changes | Supply authorized GitHub handles for M1 default, core and docs, M2 pipeline, M3 backend, M4 frontend. Create issues and require reviews and CI |
-| F-98 | COMPLETE | User guide, operations and decisions | docs/USER_CSV_UPLOAD_GUIDE.md, RUNBOOKS.md, ADR.md, DEPLOYMENT_AND_HOSTING.md | Document review against upload, worker and migration code | Rehearse before launch |
-| F-101 | COMPLETE | User guide, operations and decisions | docs/USER_CSV_UPLOAD_GUIDE.md, RUNBOOKS.md, ADR.md, DEPLOYMENT_AND_HOSTING.md | Document review against upload, worker and migration code | Rehearse before launch |
-| F-102 | COMPLETE | User guide, operations and decisions | docs/USER_CSV_UPLOAD_GUIDE.md, RUNBOOKS.md, ADR.md, DEPLOYMENT_AND_HOSTING.md | Document review against upload, worker and migration code | Rehearse before launch |
-| F-103 | COMPLETE | User guide, operations and decisions | docs/USER_CSV_UPLOAD_GUIDE.md, RUNBOOKS.md, ADR.md, DEPLOYMENT_AND_HOSTING.md | Document review against upload, worker and migration code | Rehearse before launch |
+| F-94 | BLOCKED BY EXTERNAL DEPENDENCY | Daily recovery | docs/guides/DEPLOYMENT_AND_HOSTING.md restore acceptance | Local synthetic restore only | Schedule encrypted backups and record isolated restore results |
+| F-06 | MANUAL OR ADMINISTRATIVE TASK | GitHub governance | .github/CODEOWNERS, issue templates | No remote changes | Supply authorized GitHub handles for M1 default and docs, M2 ML, M3 backend, M4 frontend, M5 shared core. Create issues and require reviews and CI |
+| F-98 | COMPLETE | User guide, operations and decisions | docs/guides/USER_CSV_UPLOAD_GUIDE.md, RUNBOOKS.md, ADR.md, DEPLOYMENT_AND_HOSTING.md | Document review against upload, worker and migration code | Rehearse before launch |
+| F-101 | COMPLETE | User guide, operations and decisions | docs/guides/USER_CSV_UPLOAD_GUIDE.md, RUNBOOKS.md, ADR.md, DEPLOYMENT_AND_HOSTING.md | Document review against upload, worker and migration code | Rehearse before launch |
+| F-102 | COMPLETE | User guide, operations and decisions | docs/guides/USER_CSV_UPLOAD_GUIDE.md, RUNBOOKS.md, ADR.md, DEPLOYMENT_AND_HOSTING.md | Document review against upload, worker and migration code | Rehearse before launch |
+| F-103 | COMPLETE | User guide, operations and decisions | docs/guides/USER_CSV_UPLOAD_GUIDE.md, RUNBOOKS.md, ADR.md, DEPLOYMENT_AND_HOSTING.md | Document review against upload, worker and migration code | Rehearse before launch |
 | F-104 | PARTIALLY COMPLETE | Presentation and demo | docs/DEMO_AND_VIVA_GUIDE.md | Script and outline review | Check final slides against schema and record fallback demo |
 | F-105 | PARTIALLY COMPLETE | Presentation and demo | docs/DEMO_AND_VIVA_GUIDE.md | Script and outline review | Check final slides against schema and record fallback demo |
 | F-106 | COMPLETE | Viva preparation | docs/DEMO_AND_VIVA_GUIDE.md | Reviewed leakage, isolation and signed target answers | Rehearse |
@@ -70,12 +70,12 @@ Source names refer to backend/app, its services and API routes, clv_core/models.
 | F-109 | PARTIALLY COMPLETE | Scheduled refresh | worker.enqueue_due_retrain_jobs, WorkspaceDatasetsCard | worker_retrain | Supply approved fresh-order source. Current jobs reuse saved upload |
 | F-110 | COMPLETE | Contact export | ColumnMappingForm, build_action_center, ActionCenterCard, lib/csv.ts | workspace_sharing, M7DatasetAndActionFlows, csv | Verify consent and vendor import before use |
 | F-111 | COMPLETE | Product summaries | csv_upload_service._summarize_top_products, summary_service | release_analytics, roadmap_sections_3_to_9 | Requires product mapping |
-| F-112 | COMPLETE | Shared workspace | db/rls.py, dataset_service, workspace members UI | workspace_sharing | Enable hosted Auth hook per docs/SUPABASE_AUTH_SETUP.md |
-| M2 / M1 | BLOCKED BY EXTERNAL DEPENDENCY | Offline regeneration | data-pipeline/rerun_local.py | test_rerun_local.py | Supply online_retail_II.xlsx and run the command in docs/data/second_dataset_validation.md. Review exports locally. |
+| F-112 | COMPLETE | Shared workspace | db/rls.py, dataset_service, workspace members UI | workspace_sharing | Enable hosted Auth hook per docs/guides/SUPABASE_AUTH_SETUP.md |
+| M2 / M1 | BLOCKED BY EXTERNAL DEPENDENCY | Offline regeneration | ml/src/rerun_local.py | test_rerun_local.py | Supply online_retail_II.xlsx and run the command in docs/data/second_dataset_validation.md. Review exports locally. |
 
 ## Local evidence and limitations
 
-The initial branch was qa-format-replacement at f0ceb50 with a clean tree. The working branch is roadmap-validation. The checkout uses frontend and data-pipeline, with no separate frontend/web or ml trees.
+The initial branch was qa-format-replacement at f0ceb50 with a clean tree. The working branch is roadmap-validation. Integration of upstream PRs #69 and #70 changed the active paths to frontend/web, backend/tests and ml/src.
 
 | Check | Result |
 |---|---|
@@ -92,7 +92,7 @@ The initial branch was qa-format-replacement at f0ceb50 with a clean tree. The w
 ## Release readiness
 
 - [ ] Attach the issue, replace CODEOWNERS placeholders with verified handles and verify branch checks.
-- [ ] Confirm the deployment and restore evidence in [the deployment guide](../DEPLOYMENT_AND_HOSTING.md), including API role and artifact access.
+- [ ] Confirm the deployment and restore evidence in [the deployment guide](../guides/DEPLOYMENT_AND_HOSTING.md), including API role and artifact access.
 - [ ] Resolve outstanding browser performance checks and rerun the complete CI matrix including Docker scans on the release commit.
 - [ ] Review signed benchmark exports, model provenance, real-data permissions and retention limits. Keep workbooks, credentials and pickled models out of Git.
 - [ ] Rehearse [the demo](../DEMO_AND_VIVA_GUIDE.md) on disposable accounts and record a fallback. Check screen recordings for identifiers and secrets.

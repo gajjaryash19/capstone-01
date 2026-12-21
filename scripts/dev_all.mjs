@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
-const FRONTEND_DIR = path.join(ROOT_DIR, 'frontend');
+const FRONTEND_DIR = path.join(ROOT_DIR, 'frontend', 'web');
 const VENV_DIR = path.join(ROOT_DIR, '.venv');
 const isWin = process.platform === 'win32';
 const NPM_CMD = isWin ? 'npm.cmd' : 'npm';
@@ -40,7 +40,7 @@ function ensureEnvFiles() {
   const feEnvExample = path.join(FRONTEND_DIR, '.env.example');
   if (!fs.existsSync(feEnv) && fs.existsSync(feEnvExample)) {
     fs.copyFileSync(feEnvExample, feEnv);
-    log('setup', 'Created frontend/.env from frontend/.env.example.');
+    log('setup', 'Created frontend/web/.env from frontend/web/.env.example.');
   }
 }
 
@@ -48,7 +48,7 @@ function ensureFrontendDeps() {
   const nodeModules = path.join(FRONTEND_DIR, 'node_modules');
   if (!fs.existsSync(nodeModules)) {
     log('setup', 'Installing frontend dependencies...');
-    runSync(NPM_CMD, ['--prefix', 'frontend', 'install']);
+    runSync(NPM_CMD, ['--prefix', 'frontend/web', 'install']);
   }
 }
 
@@ -111,7 +111,7 @@ async function main() {
     ]);
 
     log('frontend', `Starting frontend (${mode})...`);
-    const frontend = spawnService('frontend', NPM_CMD, ['--prefix', 'frontend', 'run', mode]);
+    const frontend = spawnService('frontend', NPM_CMD, ['--prefix', 'frontend/web', 'run', mode]);
 
     const shutdown = () => {
       log('setup', 'Shutting down backend and frontend...');

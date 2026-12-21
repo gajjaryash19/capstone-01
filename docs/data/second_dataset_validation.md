@@ -1,6 +1,6 @@
 # Second Dataset Cross-Business Validation (`F-46`)
 
-To verify that `clv_core` cleaning, leakage-free RFM feature snapshots, prediction intervals, and benchmarks work cleanly outside the UK `Online Retail II` workbook, `data-pipeline/validate_second_dataset.py` generates and evaluates a **synthetic** **EU B2B Specialty Store (EUR)** stress-test dataset (`np.random.default_rng(109)`, `2,043` transactions across `120` buyers in Germany, France, and the Netherlands, including signed returns).
+To verify that `clv_core` cleaning, leakage-free RFM feature snapshots, prediction intervals, and benchmarks work cleanly outside the UK `Online Retail II` workbook, `ml/src/validate_second_dataset.py` generates and evaluates a **synthetic** **EU B2B Specialty Store (EUR)** stress-test dataset (`np.random.default_rng(109)`, `2,043` transactions across `120` buyers in Germany, France, and the Netherlands, including signed returns).
 
 > **Note:** This validation uses deterministically generated synthetic data rather than a second real-world shop export. If your capstone evaluation requires a second real public business dataset, supply an external licensed CSV and run `clv_core` against it locally.
 
@@ -24,12 +24,12 @@ Save this JSON locally as mapping.json, changing the values to match the actual 
 Omit countryColumn if unavailable. From the repository root run
 
 ```sh
-python data-pipeline/validate_second_dataset.py --input /private/shop.csv --mapping /private/mapping.json
-python data-pipeline/validate_second_dataset.py
-python data-pipeline/rerun_local.py --input data/raw/online_retail_II.xlsx
+python ml/src/validate_second_dataset.py --input /private/shop.csv --mapping /private/mapping.json
+python ml/src/validate_second_dataset.py
+python ml/src/rerun_local.py --input data/raw/online_retail_II.xlsx
 ```
 
-The first command reports aggregate results in source units. An external input alone cannot prove independent provenance. Record sample counts, held-out errors against each baseline, interval coverage, rank and limitations. Missing metrics provide no evidence of generalization. The second command uses synthetic data only. The third regenerates the separate historical UCI benchmark under data-pipeline/exports/.
+The first command reports aggregate results in source units. An external input alone cannot prove independent provenance. Record sample counts, held-out errors against each baseline, interval coverage, rank and limitations. Missing metrics provide no evidence of generalization. The second command uses synthetic data only. The third regenerates the separate historical UCI benchmark under ml/data/exports/.
 
 ## Rolling evaluation
 

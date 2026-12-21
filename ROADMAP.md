@@ -21,7 +21,7 @@ This checklist tracks the original 39 groups. See the [feature audit](docs/testi
 
 - [x] **Remember column choices** (`F-27`): Save a store owner's CSV column mapping automatically so they do not have to pick columns again next month.
 - [x] **Warn about mixed currencies** (`F-28`): If one uploaded CSV mixes GBP and USD in a currency column, warn the user instead of quietly mixing numbers.
-- [ ] **Re-run the big Excel workbook locally** (`M2 / M1`): Regenerate the offline benchmark files in `data-pipeline/exports/` whenever a team member places the full UCI `online_retail_II.xlsx` file on their computer. *(Runner `data-pipeline/rerun_local.py` / `npm run pipeline:rerun` is ready; awaiting local `online_retail_II.xlsx` placement to regenerate committed exports.)*
+- [ ] **Re-run the big Excel workbook locally** (`M2 / M1`): Regenerate the offline benchmark files in `ml/data/exports/` whenever a team member places the full UCI `online_retail_II.xlsx` file on their computer. *(Runner `ml/src/rerun_local.py` / `npm run pipeline:rerun` is ready; awaiting local `online_retail_II.xlsx` placement to regenerate committed exports.)*
 
 ---
 
@@ -69,7 +69,7 @@ This checklist tracks the original 39 groups. See the [feature audit](docs/testi
 
 - [x] **Choose hosting & write it down** (`F-89`): Pick where the website, API server, background worker, and PostgreSQL database will live online.
 - [ ] **Live passwords, HTTPS & error alerts** (`F-88`, `F-90`, `F-91`, `F-92`, `F-93`): Set up separate `staging` and `production` environments, store all secrets only in hosting settings, enforce HTTPS, add Sentry error monitoring, and run a smoke test after every deploy (`F-87`). *(Env templates `.env.staging.example`, `.env.production.example`, Sentry hook `observability.py`, and `scripts/deploy_smoke.py` are implemented; provisioning live cloud accounts & secrets is manual.)*
-- [ ] **Daily backups & practice restore** (`F-94`): Turn on automatic daily database backups and test restoring one backup to be sure it works. *(Backup/restore procedures documented in `docs/DEPLOYMENT_AND_HOSTING.md`; scheduling on live Supabase project is manual.)*
+- [ ] **Daily backups & practice restore** (`F-94`): Turn on automatic daily database backups and test restoring one backup to be sure it works. *(Backup/restore procedures documented in `docs/guides/DEPLOYMENT_AND_HOSTING.md`; scheduling on live Supabase project is manual.)*
 
 ---
 
@@ -87,4 +87,4 @@ This checklist tracks the original 39 groups. See the [feature audit](docs/testi
 - [ ] **Automatic scheduled retraining** (`F-109`): Scheduled retraining reuses the latest successful CSV. Fresh order ingestion is still manual.
 - [x] **One-click email tool exports** (`F-110`): Export outreach lists formatted for email marketing tools.
 - [x] **Top product insights** (`F-111`): Highlight best-selling and high-return products when a product column is mapped.
-- [x] **Team sharing per workspace** (`F-112`): Let multiple people from the same shop log into the same store workspace. *(Enforces verified-email `viewer`/`editor` access across analytics/dataset APIs and PostgreSQL RLS via migration `0009_workspace_sharing_rls`, while keeping deletes, uploads, audit logs, and member management owner-only. For Supabase email/password logins, enable the Custom Access Token Hook in `docs/SUPABASE_AUTH_SETUP.md` so JWTs emit top-level `email_verified: true`.)*
+- [x] **Team sharing per workspace** (`F-112`): Let multiple people from the same shop log into the same store workspace. *(Enforces verified-email `viewer`/`editor` access across analytics/dataset APIs and PostgreSQL RLS via migration `0009_workspace_sharing_rls`, while keeping deletes, uploads, audit logs, and member management owner-only. For Supabase email/password logins, enable the Custom Access Token Hook in `docs/guides/SUPABASE_AUTH_SETUP.md` so JWTs emit top-level `email_verified: true`.)*
