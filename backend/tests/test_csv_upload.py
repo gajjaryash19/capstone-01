@@ -1,5 +1,8 @@
 from datetime import date, timedelta
 
+import pytest
+
+from backend.app.services.csv_upload_service import preview_csv
 from backend.tests.test_backend_contract import backend_db  # noqa: F401
 
 
@@ -158,3 +161,16 @@ def test_csv_analyze_short_history_falls_back_cleanly_and_404_unknown_job(backen
 
     missing_res = client.get("/api/v1/uploads/does-not-exist")
     assert missing_res.status_code == 404
+
+
+@pytest.mark.parametrize("sep", [",", ";", "\t", "|"])
+def test_preview_counts_logical_records_with_quoted_newlines(sep):
+    rows = [
+        ["client_id", "notes", "purchased_at", "order_total"],
+        ["A1", '"caf\u00e9\nsecond line"', "2025-05-01", "10"],
+        ["A2", '"a,b"', "2025-05-02", "-3"],
+    ]
+    payload = "\ufeff" + "\n".join(sep.join(row) for row in rows)
+    preview = preview_csv("orders.csv", payload)
+    assert preview.totalRows == len(preview.sampleRows) == 2
+    assert [row["notes"] for row in preview.sampleRows] == ["caf\u00e9\nsecond line", "a,b"]
