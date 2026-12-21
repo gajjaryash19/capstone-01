@@ -106,9 +106,18 @@ export function ActionCenterCard() {
   const contacts = new Map<string, string>()
   for (const row of activeRows) {
     const email = row.email?.trim()
-    if (email && /^(?![=+@-])[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) {
-      contacts.set(email.toLowerCase(), email)
-    }
+    if (!email || email.length > 254 || /^[=+@-]/.test(email)) continue
+    const [local, domain, ...extra] = email.split('@')
+    if (!local || local.length > 64 || !domain || extra.length > 0) continue
+    if (!local.split('.').every((part) => /^[a-z0-9!#$%&'*+/=?^_{|}~-]+$/i.test(part))) continue
+    const labels = domain.split('.')
+    if (
+      labels.length < 2 ||
+      labels.some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))
+    )
+      continue
+    const key = email.toLowerCase()
+    if (!contacts.has(key)) contacts.set(key, email)
   }
 
   const handleExportEmailCampaign = () => {

@@ -23,7 +23,12 @@ import { resetActiveDataset } from '@/features/datasets/useActiveDataset'
 import { ActionCenterCard } from '@/features/insights/components/ActionCenterCard'
 import { UploadValidationReportCard } from '@/features/data-upload/components/UploadValidationReportCard'
 import { LiveCustomerProfileView } from '@/features/customers/components/profile/LiveCustomerProfileView'
-import { mockDatasetsResponse, mockSummaryResponse, mockModelEvaluation } from '@/test/msw/handlers'
+import {
+  mockActionsResponse,
+  mockDatasetsResponse,
+  mockSummaryResponse,
+  mockModelEvaluation,
+} from '@/test/msw/handlers'
 import { server } from '@/test/msw/server'
 
 vi.mock('@/lib/supabase', () => ({
@@ -356,6 +361,45 @@ describe('M7 Workspace Dataset Switcher, Validation Report, Action Center, and S
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load contact queues')
     fireEvent.click(screen.getByText('Retry'))
     expect(await screen.findByText('Grace Hopper')).toBeInTheDocument()
+  })
+
+  it('exports only distinct usable contacts from the selected campaign queue', async () => {
+    const emails = [
+      ' buyer+vip@example.test ',
+      'BUYER+vip@example.test',
+      null,
+      '=x@example.test',
+      'a..b@example.test',
+      'buyer@-shop.test',
+      'x@example..test',
+      'x@shop.test\nother@shop.test',
+    ]
+    server.use(
+      http.get(API_BASE_URL + '/api/v1/actions', () =>
+        HttpResponse.json({
+          ...mockActionsResponse,
+          bestGoingQuiet: emails.map((email, i) => ({
+            ...mockActionsResponse.bestGoingQuiet[0],
+            customerId: String(i),
+            email,
+          })),
+        }),
+      ),
+    )
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    try {
+      wrapWithProviders(<ActionCenterCard />)
+      await screen.findByText(/1 unique email/)
+      fireEvent.click(screen.getByRole('button', { name: 'Email Tool Export' }))
+      const link = click.mock.contexts[0]
+      if (!(link instanceof HTMLAnchorElement)) throw new Error('Missing campaign download')
+      expect(decodeURIComponent(link.href.split(',')[1]).split('\n')).toEqual([
+        '"Email Address","Campaign Tag"',
+        '"buyer+vip@example.test","vyora_bestGoingQuiet"',
+      ])
+    } finally {
+      click.mockRestore()
+    }
   })
 
   it('exports the active action queue and updates the win-back simulation', async () => {
