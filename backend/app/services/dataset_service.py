@@ -719,6 +719,7 @@ def build_action_center(
         select(
             Customer.customer_id,
             Customer.name,
+            Customer.email,
             Customer.country,
             CustomerMetric.segment,
             CustomerMetric.churn_risk,
@@ -756,6 +757,7 @@ def build_action_center(
         recency = int(row.recency_days or 0)
 
         base_kwargs = {
+            "email": row.email if owner_id == user_id else None,
             "customerId": row.customer_id,
             "name": row.name,
             "country": row.country,

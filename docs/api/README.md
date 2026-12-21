@@ -43,3 +43,7 @@ Run the frontend with `npm --prefix frontend run dev`. See [`frontend/.env.examp
 - Backend setup and PostgreSQL-only runtime requirement: [`backend/README.md`](../../backend/README.md)
 - M2 export and import mapping: [`docs/data/output_contract.md`](../data/output_contract.md)
 - Migration and test commands: [`docs/testing/README.md`](../testing/README.md)
+
+## Action queue and evaluation additions
+
+GET /api/v1/actions returns nullable email on each queue item for the owner only. Collaborators receive null in this endpoint. Other customer detail permissions are unchanged. Treat these responses as private. GET /api/v1/model/evaluation keeps existing diagnostics.rollingWindows rows and may include trainingCutoff, evaluationStart, evaluationEndExclusive, bias and previous90Mae. See [window conventions](../data/second_dataset_validation.md).

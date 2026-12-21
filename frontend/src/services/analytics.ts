@@ -196,6 +196,11 @@ export interface ModelEvaluationDiagnostics {
     importance: number
   }>
   rollingWindows?: Array<{
+    trainingCutoff?: string
+    evaluationStart?: string
+    evaluationEndExclusive?: string
+    bias?: number
+    previous90Mae?: number
     window: string
     sampleCount: number
     mae: number
@@ -312,6 +317,7 @@ export interface WorkspaceMemberListResponse {
 }
 
 export interface ActionCustomerItem {
+  email?: string | null
   customerId: string
   name: string | null
   country: string | null

@@ -15,6 +15,7 @@ export interface CsvReportOptions {
   filenamePrefix: string
   headers: ReadonlyArray<string>
   rows: ReadonlyArray<ReadonlyArray<CsvCellValue>>
+  includeMetadata?: boolean
   summaryComment?: string
 }
 
@@ -33,12 +34,17 @@ export function buildCsvReportContent({
   title,
   headers,
   rows,
+  includeMetadata = true,
   summaryComment,
 }: Omit<CsvReportOptions, 'filenamePrefix'>): string {
   const lines = [
-    `# ${title}`,
-    `# Generated: ${new Date().toISOString()}`,
-    ...(summaryComment ? [`# ${summaryComment}`] : []),
+    ...(includeMetadata
+      ? [
+          `# ${title}`,
+          `# Generated: ${new Date().toISOString()}`,
+          ...(summaryComment ? [`# ${summaryComment}`] : []),
+        ]
+      : []),
     headers.map(escapeCsvCell).join(','),
     ...rows.map((row) => row.map(escapeCsvCell).join(',')),
   ]

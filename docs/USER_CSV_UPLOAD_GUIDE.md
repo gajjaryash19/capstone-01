@@ -24,3 +24,7 @@ Optional helpful columns:
 - Live progress runs through 6 stages: `Validating` -> `Cleaning` -> `Features` -> `Training` -> `Evaluating` -> `Saving`.
 - You can **Cancel** an active upload or **Retry** a failed/cancelled upload directly from the Upload page.
 - Use the **Dataset Switcher** in the top header to switch between your store uploads and the read-only demo dataset, or visit **Profile & Settings** to rename datasets, set auto-retrain cadence, view your **Activity Log**, invite teammates, or delete your workspace data.
+
+## Campaign exports
+
+Use the optional Customer Email field only with authorized data. Review the suggested mapping and clear it when contact processing is unnecessary. In Insights choose a queue and check the unique address count. The owner can download Email Address and Campaign Tag for the displayed queue (up to 20 rows). The import skips blank addresses, obvious malformed or formula-prefixed values and case-insensitive duplicates. The check cannot confirm deliverability or permission. Apply consent and suppression lists before sending. Keep downloads private and remove them after import.

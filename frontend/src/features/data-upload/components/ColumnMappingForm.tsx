@@ -232,6 +232,12 @@ export function ColumnMappingForm({
         {renderSelect('map-country', 'Country', mapping.countryColumn, (val) =>
           onChangeMapping((m) => ({ ...m, countryColumn: val })),
         )}
+        {renderSelect(
+          'map-email',
+          'Customer Email (authorized contacts only)',
+          mapping.customerEmailColumn,
+          (val) => onChangeMapping((m) => ({ ...m, customerEmailColumn: val })),
+        )}
         {renderSelect('map-name', 'Customer Name', mapping.customerNameColumn, (val) =>
           onChangeMapping((m) => ({ ...m, customerNameColumn: val })),
         )}
