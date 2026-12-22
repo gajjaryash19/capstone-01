@@ -8,14 +8,8 @@
 
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import type Lenis from 'lenis'
-import {
-  initSmoothScroll,
-  destroySmoothScroll,
-  getSmoothScroll,
-  isTouchOrMobileDevice,
-  prefersReducedMotion,
-  type SmoothScrollOptions,
-} from './lenis'
+import { canUseSmoothWheelScroll, isTouchOrMobileDevice, prefersReducedMotion } from './device'
+import type { SmoothScrollOptions } from './lenis'
 import { SmoothScrollContext, type SmoothScrollContextValue } from './useSmoothScroll'
 
 export interface SmoothScrollProviderProps {
@@ -32,21 +26,25 @@ export function SmoothScrollProvider({
   const isMobile = useMemo(() => isTouchOrMobileDevice(), [])
   const isReducedMotion = useMemo(() => prefersReducedMotion(), [])
   const pendingTarget = useRef<MutationObserver | null>(null)
+  const engine = useRef<typeof import('./lenis') | null>(null)
 
   useEffect(() => () => pendingTarget.current?.disconnect(), [])
 
   useEffect(() => {
-    if (!enabled) {
-      destroySmoothScroll()
-      return
-    }
-
-    initSmoothScroll(options)
+    if (!enabled || isReducedMotion || !canUseSmoothWheelScroll()) return
+    let cancelled = false
+    void import('./lenis').then((module) => {
+      if (cancelled) return
+      engine.current = module
+      module.initSmoothScroll(options)
+    })
 
     return () => {
-      destroySmoothScroll()
+      cancelled = true
+      engine.current?.destroySmoothScroll()
+      engine.current = null
     }
-  }, [enabled, options])
+  }, [enabled, isReducedMotion, options])
 
   const contextValue = useMemo<SmoothScrollContextValue>(
     () => ({
@@ -56,7 +54,7 @@ export function SmoothScrollProvider({
         scrollOptions?: Parameters<Lenis['scrollTo']>[1],
       ) => {
         pendingTarget.current?.disconnect()
-        const active = getSmoothScroll()
+        const active = engine.current?.getSmoothScroll()
         if (active) {
           active.scrollTo(target, scrollOptions)
         } else if (typeof window !== 'undefined') {

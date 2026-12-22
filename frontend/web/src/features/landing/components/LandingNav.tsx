@@ -2,7 +2,7 @@ import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { m, AnimatePresence } from 'motion/react'
-import { gsap } from '@/lib/motion/gsap'
+import { useDesktopGsap } from '../useDesktopGsap'
 import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
 import { prefersReducedMotion } from '@/lib/motion/device'
 import { prefetchRoute } from '@/lib/router/prefetch'
@@ -47,11 +47,12 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
   }, [menuOpen])
 
   const { scrollTo, isReducedMotion } = useSmoothScroll()
+  const gsap = useDesktopGsap()
   const { user, isLoading } = useAuth()
   const { resolvedTheme } = useTheme()
 
   useLayoutEffect(() => {
-    if (!headerRef.current) return
+    if (!headerRef.current || !gsap) return
 
     if (prefersReducedMotion() || startedRevealedRef.current) {
       gsap.set(headerRef.current, { opacity: 1, y: 0, clearProps: 'transform,opacity' })
@@ -71,7 +72,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
       ease: 'vyoraEditorial',
       clearProps: 'transform',
     })
-  }, [isRevealed])
+  }, [gsap, isRevealed])
 
   useEffect(() => {
     let rafId = 0

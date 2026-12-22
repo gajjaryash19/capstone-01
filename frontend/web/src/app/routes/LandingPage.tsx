@@ -1,10 +1,13 @@
-import { useState, useCallback } from 'react'
+import { lazy, useState, useCallback } from 'react'
 import { LandingView } from '@/features/landing/LandingView'
 import { SmoothScrollProvider } from '@/lib/motion/SmoothScrollProvider'
-import { VyoraLoader } from '@/components/brand/VyoraLoader'
 import { shouldRenderInitialLoader } from '@/components/brand/loaderState'
 import { SceneCurtainHold, SceneRedirect } from '@/experience/SceneRedirect'
 import { useAuth } from '@/context/AuthContext'
+
+const VyoraLoader = lazy(() =>
+  import('@/components/brand/VyoraLoader').then((m) => ({ default: m.VyoraLoader })),
+)
 
 export function LandingPage() {
   const { user, isLoading, authEvent, authError } = useAuth()
@@ -22,7 +25,8 @@ export function LandingPage() {
   })
 
   // Start revealed only if loader won't render (session already loaded, mobile/touch, or reduced motion)
-  const [isRevealed, setIsRevealed] = useState<boolean>(() => !shouldRenderInitialLoader())
+  const [showLoader] = useState(() => shouldRenderInitialLoader())
+  const [isRevealed, setIsRevealed] = useState(!showLoader)
   const [isFieldReady, setIsFieldReady] = useState<boolean>(false)
 
   const handleReveal = useCallback(() => {
@@ -58,7 +62,7 @@ export function LandingPage() {
         crossOrigin="anonymous"
       />
       <div className="min-h-svh bg-background text-foreground">
-        <VyoraLoader onReveal={handleReveal} fieldReady={isFieldReady} />
+        {showLoader && <VyoraLoader onReveal={handleReveal} fieldReady={isFieldReady} />}
         <LandingView isRevealed={isRevealed} onHeroFieldReady={handleFieldReady} />
       </div>
     </SmoothScrollProvider>

@@ -1,5 +1,4 @@
 import { lazy, startTransition, Suspense, useEffect, useState } from 'react'
-import { ScrollTrigger } from '@/lib/motion/gsap'
 import { LandingNav } from './components/LandingNav'
 import { LandingHero } from './components/LandingHero'
 import { FloatingScrollIndicator } from '@/components/ui/FloatingScrollIndicator'
@@ -86,8 +85,11 @@ export function LandingView({ isRevealed = true, onHeroFieldReady }: LandingView
     let cancelled = false
     const timer = window.setTimeout(() => {
       if (cancelled) return
-      ScrollTrigger.sort()
-      ScrollTrigger.refresh()
+      void import('@/lib/motion/gsap').then(({ ScrollTrigger }) => {
+        if (cancelled) return
+        ScrollTrigger.sort()
+        ScrollTrigger.refresh()
+      })
     }, 180)
     return () => {
       cancelled = true

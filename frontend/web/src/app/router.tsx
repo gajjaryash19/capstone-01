@@ -15,6 +15,9 @@ if (
   (window.location.pathname === '/' || window.location.pathname === '')
 ) {
   routeLoaders.landing()
+} else if (typeof window !== 'undefined' && window.location.pathname === '/login') {
+  routeLoaders.authLayout()
+  routeLoaders.login()
 }
 
 const LandingPage = lazy(() =>
@@ -74,7 +77,20 @@ function CustomerRedirect() {
 }
 
 function RouterSuspenseFallback() {
-  const { pathname } = useLocation()
+  const { pathname, key } = useLocation()
+  // A direct mobile visit has no previous scene to cover. Keep the live
+  // loading announcement without constructing and animating two panels.
+  if (
+    key === 'default' &&
+    (pathname === '/' || pathname === '/login') &&
+    window.matchMedia('(max-width: 768px)').matches
+  ) {
+    return (
+      <div role="status" className="grid min-h-svh place-items-center text-foreground-muted">
+        Loading Vyora…
+      </div>
+    )
+  }
   // Let VyoraLoader own the initial landing curtain on '/' without stacking another veil
   if ((pathname === '/' || pathname === '') && shouldRenderInitialLoader()) {
     return null
