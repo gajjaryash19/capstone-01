@@ -1,5 +1,7 @@
 # M2 Work Summary
 
+> **22 December 2026 update**. The [verified v2 rerun](model_evaluation_report.md) supersedes the historical export status and remaining workbook action below. All 15 exports passed validation. The backend dry run reconciled 5,852 forecasts without committing database changes.
+
 **Role:** M2 — data cleaning, customer features, forecasting, evaluation, and M3 data handoff.
 
 **Current repository state:** The M2 policy, model comparison, rolling evaluation, gains/lift, sensitivity analysis, provenance, documentation, and tests were implemented on `feature/m2-approved-modeling` and merged through PR #55. Later project changes moved the shared implementation into `clv_core/` and the offline scripts into `ml/`. The active checkout is `feature/m2-final-artifacts`, created from the latest pulled `main`; no commit or push has been made from it. `main` remains untouched by this work session.

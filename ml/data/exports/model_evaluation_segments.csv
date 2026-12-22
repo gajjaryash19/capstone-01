@@ -1,57 +1,85 @@
 stage,model,segment_type,segment,n_customers,mae,rmse,bias
-validation,RandomForestRegressor,recency,0-30d,1054,592.9324,2069.7768,-135.1172
-validation,RandomForestRegressor,recency,31-90d,922,281.6962,498.4056,37.8577
-validation,RandomForestRegressor,recency,91-180d,712,267.5728,791.4865,15.2516
-validation,RandomForestRegressor,recency,>180d,2220,118.3232,264.9375,27.9557
-validation,RandomForestRegressor,frequency,1 order,1544,109.7695,218.4336,39.6765
-validation,RandomForestRegressor,frequency,2-4 orders,1805,190.782,541.9074,14.515
-validation,RandomForestRegressor,frequency,5+ orders,1559,528.5557,1744.1315,-78.2861
-validation,baseline_prev90,recency,0-30d,1054,705.3584,2235.2066,125.8241
-validation,baseline_prev90,recency,31-90d,922,322.3532,495.6179,121.4335
-validation,baseline_prev90,recency,91-180d,712,192.2343,829.4239,-191.3878
-validation,baseline_prev90,recency,>180d,2220,57.0953,266.9418,-57.066
-validation,baseline_prev90,frequency,1 order,1544,82.9586,335.7377,19.0399
-validation,baseline_prev90,frequency,2-4 orders,1805,183.2236,580.8779,2.1008
-validation,baseline_prev90,frequency,5+ orders,1559,542.3176,1853.7527,-33.0749
-validation,baseline_rate,recency,0-30d,1054,669.2137,1721.4754,244.6976
-validation,baseline_rate,recency,31-90d,922,390.7802,780.1163,255.0346
-validation,baseline_rate,recency,91-180d,712,351.9628,813.3794,187.7988
-validation,baseline_rate,recency,>180d,2220,184.6548,375.3715,123.1926
-validation,baseline_rate,frequency,1 order,1544,167.8031,402.703,120.2198
-validation,baseline_rate,frequency,2-4 orders,1805,260.6719,553.2064,152.2727
-validation,baseline_rate,frequency,5+ orders,1559,639.2437,1533.3968,282.0924
-validation,baseline_zero,recency,0-30d,1054,1050.3468,4305.7183,-1047.8992
-validation,baseline_zero,recency,31-90d,922,279.0534,601.6008,-278.2165
-validation,baseline_zero,recency,91-180d,712,190.5682,828.8186,-189.7217
-validation,baseline_zero,recency,>180d,2220,57.0654,266.9388,-57.036
-validation,baseline_zero,frequency,1 order,1544,47.371,205.8673,-47.3102
-validation,baseline_zero,frequency,2-4 orders,1805,132.2676,562.8745,-131.7655
-validation,baseline_zero,frequency,5+ orders,1559,843.386,3571.3205,-841.4494
-test,RandomForestRegressor,recency,0-30d,949,954.2411,4252.066,-457.2276
-test,RandomForestRegressor,recency,31-90d,954,493.7894,1406.7916,-225.7973
-test,RandomForestRegressor,recency,91-180d,872,298.8406,583.0788,-121.0504
-test,RandomForestRegressor,recency,>180d,2478,150.4581,372.3608,-52.3318
-test,RandomForestRegressor,frequency,1 order,1576,130.8919,325.338,-38.2268
-test,RandomForestRegressor,frequency,2-4 orders,1896,252.6949,1377.7638,-83.685
-test,RandomForestRegressor,frequency,5+ orders,1781,743.7839,2989.8002,-373.746
-test,baseline_prev90,recency,0-30d,949,1079.9683,4582.8589,-252.0409
-test,baseline_prev90,recency,31-90d,954,548.6199,1355.7944,-150.6352
-test,baseline_prev90,recency,91-180d,872,311.0439,707.1943,-310.5953
-test,baseline_prev90,recency,>180d,2478,119.9743,385.0005,-119.1181
-test,baseline_prev90,frequency,1 order,1576,113.5274,354.8833,-55.4636
-test,baseline_prev90,frequency,2-4 orders,1896,245.5102,1302.9504,-102.9939
-test,baseline_prev90,frequency,5+ orders,1781,826.7228,3272.3305,-374.0706
-test,baseline_rate,recency,0-30d,949,942.65,3991.9042,-328.2109
-test,baseline_rate,recency,31-90d,954,515.3049,1656.8267,-1.8906
-test,baseline_rate,recency,91-180d,872,333.8868,669.2043,19.5065
-test,baseline_rate,recency,>180d,2478,198.337,461.1704,43.8472
-test,baseline_rate,frequency,1 order,1576,168.2173,380.5404,35.1907
-test,baseline_rate,frequency,2-4 orders,1896,303.795,1588.4053,43.9565
-test,baseline_rate,frequency,5+ orders,1781,745.4789,2768.1349,-183.2761
-test,baseline_zero,recency,0-30d,949,1620.4969,7041.5216,-1619.4325
-test,baseline_zero,recency,31-90d,954,638.9499,1855.2635,-636.7063
-test,baseline_zero,recency,91-180d,872,309.2419,704.4405,-308.7933
-test,baseline_zero,recency,>180d,2478,119.8569,384.9228,-119.0007
-test,baseline_zero,frequency,1 order,1576,103.9083,342.1198,-103.8612
-test,baseline_zero,frequency,2-4 orders,1896,223.8816,1305.1363,-222.4551
-test,baseline_zero,frequency,5+ orders,1781,1193.6187,5176.4899,-1191.9993
+validation,RandomForestRegressor,recency,0-30d,1054,591.2026,2050.803,-130.6149
+validation,RandomForestRegressor,recency,31-90d,922,283.5293,493.3811,42.6944
+validation,RandomForestRegressor,recency,91-180d,712,267.9286,795.7256,17.0467
+validation,RandomForestRegressor,recency,>180d,2220,119.6616,265.6583,29.5562
+validation,RandomForestRegressor,frequency,1 order,1544,111.3351,218.2808,41.8325
+validation,RandomForestRegressor,frequency,2-4 orders,1805,192.6644,543.9303,15.2776
+validation,RandomForestRegressor,frequency,5+ orders,1559,526.8088,1728.3896,-72.3011
+validation,GradientBoostingRegressor,recency,0-30d,1054,614.0405,2545.704,-304.619
+validation,GradientBoostingRegressor,recency,31-90d,922,256.8087,457.5788,-57.3378
+validation,GradientBoostingRegressor,recency,91-180d,712,233.2004,782.6905,-55.8638
+validation,GradientBoostingRegressor,recency,>180d,2220,98.9635,257.7907,3.5949
+validation,GradientBoostingRegressor,frequency,1 order,1544,90.6173,202.6903,14.9354
+validation,GradientBoostingRegressor,frequency,2-4 orders,1805,163.1574,522.0655,-32.8326
+validation,GradientBoostingRegressor,frequency,5+ orders,1559,535.7932,2126.8204,-237.0273
+validation,TwoStepBuySpend,recency,0-30d,1054,626.7739,2545.2936,-255.9712
+validation,TwoStepBuySpend,recency,31-90d,922,270.9313,452.8524,3.1958
+validation,TwoStepBuySpend,recency,91-180d,712,250.1736,759.0314,-2.334
+validation,TwoStepBuySpend,recency,>180d,2220,118.2652,259.02,30.8314
+validation,TwoStepBuySpend,frequency,1 order,1544,113.7002,215.8361,46.5992
+validation,TwoStepBuySpend,frequency,2-4 orders,1805,187.2796,513.0097,16.4486
+validation,TwoStepBuySpend,frequency,5+ orders,1559,537.202,2123.454,-193.5228
+validation,baseline_prev90,recency,0-30d,1054,706.4034,2236.5677,126.3912
+validation,baseline_prev90,recency,31-90d,922,323.4269,496.6521,121.6955
+validation,baseline_prev90,recency,91-180d,712,192.539,829.6451,-191.6925
+validation,baseline_prev90,recency,>180d,2220,57.2411,267.277,-57.2117
+validation,baseline_prev90,frequency,1 order,1544,83.1216,335.9146,19.1394
+validation,baseline_prev90,frequency,2-4 orders,1805,183.6587,581.2977,2.2389
+validation,baseline_prev90,frequency,5+ orders,1559,543.3408,1854.9557,-33.1417
+validation,baseline_rate,recency,0-30d,1054,671.2765,1722.5839,246.5407
+validation,baseline_rate,recency,31-90d,922,392.6526,781.4923,256.2568
+validation,baseline_rate,recency,91-180d,712,353.8077,814.5061,189.6111
+validation,baseline_rate,recency,>180d,2220,185.7082,376.144,124.2276
+validation,baseline_rate,frequency,1 order,1544,168.6387,403.2202,121.0308
+validation,baseline_rate,frequency,2-4 orders,1805,261.9623,554.0344,153.4803
+validation,baseline_rate,frequency,5+ orders,1559,641.7666,1534.7142,284.1614
+validation,baseline_zero,recency,0-30d,1054,1051.9287,4308.4546,-1049.4774
+validation,baseline_zero,recency,31-90d,922,280.0504,603.4806,-279.2135
+validation,baseline_zero,recency,91-180d,712,190.8729,829.0396,-190.0264
+validation,baseline_zero,recency,>180d,2220,57.2112,267.274,-57.1818
+validation,baseline_zero,frequency,1 order,1544,47.458,206.0299,-47.3972
+validation,baseline_zero,frequency,2-4 orders,1805,132.5342,563.1696,-132.0321
+validation,baseline_zero,frequency,5+ orders,1559,844.997,3573.7343,-843.0579
+test,RandomForestRegressor,recency,0-30d,949,966.937,4305.5069,-454.6839
+test,RandomForestRegressor,recency,31-90d,954,498.0002,1429.5074,-228.3689
+test,RandomForestRegressor,recency,91-180d,872,300.5046,588.4025,-124.4606
+test,RandomForestRegressor,recency,>180d,2478,152.5847,378.6721,-51.3514
+test,RandomForestRegressor,frequency,1 order,1576,132.6809,328.1874,-38.3279
+test,RandomForestRegressor,frequency,2-4 orders,1896,255.0519,1389.4486,-84.4831
+test,RandomForestRegressor,frequency,5+ orders,1781,752.4857,3031.6133,-373.1345
+test,GradientBoostingRegressor,recency,0-30d,949,945.295,4254.6833,-643.9672
+test,GradientBoostingRegressor,recency,31-90d,954,518.4067,1455.6739,-328.8044
+test,GradientBoostingRegressor,recency,91-180d,872,298.4786,618.0767,-177.6281
+test,GradientBoostingRegressor,recency,>180d,2478,141.9554,366.3051,-70.5537
+test,GradientBoostingRegressor,frequency,1 order,1576,125.7419,326.5167,-57.1253
+test,GradientBoostingRegressor,frequency,2-4 orders,1896,239.9913,1330.6327,-126.4772
+test,GradientBoostingRegressor,frequency,5+ orders,1781,758.2769,3029.0742,-519.2015
+test,TwoStepBuySpend,recency,0-30d,949,964.9168,4369.8094,-616.8941
+test,TwoStepBuySpend,recency,31-90d,954,484.9711,1247.5493,-263.6074
+test,TwoStepBuySpend,recency,91-180d,872,301.3972,590.6532,-120.767
+test,TwoStepBuySpend,recency,>180d,2478,150.1846,361.6125,-51.7685
+test,TwoStepBuySpend,frequency,1 order,1576,135.6458,321.774,-31.6957
+test,TwoStepBuySpend,frequency,2-4 orders,1896,243.1345,1285.715,-89.3207
+test,TwoStepBuySpend,frequency,5+ orders,1781,751.5911,3083.803,-477.934
+test,baseline_prev90,recency,0-30d,949,1084.8991,4584.8582,-250.0978
+test,baseline_prev90,recency,31-90d,954,550.7694,1357.5869,-152.0714
+test,baseline_prev90,recency,91-180d,872,312.3804,709.1983,-311.9318
+test,baseline_prev90,recency,>180d,2478,120.9601,386.9188,-120.104
+test,baseline_prev90,frequency,1 order,1576,114.589,357.5712,-56.3683
+test,baseline_prev90,frequency,2-4 orders,1896,246.6947,1303.5266,-103.8367
+test,baseline_prev90,frequency,5+ orders,1781,830.3272,3274.2443,-374.1328
+test,baseline_rate,recency,0-30d,949,942.3923,3991.9737,-325.714
+test,baseline_rate,recency,31-90d,954,517.6211,1658.0291,-2.3306
+test,baseline_rate,recency,91-180d,872,335.2076,670.537,19.4547
+test,baseline_rate,recency,>180d,2478,199.6258,462.5152,43.8567
+test,baseline_rate,frequency,1 order,1576,169.4852,382.5929,34.7914
+test,baseline_rate,frequency,2-4 orders,1896,305.1334,1588.7779,43.9583
+test,baseline_rate,frequency,5+ orders,1781,746.4755,2768.566,-181.8421
+test,baseline_zero,recency,0-30d,949,1621.1922,7039.1248,-1620.1278
+test,baseline_zero,recency,31-90d,954,641.5375,1857.1507,-639.3762
+test,baseline_zero,recency,91-180d,872,310.5784,706.4523,-310.1299
+test,baseline_zero,recency,>180d,2478,120.8427,386.8415,-119.9865
+test,baseline_zero,frequency,1 order,1576,104.9376,345.1344,-104.8905
+test,baseline_zero,frequency,2-4 orders,1896,225.0162,1305.7673,-223.5897
+test,baseline_zero,frequency,5+ orders,1781,1195.2826,5175.102,-1193.7072
