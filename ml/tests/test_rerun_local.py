@@ -76,6 +76,10 @@ def test_rerun_pipeline_executes_clean_and_modeling_on_local_xlsx(tmp_path, monk
     monkeypatch.setattr(config, "EXPORT_DIR", export_dir)
     monkeypatch.setattr(config, "DOCS_DATA_DIR", docs_dir)
 
+    def checkout_state():
+        return {"code_commit": "abc123", "code_worktree_dirty": (docs_dir / "data_quality_report.md").exists()}
+
+    monkeypatch.setattr(rerun_local.modeling, "_git_provenance", checkout_state)
     summary = rerun_local.rerun_pipeline(
         input_path=str(wb_path),
         generated_on="2026-12-18",
@@ -94,4 +98,7 @@ def test_rerun_pipeline_executes_clean_and_modeling_on_local_xlsx(tmp_path, monk
     assert (docs_dir / "model_evaluation_report.md").is_file()
     model_run = json.loads((export_dir / "model_run.json").read_text(encoding="utf-8"))
     assert model_run["generated_on"] == "2026-12-18"
+    assert checkout_state()["code_worktree_dirty"]
+    assert model_run["code_worktree_dirty"] is False
+    assert model_run["code_commit"] == "abc123"
     assert model_run["policy_status"] == config.POLICY_STATUS
