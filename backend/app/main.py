@@ -53,9 +53,12 @@ class RequestIdMiddleware:
 
         scope.setdefault("state", {})["request_id"] = req_id
         token = request_id_ctx.set(req_id)
+        status = 500
 
         async def send_with_request_id(message):
+            nonlocal status
             if message["type"] == "http.response.start":
+                status = message["status"]
                 raw_headers = list(message.get("headers", ()))
                 present = {name.lower() for name, _ in raw_headers}
                 if b"x-request-id" not in present:
@@ -66,6 +69,9 @@ class RequestIdMiddleware:
         try:
             await self.app(scope, receive, send_with_request_id)
         finally:
+            # Log only the route template. Raw paths and queries may contain customer data.
+            route = getattr(scope.get("route"), "path", "<unmatched>")
+            logger.info("HTTP %s %s %s", scope["method"], route, status)
             request_id_ctx.reset(token)
 
 
@@ -153,7 +159,6 @@ def create_app(app_settings: Settings = settings) -> FastAPI:
 
     @application.get("/")
     def root():
-        logger.info("Root endpoint accessed")
         return {"message": f"{app_settings.app_name} is running"}
 
     return application

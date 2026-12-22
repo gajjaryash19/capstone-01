@@ -76,7 +76,7 @@ async def handle_unhandled_exception(
     logger.error(
         "Unhandled server exception on %s %s (%s)",
         request.method,
-        request.url.path,
+        getattr(request.scope.get("route"), "path", "<unmatched>"),
         type(exc).__name__,
     )
 

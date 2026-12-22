@@ -55,6 +55,32 @@ def test_system_endpoint():
     assert data["status"] == "healthy"
 
 
+def test_access_logs_correlate_without_exposing_customer_paths_or_query_strings(caplog):
+    import logging
+    from backend.app.main import create_app
+
+    application = create_app()
+
+    @application.get("/shop/{buyer}")
+    def shop(buyer: str):
+        raise RuntimeError("private")
+
+    with caplog.at_level(logging.INFO), TestClient(application, raise_server_exceptions=False) as test_client:
+        for url, status, template in (
+            ("/health?query=private", 200, "/health"),
+            ("/unknown-private", 404, "<unmatched>"),
+            ("/shop/private", 500, "/shop/{buyer}"),
+        ):
+            caplog.clear()
+            response = test_client.get(url)
+            assert response.status_code == status
+            records = [r for r in caplog.records if r.name.startswith("backend.app")]
+            assert any(r.getMessage() == f"HTTP GET {template} {status}" for r in records)
+            for record in records:
+                assert record.request_id == response.headers["x-request-id"]
+                assert "private" not in record.getMessage()
+
+
 def test_unhandled_error_keeps_request_id_without_leaking_to_next_request():
     from backend.app.main import create_app
     from backend.app.core.logging import request_id_ctx

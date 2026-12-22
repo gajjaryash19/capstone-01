@@ -39,10 +39,15 @@ def main(worker_host: str, dataset_name: str) -> None:
     base = "http://127.0.0.1:8000"
     request = Request(
         base + "/api/v1/uploads/analyze", data=json.dumps(payload).encode(),
-        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "X-Request-ID": "compose-upload",
+        },
     )
     with urlopen(request, timeout=10) as response:
         assert response.status == 202
+        assert response.headers["X-Request-ID"] == "compose-upload"
         key = json.load(response)["jobId"]
 
     deadline = time.monotonic() + 180
