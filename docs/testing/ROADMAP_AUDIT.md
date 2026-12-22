@@ -1,8 +1,8 @@
 # Vyora roadmap audit
 
-The supplied roadmap contains 39 unchecked groups covering 61 unique feature IDs plus one unnumbered workbook task. After local and CI verification 31 groups meet every listed criterion. Grouped IDs use the order of the supplied descriptions where the document gives no separate definition. Complete refers to the stated local deliverable. Hosted configuration is assessed separately.
+The supplied roadmap contains 39 groups covering 61 unique feature IDs plus one unnumbered workbook task. After local and CI verification 31 groups meet every listed criterion. Grouped IDs use the order of the supplied descriptions where the document gives no separate definition. Complete refers to the stated local deliverable. Hosted configuration is assessed separately.
 
-46 complete, 4 partially complete, 0 implemented but unverified, 8 blocked by external dependency, 3 manual or administrative tasks, 0 missing. These totals cover the 61 numbered IDs. The separate workbook task also passed.
+48 complete, 2 partially complete, 0 implemented but unverified, 8 blocked by external dependency, 3 manual or administrative tasks, 0 missing. These totals cover the 61 numbered IDs. The separate workbook task also passed.
 
 The original checkout already included owner isolation, worker publication, signed model evaluation, saved mappings, analytics, CI checks, hosting notes and presentation material. The main discrepancies were two holdouts labeled rolling, synthetic-only validation, missing campaign addresses, lookup cache keys, retained retraining copies, an optional monitoring SDK absent from the image and lower coverage floors.
 
@@ -57,13 +57,13 @@ Source names refer to backend/app, its services and API routes, clv_core/models.
 | F-92 | BLOCKED BY EXTERNAL DEPENDENCY | Hosting, HTTPS, secrets, alerts and deploy smoke | environment examples, core/observability.py, scripts/deploy_smoke.py | settings, local deploy smoke | Provision separate environments and secrets, verify TLS, send sanitized staging event and wire post-deploy smoke |
 | F-93 | BLOCKED BY EXTERNAL DEPENDENCY | Hosting, HTTPS, secrets, alerts and deploy smoke | environment examples, core/observability.py, scripts/deploy_smoke.py | settings, local deploy smoke | Provision separate environments and secrets, verify TLS, send sanitized staging event and wire post-deploy smoke |
 | F-94 | BLOCKED BY EXTERNAL DEPENDENCY | Daily recovery | docs/guides/DEPLOYMENT_AND_HOSTING.md restore acceptance | Local synthetic restore only | Schedule encrypted backups and record isolated restore results |
-| F-06 | MANUAL TASK | GitHub governance | .github/CODEOWNERS, issue templates | Administrator review required | Supply authorized GitHub handles for M1 default and docs, M2 ML, M3 backend, M4 frontend, M5 shared core. Create issues and require reviews and CI |
+| F-06 | MANUAL TASK | GitHub governance | .github/CODEOWNERS, issue templates | GitHub reports protected main with no check contexts in the branch summary | Supply authorized GitHub handles for M1 default and docs, M2 ML, M3 backend, M4 frontend, M5 shared core. Create issues and require reviews and CI |
 | F-98 | COMPLETE AND VERIFIED | User guide, operations and decisions | docs/guides/USER_CSV_UPLOAD_GUIDE.md, RUNBOOKS.md, ADR.md, DEPLOYMENT_AND_HOSTING.md | Document review against upload, worker and migration code | Rehearse before launch |
 | F-101 | COMPLETE AND VERIFIED | User guide, operations and decisions | docs/guides/USER_CSV_UPLOAD_GUIDE.md, RUNBOOKS.md, ADR.md, DEPLOYMENT_AND_HOSTING.md | Document review against upload, worker and migration code | Rehearse before launch |
 | F-102 | COMPLETE AND VERIFIED | User guide, operations and decisions | docs/guides/USER_CSV_UPLOAD_GUIDE.md, RUNBOOKS.md, ADR.md, DEPLOYMENT_AND_HOSTING.md | Document review against upload, worker and migration code | Rehearse before launch |
 | F-103 | COMPLETE AND VERIFIED | User guide, operations and decisions | docs/guides/USER_CSV_UPLOAD_GUIDE.md, RUNBOOKS.md, ADR.md, DEPLOYMENT_AND_HOSTING.md | Document review against upload, worker and migration code | Rehearse before launch |
-| F-104 | PARTIALLY COMPLETE | Presentation and demo | docs/DEMO_AND_VIVA_GUIDE.md | Script and outline review | Check final slides against schema and record fallback demo |
-| F-105 | PARTIALLY COMPLETE | Presentation and demo | docs/DEMO_AND_VIVA_GUIDE.md | Script and outline review | Check final slides against schema and record fallback demo |
+| F-104 | COMPLETE AND VERIFIED | Presentation | docs/demo/index.html | Slide layout, PDF pagination and forecast values | Rehearse on presentation hardware |
+| F-105 | COMPLETE AND VERIFIED | Fallback demo | docs/demo/workflow.webm | Chromium playback and simulated sign-in, upload, export and customer inspection | Rehearse on presentation hardware |
 | F-106 | COMPLETE AND VERIFIED | Viva preparation | docs/DEMO_AND_VIVA_GUIDE.md | Reviewed leakage, isolation and signed target answers | Rehearse |
 | F-107 | MANUAL TASK | Release | CHANGELOG.md, CITATION.cff | No release performed | Confirm license, approvals, CI and tag v1.0.0 |
 | F-108 | COMPLETE AND VERIFIED | Win-back scenario | ActionCenterCard simulatedRecoveredSales | M7DatasetAndActionFlows | Scenario assumption only |
@@ -106,5 +106,5 @@ The initial branch was qa-format-replacement at f0ceb50 with a clean tree. The w
 - [ ] Confirm the deployment and restore evidence in [the deployment guide](../guides/DEPLOYMENT_AND_HOSTING.md), including API role and artifact access.
 - [ ] Resolve outstanding browser performance checks and rerun the complete CI matrix including Docker scans on the release commit.
 - [ ] Review signed benchmark exports, model provenance, real-data permissions and retention limits. Keep workbooks, credentials and pickled models out of Git.
-- [ ] Rehearse [the demo](../DEMO_AND_VIVA_GUIDE.md) on disposable accounts and record a fallback. Check screen recordings for identifiers and secrets.
+- [ ] Rehearse [the demo](../DEMO_AND_VIVA_GUIDE.md) on presentation hardware using disposable accounts. The offline fallback uses synthetic records.
 - [ ] Review license and attribution, approve the changelog and obtain explicit authority before tagging, publishing or deploying.

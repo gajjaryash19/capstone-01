@@ -75,9 +75,9 @@ This checklist tracks the original 39 groups. See the [feature audit](docs/testi
 
 ## 8. Team Organization, Final Guides & Presentation
 
-- [ ] **Track work in GitHub Issues & protect `main`** (`F-06`): Move these tasks into GitHub Issues and require reviews/passing checks before merging to `main`. *(GitHub repository settings are managed on GitHub.com.)*
+- [ ] **Track work in GitHub Issues & protect `main`** (`F-06`): GitHub marks `main` protected. Confirm required reviews and named checks, replace placeholder owners and track outstanding tasks in Issues. *(GitHub repository settings are managed on GitHub.com.)*
 - [x] **Finish short project notes & guides** (`F-98`, `F-101`, `F-102`, `F-103`): Complete simple user CSV upload instructions, system recovery runbooks, and short decision notes (ADRs) explaining key choices.
-- [ ] **Presentation slides, live demo & Q&A prep** (`F-104`, `F-105`, `F-106`, `F-107`): Slide outline, five-minute script and viva answers are available. Verify the actual slides, record the fallback demo and obtain release approval.
+- [ ] **Presentation slides, live demo & Q&A prep** (`F-104`, `F-105`, `F-106`, `F-107`): [Slides, PDF, recorded sample workflow and viva notes](docs/DEMO_AND_VIVA_GUIDE.md) are verified. Release approval remains open.
 
 ---
 
