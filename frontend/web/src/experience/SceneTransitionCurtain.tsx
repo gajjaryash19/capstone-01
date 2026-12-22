@@ -75,9 +75,10 @@ function applyKeyframeToElement(el: HTMLElement, frame: Keyframe) {
   }
 }
 
-const waitTwoFrames = (): Promise<void> =>
+const waitTwoFrames = (signal: AbortSignal): Promise<void> =>
   new Promise((resolve) => {
     requestAnimationFrame(() => {
+      if (signal.aborted) return resolve()
       requestAnimationFrame(() => resolve())
     })
   })
@@ -271,15 +272,32 @@ export const SceneTransitionCurtain = forwardRef<
     waiters.forEach((cb) => cb())
   }, [])
 
+  const lifetime = useRef<AbortController | null>(null)
+  useLayoutEffect(() => {
+    const controller = new AbortController()
+    lifetime.current = controller
+    const holds = activeHoldsRef.current
+    const waiters = holdReleaseCallbacksRef.current
+    return () => {
+      controller.abort()
+      holds.clear()
+      waiters.splice(0).forEach((release) => release())
+    }
+  }, [])
+
   const awaitSettledDestination = useCallback(async () => {
+    const signal = lifetime.current?.signal
+    if (!signal || signal.aborted) return false
     for (let pass = 0; pass < 4; pass++) {
       const capturedPromise = preloadPromiseRef.current
       await Promise.all([capturedPromise, waitForActiveHolds()])
+      if (signal.aborted) return false
       if (capturedPromise === preloadPromiseRef.current && activeHoldsRef.current.size === 0) {
         break
       }
     }
-    await waitTwoFrames()
+    await waitTwoFrames(signal)
+    return !signal.aborted
   }, [waitForActiveHolds])
 
   useImperativeHandle(
@@ -393,7 +411,7 @@ export const SceneTransitionCurtain = forwardRef<
 
         if (activeHoldsRef.current.size === 0 && curtainPhaseRef.current === 'holding') {
           void (async () => {
-            await awaitSettledDestination()
+            if (!(await awaitSettledDestination())) return
             if (activeHoldsRef.current.size === 0 && curtainPhaseRef.current === 'holding') {
               revealEntryModeRef.current = 'from-cover'
               setPhase('revealing')
@@ -569,7 +587,7 @@ export const SceneTransitionCurtain = forwardRef<
             if (typeof window !== 'undefined') {
               window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
             }
-            await awaitSettledDestination()
+            if (!(await awaitSettledDestination())) return
             if (cancelled) return
             revealEntryModeRef.current = 'from-cover'
             if (curtainPhaseRef.current === 'covering') {
