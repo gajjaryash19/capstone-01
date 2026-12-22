@@ -145,6 +145,7 @@ jobs:
       - name: Verify external training, API responsiveness and shared model storage
         env:
           COMPOSE_PROJECT_NAME: vyoraci
+          SUPABASE_URL: http://127.0.0.1:8000
         run: |
           export SUPABASE_JWT_SECRET="$(openssl rand -hex 32)"
           trap 'docker compose down -v' EXIT
