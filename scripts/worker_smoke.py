@@ -16,7 +16,7 @@ from backend.app.db.models import ModelRun, UploadJob
 from backend.app.db.session import SessionLocal
 
 
-def main(worker_host: str) -> None:
+def main(worker_host: str, dataset_name: str) -> None:
     assert settings.use_external_worker and settings.supabase_jwt_secret
     owner = "worker-smoke"
     token = jwt.encode(
@@ -31,7 +31,7 @@ def main(worker_host: str) -> None:
             day = date(2023, 1, 1) + timedelta(days=step * 40 + buyer % 7)
             rows.append(f"B{buyer},{day},I{buyer}-{step},{buyer + step + 1}")
     payload = {
-        "filename": "worker.csv", "datasetName": "Worker smoke", "csvText": "\n".join(rows),
+        "filename": "worker.csv", "datasetName": dataset_name, "csvText": "\n".join(rows),
         "currency": "GBP", "horizonDays": 90,
         "mapping": {"customerId": "cid", "invoiceDate": "dt", "invoiceId": "inv",
                     "amountMode": "line_total", "amountColumn": "amt"},
@@ -69,4 +69,4 @@ def main(worker_host: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "Worker smoke")

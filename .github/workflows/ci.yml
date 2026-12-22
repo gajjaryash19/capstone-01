@@ -142,19 +142,38 @@ jobs:
           test "$BACKEND_SIZE" -le 1610612736 || (echo "ERROR: Backend image exceeded 1.5 GiB budget" && exit 1)
           test "$FRONTEND_SIZE" -le 209715200 || (echo "ERROR: Frontend image exceeded 200 MiB budget" && exit 1)
 
-      - name: Verify external training, API responsiveness and shared model storage
+      - name: Set up Node.js for the Compose browser test
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/web/package-lock.json
+
+      - name: Install the pinned browser test dependencies
+        working-directory: frontend/web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Verify worker publication and browser dataset management in Compose
         env:
           COMPOSE_PROJECT_NAME: vyoraci
           SUPABASE_URL: http://127.0.0.1:8000
+          VITE_SUPABASE_URL: http://127.0.0.1:8000
+          VITE_API_BASE_URL: http://127.0.0.1:8000
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_disposable_key_123456
         run: |
           export SUPABASE_JWT_SECRET="$(openssl rand -hex 32)"
           trap 'docker compose down -v' EXIT
           for service in migrate api worker; do
             docker tag vyora-backend:ci "vyoraci-$service"
           done
-          docker compose up --no-build --wait --wait-timeout 150 api worker
+          docker tag vyora-frontend:ci vyoraci-web
+          docker compose up --no-build --wait --wait-timeout 150 web worker
           worker_host=$(docker compose exec -T worker hostname)
           docker compose exec -T api python - "$worker_host" < scripts/worker_smoke.py
+          docker compose exec -T api python - "$worker_host" "Second shop" < scripts/worker_smoke.py
+          node frontend/web/e2e/stack-smoke.mjs
 
       - name: Scan backend Docker image for critical vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
