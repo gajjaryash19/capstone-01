@@ -68,6 +68,8 @@ def test_access_logs_correlate_without_exposing_customer_paths_or_query_strings(
     with caplog.at_level(logging.INFO), TestClient(application, raise_server_exceptions=False) as test_client:
         for url, status, template in (
             ("/health?query=private", 200, "/health"),
+            ("/api/v1/health?query=private", 200, "/api/v1/health"),
+            ("/api/v1/customers/private", 401, "/api/v1/customers/{customer_id}"),
             ("/unknown-private", 404, "<unmatched>"),
             ("/shop/private", 500, "/shop/{buyer}"),
         ):

@@ -71,6 +71,13 @@ class RequestIdMiddleware:
         finally:
             # Log only the route template. Raw paths and queries may contain customer data.
             route = getattr(scope.get("route"), "path", "<unmatched>")
+            # FastAPI can expose the child router's template without its include prefix.
+            if (
+                scope["path"].startswith("/api/v1/")
+                and route.startswith("/")
+                and not route.startswith("/api/v1/")
+            ):
+                route = "/api/v1" + route
             logger.info("HTTP %s %s %s", scope["method"], route, status)
             request_id_ctx.reset(token)
 
