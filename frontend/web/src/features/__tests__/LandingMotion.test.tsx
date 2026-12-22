@@ -24,7 +24,9 @@ it('activates desktop motion on resize and removes the media listener on unmount
 })
 
 it('scrolls to the latest pending anchor and cancels outstanding work on unmount', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 768px)' }))
   const { result, unmount } = renderHook(useSmoothScroll, { wrapper: SmoothScrollProvider })
+  expect(result.current.isMobile).toBe(true)
   const anchor = (id: string) => {
     const el = document.createElement('div')
     el.id = id

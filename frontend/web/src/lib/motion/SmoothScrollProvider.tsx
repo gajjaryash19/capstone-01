@@ -32,6 +32,9 @@ export function SmoothScrollProvider({
 
   useEffect(() => {
     if (!enabled || isReducedMotion || !canUseSmoothWheelScroll()) return
+    // Lenis observes both document and viewport dimensions. Keep native
+    // scrolling in environments that cannot supply those measurements.
+    if (typeof ResizeObserver === 'undefined') return
     let cancelled = false
     void import('./lenis').then((module) => {
       if (cancelled) return
