@@ -615,6 +615,19 @@ test.describe('Vyora E2E core deployment and user flows', () => {
     expect(pageErrors).toEqual([])
   })
 
+  test('a first mobile tap reaches the lazy sandbox', async ({ page }) => {
+    await setupVyoraMocks(page, { fullName: 'Ada Lovelace', hasCompletedUpload: false })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    const sandbox = page.locator('#sandbox')
+    const button = page.getByRole('button', { name: 'Try Live Sandbox' })
+    await expect(button).toBeVisible()
+    await expect(sandbox).toHaveCount(0)
+    await button.click()
+    await expect(sandbox).toBeInViewport()
+  })
+
   test('verifies multi-viewport layout, light/dark themes, keyboard navigation, and reduced-motion modes', async ({
     page,
   }) => {

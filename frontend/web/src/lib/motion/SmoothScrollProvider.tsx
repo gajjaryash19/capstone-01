@@ -6,7 +6,7 @@
  * on touch viewports or when prefers-reduced-motion is active.
  */
 
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import type Lenis from 'lenis'
 import {
   initSmoothScroll,
@@ -31,6 +31,9 @@ export function SmoothScrollProvider({
 }: SmoothScrollProviderProps) {
   const isMobile = useMemo(() => isTouchOrMobileDevice(), [])
   const isReducedMotion = useMemo(() => prefersReducedMotion(), [])
+  const pendingTarget = useRef<MutationObserver | null>(null)
+
+  useEffect(() => () => pendingTarget.current?.disconnect(), [])
 
   useEffect(() => {
     if (!enabled) {
@@ -52,6 +55,7 @@ export function SmoothScrollProvider({
         target: number | string | HTMLElement,
         scrollOptions?: Parameters<Lenis['scrollTo']>[1],
       ) => {
+        pendingTarget.current?.disconnect()
         const active = getSmoothScroll()
         if (active) {
           active.scrollTo(target, scrollOptions)
@@ -59,8 +63,18 @@ export function SmoothScrollProvider({
           if (typeof target === 'number') {
             window.scrollTo({ top: target, behavior: isReducedMotion ? 'instant' : 'smooth' })
           } else if (typeof target === 'string') {
-            const el = document.querySelector(target)
-            el?.scrollIntoView({ behavior: isReducedMotion ? 'instant' : 'smooth' })
+            const scrollWhenMounted = () => {
+              const el = document.querySelector(target)
+              if (!el) return false
+              pendingTarget.current?.disconnect()
+              el.scrollIntoView({ behavior: isReducedMotion ? 'instant' : 'smooth' })
+              return true
+            }
+            // A tap can beat the lazy section's network request.
+            if (!scrollWhenMounted()) {
+              pendingTarget.current = new MutationObserver(scrollWhenMounted)
+              pendingTarget.current.observe(document.body, { childList: true, subtree: true })
+            }
           } else if (target instanceof HTMLElement) {
             target.scrollIntoView({ behavior: isReducedMotion ? 'instant' : 'smooth' })
           }
