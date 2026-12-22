@@ -1,8 +1,8 @@
 # Vyora roadmap audit
 
-The supplied roadmap contains 39 unchecked groups covering 61 unique feature IDs plus one unnumbered workbook task. After local verification 27 groups meet every listed criterion. Grouped IDs use the order of the supplied descriptions where the document gives no separate definition. Complete refers to the stated local deliverable. Hosted configuration is assessed separately.
+The supplied roadmap contains 39 unchecked groups covering 61 unique feature IDs plus one unnumbered workbook task. After local and CI verification 31 groups meet every listed criterion. Grouped IDs use the order of the supplied descriptions where the document gives no separate definition. Complete refers to the stated local deliverable. Hosted configuration is assessed separately.
 
-42 complete, 6 partially complete, 2 implemented but unverified, 8 blocked by external dependency, 3 manual or administrative task, 0 missing.
+46 complete, 4 partially complete, 0 implemented but unverified, 8 blocked by external dependency, 3 manual or administrative tasks, 0 missing. These totals cover the 61 numbered IDs. The separate workbook task also passed.
 
 The original checkout already included owner isolation, worker publication, signed model evaluation, saved mappings, analytics, CI checks, hosting notes and presentation material. The main discrepancies were two holdouts labeled rolling, synthetic-only validation, missing campaign addresses, lookup cache keys, retained retraining copies, an optional monitoring SDK absent from the image and lower coverage floors.
 
@@ -18,8 +18,8 @@ Source names refer to backend/app, its services and API routes, clv_core/models.
 | F-27 | COMPLETE AND VERIFIED | Saved mappings | csv_upload_service.save_column_mapping_preset, ColumnMappingForm | security_and_upload_enhancements | None |
 | F-28 | COMPLETE AND VERIFIED | Mixed currencies | csv_upload_service.preview_csv, UploadValidationReportCard | security_and_upload_enhancements | Warning only. No currency conversion |
 | F-29 | COMPLETE AND VERIFIED | Background training | worker.process_one_queued_job, routes/uploads.py | worker_retrain, release_worker | Enable external worker in hosting |
-| F-82 | IMPLEMENTED BUT UNVERIFIED | Container isolation | docker-compose.yml worker, backend/Dockerfile | release_worker tests process only | Run Compose with Docker and verify shared artifact volume and API responsiveness |
-| F-84 | IMPLEMENTED BUT UNVERIFIED | Container isolation | docker-compose.yml worker, backend/Dockerfile | release_worker tests process only | Run Compose with Docker and verify shared artifact volume and API responsiveness |
+| F-82 | COMPLETE AND VERIFIED | Container isolation | docker-compose.yml, scripts/worker_smoke.py | Actions [51048872557](https://github.com/gajjaryash19/capstone-01/actions/runs/51048872557) | Health probes during processing, worker hostname, artifact size and SHA-256 checked from the API |
+| F-84 | COMPLETE AND VERIFIED | Container isolation | docker-compose.yml, scripts/worker_smoke.py | Actions [51048872557](https://github.com/gajjaryash19/capstone-01/actions/runs/51048872557) | Health probes during processing, worker hostname, artifact size and SHA-256 checked from the API |
 | F-30 | COMPLETE AND VERIFIED | Progress stages | csv_upload_service._update_job_stage, models._notify | release_worker, CsvUploadComponents | Short histories may omit evaluation |
 | F-31 | COMPLETE AND VERIFIED | Artifacts and run history | csv_upload_service.process_csv_upload_job, evaluation_service, EvaluationDiagnosticsSection | release_storage, worker_retrain, roadmap_sections_3_to_9 | Check hosted artifact persistence |
 | F-32 | COMPLETE AND VERIFIED | Artifacts and run history | csv_upload_service.process_csv_upload_job, evaluation_service, EvaluationDiagnosticsSection | release_storage, worker_retrain, roadmap_sections_3_to_9 | Check hosted artifact persistence |
@@ -35,13 +35,13 @@ Source names refer to backend/app, its services and API routes, clv_core/models.
 | F-43 | COMPLETE AND VERIFIED | Drivers and insufficient history | models.compute_permutation_drivers, LiveCustomerProfileView | release_analytics, LiveCustomerProfileView | None |
 | F-44 | COMPLETE AND VERIFIED | Drivers and insufficient history | models.compute_permutation_drivers, LiveCustomerProfileView | release_analytics, LiveCustomerProfileView | None |
 | F-47 | COMPLETE AND VERIFIED | Drift warnings | drift_service.detect_upload_drift, csv_upload_service | release_analytics | Requires comparable prior upload |
-| F-46 | BLOCKED BY EXTERNAL DEPENDENCY | Independent validation | validate_second_dataset.run_validation | phase3_analytics, roadmap_sections_3_to_9 | Supply authorized real history and provenance. Follow docs/data/second_dataset_validation.md |
-| F-50 | PARTIALLY COMPLETE | Request correlation | main.py send_with_request_id, core/logging.py RequestIdFilter | roadmap_sections_3_to_9 | HTTP 500 regression covered in test_api. Verify hosted access logs |
+| F-46 | BLOCKED BY EXTERNAL DEPENDENCY | Independent validation | validate_second_dataset.run_validation | phase3_analytics, roadmap_sections_3_to_9 | The dunnhumby sample is simulated. Supply authorized real history and provenance. Follow docs/data/second_dataset_validation.md |
+| F-50 | COMPLETE AND VERIFIED | Request correlation | main.py, core/logging.py | test_api, Actions [51050722606](https://github.com/gajjaryash19/capstone-01/actions/runs/51050722606) | Correlates container access log and response. Local 200, 401, 404 and 500 cases verify sanitized templates |
 | F-52 | COMPLETE AND VERIFIED | OpenAPI sync | scripts/check_openapi.py, docs/api/openapi.json | openapi_check | None |
 | F-53 | COMPLETE AND VERIFIED | Safe server CSV | routes/datasets.py, CustomersDirectoryView | release_boundaries, workspace_sharing | None |
 | F-54 | COMPLETE AND VERIFIED | Dashboard cache | summary_service, invalidate_owner_summary_cache | release_boundaries, workspace_sharing | None |
 | F-70 | MANUAL TASK | Owner usability | docs/testing/SHOP_OWNER_SESSIONS.md | No participant data | Recruit 3 to 5 owners and fix and retest top five observed issues |
-| F-72 | PARTIALLY COMPLETE | Dataset management | frontend/web/e2e/app-flows.spec.ts, WorkspaceDatasetsCard | workspace_sharing, M7DatasetAndActionFlows | Use disposable Auth and API for full browser run. Current browser intercepts HTTP |
+| F-72 | COMPLETE AND VERIFIED | Dataset management | frontend/web/e2e/stack-smoke.mjs | Compose and Chromium, Actions 51048872557 | Two real worker jobs, switch, save currency, reload, delete, reload. External identity simulated |
 | F-75 | COMPLETE AND VERIFIED | Backend and frontend coverage | .github/workflows/ci.yml | pytest and Vitest coverage | Monitor 80 and 70 percent floors |
 | F-76 | COMPLETE AND VERIFIED | Backend and frontend coverage | .github/workflows/ci.yml | pytest and Vitest coverage | Monitor 80 and 70 percent floors |
 | F-77 | COMPLETE AND VERIFIED | Contract fuzzing | docs/api/openapi.json, CI pytest | openapi_contract_fuzz | None |
@@ -71,7 +71,7 @@ Source names refer to backend/app, its services and API routes, clv_core/models.
 | F-110 | COMPLETE AND VERIFIED | Contact export | ColumnMappingForm, build_action_center, ActionCenterCard, lib/csv.ts | workspace_sharing, M7DatasetAndActionFlows, csv | Verify consent and vendor import before use |
 | F-111 | COMPLETE AND VERIFIED | Product summaries | csv_upload_service._summarize_top_products, summary_service | release_analytics, roadmap_sections_3_to_9 | Requires product mapping |
 | F-112 | COMPLETE AND VERIFIED | Shared workspace | db/rls.py, dataset_service, workspace members UI | workspace_sharing | Enable hosted Auth hook per docs/guides/SUPABASE_AUTH_SETUP.md |
-| M2 / M1 | BLOCKED BY EXTERNAL DEPENDENCY | Offline regeneration | ml/src/rerun_local.py | test_rerun_local.py | Supply online_retail_II.xlsx and run the command in docs/data/second_dataset_validation.md. Review exports locally. |
+| M2 / M1 | COMPLETE AND VERIFIED | Offline regeneration | ml/src/rerun_local.py | 15 exports, 5,852 predictions, 48 metric rows | See [measured results](../data/model_evaluation_report.md) and [validation](FINAL_VALIDATION.md) |
 
 ## Integration after upstream PRs #69 and #70
 

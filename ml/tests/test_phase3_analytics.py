@@ -91,6 +91,7 @@ def test_external_validation_rolling_origins(tmp_path):
     raw.to_csv(path, index=False)
     result = run_validation(path, mapping)
     assert not result["synthetic"]
+    assert result["provenance"] == "external_unverified"
     folds = result["rolling_windows"][:-2]
     assert len(folds) == 3
     for fold in folds:
@@ -102,3 +103,31 @@ def test_external_validation_rolling_origins(tmp_path):
     raw.loc[raw.order_dt >= folds[0]["evaluationEndExclusive"], "net_eur"] = "-99"
     raw.to_csv(path, index=False)
     assert run_validation(path, mapping)["rolling_windows"][0] == folds[0]
+
+
+def test_external_simulation_retains_synthetic_label(tmp_path):
+    from validate_second_dataset import build_second_retail_dataset, run_validation
+
+    path = tmp_path / "simulation.csv"
+    build_second_retail_dataset().to_csv(path, index=False)
+    mapping = dict(customerId="buyer_id", invoiceDate="order_dt", invoiceId="order_ref",
+                   amountMode="line_total", amountColumn="net_eur")
+    report = run_validation(path, mapping, synthetic_input=True)
+    assert report["synthetic"] is True
+    assert report["provenance"] == "declared_synthetic"
+    assert report["test_mae_by_model"]["RandomForestRegressor.MAE"] > 0
+
+
+@pytest.mark.parametrize("dates", [[], [pd.NaT]])
+def test_target_window_requires_observable_dates(dates):
+    lines = pd.DataFrame({"invoice_date": pd.to_datetime(dates)})
+    with pytest.raises(ValueError, match="incomplete"):
+        features.check_target_is_observed(lines, pd.Timestamp("2024-02-01"), horizon_days=29)
+
+
+def test_target_window_includes_last_day_of_leap_month():
+    cutoff = pd.Timestamp("2024-02-01")
+    lines = pd.DataFrame({"invoice_date": pd.to_datetime(["2024-02-28", "2024-02-29"])})
+    with pytest.raises(ValueError, match="incomplete"):
+        features.check_target_is_observed(lines.iloc[:1], cutoff, horizon_days=29)
+    features.check_target_is_observed(lines, cutoff, horizon_days=29)

@@ -49,4 +49,4 @@ See [`../docs/data/data_policy.md`](../docs/data/data_policy.md), [`../docs/data
 
 ## Committed Exports Note
 
-The files in `ml/data/exports/` are measured historical artifacts from a previously supplied UCI Online Retail II workbook (run `m2-rf-v1`). The original raw workbook is excluded from Git; regenerating exports requires placing `online_retail_II.xlsx` locally. Online user CSV uploads execute the identical `clv_core/` logic inside `backend/app/worker.py`.
+The files in `ml/data/exports/` contain the 22 December 2026 UCI Online Retail II benchmark (`m2-rf-v2`, approved M1 cleaning policy). See the [evaluation report](../docs/data/model_evaluation_report.md) for the three candidate models, baselines, rolling results and cleaning sensitivity. Keep the original workbook outside Git. Online CSV uploads use the shared `clv_core/` package through `backend/app/worker.py`.

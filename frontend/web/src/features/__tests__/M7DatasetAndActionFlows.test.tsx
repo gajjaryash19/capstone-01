@@ -428,6 +428,67 @@ describe('M7 Workspace Dataset Switcher, Validation Report, Action Center, and S
     expect(screen.getByText('+\u00a333.00')).toBeInTheDocument()
   })
 
+  it('keeps shared viewer datasets readable without editing or deletion controls', async () => {
+    const item = {
+      ...mockDatasetsResponse.datasets[0],
+      ownerId: 'another-owner',
+      name: 'Shared orders',
+      isDemo: false,
+      isEditable: false,
+    }
+    server.use(
+      http.get(API_BASE_URL + '/api/v1/datasets', () =>
+        HttpResponse.json({ ...mockDatasetsResponse, datasets: [item] }),
+      ),
+    )
+    wrapWithProviders(<WorkspaceDatasetsCard />)
+    expect(await screen.findByText('Shared orders')).toBeVisible()
+    expect(screen.getByText(/read-only/i)).toBeVisible()
+    expect(screen.queryByLabelText('Currency for Shared orders')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /Save Dataset Settings|Delete Dataset/i }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('preserves the currency selection after a failed save and clears the alert on retry', async () => {
+    const user = userEvent.setup()
+    const item = {
+      ...mockDatasetsResponse.datasets[0],
+      name: 'Retry store',
+      currency: 'GBP',
+      isDemo: false,
+      isEditable: true,
+    }
+    const requests: string[] = []
+    server.use(
+      http.get(API_BASE_URL + '/api/v1/datasets', () =>
+        HttpResponse.json({ ...mockDatasetsResponse, datasets: [item] }),
+      ),
+      http.patch(API_BASE_URL + '/api/v1/datasets/:datasetId', async ({ request }) => {
+        const { currency } = (await request.json()) as { currency: string }
+        requests.push(currency)
+        if (requests.length === 1)
+          return HttpResponse.json(
+            { error: { code: 'CONFLICT', message: 'Please retry' } },
+            { status: 409 },
+          )
+        return HttpResponse.json({ ...item, currency })
+      }),
+    )
+    wrapWithProviders(<WorkspaceDatasetsCard />)
+    const select = await screen.findByLabelText('Currency for Retry store')
+    await user.selectOptions(select, 'USD')
+    const save = screen.getByRole('button', { name: 'Save Dataset Settings' })
+    await user.click(save)
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(select).toHaveValue('USD')
+    expect(screen.queryByText('Dataset settings saved.')).not.toBeInTheDocument()
+    await user.click(save)
+    expect(await screen.findByText('Dataset settings saved.')).toBeVisible()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(requests).toEqual(['USD', 'USD'])
+  })
+
   it('allows shared editors to edit settings without offering owner deletion', async () => {
     server.use(
       http.get(API_BASE_URL + '/api/v1/datasets', () =>

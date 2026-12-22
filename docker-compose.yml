@@ -91,6 +91,8 @@ services:
       SENTRY_DSN: ${SENTRY_DSN:-}
       SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0.1}
       ENVIRONMENT: ${ENVIRONMENT:-production}
+      CORS_ORIGINS: ${DOCKER_CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173,http://127.0.0.1:5173}
+      ALLOW_LOCAL_CORS: ${ALLOW_LOCAL_CORS:-true}
       MODEL_ARTIFACTS_DIR: /app/data/model_artifacts
     volumes:
       - vyora_artifacts:/app/data/model_artifacts

@@ -348,7 +348,9 @@ def tidy(df):
     return df.sort_values("customer_id").reset_index(drop=True)
 
 
-def run(generated_on):
+def run(generated_on, *, provenance=None):
+    if provenance is None:
+        provenance = _git_provenance()
     lines = features.load_clean_lines()
     last_date = lines["invoice_date"].max()
 
@@ -436,7 +438,6 @@ def run(generated_on):
         .sort_values("importance", ascending=False).round(4).to_csv(out / "feature_importance.csv", index=False)
 
     data_hash = _file_sha256(config.CLEAN_LINES_CSV)
-    provenance = _git_provenance()
     run_identity = "|".join((
         config.MODEL_VERSION, config.POLICY_VERSION, final_cutoff.date().isoformat(),
         data_hash, provenance.get("code_commit") or "unknown", str(config.RANDOM_STATE),
@@ -579,7 +580,7 @@ def write_evaluation_report(evaluation, metadata, rolling_evaluation, rolling_su
         "",
         "## Cleaning sensitivity",
         "",
-        "Each alternate is a one-factor-at-a-time rerun on the fixed final cutoff. Cohort size can change as a rule changes eligibility; compare both metrics and sample counts. The approved-proposed policy keeps negative-quantity lines where unit price is positive and retains within-sheet duplicates.",
+        "Each alternate is a one-factor-at-a-time rerun on the fixed final cutoff. Cohort size can change as a rule changes eligibility; compare both metrics and sample counts. The approved policy keeps negative-quantity lines where unit price is positive and retains within-sheet duplicates.",
         "",
         "| Scenario | Model | Customers | MAE (GBP) | Δ MAE vs primary | RMSE (GBP) | Δ RMSE vs primary |",
         "|---|---|---:|---:|---:|---:|---:|",
@@ -598,7 +599,7 @@ def write_evaluation_report(evaluation, metadata, rolling_evaluation, rolling_su
         "",
         "The model candidates are evaluated for review; Random Forest remains the production forecast until results and a selection rule are approved. The two-step model estimates purchase probability multiplied by signed revenue conditional on a purchase. Segments and churn labels, where present in the application, are rule-based rather than trained AI predictions.",
         "",
-        "The forecasts are for one historical retailer and do not prove marketing impact. Customers first purchasing after a cutoff are outside that cutoff's prediction cohort. Cleaning rules and outputs remain provisional until approved by the project owners.",
+        "The forecasts are for one historical retailer and do not prove marketing impact. Customers first purchasing after a cutoff are outside that cutoff's prediction cohort. The approved cleaning policy applies to this benchmark.",
         "",
     ])
     config.DOCS_DATA_DIR.mkdir(parents=True, exist_ok=True)

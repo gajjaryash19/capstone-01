@@ -43,102 +43,100 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   return (
     <div className="min-h-dvh flex flex-col lg:flex-row bg-background text-foreground antialiased selection:bg-accent selection:text-accent-foreground">
       {/* Left Sculptural Analyst Gallery Panel */}
-      <section
-        aria-label="Vyora overview"
-        className="hidden lg:flex lg:w-[48%] xl:w-[50%] relative overflow-hidden flex-col justify-between p-10 xl:p-14 border-r border-border bg-surface text-foreground select-none transition-colors"
-      >
-        {/* Top Bar */}
-        <div className="relative z-10 flex items-center justify-between">
-          <Link
-            to="/"
-            onPointerEnter={() => prefetchRoute('landing')}
-            className="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full py-1 px-1.5 hover:opacity-80 transition-opacity"
-            aria-label="Vyora Home"
-          >
-            <VyoraStaticLogo variant="primary" size="sm" />
-          </Link>
+      {isDesktopPanel && (
+        <section
+          aria-label="Vyora overview"
+          className="hidden lg:flex lg:w-[48%] xl:w-[50%] relative overflow-hidden flex-col justify-between p-10 xl:p-14 border-r border-border bg-surface text-foreground select-none transition-colors"
+        >
+          {/* Top Bar */}
+          <div className="relative z-10 flex items-center justify-between">
+            <Link
+              to="/"
+              onPointerEnter={() => prefetchRoute('landing')}
+              className="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full py-1 px-1.5 hover:opacity-80 transition-opacity"
+              aria-label="Vyora Home"
+            >
+              <VyoraStaticLogo variant="primary" size="sm" />
+            </Link>
 
-          <Link
-            to="/"
-            onPointerEnter={() => prefetchRoute('landing')}
-            className="group inline-flex items-center gap-2 rounded-full border border-border bg-background px-4 py-1.5 text-xs font-medium text-foreground-muted transition-colors hover-fine:hover:text-foreground hover-fine:hover:border-accent/50 outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ArrowLeft
-              className="h-3.5 w-3.5 transition-transform duration-200 hover-fine:group-hover:-translate-x-0.5"
-              aria-hidden="true"
-            />
-            <span>Homepage</span>
-          </Link>
-        </div>
+            <Link
+              to="/"
+              onPointerEnter={() => prefetchRoute('landing')}
+              className="group inline-flex items-center gap-2 rounded-full border border-border bg-background px-4 py-1.5 text-xs font-medium text-foreground-muted transition-colors hover-fine:hover:text-foreground hover-fine:hover:border-accent/50 outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ArrowLeft
+                className="h-3.5 w-3.5 transition-transform duration-200 hover-fine:group-hover:-translate-x-0.5"
+                aria-hidden="true"
+              />
+              <span>Homepage</span>
+            </Link>
+          </div>
 
-        {/* Centerpiece Masked DotGrid V Emblem (mounted strictly on lg+ viewports) */}
-        <div className="relative z-10 flex-1 flex items-center justify-center py-6">
-          <div className="relative aspect-square w-[clamp(240px,28vw,390px)]">
-            <Suspense fallback={<div className="h-full w-full" />}>
-              {isDesktopPanel && (
-                <>
-                  <LazyVyoraDotMark
-                    size="100%"
-                    tone={isLightMode ? 'light' : 'dark'}
-                    dotSize={4.5}
-                    gap={14}
-                    proximity={150}
-                    shockRadius={320}
-                    glow={0.55}
-                    swell={0.85}
-                    intro={true}
-                  />
-                  {/* Thin glowing accent border hugging the exact V silhouette */}
-                  <svg
-                    viewBox="200 200 624 624"
+          {/* Centerpiece Masked DotGrid V Emblem (mounted strictly on lg+ viewports) */}
+          <div className="relative z-10 flex-1 flex items-center justify-center py-6">
+            <div className="relative aspect-square w-[clamp(240px,28vw,390px)]">
+              <Suspense fallback={<div className="h-full w-full" />}>
+                <LazyVyoraDotMark
+                  size="100%"
+                  tone={isLightMode ? 'light' : 'dark'}
+                  dotSize={4.5}
+                  gap={14}
+                  proximity={150}
+                  shockRadius={320}
+                  glow={0.55}
+                  swell={0.85}
+                  intro={true}
+                />
+                {/* Thin glowing accent border hugging the exact V silhouette */}
+                <svg
+                  viewBox="200 200 624 624"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+                  style={{
+                    filter: isLightMode
+                      ? 'drop-shadow(0 0 8px rgba(51, 80, 196, 0.55)) drop-shadow(0 0 22px rgba(51, 80, 196, 0.32))'
+                      : 'drop-shadow(0 0 8px rgba(164, 183, 255, 0.65)) drop-shadow(0 0 24px rgba(164, 183, 255, 0.42))',
+                  }}
+                >
+                  <path
+                    fillRule="evenodd"
+                    clipRule="evenodd"
+                    d={VYORA_MARK_PATH}
                     fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-                    style={{
-                      filter: isLightMode
-                        ? 'drop-shadow(0 0 8px rgba(51, 80, 196, 0.55)) drop-shadow(0 0 22px rgba(51, 80, 196, 0.32))'
-                        : 'drop-shadow(0 0 8px rgba(164, 183, 255, 0.65)) drop-shadow(0 0 24px rgba(164, 183, 255, 0.42))',
-                    }}
-                  >
-                    <path
-                      fillRule="evenodd"
-                      clipRule="evenodd"
-                      d={VYORA_MARK_PATH}
-                      fill="none"
-                      stroke="var(--accent)"
-                      strokeWidth="2.5"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </>
-              )}
-            </Suspense>
-          </div>
-        </div>
-
-        {/* Lower Editorial Lockup Framed Cleanly Over Sculpture Horizon */}
-        <div className="relative z-10 mt-auto max-w-xl space-y-6">
-          <div className="space-y-4">
-            <h2 className="font-display text-3xl xl:text-[2.85rem] font-semibold tracking-[-0.04em] leading-[1.03] text-balance">
-              Predict next-quarter customer spend with{' '}
-              <span className="whitespace-nowrap">
-                confidence
-                <DisplayPeriod className="text-accent" />
-              </span>
-            </h2>
-            <p className="text-sm xl:text-base leading-relaxed max-w-md text-foreground-muted text-pretty">
-              Next 90-day sales forecasts tested against past orders and simple comparison rules,
-              all in one workspace.
-            </p>
+                    stroke="var(--accent)"
+                    strokeWidth="2.5"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </Suspense>
+            </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-border pt-5 font-mono text-xs text-foreground-subtle">
-            <span>Returns Included</span>
-            <span>Tested on Past Data</span>
+          {/* Lower Editorial Lockup Framed Cleanly Over Sculpture Horizon */}
+          <div className="relative z-10 mt-auto max-w-xl space-y-6">
+            <div className="space-y-4">
+              <h2 className="font-display text-3xl xl:text-[2.85rem] font-semibold tracking-[-0.04em] leading-[1.03] text-balance">
+                Predict next-quarter customer spend with{' '}
+                <span className="whitespace-nowrap">
+                  confidence
+                  <DisplayPeriod className="text-accent" />
+                </span>
+              </h2>
+              <p className="text-sm xl:text-base leading-relaxed max-w-md text-foreground-muted text-pretty">
+                Next 90-day sales forecasts tested against past orders and simple comparison rules,
+                all in one workspace.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between border-t border-border pt-5 font-mono text-xs text-foreground-subtle">
+              <span>Returns Included</span>
+              <span>Tested on Past Data</span>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Right Open Architectural Entrance */}
       <main

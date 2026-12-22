@@ -1,5 +1,6 @@
 import type { User } from '@supabase/supabase-js'
-import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { createRef } from 'react'
 import { LazyMotion, domAnimation } from 'motion/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -12,7 +13,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/Dropdown'
-import { SceneTransitionCurtain } from '@/experience/SceneTransitionCurtain'
+import {
+  SceneTransitionCurtain,
+  type SceneTransitionCurtainHandle,
+} from '@/experience/SceneTransitionCurtain'
 import { ExperienceShell } from '@/experience/ExperienceShell'
 import { SceneCurtainHold, SceneRedirect } from '@/experience/SceneRedirect'
 import { useGsapAnimation } from '@/lib/motion/useGsapAnimation'
@@ -40,6 +44,28 @@ const mockSignedInAuth: AuthContextValue = {
 }
 
 describe('SceneTransitionCurtain, VyoraLoader & Dropdown polish', () => {
+  it('does not restart a pending hold timeout after unmount', async () => {
+    const ref = createRef<SceneTransitionCurtainHandle>()
+    const { unmount } = render(
+      <MemoryRouter>
+        <SceneTransitionCurtain ref={ref} scene="landing" pathname="/" />
+      </MemoryRouter>,
+    )
+    const timer = vi.spyOn(window, 'setTimeout')
+    try {
+      act(() => {
+        ref.current!.acquireHold('initial')
+        ref.current!.releaseHold('initial')
+        ref.current!.acquireHold('redirect')
+      })
+      unmount()
+      await act(async () => {})
+      expect(timer.mock.calls.some(([, delay]) => delay === 4500)).toBe(false)
+    } finally {
+      timer.mockRestore()
+    }
+  })
+
   it('renders identical 4-corner VyoraCurtainChrome on initial VyoraLoader boot', () => {
     render(<VyoraLoader force />)
 

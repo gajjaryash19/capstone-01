@@ -615,6 +615,19 @@ test.describe('Vyora E2E core deployment and user flows', () => {
     expect(pageErrors).toEqual([])
   })
 
+  test('a first mobile tap reaches the lazy sandbox', async ({ page }) => {
+    await setupVyoraMocks(page, { fullName: 'Ada Lovelace', hasCompletedUpload: false })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    const sandbox = page.locator('#sandbox')
+    const button = page.getByRole('button', { name: 'Try Live Sandbox' })
+    await expect(button).toBeVisible()
+    await expect(sandbox).toHaveCount(0)
+    await button.click()
+    await expect(sandbox).toBeInViewport()
+  })
+
   test('verifies multi-viewport layout, light/dark themes, keyboard navigation, and reduced-motion modes', async ({
     page,
   }) => {
@@ -723,6 +736,49 @@ test.describe('Vyora E2E core deployment and user flows', () => {
 
     expect(pageErrors).toEqual([])
     expect(consoleErrors).toEqual([])
+  })
+
+  test('cancels a queued upload and retries it from history through completion', async ({
+    page,
+  }) => {
+    const errors = await setupVyoraMocks(page, {
+      fullName: 'Ada Lovelace',
+      hasCompletedUpload: false,
+    })
+    const { jobId, filename, createdAt, currency, horizonDays } = mockCompletedJob
+    let status = 'queued'
+    const actions: string[] = []
+    await page.route('**/api/v1/uploads**', async (route) => {
+      const request = route.request()
+      const path = new URL(request.url()).pathname
+      if (request.method() === 'POST') {
+        actions.push(path)
+        if (path === '/api/v1/uploads/' + jobId + '/cancel') status = 'cancelled'
+        else if (path === '/api/v1/uploads/' + jobId + '/retry') status = 'processing'
+        else return route.fallback()
+      }
+      if (status === 'processing' && path === '/api/v1/uploads/' + jobId) status = 'completed'
+      const job =
+        status === 'completed'
+          ? mockCompletedJob
+          : { jobId, filename, createdAt, currency, horizonDays, status, stage: status }
+      return route.fulfill({ json: path === '/api/v1/uploads' ? [job] : job })
+    })
+
+    await page.goto('/login')
+    await page.locator('#login-email').fill('ada@vyora.example')
+    await page.locator('#login-password').fill('ValidPassword123!')
+    await page.getByRole('button', { name: 'Sign In' }).click()
+    await expect(page).toHaveURL(/\/app$/)
+    await page.goto('/app/upload')
+    await page.getByRole('button', { name: 'Cancel upload ' + filename }).click()
+    await page.getByRole('button', { name: 'Retry upload ' + filename }).click()
+    await expect(page.getByText('Analysis complete', { exact: true }).last()).toBeVisible()
+    expect(actions).toEqual([
+      '/api/v1/uploads/' + jobId + '/cancel',
+      '/api/v1/uploads/' + jobId + '/retry',
+    ])
+    expect(errors).toEqual([])
   })
 
   test('switches datasets, changes currency, deletes uploaded dataset, and passes axe accessibility checks', async ({

@@ -129,7 +129,8 @@ def _sniff_csv_delimiter(sample_text: str) -> Optional[str]:
 
 
 def _count_csv_data_rows(cleaned_text: str) -> int:
-    reader = csv.reader(io.StringIO(cleaned_text))
+    delimiter = _sniff_csv_delimiter(cleaned_text) or ","
+    reader = csv.reader(io.StringIO(cleaned_text), delimiter=delimiter)
     total_non_empty = 0
     for row in reader:
         if row:

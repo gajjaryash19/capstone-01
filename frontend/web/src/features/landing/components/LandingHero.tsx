@@ -1,7 +1,7 @@
 import { useRef, useLayoutEffect, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowRight } from 'lucide-react'
-import { gsap } from '@/lib/motion/gsap'
+import { useDesktopGsap } from '../useDesktopGsap'
 import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
 import { isTouchOrMobileDevice, prefersReducedMotion } from '@/lib/motion/device'
 import { useAuth } from '@/context/AuthContext'
@@ -40,13 +40,14 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
   const [hasScrolledPastTop, setHasScrolledPastTop] = useState(false)
 
   const { scrollTo } = useSmoothScroll()
+  const gsap = useDesktopGsap()
   const { user } = useAuth()
   const { resolvedTheme } = useTheme()
   const reducedMotion = prefersReducedMotion()
   const isDark = resolvedTheme === 'dark'
 
   useLayoutEffect(() => {
-    if (!containerRef.current) return
+    if (!containerRef.current || !gsap) return
 
     const introEl = headlineIntroRef.current
     const rotateEl = rotatingWrapRef.current
@@ -74,7 +75,7 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
     // Keep headline text & CTAs paint-ready (opacity: 1) behind the veil for fast LCP;
     // gently settle transforms as the curtain opens.
     if (startedRevealedRef.current) {
-      gsap.set(allTargets, { opacity: 1, y: 0, scale: 1, clearProps: 'all' })
+      // These elements already have their final styles on direct entry.
       hasAnimatedRef.current = true
     } else if (!isRevealed) {
       if (rotateEl) gsap.set(rotateEl, { y: 12 })
@@ -152,7 +153,7 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
     return () => {
       ctx.revert()
     }
-  }, [isRevealed])
+  }, [gsap, isRevealed])
 
   useEffect(() => {
     let rafId = 0
@@ -196,7 +197,7 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
 
   useEffect(() => {
     const cta = primaryCtaRef.current
-    if (!cta || prefersReducedMotion() || isTouchOrMobileDevice()) return
+    if (!gsap || !cta || prefersReducedMotion() || isTouchOrMobileDevice()) return
 
     const xTo = gsap.quickTo(cta, 'x', { duration: 0.34, ease: 'power3.out' })
     const yTo = gsap.quickTo(cta, 'y', { duration: 0.34, ease: 'power3.out' })
@@ -237,7 +238,7 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
       window.removeEventListener('scroll', invalidateRect)
       window.removeEventListener('resize', invalidateRect)
     }
-  }, [])
+  }, [gsap])
 
   const appTarget = user ? '/app' : '/login'
 

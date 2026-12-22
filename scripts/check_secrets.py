@@ -1,6 +1,7 @@
 """Lightweight repository secret scanner for CI (detects committed private keys, tokens, or live DSNs)."""
 from __future__ import annotations
 
+import os
 import re
 import sys
 from pathlib import Path
@@ -28,13 +29,19 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 
+def _scan_files(root: Path):
+    # Prune dependency trees before traversal, including nested workspaces.
+    for directory, subdirs, files in os.walk(root):
+        subdirs[:] = [name for name in subdirs if name not in SKIP_DIRS]
+        for name in files:
+            path = Path(directory) / name
+            if path.is_file():
+                yield path
+
+
 def scan_repo(root: Path = REPO_ROOT) -> list[str]:
     findings: list[str] = []
-    for path in root.rglob("*"):
-        if not path.is_file():
-            continue
-        if any(part in SKIP_DIRS for part in path.parts):
-            continue
+    for path in _scan_files(root):
         if path.suffix.lower() in {".png", ".jpg", ".ico", ".woff2", ".gz", ".parquet", ".joblib"}:
             continue
         if path.name == "check_secrets.py":

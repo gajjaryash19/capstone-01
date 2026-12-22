@@ -1,5 +1,4 @@
 import { lazy, startTransition, Suspense, useEffect, useState } from 'react'
-import { ScrollTrigger } from '@/lib/motion/gsap'
 import { LandingNav } from './components/LandingNav'
 import { LandingHero } from './components/LandingHero'
 import { FloatingScrollIndicator } from '@/components/ui/FloatingScrollIndicator'
@@ -56,9 +55,18 @@ export function LandingView({ isRevealed = true, onHeroFieldReady }: LandingView
       advanceStage(3)
     }
 
-    timers.push(window.setTimeout(() => advanceStage(1), 60))
-    timers.push(window.setTimeout(() => advanceStage(2), 180))
-    timers.push(window.setTimeout(() => advanceStage(3), 320))
+    // On small screens the hero fills the viewport. Start fetching the remaining
+    // sections on navigation intent, before a tap, keyboard jump or scroll lands.
+    const intentEvents = ['pointerdown', 'keydown', 'focusin', 'click', 'wheel']
+    if (window.matchMedia('(max-width: 768px)').matches && !window.location.hash) {
+      for (const event of intentEvents) {
+        window.addEventListener(event, flushAllStages, { passive: true, once: true })
+      }
+    } else {
+      timers.push(window.setTimeout(() => advanceStage(1), 60))
+      timers.push(window.setTimeout(() => advanceStage(2), 180))
+      timers.push(window.setTimeout(() => advanceStage(3), 320))
+    }
 
     window.addEventListener('scroll', flushAllStages, { passive: true, once: true })
     window.addEventListener('hashchange', flushAllStages, { passive: true, once: true })
@@ -66,6 +74,7 @@ export function LandingView({ isRevealed = true, onHeroFieldReady }: LandingView
     return () => {
       cancelled = true
       timers.forEach((t) => window.clearTimeout(t))
+      for (const event of intentEvents) window.removeEventListener(event, flushAllStages)
       window.removeEventListener('scroll', flushAllStages)
       window.removeEventListener('hashchange', flushAllStages)
     }
@@ -76,8 +85,11 @@ export function LandingView({ isRevealed = true, onHeroFieldReady }: LandingView
     let cancelled = false
     const timer = window.setTimeout(() => {
       if (cancelled) return
-      ScrollTrigger.sort()
-      ScrollTrigger.refresh()
+      void import('@/lib/motion/gsap').then(({ ScrollTrigger }) => {
+        if (cancelled) return
+        ScrollTrigger.sort()
+        ScrollTrigger.refresh()
+      })
     }, 180)
     return () => {
       cancelled = true

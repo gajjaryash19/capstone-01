@@ -1,9 +1,17 @@
 {
-  "model_version": "m2-rf-v1",
+  "run_id": "m2-rf-v2_3d06a68da0eb2047104e",
+  "model_version": "m2-rf-v2",
   "model_name": "RandomForestRegressor",
+  "candidate_models": [
+    "RandomForestRegressor",
+    "GradientBoostingRegressor",
+    "TwoStepBuySpend"
+  ],
+  "production_model": "RandomForestRegressor",
   "data_version": "uci-online-retail-ii-502",
   "policy_version": "m1-cleaning-policy-approved-v1",
   "policy_status": "approved",
+  "output_status": "approved",
   "horizon_days": 90,
   "currency": "GBP",
   "target": "signed net revenue (sales minus cancellations) in the 90 days after the cutoff",
@@ -22,61 +30,93 @@
     "test": 5253,
     "prediction": 5852
   },
-  "generated_on": "2026-12-16",
+  "generated_on": "2026-12-22",
+  "seed": 42,
+  "data_hash": "04e62ac5dc99558dddd7a5036e720226846a1bf9747662262589b904bd0d41b5",
+  "code_commit": "b81e5385e4211ef01261b5b1c38b9716174c58bd",
+  "code_worktree_dirty": null,
   "evaluation_summary": {
     "validation_RandomForestRegressor": {
-      "mae": 272.58844223015006,
-      "rmse": 1043.6872928251487,
-      "bias": -7.047264156423178,
+      "mae": 273.218329551304,
+      "rmse": 1035.7153140687567,
+      "bias": -4.18743153131263,
+      "zero_spend_share": 0.6627954360228199,
+      "n_customers": 4908
+    },
+    "validation_GradientBoostingRegressor": {
+      "mae": 258.7028973585411,
+      "rmse": 1244.9830508861794,
+      "bias": -82.66670243807269,
+      "zero_spend_share": 0.6627954360228199,
+      "n_customers": 4908
+    },
+    "validation_TwoStepBuySpend": {
+      "mae": 275.28334465209366,
+      "rmse": 1242.4659022641576,
+      "bias": -40.762642695994266,
       "zero_spend_share": 0.6627954360228199,
       "n_customers": 4908
     },
     "validation_baseline_prev90": {
-      "mae": 265.74569478402606,
-      "rmse": 1118.5283697496002,
-      "bias": -3.7437102689486577,
+      "mae": 266.28195395273025,
+      "rmse": 1119.258586532328,
+      "bias": -3.682874898125513,
       "zero_spend_share": 0.6627954360228199,
       "n_customers": 4908
     },
     "validation_baseline_rate": {
-      "mae": 351.70778179733514,
-      "rmse": 954.1733828313517,
-      "bias": 183.42573927972603,
+      "mae": 353.2465869395968,
+      "rmse": 955.091097861014,
+      "bias": 184.782196765033,
       "zero_spend_share": 0.6627954360228199,
       "n_customers": 4908
     },
     "validation_baseline_zero": {
-      "mae": 331.44306642216793,
-      "rmse": 2044.797378284215,
-      "bias": -330.6241340668297,
+      "mae": 332.0802261613692,
+      "rmse": 2046.1715252564716,
+      "bias": -331.2604991850041,
       "zero_spend_share": 0.6627954360228199,
       "n_customers": 4908
     },
     "test_RandomForestRegressor": {
-      "mae": 382.65261488617267,
-      "rmse": 1935.8674262526363,
-      "bias": -168.39023173079198,
+      "mae": 386.9903690534307,
+      "rmse": 1960.911654398191,
+      "bias": -168.501289645331,
+      "zero_spend_share": 0.5610127546164096,
+      "n_customers": 5253
+    },
+    "test_GradientBoostingRegressor": {
+      "mae": 381.4361037529864,
+      "rmse": 1944.7068853923238,
+      "bias": -238.82127871036727,
+      "zero_spend_share": 0.5610127546164096,
+      "n_customers": 5253
+    },
+    "test_TwoStepBuySpend": {
+      "mae": 383.27515162812153,
+      "rmse": 1962.6442255117986,
+      "bias": -203.7892609207383,
       "zero_spend_share": 0.5610127546164096,
       "n_customers": 5253
     },
     "test_baseline_prev90": {
-      "mae": 402.96971254521225,
-      "rmse": 2069.0762813347574,
-      "bias": -180.64089472682275,
+      "mae": 404.9377917380544,
+      "rmse": 2070.372186808659,
+      "bias": -181.23760517799352,
       "zero_spend_share": 0.5610127546164096,
       "n_customers": 5253
     },
     "test_baseline_rate": {
-      "mae": 412.869583445069,
-      "rmse": 1884.6887897004372,
-      "bias": -35.71536133397726,
+      "mae": 414.0709100917009,
+      "rmse": 1885.1414548284902,
+      "bias": -35.34827852646653,
       "zero_spend_share": 0.5610127546164096,
       "n_customers": 5253
     },
     "test_baseline_zero": {
-      "mae": 516.6712526175519,
-      "rmse": 3120.0924813439647,
-      "bias": -515.5931600989911,
+      "mae": 517.9537064534552,
+      "rmse": 3119.5067638509613,
+      "bias": -516.8905501618123,
       "zero_spend_share": 0.5610127546164096,
       "n_customers": 5253
     }
@@ -86,10 +126,78 @@
     "baseline_rate",
     "baseline_zero"
   ],
+  "rolling_origin_test_cutoffs": [
+    "2011-03-01",
+    "2011-06-01",
+    "2011-09-09"
+  ],
+  "rolling_origin_summary": [
+    {
+      "model": "RandomForestRegressor",
+      "window_count": 3,
+      "mae_mean": 324.0219590835511,
+      "mae_std": 47.237031062788176,
+      "rmse_mean": 1281.7419981383157,
+      "rmse_std": 486.28297167262633,
+      "bias_mean": -18.550372752685973,
+      "bias_std": 117.01235077846403
+    },
+    {
+      "model": "GradientBoostingRegressor",
+      "window_count": 3,
+      "mae_mean": 300.1400109517205,
+      "mae_std": 57.48862876313532,
+      "rmse_mean": 1328.8610711550966,
+      "rmse_std": 472.33156539915774,
+      "bias_mean": -110.45992300843045,
+      "bias_std": 95.50401483908978
+    },
+    {
+      "model": "TwoStepBuySpend",
+      "window_count": 3,
+      "mae_mean": 313.9859024262699,
+      "mae_std": 49.106801041918104,
+      "rmse_mean": 1329.2675474328328,
+      "rmse_std": 485.60780078139186,
+      "bias_mean": -67.04788584535801,
+      "bias_std": 102.61525998437818
+    },
+    {
+      "model": "baseline_prev90",
+      "window_count": 3,
+      "mae_mean": 314.3740168851079,
+      "mae_std": 64.07935222875554,
+      "rmse_mean": 1343.5286585259664,
+      "rmse_std": 526.3644677612623,
+      "bias_mean": -59.20225370149594,
+      "bias_std": 86.40872458526518
+    },
+    {
+      "model": "baseline_rate",
+      "window_count": 3,
+      "mae_mean": 388.6239513659498,
+      "mae_std": 25.805158266798863,
+      "rmse_mean": 1340.5894027079758,
+      "rmse_std": 395.9983059855617,
+      "bias_mean": 138.6283817753586,
+      "bias_std": 127.45814051623871
+    },
+    {
+      "model": "baseline_zero",
+      "window_count": 3,
+      "mae_mean": 389.3320887971401,
+      "mae_std": 91.13165976667129,
+      "rmse_mean": 2225.3771141276234,
+      "rmse_std": 669.0039577317948,
+      "bias_mean": -388.0769108047307,
+      "bias_std": 91.29559886366012
+    }
+  ],
   "limitations": [
     "Revenue proxy for the next 90 days, not lifetime profit (no cost data).",
     "Customers who first buy after the cutoff are not predicted (cold start).",
-    "Only one 90-day test window; it covers Sep-Dec 2011, a seasonal peak for this retailer.",
-    "Targets can be negative (returns) and are not clipped."
+    "Historical results use one retailer and do not establish generalization to other businesses.",
+    "Targets can be negative (returns) and are not clipped.",
+    "Two-step buy/spend forecasts model purchase likelihood and conditional signed revenue; they are exploratory candidates, not the production default."
   ]
 }

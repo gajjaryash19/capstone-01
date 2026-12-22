@@ -131,6 +131,8 @@ def rerun_pipeline(
     verify_db_import: bool = False,
 ) -> dict[str, int]:
     """Run cleaning, feature engineering, modeling, and export verification end-to-end."""
+    # Capture the input checkout before writing tracked reports and exports.
+    provenance = modeling._git_provenance()
     workbook = find_workbook_path(input_path)
     stamp = generated_on or date.today().isoformat()
 
@@ -144,7 +146,7 @@ def rerun_pipeline(
     print(f"      Saved {len(cleaned):,} clean rows -> {config.CLEAN_LINES_CSV}")
 
     print(f"[2/3] Training models & regenerating exports in {config.EXPORT_DIR} ...")
-    modeling.run(stamp)
+    modeling.run(stamp, provenance=provenance)
 
     print("[3/3] Verifying regenerated benchmark exports ...")
     summary = verify_exports(config.EXPORT_DIR)
