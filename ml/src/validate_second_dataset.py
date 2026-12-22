@@ -61,7 +61,9 @@ def build_second_retail_dataset(seed: int = 109) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def run_validation(source: Path | None = None, mapping: dict | None = None) -> dict:
+def run_validation(
+    source: Path | None = None, mapping: dict | None = None, *, synthetic_input: bool = False
+) -> dict:
     if (source is None) != (mapping is None):
         raise ValueError("Supply both a CSV and a column mapping.")
     raw = (pd.read_csv(source, dtype=str, keep_default_na=False, encoding="utf-8-sig")
@@ -84,7 +86,11 @@ def run_validation(source: Path | None = None, mapping: dict | None = None) -> d
     }
     return {
         "dataset": "External CSV" if source else "Synthetic EU B2B Specialty Store (EUR)",
-        "synthetic": source is None,
+        "synthetic": source is None or synthetic_input,
+        "provenance": (
+            "generated" if source is None else
+            "declared_synthetic" if synthetic_input else "external_unverified"
+        ),
         "rolling_windows": meta["diagnostics"].get("rollingWindows", []),
         "raw_rows": notes["raw_rows"],
         "clean_rows": notes["clean_rows"],
@@ -101,11 +107,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path)
     parser.add_argument("--mapping", type=Path, help="JSON upload mapping file")
+    parser.add_argument("--synthetic-input", action="store_true", help="Label an external simulation")
     args = parser.parse_args()
     if bool(args.input) != bool(args.mapping):
         parser.error("Supply both --input and --mapping or neither for the synthetic check.")
     columns = json.loads(args.mapping.read_text(encoding="utf-8-sig")) if args.mapping else None
-    result = run_validation(args.input, columns)
+    result = run_validation(args.input, columns, synthetic_input=args.synthetic_input)
     print(json.dumps(result, indent=2, allow_nan=False))
     if args.input and not result["test_mae_by_model"]:
         parser.error("No observed test metrics. Supply more history and repeat buyers.")
