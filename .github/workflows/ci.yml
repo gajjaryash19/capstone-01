@@ -142,6 +142,19 @@ jobs:
           test "$BACKEND_SIZE" -le 1610612736 || (echo "ERROR: Backend image exceeded 1.5 GiB budget" && exit 1)
           test "$FRONTEND_SIZE" -le 209715200 || (echo "ERROR: Frontend image exceeded 200 MiB budget" && exit 1)
 
+      - name: Verify external training, API responsiveness and shared model storage
+        env:
+          COMPOSE_PROJECT_NAME: vyoraci
+        run: |
+          export SUPABASE_JWT_SECRET="$(openssl rand -hex 32)"
+          trap 'docker compose down -v' EXIT
+          for service in migrate api worker; do
+            docker tag vyora-backend:ci "vyoraci-$service"
+          done
+          docker compose up --no-build --wait --wait-timeout 150 api worker
+          worker_host=$(docker compose exec -T worker hostname)
+          docker compose exec -T api python - "$worker_host" < scripts/worker_smoke.py
+
       - name: Scan backend Docker image for critical vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:

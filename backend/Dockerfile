@@ -30,7 +30,7 @@ COPY backend ./backend
 COPY clv_core ./clv_core
 COPY ml/data/exports/*.json ./ml/data/exports/
 
-RUN chown -R appuser:appuser /app
+RUN mkdir -p /app/data/model_artifacts && chown -R appuser:appuser /app
 
 USER appuser
 
