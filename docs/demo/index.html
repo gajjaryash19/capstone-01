@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vyora | 90-day retail forecasts</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b14;color:#f6f7ff;font:2.1vw/1.4 "Segoe UI",sans-serif}
+section{display:none;min-height:100vh;padding:5vh 7vw 10vh;flex-direction:column;justify-content:center;gap:3vh}
+section.current{display:flex}
+section:nth-of-type(5),section:nth-of-type(7){font-size:1.85vw}
+@media screen and (max-aspect-ratio:1/1){section:nth-of-type(5),section:nth-of-type(7){font-size:4vw}}
+h1,h2,p{margin:0}
+h1{font-size:10vw;letter-spacing:-.06em}
+h2{font-size:4.3vw;line-height:1.09;letter-spacing:-.035em}
+p{max-width:40em;color:#ccd4e8}
+small,strong{color:#9ee5cd}
+small{font-size:1.55vw}
+em{font-style:normal;color:#abbcff}
+article{display:grid;grid-template-columns:36% 60%;gap:4%;align-items:center}
+img{width:100%}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:.36em;text-align:right;border-bottom:1px solid #444d66}
+th{color:#9ee5cd;font-size:.83em}
+:first-child:is(td,th){text-align:left}
+video{max-height:47vh;width:100%}
+nav{position:fixed;bottom:2vh;right:4vw;display:flex;align-items:center;gap:1em;font-size:16px}
+button{background:#222d48;border:0;border-radius:4px;color:white;font:inherit;padding:.4em .9em;cursor:pointer}
+button:disabled{opacity:.45}
+@media screen and (max-aspect-ratio:1/1){body{font-size:4vw}article{display:block}h2{font-size:7vw}small{font-size:3vw}img{margin-top:3vh}table{font-size:3.2vw}}
+@page{size:16in 9in;margin:0}
+@media print{body{print-color-adjust:exact}section{display:flex;break-inside:avoid;min-height:0;height:8.9in;padding:.35in 1in;gap:.25in}section+section{break-before:page}section:last-of-type{break-after:auto}video,nav{display:none}}
+</style>
+<section class="current">
+<small>Retail analytics capstone</small>
+<h1>Vyora</h1>
+<h2>Which customers are likely to spend<br>the most <em>in the next 90 days?</em></h2>
+<p>A shop can use past orders and returns to decide whom to contact first.</p>
+</section>
+<section>
+<small>01 / The shop owner's decision</small>
+<article><div><h2>Past sales tell only part of the story</h2>
+<p>A large order may come back as a return. A regular buyer may have stopped ordering.</p></div>
+<img src="predictions.png" alt="Vyora compares each buyer's forecast with historical net sales in a two-customer example"></article>
+<p>Vyora compares recent buying patterns with past sales and flags customers with too little history for a reliable estimate.</p>
+<small>Illustrative workspace with simulated records</small>
+</section>
+<section>
+<small>02 / Architecture</small>
+<h2>Training runs in a separate worker</h2>
+<p><strong>React and FastAPI</strong> handle sign-in through Supabase, check the uploaded CSV and queue a job in PostgreSQL.</p>
+<p><strong>The worker</strong> uses the shared Python package to clean orders, train the model and save forecasts. The browser can check progress during training.</p>
+<p><strong>Workspace permissions</strong> restrict each request. PostgreSQL row policies provide a second check when the API uses a restricted database role.</p>
+</section>
+<section>
+<small>03 / Data and evaluation</small>
+<h2>What could we have known<br>on <em>9 September 2011?</em></h2>
+<p>We kept 806,150 transaction lines from UCI Online Retail II. Refunds reduce sales, so a customer can have negative net revenue.</p>
+<p>For the final test, the model used only earlier orders to measure how recently and how often each customer bought, and how much they spent.</p>
+<p>We compared each prediction with net sales over the next 90 days. We had already chosen the model settings using an earlier period.</p>
+<small>D. Chen, Online Retail II, UCI (2012), CC BY 4.0, doi.org/10.24432/C5CG6D</small>
+</section>
+<section>
+<small>04 / Final test with 5,253 customers</small>
+<h2>The highest-ranked fifth accounted<br>for <em>72.3% of net sales</em></h2>
+<table><thead><tr><th>Ranking method</th><th>Top 20% share</th><th>Mean absolute error</th></tr></thead>
+<tbody><tr><td>Previous 90 days</td><td>67.9%</td><td>£404.94</td></tr>
+<tr><td>Historical spending rate</td><td>71.6%</td><td>£414.07</td></tr>
+<tr><td><strong>Random forest (app)</strong></td><td>72.3%</td><td>£386.99</td></tr>
+<tr><td>Gradient boosting</td><td>72.1%</td><td>£381.44</td></tr></tbody></table>
+<p>Gradient boosting had the lowest average absolute error. A controlled campaign would be needed to measure the effect of outreach.</p>
+<small>UCI Online Retail II · 90-day test · model run m2-rf-v2_3d06a68da0eb2047104e</small>
+</section>
+<section>
+<small>05 / Transfer to another setting</small>
+<h2>The grocery simulation exposed<br><em>overconfident forecasts</em></h2>
+<p>Only <strong>63.56%</strong> of observed results fell within the model's intended 80% ranges for 247 simulated grocery buyers.</p>
+<p>The historical spending rate also had a smaller mean absolute error than the forest, 37.05 versus 53.70 in the source units.</p>
+<p>Before using these ranges in another shop, check them against that shop's orders and compare with a simple forecast.</p>
+<small>dunnhumby Let's Get Sort-of-Real · 116 usable weeks · simulated transactions</small>
+</section>
+<section>
+<small>06 / Product walkthrough</small>
+<h2>From a sample CSV to a customer forecast</h2>
+<video controls preload="metadata" poster="predictions.png" src="workflow.webm" aria-label="Silent walkthrough of the sample upload and forecast screens"></video>
+<p>Sign in, load the sample, review column mappings, run analysis, export predictions and inspect a customer. The recording uses simulated sign-in and API responses.</p>
+</section>
+<section>
+<small>07 / Release decision</small>
+<h2>Ready for a capstone demo.<br><em>Live shop data needs more checks.</em></h2>
+<p>Automated checks covered database isolation, worker publication and switching between datasets. The hosted build passed its performance checks, but local mobile timing still varied.</p>
+<p>Before launch, verify hosted sign-in and permissions, test alerts and restore a backup in isolation. Observe shop owners using the workflow and validate predictions on independent real orders.</p>
+<small>Vyora · Release validation and roadmap audit · December 2026</small>
+</section>
+<nav aria-label="Slide controls"><button id="back">Previous</button><output aria-live="polite"></output><button id="next">Next</button></nav>
+<script>
+const slides = Array.from(document.querySelectorAll('section'))
+let index = 0
+function show(i) {
+  document.querySelector('video').pause()
+  index = Math.min(slides.length - 1, Math.max(0, i))
+  slides.forEach((slide, n) => slide.classList.toggle('current', index === n))
+  document.querySelector('output').textContent = (index + 1) + ' / ' + slides.length
+  document.querySelector('#back').disabled = index === 0
+  document.querySelector('#next').disabled = index === slides.length - 1
+  window.scrollTo(0, 0)
+}
+document.querySelector('#back').onclick = () => show(index - 1)
+document.querySelector('#next').onclick = () => show(index + 1)
+document.addEventListener('keydown', event => {
+  if (event.target.tagName === 'VIDEO') return
+  if (event.key === 'ArrowRight') show(index + 1)
+  if (event.key === 'ArrowLeft') show(index - 1)
+})
+show(0)
+</script>
+</html>
