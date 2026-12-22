@@ -1,5 +1,33 @@
 # Vyora release validation, 22 December 2026
 
+## Continuation on PR #73
+
+The prior checkpoint was `427fea3`. The remote merge `e8e597b` removed tracked coverage output. All three hosted jobs were green before continuation. The original results below remain a record of that checkpoint.
+
+### Container integration
+
+The worker now receives the same production origin settings as the API. The backend image creates the artifact mount point before switching to its non-root user. [Actions run 51048872557](https://github.com/gajjaryash19/capstone-01/actions/runs/51048872557) ran the new browser test against the web, API, PostgreSQL and worker containers. The migration ran first. Two synthetic uploads passed through the authenticated HTTP endpoint. For each job the test checked the worker hostname, queried health during processing and read the model from the API container, matching its size and SHA-256 against the database.
+
+Chromium then switched datasets, saved USD, verified persistence after reload, deleted the second dataset with HTTP 204 and reloaded to confirm the first remained in GBP. A disposable test session and simulated identity lookup isolate Supabase. Dataset requests use real HTTP. Local Windows verification used separate Uvicorn and worker processes, a Vite preview and PostgreSQL 17. Docker verification ran on GitHub. The first Compose attempt failed because the test issuer was absent. The fixture now supplies a loopback issuer.
+
+The first log assertion exposed a missing version prefix on nested FastAPI routes. [Actions run 51050722606](https://github.com/gajjaryash19/capstone-01/actions/runs/51050722606) verified two correlated HTTP 202 responses, 21 and 19 health probes, the browser workflow, image budgets and both Trivy scans. The API logs method, route template and status. Unknown paths use a placeholder. Tests check that query strings and customer identifiers stay out of the application logs.
+
+### Regression and performance
+
+The continuation passed 223 pytest cases at 93.55% combined coverage, both OpenAPI snapshots, secret scanning and migration through 0009. The secret scanner now prunes excluded dependency trees before descending into them. A new fixture verifies that sibling source directories remain covered. The local deployment smoke passed. The 50-request load smoke at concurrency 10 averaged 80.4 ms with 310.3 ms p95 against the 500 ms limit.
+
+The frontend passed 140 Vitest tests in 32 files at 70.34% line coverage and six Playwright cases, including a cold mobile sandbox jump. The initial full Vitest run reported an unhandled Lenis rejection despite passing assertions. The provider now retains native scrolling without ResizeObserver. The rerun exited successfully. ESLint, Prettier, TypeScript, Vite and size checks passed. The final entry compressed to 38,671 bytes against 84,295.
+
+Mobile startup skips the desktop artwork, curtain animation and smooth scrolling engine. Interaction starts loading offscreen sections. A pending anchor is cancelled on a new destination or unmount. During optimization local login passed Lighthouse, while the landing page still recorded 496 to 548 ms blocking. Desktop motion imports were subsequently split from mobile startup. See [PR #73](https://github.com/gajjaryash19/capstone-01/pull/73) for the final timings and hosted checks. No gate or Lighthouse settings changed.
+
+### Model evidence
+
+The public [UCI Online Retail II workbook](https://archive.ics.uci.edu/dataset/502/online+retail+ii) produced 806,150 cleaned lines. The first isolated run passed `rerun_local.py --verify-db-import`. A second run from a local clone at `b81e538` reused the same cleaned lines. All CSVs matched byte for byte. All 5,852 customer forecasts agreed to the penny, with differences below 0.00000000001 GBP before rounding. The second run recorded the commit. Its Git status field is null. A separate Git check found no source changes in the clone. Both backend dry runs reconciled 16,414,559.09 GBP of historical revenue and 3,080,486.53 GBP of predicted revenue without committing database changes.
+
+The [v2 report](../data/model_evaluation_report.md) covers three rolling origins and 5,253 final test customers. Random Forest MAE was 386.99 GBP against 404.94 for the previous 90 days. Gradient boosting had the lowest MAE at 381.44. Historical rate had the lowest RMSE at 1,885.14. The production model remains Random Forest. The [simulated grocery check](../data/second_dataset_validation.md) showed weaker interval coverage and a lower MAE for the rate baseline. It cannot establish real cross-business generalization.
+
+## Original QA checkpoint
+
 The QA branch starts at `87913dc` on main, after PRs #71 and #72. Application fixes end at `67a9c2e`. Test changes end at `ffdfa0a`. Windows, Python 3.14.6, PostgreSQL 17 on loopback, Node 24.24.0 and Chromium were used locally. Tests used disposable schemas, synthetic orders and temporary artifact directories. CI uses PostgreSQL 16.
 
 ## Results
