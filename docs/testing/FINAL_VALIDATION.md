@@ -1,4 +1,15 @@
-# Vyora release validation, 22 December 2026
+# Vyora release validation, 23 December 2026
+
+## Submission checkpoint on final-submission
+
+PR #73 merged at `b440cda`. [Main CI](https://github.com/gajjaryash19/capstone-01/actions/runs/51054829574) passed backend, frontend and Docker checks. There were no open PRs at resumption. Earlier results below refer to their named revisions.
+
+- **Browser regression**. The Playwright fixture intercepted port 4173 even when the configured preview used 4197. The recorded login failed with a Supabase setup warning. After `15eacb8`, lint and formatting passed on the changed spec and all six Chromium tests passed on 4197 in 49.5 seconds.
+- **ML cross-check**. The supplied workbook matched the prior UCI input byte for byte by SHA-256 (`bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980`). Independently averaging absolute signed-revenue errors from 5,253 saved backtest rows gave GBP 386.99 for the forest and 404.94 for prior spend. The top 1,051 by forest prediction accounted for 72.30% of actual revenue. Mean signed error was GBP -168.50, so aggregate budgeting needs caution. The supplied grocery archive also has the damaged week 200607 header. Its simulation cannot satisfy F-46.
+- **Presentation**. [Offline materials](../DEMO_AND_VIVA_GUIDE.md) at `1fdd67d` passed Chromium navigation and playback. All eight slides fit 1366 x 768, 1440 x 900 and 1920 x 1080. Text extraction confirmed eight separate PDF pages. The 29.36-second silent fallback uses synthetic browser fixtures.
+- **Decision**. Suitable for academic demonstration. Production sign-off remains open. See the [audit](ROADMAP_AUDIT.md) for the two partial, eight external and three administrative or manual IDs. GitHub reported protected main with no check contexts in the branch summary. Confirm effective rules and ownership before release. The repository had no tags or GitHub releases. Add version and release date to citation metadata only when published. Confirm the declared MIT license with the owners before distribution.
+
+## Archive from 22 December 2026
 
 ## Continuation on PR #73
 

@@ -4,8 +4,7 @@ message: "If you use this software or benchmark evaluation, please cite it along
 type: software
 authors:
   - name: "Vyora Capstone Team"
-version: "1.0.0"
-date-released: "2026-12-18"
+repository-code: "https://github.com/gajjaryash19/capstone-01"
 license: "MIT"
 references:
   - type: data

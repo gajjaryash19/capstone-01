@@ -225,7 +225,9 @@ async function setupVyoraMocks(page: Page, state: MockState) {
     pageErrors.push(error.message)
   })
 
-  await page.route('http://127.0.0.1:4173/**', async (route) => {
+  const baseURL = test.info().project.use.baseURL
+  if (!baseURL) throw new Error('Playwright baseURL is required for Vyora mocks')
+  await page.route(`${baseURL}/**`, async (route) => {
     const request = route.request()
     const url = new URL(request.url())
     const path = url.pathname
@@ -235,7 +237,7 @@ async function setupVyoraMocks(page: Page, state: MockState) {
         status: 200,
         contentType: 'application/javascript',
         body: `globalThis.__VYORA_ENV__ = {
-          VITE_API_BASE_URL: "http://127.0.0.1:4173",
+          VITE_API_BASE_URL: ${JSON.stringify(url.origin)},
           VITE_SUPABASE_URL: "https://e2e-mock.supabase.co",
           VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_e2e_public_key_123456",
           PROD: false

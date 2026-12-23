@@ -1,5 +1,11 @@
 # Vyora Presentation, 5-Minute Live Demo & Viva Q&A Guide (`F-104`–`F-107`)
 
+## Offline presentation
+
+Open [the slides](demo/index.html) from a local checkout in Chromium. Keep the whole demo folder together. Use the arrow keys or Previous and Next. On slide 7 play the [silent recording](demo/workflow.webm) or use the [eight-page PDF](demo/Vyora.pdf) and play the video separately. The recording uses the Playwright sample account and mocked responses. It illustrates navigation and export. Use the [Compose checks](testing/FINAL_VALIDATION.md) for evidence of database and worker integration.
+
+Allow one minute for slides 1 and 2, one for architecture and dates, ninety seconds for the results, one minute for the walkthrough and thirty seconds for the release decision. The expanded topic outline below doubles as viva notes.
+
 ## Real Database Schema Reference (Aligned with Code & Alembic `0001`–`0009`)
 Never reference deprecated/non-existent table names (such as `pipeline_runs`). The live PostgreSQL schema consists of:
 - `workspaces`, `workspace_members`
@@ -13,11 +19,11 @@ Never reference deprecated/non-existent table names (such as `pipeline_runs`). T
 3. **Architecture**: React/Vite SPA + FastAPI API (`backend/app/main.py`) + PostgreSQL-backed background worker (`backend/app/worker.py`) + shared `clv_core` ML package + Supabase Auth (JWKS) & RLS (`0007`/`0008`).
 4. **Data Policy & Cleaning**: Signed net revenue preserved (returns/cancellations stay negative), pre-flight CSV checks (`validate_csv_transactions`), remembered `column_mapping_presets`, mixed-currency warnings, and drift detection (`drift_service.py`).
 5. **Leakage-Free Modeling**: Strict `< cutoff` features and `[cutoff, cutoff + horizon_days)` targets in `clv_core/features.py`, `RandomForestRegressor` with temporal `train -> validation` tuning, benchmarked against `LinearRidgeBaseline`, `BGNBD_GammaGamma`, `baseline_prev90`, `baseline_rate`, and `baseline_zero`.
-6. **Honest Evaluation Diagnostics**: Gains/Lift curves, Spearman rank correlation, calibrated 80% spend intervals, trained purchase classifier vs. rule-based comparison, paired bootstrap 95% CI significance checks, and artifact provenance (`seed`, `data_hash`).
+6. **Honest Evaluation Diagnostics**: Gains/Lift curves, Spearman rank correlation, nominal 80% spend intervals and measured coverage, trained purchase classifier vs. rule-based comparison, paired bootstrap 95% CI significance checks, and artifact provenance (`seed`, `data_hash`).
 7. **Database Schema & Tenant Isolation**: Show only the 12 live tables listed above (`workspaces`, `workspace_members`, `datasets`, `upload_jobs`, `validation_reports`, `customers`, `customer_metrics`, `model_runs`, `predictions`, `evaluation_metrics`, `audit_logs`, `column_mapping_presets`) with `owner_id` scoping and RLS policies.
 8. **Product Workflow**: Dataset Switcher, Customer Directory & Profile (low–high range, permutation drivers, insufficient-history gate), Action Center outreach queues, Email Tool export, What-If Win-Back Simulator, and Top Product insights.
 9. **Security & CI Quality Gates**: `X-Request-ID` tracing, upload rate limiting, production CORS/docs lockdown, secret scanning, OpenAPI sync & contract fuzzing, `@axe-core/playwright`, Docker size budgets + Trivy scan, deploy/load smoke tests.
-10. **Limitations & Next Steps**: Offline UCI workbook rerun awaiting local `online_retail_II.xlsx`, real second-shop external validation (current `validate_second_dataset.py` is synthetic EUR B2B), real shop-owner usability sessions (`F-70`), hosted verified-email hook verification (`F-112`), and live staging/production hosting.
+10. **Limitations and next steps**. The [UCI evaluation](data/model_evaluation_report.md) covers 5,253 test customers. Random forest captured 72.3% of signed sales in the top fifth, with GBP 386.99 mean absolute error. Gradient boosting reached GBP 381.44. The [grocery simulation](data/second_dataset_validation.md) covered only 63.56% of outcomes with nominal 80% ranges. Independent real orders, owner sessions, hosted identity tests and recovery evidence remain open.
 
 ## 5-Minute Live Demo Script
 1. **0:00–1:00 — Problem & Demo Workspace**: Sign in via Supabase Auth (`/login`), inspect `/app` KPIs on the read-only UCI Online Retail II baseline, and highlight the signed-revenue policy (returns preserved).
@@ -27,6 +33,9 @@ Never reference deprecated/non-existent table names (such as `pipeline_runs`). T
 5. **4:30–5:00 — Multi-Dataset Isolation & Account Controls**: Switch datasets in the header, export formula-safe CSV from `/app/customers`, and visit `/app/profile` to show Activity Log, Team Sharing, Auto-Retrain cadence, and the workspace deletion confirmation. Explain that Supabase login removal is separate.
 
 ## Viva Q&A Prep
+- **What does the forecast measure?** It estimates signed sales over 90 days. Profit requires cost data, and a lifetime estimate requires a longer horizon and additional assumptions.
+- **Why keep the forest when boosting had lower error?** The final test compares fixed candidates. Selecting a new model on those results would turn the test into a tuning set. Compare candidates on new time windows before switching.
+- **Does 72.3% imply outreach increased revenue?** No. It describes the share of observed sales among the top-ranked customers. Measure incremental sales using a randomized holdout.
 - **Q: How do you prevent data leakage in CLV forecasting?**
   - A: `clv_core/features.py` builds features strictly from transactions `< cutoff` and targets from `[cutoff, cutoff + horizon_days)`, while `check_target_is_observed` rejects censored cutoffs. Hyperparameter tuning runs strictly on `train -> validation` before touching `test`.
 - **Q: How is user data isolated?**
