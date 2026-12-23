@@ -175,6 +175,7 @@ jobs:
           docker compose exec -T api python - "$worker_host" < scripts/worker_smoke.py
           docker compose exec -T api python - "$worker_host" "Second shop" < scripts/worker_smoke.py
           node frontend/web/e2e/stack-smoke.mjs
+          docker compose exec -T db sh -s < scripts/restore_smoke.sh
           docker compose logs --no-color api | grep -E 'req=compose-upload .*HTTP POST /api/v1/uploads/analyze 202'
 
       - name: Scan backend Docker image for critical vulnerabilities
