@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import sqlite3
 import sys
+import tempfile
 import uuid
 from contextlib import closing
 from datetime import datetime, timezone
@@ -18,7 +18,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from clv_core.config import FEATURE_COLUMNS, POLICY_VERSION  # noqa: E402
-from intake import FIELDS, file_hash, fingerprint, prepare, read_source  # noqa: E402
+from intake import file_hash, fingerprint, prepare, read_source  # noqa: E402
 
 DEFAULT_OUTPUT = ROOT / "ml/data/processed/retraining"
 VERSION = "intake-v2"
@@ -73,6 +73,18 @@ def assess(history, report):
     return "A" if report["previous_rows"] else "B"
 
 
+def bars(title, values):
+    """Use plain-text bars so local reports also render offline without scripts."""
+    if not values:
+        return []
+    scale = max(abs(n) for n in values.values()) or 1
+    lines = ["", "## " + title, "", "~~~"]
+    for label, number in values.items():
+        width = round(abs(number) / scale * 32)
+        lines.append(f"{label:28} {number:10.4f}  " + "#" * width)
+    return lines + ["~~~"]
+
+
 def write_report(folder, report):
     (folder / "report.json").write_text(
         json.dumps(report, indent=2, allow_nan=False, default=str), encoding="utf-8"
@@ -96,6 +108,27 @@ def write_report(folder, report):
         row = report.get("comparison", {}).get(metric, {})
         lines.append(f"| {metric} | {row.get('previous', 'N/A')} | "
                      f"{report.get('test', {}).get(metric, 'N/A')} | {row.get('improvement_pct', 'N/A')} |")
+    if len(report.get("daily_rows", {})) <= 31:
+        lines.extend(bars("Daily raw line counts", report.get("daily_rows")))
+    if report["trained"]:
+        diagnostics = report["diagnostics"]
+        lines.extend(bars("Test MAE", {
+            r["metric_name"][:-4]: r["metric_value"] for r in report["evaluation"]
+            if r["split_name"] == "test" and r["metric_name"].endswith(".MAE")
+        }))
+        lines.extend(bars("MAE by forecast window", {
+            r["window"]: r["mae"] for r in diagnostics["rollingWindows"]
+        }))
+        lines.extend(bars("Permutation importance (bars show magnitude)", {
+            r["feature"]: r["importance"] for r in diagnostics["permutationImportance"]
+        }))
+        lines.extend(bars("Cumulative share of signed sales", {
+            f"Top {10 * r['decile']}%": r["cumulativeRevenueCapture"] for r in diagnostics["gainsLift"]
+            if r["cumulativeRevenueCapture"] is not None
+        }))
+        lines.extend(bars("Prediction interval coverage", {
+            "Nominal": .8, "Observed": diagnostics["intervalCoverage80"],
+        }))
     lines.extend(["", "See report.json for per-column profiling, warnings and experiment provenance."])
     (folder / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -103,6 +136,8 @@ def write_report(folder, report):
 def process(source, *, store_id=None, output=DEFAULT_OUTPUT, mapping=None,
             mode="auto", dry_run=False, validate_only=False, compare=False):
     source, output = Path(source), Path(output)
+    if output.resolve().is_relative_to(ROOT) and not output.resolve().is_relative_to(ROOT / "ml/data/processed"):
+        raise ValueError("Keep private results outside the repository or under ml/data/processed")
     options = mapping or {}
     digest = file_hash(source)
     # An unnamed source can never append to another file.
@@ -177,22 +212,24 @@ def process(source, *, store_id=None, output=DEFAULT_OUTPUT, mapping=None,
             report["history_hash"] = fingerprint(history)
         if dry_run:
             return report
-        folder = output / run_id
-        folder.mkdir()
         register = not validate_only and report["new_rows"] > 0
-        if register:
-            history.to_csv(folder / "history.csv.gz", index=False, date_format="%Y-%m-%d")
-            if classification in ("A", "B"):
-                from experiment import train_candidate
-                train_candidate(history, report, folder, prior, compare)
-            else:
-                report["decision"] = "History saved for future intake. No candidate trained."
-        elif validate_only:
-            report["decision"] = "Validation only. No history or model changed."
-        write_report(folder, report)
-        db.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?)",
-                   (run_id, *args, digest, normalized, int(register and mode == "auto"),
-                    int(report["trained"]), json.dumps(report, allow_nan=False, default=str)))
+        with tempfile.TemporaryDirectory(dir=output) as staging:
+            folder = Path(staging) / run_id
+            folder.mkdir()
+            if register:
+                history.to_csv(folder / "history.csv.gz", index=False, date_format="%Y-%m-%d")
+                if classification in ("A", "B"):
+                    from experiment import train_candidate
+                    train_candidate(history, report, folder, prior, compare)
+                else:
+                    report["decision"] = "History saved for future intake. No candidate trained."
+            elif validate_only:
+                report["decision"] = "Validation only. No history or model changed."
+            write_report(folder, report)
+            db.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?)",
+                       (run_id, *args, digest, normalized, int(register and mode == "auto"),
+                        int(report["trained"]), json.dumps(report, allow_nan=False, default=str)))
+            folder.rename(output / run_id)
         db.commit()
         return report
 

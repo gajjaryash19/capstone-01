@@ -32,13 +32,15 @@ def test_signed_amounts_repeats_and_missing_rows():
     assert clean.empty and sum(report["rejection_counts"].values()) == 4
 
 
-@pytest.mark.parametrize("ext", ["csv", "tsv", "xlsx", "json"])
+@pytest.mark.parametrize("ext", ["csv", "tsv", "xlsx", "json", "parquet"])
 def test_formats(tmp_path, ext):
     frame = example()
     frame["Country"] = "España"
     path = tmp_path / ("records." + ext)
     if ext == "xlsx":
         frame.to_excel(path, index=False)
+    elif ext == "parquet":
+        frame.to_parquet(path, index=False)
     elif ext == "json":
         path.write_text(json.dumps(frame.to_dict("records")))
     else:
