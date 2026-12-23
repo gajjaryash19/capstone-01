@@ -131,6 +131,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
+      - name: Check hosted Compose templates without connecting to a database
+        run: |
+          for stage in staging production; do
+            template=".env.$stage.example"
+            origin=$(sed -n 's/^CORS_ORIGINS=//p' "$template")
+            docker compose --env-file "$template" config --format json |
+              jq -e --arg origin "$origin" '
+                .services as $s |
+                ($origin | startswith("https://")) and
+                ($s.api.environment.CORS_ORIGINS == $origin) and
+                ($s.worker.environment.CORS_ORIGINS == $origin) and
+                ($s.api.environment.ALLOW_LOCAL_CORS == "false") and
+                ($s.worker.environment.ALLOW_LOCAL_CORS == "false") and
+                ($s.migrate.environment.DATABASE_URL == "<migration-session-url>") and
+                ($s.api.environment.DATABASE_URL == "<restricted-api-url>") and
+                ($s.worker.environment.DATABASE_URL == "<scheduler-url>")'
+          done
+
       - name: Build backend and frontend Docker images and enforce size budgets
         run: |
           docker build -f backend/Dockerfile -t vyora-backend:ci .
@@ -170,10 +188,12 @@ jobs:
           done
           docker tag vyora-frontend:ci vyoraci-web
           docker compose up --no-build --wait --wait-timeout 150 web worker
+          python3 scripts/deploy_smoke.py --base-url http://127.0.0.1:8000 --expect-docs-disabled --web-origin http://127.0.0.1:8080
           worker_host=$(docker compose exec -T worker hostname)
           docker compose exec -T api python - "$worker_host" < scripts/worker_smoke.py
           docker compose exec -T api python - "$worker_host" "Second shop" < scripts/worker_smoke.py
           node frontend/web/e2e/stack-smoke.mjs
+          docker compose exec -T db sh -s < scripts/restore_smoke.sh
           docker compose logs --no-color api | grep -E 'req=compose-upload .*HTTP POST /api/v1/uploads/analyze 202'
 
       - name: Scan backend Docker image for critical vulnerabilities

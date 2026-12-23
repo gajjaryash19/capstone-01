@@ -8,6 +8,12 @@ This is the proposed capstone deployment. No resources have been provisioned. Us
 - Share the persistent artifact volume between API and worker. Set USE_EXTERNAL_WORKER=true. A single host simplifies artifact access for the demonstration but remains a single point of failure. Back up the volume independently and plan shared storage before scaling to multiple hosts.
 - Use managed Supabase PostgreSQL and Auth with migration 0009, the verified-email hook and separate deployment, API and scheduler roles. Target the managed service explicitly instead of the development database. Confirm data residency, budget and operator approval before provisioning.
 
+### Compose configuration
+
+The staging and production examples contain placeholders. Replace every database placeholder in the environment secret store before startup. Compose uses DOCKER_DATABASE_URL for migrations, DOCKER_API_DATABASE_URL for API requests and DOCKER_WORKER_DATABASE_URL for scheduled processing. A missing API or worker override can select the migration account. Standalone Python processes use DATABASE_URL for their own role. Keep DOCKER_CORS_ORIGINS identical to CORS_ORIGINS, including the protocol and any non-default port. Use origins without paths or trailing slashes.
+
+CI renders both examples without making external connections. It checks origin forwarding and distinct role placeholders. Verify the actual deployed logins separately. Avoid logging the rendered configuration because it includes secrets.
+
 ### Database role separation
 
 The local Compose default uses the bootstrap database account for convenience. Hosted deployments must override DOCKER_API_DATABASE_URL with a dedicated non-owner, non-superuser login without BYPASSRLS or membership in privileged roles. The current migrations enable RLS without forcing it on table owners. Grant the API only required schema usage, table DML and sequence access. Validate with two disposable tenants and with no tenant set. Reserve DOCKER_DATABASE_URL for migrations and seeding. Use DOCKER_WORKER_DATABASE_URL for the isolated cross-tenant scheduler, which must see due jobs across owners. Keep the worker connection out of public services. For standalone processes supply the corresponding connection as DATABASE_URL.
@@ -27,21 +33,26 @@ The Compose API and worker forward SENTRY_DSN and SENTRY_TRACES_SAMPLE_RATE. Lea
 - Every HTTP request carries `X-Request-ID` in response headers, structured logs, and error JSON responses.
 - Run the post-deploy smoke test immediately after each deploy:
   ```bash
-  python scripts/deploy_smoke.py --base-url https://api.vyora.example --expect-docs-disabled
+  python scripts/deploy_smoke.py --base-url https://api-staging.vyora.example --web-origin https://staging.vyora.example
+  python scripts/deploy_smoke.py --base-url https://api.vyora.example --web-origin https://app.vyora.example --expect-docs-disabled
   ```
+
+Use the command for the target environment and substitute its actual URLs. The browser check expects the trusted origin to receive HTTP 200 and permission for GET, Authorization and X-Request-ID. The untrusted origin must receive 400 without an allowed origin. Production also requires 404 for /docs, /redoc and /openapi.json. A passing probe does not verify real sign-in, worker progress or alert delivery.
 
 ## 4. Daily Backups & Restore Verification (`F-94`)
-- Enable daily automated PostgreSQL backups in Supabase (or `pg_dump` cron to encrypted object storage):
-  ```bash
-  pg_dump "$DATABASE_URL" --format=custom --no-owner --file="vyora_backup_$(date +%F).dump"
-  ```
-- **Practice Restore Drill** (monthly into a disposable test database):
-  ```bash
-  createdb vyora_restore_test
-  pg_restore --dbname="postgresql://postgres:postgres@localhost:5432/vyora_restore_test" vyora_backup_YYYY-MM-DD.dump
-  DATABASE_URL="postgresql://postgres:postgres@localhost:5432/vyora_restore_test" python -m backend.app.cli.verify_supabase
-  ```
+Enable scheduled daily backups for the hosted database and separately snapshot the model volume. Use a backup role with authorized access to all tenant rows. A restricted API login cannot serve as a full backup account. Protect archives with encryption and restricted access. Follow the restore acceptance checks below each month using an isolated destination.
 
+### Disposable CI drill
+
+After the two worker uploads and browser deletion test, the Compose job runs this command inside the disposable test stack.
+
+```bash
+docker compose exec -T db sh -s < scripts/restore_smoke.sh
+```
+
+The drill expects the one remaining worker-smoke dataset. It creates a temporary custom archive, checks its listing, restores into a new database in a single transaction and compares migration revision, table counts, signed revenue, model metadata and policy definitions. A restricted role checks owner isolation and viewer and editor permissions on the copy. The script rolls back its test changes and removes the copy and archive on exit. Run this only in an isolated test cluster with synthetic data. The test role requires a cluster administrator to create it.
+
+This checks the database path. The earlier worker probe verifies the live artifact bytes. The drill does not restore an artifact volume, test a hosted archive, verify backup schedules or establish recovery time objectives.
 
 ## Verification record for each environment
 
