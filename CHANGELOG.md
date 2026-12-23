@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Added an [offline presentation and sample recording](docs/DEMO_AND_VIVA_GUIDE.md) with UCI and simulated grocery results.
+- Added an [offline presentation and sample recording](docs/demo/DEMO_AND_VIVA_GUIDE.md) with UCI and simulated grocery results.
 - Fixed Playwright sign-in and API mocks when the preview uses a custom port.
 - Verified worker publication, workspace switching and deletion in Compose. Correlated route logs with response request IDs.
 - Deferred desktop effects on mobile and cancelled pending transitions on unmount.

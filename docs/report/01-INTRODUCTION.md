@@ -34,24 +34,28 @@ Primary user groups are **Guest Visitors** (unauthenticated homepage and legal p
 This report is written for:
 
 - **Academic evaluators, project guides, and examiners** assessing architecture, data integrity, machine learning rigor, security, testing, and documentation completeness.
-- **Software engineers and reviewers** inspecting setup instructions, API contracts (`docs/openapi.yaml`), database schema, and operational runbooks.
+- **Software engineers and reviewers** inspecting setup instructions, API contracts (`docs/api/openapi.yaml`), database schema, and operational runbooks.
 - **Store owners and analysts** evaluating how Vyora interprets transaction exports, flags formatting issues, and presents forecasts with explicit limitations.
 
 ## 1.5 Organisation of This Document
 
 | Section | File | Contents |
 |---|---|---|
-| 1 | `01-INTRODUCTION.md` | Background, purpose, system overview, audience, and document map |
-| 2 | `02-PROJECT-DEFINITION.md` | Problem statement, numbered objectives, scope, assumptions, constraints, and deliverables |
-| 3 | `03-PROJECT-PROFILE.md` | Key project facts, team placeholders, technology summary, and links |
-| 4 | `04-TOOLS-AND-TECHNOLOGY.md` | Stack justifications, development tools, requirements, and deployment topology |
-| 5 | `05-FEASIBILITY-STUDY.md` | Technical, economic, operational, schedule, legal/ethical feasibility, and risks |
-| 6 | `06-MODULES-OF-THE-SYSTEM.md` | Module catalogue, API conventions, endpoints, examples, and ML module specification |
-| 7 | `07-FEATURES-OF-THE-SYSTEM.md` | Features by role, platform features, security controls, and known security gaps |
-| 8 | `08-USERS-OF-THE-SYSTEM.md` | User roles, permissions matrix, technical profile, and access paths |
-| 9 | `09-ARCHITECTURE-DIAGRAM.md` | System architecture, ML pipeline diagram, and Architecture Decision Records (ADRs) |
-| 10 | `10-UML-DIAGRAMS.md` | Class, use case, sequence, and activity diagrams (PNG) |
-| 11 | `11-DATABASE-DESIGN.md` | Database choice, ER diagram (PNG), complete 12-table data dictionary, constraints, and indexes |
-| 12 | `12-GUI-DESIGN.md` | Design approach, screen map, and real UI screenshots (including empty and error states) |
-| 13 | `13-MIS-REPORTS-DESIGN.md` | Management report catalogue, standards, sample layouts, and simplified SQL queries |
-| 14 | `14-CONCLUSION-AND-FUTURE-SCOPE.md` | Summary, objectives achieved, testing and coverage results, limitations, future scope, and learnings |
+| 1 | [01-INTRODUCTION.md](01-INTRODUCTION.md) | Background, purpose, system overview, audience, and document map |
+| 2 | [02-PROJECT-DEFINITION.md](02-PROJECT-DEFINITION.md) | Problem statement, numbered objectives, scope, assumptions, constraints, and deliverables |
+| 3 | [03-PROJECT-PROFILE.md](03-PROJECT-PROFILE.md) | Key project facts, team placeholders, technology summary, and links |
+| 4 | [04-TOOLS-AND-TECHNOLOGY.md](04-TOOLS-AND-TECHNOLOGY.md) | Stack justifications, development tools, requirements, and deployment topology |
+| 5 | [05-FEASIBILITY-STUDY.md](05-FEASIBILITY-STUDY.md) | Technical, economic, operational, schedule, legal/ethical feasibility, and risks |
+| 6 | [06-MODULES-OF-THE-SYSTEM.md](06-MODULES-OF-THE-SYSTEM.md) | Module catalogue, API conventions, endpoints, examples, and ML module specification |
+| 7 | [07-FEATURES-OF-THE-SYSTEM.md](07-FEATURES-OF-THE-SYSTEM.md) | Features by role, platform features, security controls, and known security gaps |
+| 8 | [08-USERS-OF-THE-SYSTEM.md](08-USERS-OF-THE-SYSTEM.md) | User roles, permissions matrix, technical profile, and access paths |
+| 9 | [09-ARCHITECTURE-DIAGRAM.md](09-ARCHITECTURE-DIAGRAM.md) | System architecture, ML pipeline diagram, and Architecture Decision Records (ADRs) |
+| 10 | [10-UML-DIAGRAMS.md](10-UML-DIAGRAMS.md) | Class, use case, sequence, and activity diagrams (PNG) |
+| 11 | [11-DATABASE-DESIGN.md](11-DATABASE-DESIGN.md) | Database choice, ER diagram (PNG), complete 12-table data dictionary, constraints, and indexes |
+| 12 | [12-GUI-DESIGN.md](12-GUI-DESIGN.md) | Design approach, screen map, and real UI screenshots (including empty and error states) |
+| 13 | [13-MIS-REPORTS-DESIGN.md](13-MIS-REPORTS-DESIGN.md) | Management report catalogue, standards, sample layouts, and simplified SQL queries |
+| 14 | [14-CONCLUSION-AND-FUTURE-SCOPE.md](14-CONCLUSION-AND-FUTURE-SCOPE.md) | Summary, objectives achieved, testing and coverage results, limitations, future scope, and learnings |
+
+---
+
+**Navigation:** [Report Index](README.md) · [Docs Home](../README.md) · [Next: 2. Project Definition →](02-PROJECT-DEFINITION.md)

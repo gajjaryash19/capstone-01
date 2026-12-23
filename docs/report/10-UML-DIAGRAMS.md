@@ -4,7 +4,7 @@ All UML diagrams in this section are rendered directly as PNG images in `docs/di
 
 ## 10.1 Class Diagram
 
-![UML Class Diagram](diagrams/class-diagram.png)
+![UML Class Diagram](../diagrams/class-diagram.png)
 
 *Figure 10.1: Core SQLAlchemy ORM domain models (`backend/app/db/models/`), value objects (`AuthenticatedUser`, `RfmClassification`), and key service helper (`PipelineImporter`).*
 
@@ -12,7 +12,7 @@ The domain model separates tenant administration (`Workspace`, `WorkspaceMember`
 
 ## 10.2 Use Case Diagram
 
-![UML Use Case Diagram](diagrams/use-case.png)
+![UML Use Case Diagram](../diagrams/use-case.png)
 
 *Figure 10.2: Actors and functional boundaries across Guest Visitors, Workspace Owners, Shared Collaborators (Editor/Viewer), Supabase Auth, and the background worker process.*
 
@@ -22,7 +22,7 @@ Guest Visitors access only public narrative/legal routes and authentication entr
 
 ### 10.3.1 Authentication & RLS-Scoped Query
 
-![Sequence Diagram: Authentication and RLS Query](diagrams/sequence-auth-query.png)
+![Sequence Diagram: Authentication and RLS Query](../diagrams/sequence-auth-query.png)
 
 *Figure 10.3: End-to-end flow for Supabase login, JWKS JWT verification, RLS session binding, and tenant-scoped query execution.*
 
@@ -30,7 +30,7 @@ The browser obtains a JWT directly from Supabase Auth and sends it on API calls 
 
 ### 10.3.2 CSV Upload, Worker Training & Polling
 
-![Sequence Diagram: CSV Upload and Worker Training](diagrams/sequence-csv-upload.png)
+![Sequence Diagram: CSV Upload and Worker Training](../diagrams/sequence-csv-upload.png)
 
 *Figure 10.4: Asynchronous CSV ingestion, preset lookup, background worker claiming (`SKIP LOCKED`), `clv_core/` execution, artifact persistence, and status polling.*
 
@@ -38,8 +38,12 @@ Previewing a CSV returns auto-detected mapping, remembered `column_mapping_prese
 
 ## 10.4 Activity Diagram
 
-![Activity Diagram: Upload Job Lifecycle](diagrams/activity-upload-lifecycle.png)
+![Activity Diagram: Upload Job Lifecycle](../diagrams/activity-upload-lifecycle.png)
 
 *Figure 10.5: State transitions and six active processing stages of an `upload_jobs` record, including validation/quota rejection, user cancellation, runtime failure, and retry.*
 
 Requests that violate schema rules, size limits, or rate limits fail fast with `422` or `429`. Accepted jobs advance sequentially through `Validating`, `Cleaning`, `Features`, `Training`, `Evaluating`, and `Saving` to `completed`. Users can cancel active jobs before `Saving`, transitioning them to `cancelled`. Both `cancelled` and `failed` jobs retain their saved payload so `POST /api/v1/uploads/{job_id}/retry` can re-queue them without re-uploading the CSV.
+
+---
+
+**Navigation:** [← Previous: 9. Architecture Diagram](09-ARCHITECTURE-DIAGRAM.md) · [Report Index](README.md) · [Docs Home](../README.md) · [Next: 11. Database Design →](11-DATABASE-DESIGN.md)

@@ -80,3 +80,7 @@ In accordance with transparent capstone engineering, the following limitations r
 4. **No MFA enforcement or IP allowlisting:** Multi-factor authentication depends on external Supabase Auth project settings rather than application-enforced policy.
 5. **`pickle`/`joblib` trust boundary:** `.joblib` model binaries are written only by the trusted worker and hashed with SHA-256, never accepted as user uploads; however, loading artifacts from untrusted disk storage would carry standard Python deserialization risks.
 6. **CSP headers on Docker Nginx vs hosting proxy:** Static security headers vary across hosting targets and should be verified on the live HTTPS edge domain before ingesting sensitive merchant records.
+
+---
+
+**Navigation:** [← Previous: 6. Modules of the System](06-MODULES-OF-THE-SYSTEM.md) · [Report Index](README.md) · [Docs Home](../README.md) · [Next: 8. Users of the System →](08-USERS-OF-THE-SYSTEM.md)

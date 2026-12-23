@@ -1,6 +1,6 @@
 # Implemented API and Frontend Integration
 
-The checked-in OpenAPI snapshots in [`openapi.json`](openapi.json) and [`../openapi.yaml`](../openapi.yaml) match the current FastAPI routes and schemas. Live interactive documentation is also available at `/docs` and `/openapi.json` when running the backend in non-production environments. Routes are mounted at both the root and under `/api/v1`.
+The checked-in OpenAPI snapshots in [`openapi.json`](openapi.json) and [`openapi.yaml`](openapi.yaml) match the current FastAPI routes and schemas. Live interactive documentation is also available at `/docs` and `/openapi.json` when running the backend in non-production environments. Routes are mounted at both the root and under `/api/v1`.
 
 ## Available Routes
 
@@ -53,3 +53,7 @@ GET /api/v1/actions returns nullable email on each queue item for the owner only
 PATCH /api/v1/datasets/{dataset_id} changes the horizon for future training. Read the published horizon from GET /api/v1/model/evaluation for the selected dataset. Saving the same retrainSchedule preserves the next due time. Currency is a label and does not convert amounts.
 
 For an unhandled API error, use the X-Request-ID response header or error.requestId when reporting the failure. Both identify the same request. The server replaces invalid incoming IDs.
+
+---
+
+[← Documentation Home](../README.md) · [API Modules Chapter](../report/06-MODULES-OF-THE-SYSTEM.md)

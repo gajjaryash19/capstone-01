@@ -33,7 +33,7 @@ Core interface principles:
 
 ## 12.3 Homepage / Landing
 
-![Landing Page](screens/01-landing.png)
+![Landing Page](../screens/01-landing.png)
 
 **Purpose:** Introduce Vyora's forecasting approach, signed net-revenue guarantee, and live sample cohort workbench before sign-in.
 
@@ -41,7 +41,7 @@ Core interface principles:
 
 ## 12.4 Sign In
 
-![Login Screen](screens/02-login.png)
+![Login Screen](../screens/02-login.png)
 
 **Purpose:** Authenticate returning users via email/password or Google OAuth through Supabase Auth.
 
@@ -51,7 +51,7 @@ Core interface principles:
 
 ## 12.5 Create Account (Sign Up)
 
-![Sign Up Screen](screens/03-signup.png)
+![Sign Up Screen](../screens/03-signup.png)
 
 **Purpose:** Register a new workspace owner account with full name, work email, password confirmation (min 8 chars), and Terms/Privacy consent checkbox.
 
@@ -59,13 +59,13 @@ Core interface principles:
 
 ## 12.6 Forgot Password
 
-![Forgot Password Screen](screens/04-forgot-password.png)
+![Forgot Password Screen](../screens/04-forgot-password.png)
 
 **Purpose:** Trigger a password-recovery email via Supabase Auth pointing back to `/reset-password`.
 
 ## 12.7 Overview Analytics Dashboard
 
-![Overview Analytics Dashboard](screens/05-overview-dashboard.png)
+![Overview Analytics Dashboard](../screens/05-overview-dashboard.png)
 
 **Purpose:** Deliver the primary executive snapshot of the active dataset (`UCI Online Retail Demo`, `GBP`).
 
@@ -75,7 +75,7 @@ Core interface principles:
 
 ## 12.8 Customer Intelligence Directory
 
-![Customers Directory](screens/06-customers-directory.png)
+![Customers Directory](../screens/06-customers-directory.png)
 
 **Purpose:** Search, filter, sort, inspect, and export individual customer accounts.
 
@@ -85,7 +85,7 @@ Core interface principles:
 
 ## 12.9 Customer Profile Detail
 
-![Customer Profile Detail](screens/07-customer-profile.png)
+![Customer Profile Detail](../screens/07-customer-profile.png)
 
 **Purpose:** Examine one account's full observed history, rule-based risk score, forecast rationale, and model provenance (shown here for real UCI customer `18102`).
 
@@ -95,7 +95,7 @@ Core interface principles:
 
 ## 12.10 Model Evaluation
 
-![Model Evaluation](screens/08-model-evaluation.png)
+![Model Evaluation](../screens/08-model-evaluation.png)
 
 **Purpose:** Present honest out-of-time model error benchmarks against simple baselines, run history provenance, and scope limitations.
 
@@ -105,7 +105,7 @@ Core interface principles:
 
 ## 12.11 90-Day Revenue Predictions
 
-![Predictions Screen](screens/09-predictions.png)
+![Predictions Screen](../screens/09-predictions.png)
 
 **Purpose:** Rank customer 90-day signed net-revenue forecasts alongside observed historical totals and export outreach spreadsheets.
 
@@ -113,7 +113,7 @@ Core interface principles:
 
 ## 12.12 RFM Customer Segments
 
-![Segments Screen](screens/10-segments.png)
+![Segments Screen](../screens/10-segments.png)
 
 **Purpose:** Compare buyer population share against signed historical revenue share across the 6 deterministic RFM tiers (`Champions`, `Loyal`, `Promising`, `At Risk`, `Needs Attention`, `Dormant`) with direct drill-down into `/app/customers`.
 
@@ -121,7 +121,7 @@ Core interface principles:
 
 ## 12.13 Insights & Action Center
 
-![Insights & Action Center](screens/11-insights-actions.png)
+![Insights & Action Center](../screens/11-insights-actions.png)
 
 **Purpose:** Turn raw forecasts and recency/risk rules into plain-language prioritized outreach queues: `Best customers going quiet`, `Likely to buy soon`, and `Sleeping customers`, each with CSV and email-tool export buttons.
 
@@ -129,7 +129,7 @@ Core interface principles:
 
 ## 12.14 CSV Upload & Training
 
-![CSV Upload Screen](screens/12-upload-csv.png)
+![CSV Upload Screen](../screens/12-upload-csv.png)
 
 **Purpose:** Guide store owners through a 3-step self-service pipeline: `(01) Select / Sample CSV`, `(02) Map & Validate Columns` (including 5-row date/amount check and remembered presets), and `(03) Train & Explore` (6-stage tracker with cancel/retry controls).
 
@@ -139,18 +139,22 @@ Core interface principles:
 
 ## 12.15 Profile & Settings
 
-![Profile & Settings Screen](screens/13-profile-settings.png)
+![Profile & Settings Screen](../screens/13-profile-settings.png)
 
 **Purpose:** Consolidate account identity, password management, theme selector (`Dark` / `Light` / `System`), motion preference (`Match OS` / `Reduced` / `Full`), onboarding toggle, dataset management (rename, currency, horizon, auto-retrain schedule, deletion), Activity Log, team invitations, and workspace deletion.
 
 ## 12.16 Empty State (Unseeded Database)
 
-![Empty Dashboard State](screens/14-empty-dashboard.png)
+![Empty Dashboard State](../screens/14-empty-dashboard.png)
 
 **Purpose:** Demonstrate graceful non-happy behavior when a newly deployed database has zero imported datasets or predictions. Rather than displaying broken charts or fabricated demo rows, Vyora shows clear guidance with **Try Sample CSV**, **Upload Your Own CSV**, and **Retry check** actions.
 
 ## 12.17 404 Not Found Recovery
 
-![404 Not Found Screen](screens/15-not-found-404.png)
+![404 Not Found Screen](../screens/15-not-found-404.png)
 
 **Purpose:** Recover cleanly from invalid URLs while preserving brand styling and providing one-click links back to `/app` or `/`.
+
+---
+
+**Navigation:** [← Previous: 11. Database Design](11-DATABASE-DESIGN.md) · [Report Index](README.md) · [Docs Home](../README.md) · [Next: 13. MIS Reports Design →](13-MIS-REPORTS-DESIGN.md)

@@ -22,7 +22,7 @@ The project objectives are numbered below and evaluated against the final implem
 5. **O5 — Multi-Tenant Security & Verified-Email Sharing:** Isolate every tenant table by `owner_id` using both SQLAlchemy filters and PostgreSQL Row-Level Security policies, authenticate API calls via Supabase JWKS JWT verification, and support verified-email `viewer`/`editor` workspace collaboration.
 6. **O6 — Transparent Diagnostics, Exports & Action Queues:** Surface model provenance (`seed`, `data_hash`, artifact SHA-256), split errors, Gains/Lift curves, bootstrap intervals, drift summaries, formula-safe CSV exports, and plain-language retention action queues (`Best going quiet`, `Likely to buy soon`, `Sleeping`).
 7. **O7 — Accessible, Production-Ready Web Client:** Deliver a responsive React 19 interface with dark/light theme support, keyboard navigation, reduced-motion support, explicit empty/error states, strict bundle-size budgets, and automated unit, integration, contract, and E2E verification.
-8. **O8 — Reproducible Setup & Deployment:** Provide containerized local orchestration (`docker-compose.yml`), Alembic schema migrations, environment templates without secrets, CI quality gates, OpenAPI snapshots (`docs/openapi.yaml` and `docs/api/openapi.json`), and complete capstone documentation.
+8. **O8 — Reproducible Setup & Deployment:** Provide containerized local orchestration (`docker-compose.yml`), Alembic schema migrations, environment templates without secrets, CI quality gates, OpenAPI snapshots (`docs/api/openapi.yaml` and `docs/api/openapi.json`), and complete capstone documentation.
 
 ## 2.3 Scope
 
@@ -51,7 +51,7 @@ The project objectives are numbered below and evaluated against the final implem
 - **Identity constraint:** Customers are identified solely by source `customer_id`; rows missing a customer ID are excluded from customer modeling and audited separately. No synthetic names, emails, or IDs are invented.
 - **Forecast assumption:** Past transactional cadence and signed net revenue provide useful signal for near-term revenue, while seasonality (for example the Sep–Dec 2011 retail peak in UCI Online Retail II) can bias single-window estimates.
 - **Team sharing constraint:** Collaborator access via `workspace_members` requires a verified top-level `email_verified: true` claim on the Supabase JWT (see section 4.4 and `docs/guides/SUPABASE_AUTH_SETUP.md`).
-- **Repository governance:** The capstone report PDF is compiled directly from `docs/01-INTRODUCTION.md` through `docs/14-CONCLUSION-AND-FUTURE-SCOPE.md` on the `main` branch.
+- **Repository governance:** The capstone report PDF is compiled directly from `docs/report/01-INTRODUCTION.md` through `docs/report/14-CONCLUSION-AND-FUTURE-SCOPE.md` on the `main` branch.
 
 ## 2.5 Deliverables
 
@@ -62,6 +62,10 @@ The project objectives are numbered below and evaluated against the final implem
 | Shared analytics core | `clv_core/` | Reusable cleaning, RFM feature, ML modeling, and segmentation package |
 | Offline ML pipeline | `ml/` | UCI cleaning/modeling scripts, synthetic second-dataset validator, tests, and small baseline exports |
 | Container & CI tooling | `docker-compose.yml`, `.github/workflows/ci.yml`, `scripts/` | Local multi-container stack, GitHub Actions gates, secret/OpenAPI/bundle/smoke checks |
-| API specification | `docs/openapi.yaml`, `docs/api/openapi.json` | Machine-readable OpenAPI 3.1 contract generated from live FastAPI routes |
-| Capstone documentation | `docs/01-*.md` – `docs/14-*.md` | 14 structured report sections with PNG diagrams (`docs/diagrams/`) and UI captures (`docs/screens/`) |
+| API specification | `docs/api/openapi.yaml`, `docs/api/openapi.json` | Machine-readable OpenAPI 3.1 contract generated from live FastAPI routes |
+| Capstone documentation | `docs/report/01-*.md` – `docs/report/14-*.md` | 14 structured report sections with PNG diagrams (`docs/diagrams/`) and UI captures (`docs/screens/`) |
 | Signed approval certificate | `docs/Certificate.pdf` | Provided by the project guide after final approval (not fabricated in repository) |
+
+---
+
+**Navigation:** [← Previous: 1. Introduction](01-INTRODUCTION.md) · [Report Index](README.md) · [Docs Home](../README.md) · [Next: 3. Project Profile →](03-PROJECT-PROFILE.md)

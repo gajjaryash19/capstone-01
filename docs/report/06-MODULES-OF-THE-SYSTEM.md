@@ -17,7 +17,7 @@
 
 ## 6.2 API Conventions
 
-- **Specification:** The full OpenAPI 3.1 contract generated from live FastAPI routes is available in [`openapi.yaml`](openapi.yaml) and [`api/openapi.json`](api/openapi.json) (24 unique API paths).
+- **Specification:** The full OpenAPI 3.1 contract generated from live FastAPI routes is available in [`openapi.yaml`](../api/openapi.yaml) and [`openapi.json`](../api/openapi.json) (24 unique API paths).
 - **Base URL:** Mounted at `/api/v1` (all routes are also mounted at root `/` with `include_in_schema=False` for client compatibility).
 - **Authentication:** Protected endpoints require `Authorization: Bearer <supabase-jwt>`. Public endpoints are `/`, `/health`, and `/system`.
 - **Dataset scoping:** Analytics endpoints (`/summary`, `/customers`, `/customers/{customer_id}`, `/model/evaluation`, `/model/runs`, `/actions`) accept an optional `datasetId` query parameter. When omitted, the backend resolves the caller's active/latest dataset or falls back to the read-only `system` demo dataset.
@@ -292,3 +292,7 @@ Vyora trains and evaluates a supervised regression model (`RandomForestRegressor
 ### 6.10.7 Integration
 
 Offline exports in `ml/data/exports/` are atomically imported by `python -m backend.app.cli.seed` (`PipelineImporter`, idempotent for exact repeats and rejecting mutated overwrites of existing `model_run_id`s). Live user CSV uploads execute the identical `clv_core/` functions inside `backend/app/worker.py`, persisting results straight into PostgreSQL and saving `.joblib` artifacts to `MODEL_ARTIFACTS_DIR`.
+
+---
+
+**Navigation:** [← Previous: 5. Feasibility Study](05-FEASIBILITY-STUDY.md) · [Report Index](README.md) · [Docs Home](../README.md) · [Next: 7. Features of the System →](07-FEATURES-OF-THE-SYSTEM.md)

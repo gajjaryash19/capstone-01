@@ -44,5 +44,9 @@ Vyora supports **four human roles** plus **one internal system role** (the async
 
 - **Web browser (all human roles):** Desktop, tablet, or mobile browser targeting the deployed SPA origin (local Vite dev `http://localhost:5173`, Docker Nginx `http://localhost:8080`, or production HTTPS URL).
 - **Protected-route flow:** Opening any `/app/*` deep link (e.g., `/app/predictions`) while unauthenticated redirects to `/login` and restores the original destination after sign-in.
-- **API clients (evaluators / automation):** Authenticated REST calls to `/api/v1/*` with `Authorization: Bearer <jwt>`, documented in `docs/openapi.yaml`.
+- **API clients (evaluators / automation):** Authenticated REST calls to `/api/v1/*` with `Authorization: Bearer <jwt>`, documented in `docs/api/openapi.yaml`.
 - **CLI / worker (operators):** Commands executed from repository root (`python -m alembic upgrade head`, `python -m backend.app.worker`, `python -m backend.app.cli.verify_supabase`).
+
+---
+
+**Navigation:** [← Previous: 7. Features of the System](07-FEATURES-OF-THE-SYSTEM.md) · [Report Index](README.md) · [Docs Home](../README.md) · [Next: 9. Architecture Diagram →](09-ARCHITECTURE-DIAGRAM.md)

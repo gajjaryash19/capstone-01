@@ -8,7 +8,7 @@
 | **Styling & UI** | Tailwind CSS 4 + Radix UI + Lucide React | Material UI, Chakra UI, custom CSS only | Semantic dark/light CSS tokens with minimal runtime CSS overhead and accessible keyboard-navigable primitives. Trade-off: utility classes require discipline for consistency. |
 | **Data fetching & state** | TanStack React Query 5 + Zustand | Redux Toolkit, raw `fetch` + `useEffect` | Automatic request caching, retries, invalidation on dataset switch/upload, and lightweight client store for experience/UI preferences without Redux boilerplate. |
 | **Charts & motion** | Recharts 3, GSAP 3 + ScrollTrigger, Lenis, Motion | Chart.js, D3 direct, Framer-only | Composable React charts isolated in a lazy chunk (`vendor-recharts`, ~122.8 kB gzip); scroll storytelling isolated in `vendor-gsap-lenis` (~56.0 kB gzip) so initial entry JS stays lean (~37.7 kB gzip). |
-| **Backend API** | FastAPI 0.165 + Uvicorn + Pydantic v2 | Django REST, Flask, Express/Node | Native Python compatibility with `clv_core/` and `scikit-learn`, automatic OpenAPI 3.1 schema generation (`docs/openapi.yaml`), strict request/response validation, and async ASGI middleware. Trade-off: single-language Python server means CPU-bound training must be offloaded to the worker process. |
+| **Backend API** | FastAPI 0.165 + Uvicorn + Pydantic v2 | Django REST, Flask, Express/Node | Native Python compatibility with `clv_core/` and `scikit-learn`, automatic OpenAPI 3.1 schema generation (`docs/api/openapi.yaml`), strict request/response validation, and async ASGI middleware. Trade-off: single-language Python server means CPU-bound training must be offloaded to the worker process. |
 | **ORM & migrations** | SQLAlchemy 2 + Alembic (revisions `0001`–`0009`) | Raw `psycopg2`, Tortoise ORM, Prisma | Mature transaction control, composite primary/foreign keys, `Numeric` decimal safety, and deterministic schema migrations integrated cleanly with RLS DDL helpers. |
 | **Database** | PostgreSQL 16+ (with RLS) | SQLite, MySQL, MongoDB | Exact `NUMERIC` arithmetic, native Row-Level Security (`vyora_current_owner_id()`), `FOR UPDATE SKIP LOCKED` job queues, and full parity with managed Supabase PostgreSQL. Trade-off: developers must run PostgreSQL locally or via Docker. |
 | **Authentication** | Supabase Auth (JWKS `ES256`/`RS256` + `HS256` fallback) | Custom password/JWT service, Auth0 | Eliminates custom password storage and reset-email infrastructure while supporting OAuth and asymmetric JWKS key rotation. Trade-off: team sharing requires a custom access-token hook for top-level `email_verified`. |
@@ -24,7 +24,7 @@
 | **Linting & formatting** | ESLint 10, TypeScript `tsc -b`, Prettier 3 (frontend); custom secret/OpenAPI scanners (`scripts/`) |
 | **Testing** | Pytest 9 + `pytest-cov` (branch coverage), Vitest 5 + Testing Library + MSW 3, Playwright 1.66 + `@axe-core/playwright`, Lighthouse CI 0.17 |
 | **Containerization & security** | Docker, Docker Compose v2, Nginx unprivileged Alpine image, Trivy container vulnerability scanner |
-| **API specification** | FastAPI OpenAPI 3.1 exported to `docs/openapi.yaml` and `docs/api/openapi.json` |
+| **API specification** | FastAPI OpenAPI 3.1 exported to `docs/api/openapi.yaml` and `docs/api/openapi.json` |
 | **Diagrams & screenshots** | Headless Google Chrome + Playwright rendering SVG/HTML diagrams and live app screenshots to PNG |
 
 ## 4.3 Hardware and Software Requirements
@@ -82,3 +82,7 @@ Templates live at `.env.example`, `.env.staging.example`, `.env.production.examp
 ### 4.4.3 Model Artifacts
 
 Offline benchmark outputs are committed as small CSV/JSON files in `ml/data/exports/` (~4.0 MB total). Runtime trained `.joblib` artifacts from user CSV uploads are written to `MODEL_ARTIFACTS_DIR` (`data/model_artifacts/{owner_id}/`), verified with SHA-256 digests in `model_runs.artifact_hash`, and excluded from Git via `.gitignore`.
+
+---
+
+**Navigation:** [← Previous: 3. Project Profile](03-PROJECT-PROFILE.md) · [Report Index](README.md) · [Docs Home](../README.md) · [Next: 5. Feasibility Study →](05-FEASIBILITY-STUDY.md)

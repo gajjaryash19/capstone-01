@@ -2,7 +2,7 @@
 
 ## Offline presentation
 
-Open [the slides](demo/index.html) from a local checkout in Chromium. Keep the whole demo folder together. Use the arrow keys or Previous and Next. On slide 7 play the [silent recording](demo/workflow.webm) or use the [eight-page PDF](demo/Vyora.pdf) and play the video separately. The recording uses the Playwright sample account and mocked responses. It illustrates navigation and export. Use the [Compose checks](testing/FINAL_VALIDATION.md) for evidence of database and worker integration.
+Open [the slides](index.html) from a local checkout in Chromium. Keep the whole demo folder together. Use the arrow keys or Previous and Next. On slide 7 play the [silent recording](workflow.webm) or use the [eight-page PDF](Vyora.pdf) and play the video separately. The recording uses the Playwright sample account and mocked responses. It illustrates navigation and export. Use the [Compose checks](../testing/FINAL_VALIDATION.md) for evidence of database and worker integration.
 
 Allow one minute for slides 1 and 2, one for architecture and dates, ninety seconds for the results, one minute for the walkthrough and thirty seconds for the release decision. The expanded topic outline below doubles as viva notes.
 
@@ -23,7 +23,7 @@ Never reference deprecated/non-existent table names (such as `pipeline_runs`). T
 7. **Database Schema & Tenant Isolation**: Show only the 12 live tables listed above (`workspaces`, `workspace_members`, `datasets`, `upload_jobs`, `validation_reports`, `customers`, `customer_metrics`, `model_runs`, `predictions`, `evaluation_metrics`, `audit_logs`, `column_mapping_presets`) with `owner_id` scoping and RLS policies.
 8. **Product Workflow**: Dataset Switcher, Customer Directory & Profile (low–high range, permutation drivers, insufficient-history gate), Action Center outreach queues, Email Tool export, What-If Win-Back Simulator, and Top Product insights.
 9. **Security & CI Quality Gates**: `X-Request-ID` tracing, upload rate limiting, production CORS/docs lockdown, secret scanning, OpenAPI sync & contract fuzzing, `@axe-core/playwright`, Docker size budgets + Trivy scan, deploy/load smoke tests.
-10. **Limitations and next steps**. The [UCI evaluation](data/model_evaluation_report.md) covers 5,253 test customers. Random forest captured 72.3% of signed sales in the top fifth, with GBP 386.99 mean absolute error. Gradient boosting reached GBP 381.44. The [grocery simulation](data/second_dataset_validation.md) covered only 63.56% of outcomes with nominal 80% ranges. Independent real orders, owner sessions, hosted identity tests and recovery evidence remain open.
+10. **Limitations and next steps**. The [UCI evaluation](../data/model_evaluation_report.md) covers 5,253 test customers. Random forest captured 72.3% of signed sales in the top fifth, with GBP 386.99 mean absolute error. Gradient boosting reached GBP 381.44. The [grocery simulation](../data/second_dataset_validation.md) covered only 63.56% of outcomes with nominal 80% ranges. Independent real orders, owner sessions, hosted identity tests and recovery evidence remain open.
 
 ## 5-Minute Live Demo Script
 1. **0:00–1:00 — Problem & Demo Workspace**: Sign in via Supabase Auth (`/login`), inspect `/app` KPIs on the read-only UCI Online Retail II baseline, and highlight the signed-revenue policy (returns preserved).
@@ -42,3 +42,7 @@ Never reference deprecated/non-existent table names (such as `pipeline_runs`). T
   - A: Verified Supabase JWTs (`ES256`/`RS256` JWKS) bind `owner_id` in both SQLAlchemy queries and PostgreSQL Row-Level Security (`app.current_owner_id` + `vyora_current_owner_id()`).
 - **Q: Why keep negative net revenue instead of clipping at zero?**
   - A: High-return customers reduce real net revenue; preserving sign avoids inflating CLV estimates for return-heavy accounts and matches the approved `m1-cleaning-policy-approved-v1` policy.
+
+---
+
+[← Demo Folder Index](README.md) · [Documentation Home](../README.md)

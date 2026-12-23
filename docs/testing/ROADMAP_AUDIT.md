@@ -64,7 +64,7 @@ Source names refer to backend/app, its services and API routes, clv_core/models.
 | F-103 | COMPLETE AND VERIFIED | User guide, operations and decisions | docs/guides/USER_CSV_UPLOAD_GUIDE.md, RUNBOOKS.md, ADR.md, DEPLOYMENT_AND_HOSTING.md | Document review against upload, worker and migration code | Rehearse before launch |
 | F-104 | COMPLETE AND VERIFIED | Presentation | docs/demo/index.html | Slide layout, PDF pagination and forecast values | Rehearse on presentation hardware |
 | F-105 | COMPLETE AND VERIFIED | Fallback demo | docs/demo/workflow.webm | Chromium playback and simulated sign-in, upload, export and customer inspection | Rehearse on presentation hardware |
-| F-106 | COMPLETE AND VERIFIED | Viva preparation | docs/DEMO_AND_VIVA_GUIDE.md | Reviewed leakage, isolation and signed target answers | Rehearse |
+| F-106 | COMPLETE AND VERIFIED | Viva preparation | docs/demo/DEMO_AND_VIVA_GUIDE.md | Reviewed leakage, isolation and signed target answers | Rehearse |
 | F-107 | MANUAL TASK | Release | CHANGELOG.md, CITATION.cff | No release performed | Confirm license, approvals, CI and tag v1.0.0 |
 | F-108 | COMPLETE AND VERIFIED | Win-back scenario | ActionCenterCard simulatedRecoveredSales | M7DatasetAndActionFlows | Scenario assumption only |
 | F-109 | PARTIALLY COMPLETE | Scheduled refresh | worker.enqueue_due_retrain_jobs, WorkspaceDatasetsCard | worker_retrain | Supply approved fresh-order source. Current jobs reuse saved upload |
@@ -106,5 +106,5 @@ The initial branch was qa-format-replacement at f0ceb50 with a clean tree. The w
 - [ ] Confirm the deployment and restore evidence in [the deployment guide](../guides/DEPLOYMENT_AND_HOSTING.md), including API role and artifact access.
 - [ ] Resolve outstanding browser performance checks and rerun the complete CI matrix including Docker scans on the release commit.
 - [ ] Review signed benchmark exports, model provenance, real-data permissions and retention limits. Keep workbooks, credentials and pickled models out of Git.
-- [ ] Rehearse [the demo](../DEMO_AND_VIVA_GUIDE.md) on presentation hardware using disposable accounts. The offline fallback uses synthetic records.
+- [ ] Rehearse [the demo](../demo/DEMO_AND_VIVA_GUIDE.md) on presentation hardware using disposable accounts. The offline fallback uses synthetic records.
 - [ ] Review license and attribution, approve the changelog and obtain explicit authority before tagging, publishing or deploying.

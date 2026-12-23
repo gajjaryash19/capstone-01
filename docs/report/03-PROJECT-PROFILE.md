@@ -27,3 +27,7 @@
 | **Live demo** | `[To be provided if deployed publicly]` |
 | **Benchmark dataset** | UCI Online Retail II (`10.24432/C5CG6D`, CC BY 4.0) — see `ml/data/README.md` |
 | **License** | MIT (per `CITATION.cff`; confirm LICENSE file before public release) |
+
+---
+
+**Navigation:** [← Previous: 2. Project Definition](02-PROJECT-DEFINITION.md) · [Report Index](README.md) · [Docs Home](../README.md) · [Next: 4. Tools and Technology →](04-TOOLS-AND-TECHNOLOGY.md)

@@ -155,3 +155,7 @@ ORDER BY split_name, is_baseline, metric_name;
 | **Rows kept after cleaning** | **805,830** | **—** | **16,411,931.33** |
 
 *(Rules overlap; individual counts do not sum linearly to the excluded row total.)*
+
+---
+
+**Navigation:** [← Previous: 12. GUI Design](12-GUI-DESIGN.md) · [Report Index](README.md) · [Docs Home](../README.md) · [Next: 14. Conclusion and Future Scope →](14-CONCLUSION-AND-FUTURE-SCOPE.md)

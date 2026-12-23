@@ -48,7 +48,7 @@ The repository's commit history and migration sequence reflect an incremental ph
 | **Phase 3 — Unified Core & Auth / RLS** | Extract `clv_core/`, integrate Supabase Auth (JWKS), enforce PostgreSQL RLS (`0007`), audit logs, mapping presets | `clv_core/`, `backend/app/core/auth.py`, `backend/app/db/rls.py` |
 | **Phase 4 — Worker, ML Upgrades & Sharing** | External worker (`0008`), model artifacts, drift/diagnostics, cancel/retry, scheduled retrains, verified-email sharing (`0009`) | `backend/app/worker.py`, `drift_service.py`, `model_artifact_service.py` |
 | **Phase 5 — Web Frontend & UX Polish** | React 19 landing experience, auth stage, workspace pages, charts, dataset switcher, accessibility, light/dark themes, legal pages | `frontend/web/src/` |
-| **Phase 6 — Hardening, CI & Capstone Packaging** | Security/secret/OpenAPI scanners, bundle/Lighthouse budgets, Playwright E2E, Dockerfiles, repo standardization, 14 capstone docs + PNG diagrams/screens | `.github/workflows/ci.yml`, `scripts/`, `docs/01–14`, `docs/diagrams/`, `docs/screens/` |
+| **Phase 6 — Hardening, CI & Capstone Packaging** | Security/secret/OpenAPI scanners, bundle/Lighthouse budgets, Playwright E2E, Dockerfiles, repo standardization, 14 capstone docs + PNG diagrams/screens | `.github/workflows/ci.yml`, `scripts/`, `docs/report/01–14`, `docs/diagrams/`, `docs/screens/` |
 
 **Verdict:** Schedule feasible; all implementation phases are complete in the repository, pending final guide details and merging to `main`.
 
@@ -76,3 +76,7 @@ The repository's commit history and migration sequence reflect an incremental ph
 ## 5.7 Overall Conclusion
 
 Vyora is **technically, economically, operationally, schedule-, and legally feasible**. The core risks (data leakage, tenant isolation, malformed uploads, and misleading ML reporting) are mitigated through concrete engineering controls documented in sections 6, 7, 9, and 11 and verified by automated tests in section 14.3.
+
+---
+
+**Navigation:** [← Previous: 4. Tools and Technology](04-TOOLS-AND-TECHNOLOGY.md) · [Report Index](README.md) · [Docs Home](../README.md) · [Next: 6. Modules of the System →](06-MODULES-OF-THE-SYSTEM.md)

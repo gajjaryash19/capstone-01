@@ -2,7 +2,7 @@
 
 ## 9.1 System Architecture
 
-![System Architecture Diagram](diagrams/architecture.png)
+![System Architecture Diagram](../diagrams/architecture.png)
 
 *Figure 9.1: End-to-end architecture of Vyora across the React 19 web client (`frontend/web/`), Supabase Auth, FastAPI API server (`backend/app/`), PostgreSQL-backed background worker (`backend/app/worker.py`), shared analytics core (`clv_core/`), offline ML pipeline (`ml/`), PostgreSQL 16 with Row-Level Security, and `.joblib` artifact storage.*
 
@@ -18,7 +18,7 @@
 
 ## 9.2 Machine Learning Pipeline
 
-![Machine Learning Pipeline Diagram](diagrams/ml-pipeline.png)
+![Machine Learning Pipeline Diagram](../diagrams/ml-pipeline.png)
 
 *Figure 9.2: Dual-entry ML pipeline sharing `clv_core/cleaning.py`, `clv_core/features.py`, and `clv_core/models.py` across offline UCI batch runs (`ml/`) and live user CSV uploads (`backend/app/worker.py`), alongside the non-overlapping chronological evaluation schedule.*
 
@@ -67,3 +67,7 @@ Both offline research and live uploads pass through identical stages: (1) audite
 - **Reasoning:** Simplifies local setup, type sharing, atomic Alembic migrations, testing, and debugging for a small capstone team.
 - **Alternatives considered:** Splitting auth, uploads, analytics, and ML into independent microservices.
 - **Trade-off accepted:** Independent horizontal scaling of analytics reads vs upload endpoints relies on running separate API/worker container counts rather than separate codebases.
+
+---
+
+**Navigation:** [← Previous: 8. Users of the System](08-USERS-OF-THE-SYSTEM.md) · [Report Index](README.md) · [Docs Home](../README.md) · [Next: 10. UML Diagrams →](10-UML-DIAGRAMS.md)

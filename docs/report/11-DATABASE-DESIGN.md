@@ -16,7 +16,7 @@ Schema evolution is managed with **Alembic** (`backend/migrations/versions/`): `
 
 ## 11.2 Entity-Relationship Diagram
 
-![Entity-Relationship Diagram](diagrams/er-diagram.png)
+![Entity-Relationship Diagram](../diagrams/er-diagram.png)
 
 *Figure 11.1: Complete ER diagram covering all 12 PostgreSQL tables grouped by Row-Level Security policy scope (demo-readable/shareable vs private tenant tables).*
 
@@ -288,3 +288,7 @@ Saved CSV header signatures and formatting choices remembered across repeat uplo
 - **No destructive `NULL → 0` coercion:** Optional customer fields (`name`, `email`, `country`, `segment`, `churn_risk`, `confidence_low/high`, `predicted_orders`) remain `NULL` when absent in the source export so the UI never displays fabricated values.
 - **Historical vs forecast separation:** Observed metrics live exclusively in `customer_metrics`, while model outputs live exclusively in `predictions` linked to a versioned `model_run_id`.
 - **Idempotent repeat imports:** Composite unique constraints allow `PipelineImporter` to reject silent overwrites of published runs while safely tolerating exact retries.
+
+---
+
+**Navigation:** [← Previous: 10. UML Diagrams](10-UML-DIAGRAMS.md) · [Report Index](README.md) · [Docs Home](../README.md) · [Next: 12. GUI Design →](12-GUI-DESIGN.md)

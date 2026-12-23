@@ -1,5 +1,12 @@
 # Backend Testing and Database Verification
 
+> **Testing & QA docs (`docs/testing/`):**
+> - [README.md](README.md) — Backend, migration, and frontend test commands *(this file)*
+> - [FINAL_VALIDATION.md](FINAL_VALIDATION.md) — Release validation checkpoint, coverage & API inventory
+> - [ROADMAP_AUDIT.md](ROADMAP_AUDIT.md) — Feature-by-feature roadmap audit (`F-14`–`F-112`)
+> - [SHOP_OWNER_SESSIONS.md](SHOP_OWNER_SESSIONS.md) — Shop owner usability testing protocol
+> - [← Documentation Home](../README.md)
+
 ## Frontend Vitest verification
 
 Run the complete frontend unit and component suite from the repository root:

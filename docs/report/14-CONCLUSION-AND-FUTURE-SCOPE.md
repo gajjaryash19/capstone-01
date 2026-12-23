@@ -19,7 +19,7 @@ Mapping directly back to the numbered objectives defined in section 2.2:
 | **O5 — Multi-Tenant Security & Sharing** | Achieved | Supabase JWKS JWT verification, composite PK/FKs, PostgreSQL RLS on all 12 tables (`0007`–`0009`), verified-email `viewer`/`editor` collaboration |
 | **O6 — Diagnostics, Exports & Action Queues** | Achieved | Provenance hashes (`seed`, `data_hash`, `.joblib` SHA-256), Gains/Lift, bootstrap, drift, formula-safe CSV export, `/app/insights` outreach queues |
 | **O7 — Accessible Production Web Client** | Achieved | React 19 SPA, dark/light themes, reduced-motion mode, empty/404 states, ESLint + Prettier + 126 Vitest tests + `37.67 kB` gzip entry JS budget |
-| **O8 — Reproducible Setup & Capstone Docs** | Achieved | Docker Compose, Alembic `0001`–`0009`, `.env.example` templates, CI pipeline, `docs/openapi.yaml`, 14 numbered docs, 8 PNG diagrams, 15 PNG screenshots |
+| **O8 — Reproducible Setup & Capstone Docs** | Achieved | Docker Compose, Alembic `0001`–`0009`, `.env.example` templates, CI pipeline, `docs/api/openapi.yaml`, 14 numbered docs, 8 PNG diagrams, 15 PNG screenshots |
 
 ## 14.3 Testing and Quality Assurance
 
@@ -57,7 +57,7 @@ On the held-out UCI Online Retail II test split (`2011-09-09`, `n = 5,253`, GBP)
 
 ### 14.3.5 Running Tests
 
-Full setup and test commands are documented in [`README.md`](../README.md) and [`docs/testing/README.md`](testing/README.md). CI runs automatically on pushes and pull requests to `main` via `.github/workflows/ci.yml`.
+Full setup and test commands are documented in [`README.md`](../../README.md) and [`docs/testing/README.md`](../testing/README.md). CI runs automatically on pushes and pull requests to `main` via `.github/workflows/ci.yml`.
 
 ### 14.3.6 Coverage & CI Gates
 
@@ -95,3 +95,7 @@ Full setup and test commands are documented in [`README.md`](../README.md) and [
 - **Sharing `clv_core/` prevents silent drift:** Centralizing cleaning, features, and scoring eliminated subtle discrepancies between offline pandas scripts and live FastAPI CSV ingestion.
 - **Database-layer security reinforces application auth:** PostgreSQL Row-Level Security combined with composite keys provides reliable defense-in-depth against multi-tenant bugs.
 - **Documentation stays trustworthy only when derived from code:** Generating OpenAPI specs directly from FastAPI, diagrams from actual ORM models/routes, and screenshots from the built UI ensured the capstone report matches the working repository.
+
+---
+
+**Navigation:** [← Previous: 13. MIS Reports Design](13-MIS-REPORTS-DESIGN.md) · [Report Index](README.md) · [Docs Home](../README.md)

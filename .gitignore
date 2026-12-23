@@ -42,3 +42,4 @@ frontend/web/coverage/
 frontend/coverage/
 .unslop-anything/
 TESTING_REPORT.md
+dataset/
