@@ -69,4 +69,3 @@ def test_quantity_price_and_corrupt_baskets():
     data["Order Number"] = "9.941E+14"
     clean, report = prepare(data, {})
     assert clean.empty and report["invalid_invoices"] == 4
-

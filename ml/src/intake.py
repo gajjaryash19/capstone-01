@@ -215,6 +215,8 @@ def prepare(raw, options):
     reject("invalid_invoice", invalid)
     if "STORE_CODE" in raw:
         report["store_codes"] = int(raw.STORE_CODE.nunique())
+        if report["store_codes"] > 1 and not options.get("sharedStoreNamespace"):
+            reasons.append("Multiple stores require confirmed shared IDs and business scope")
         report["multi_store_customers"] = int((raw.STORE_CODE.groupby(ids).nunique() > 1).sum())
 
     codes = set()
@@ -231,7 +233,11 @@ def prepare(raw, options):
         for symbol, code in MONEY.items():
             if amounts.str.contains(symbol, regex=False).any():
                 codes.add(code)
-        if amounts.str.contains(r"[$¥]").any() and not codes:
+        if amounts.str.contains("$", regex=False).any() and not codes.intersection(
+            {"USD", "CAD", "AUD", "NZD", "SGD", "HKD"}
+        ):
+            reasons.append("Dollar sign requires a compatible currency code")
+        if amounts.str.contains("¥").any() and not codes.intersection({"CNY", "JPY"}):
             reasons.append("Ambiguous currency symbol")
         if "decimalSeparator" not in options and amounts.str.contains(r",\d{1,2}$").any():
             reasons.append("Confirm the decimalSeparator")
@@ -277,6 +283,7 @@ def prepare(raw, options):
             part["is_cancellation"] = cancel | (part.line_revenue < 0)
             parts.append(part[FIELDS])
         clean = pd.concat(parts, ignore_index=True)
+        clean["line_revenue"] = clean.line_revenue.astype(float)
         clean[["country", "product_name"]] = clean[["country", "product_name"]].fillna("")
     report.update(clean_rows=len(clean), rejected_rows=len(raw) - len(clean),
                   rejection_counts=rejected, customers=int(clean.customer_id.nunique()),
@@ -288,4 +295,3 @@ def prepare(raw, options):
     if len(clean) + sum(rejected.values()) != len(raw):
         raise ValueError("Input and accepted line totals do not reconcile")
     return clean, report
-
