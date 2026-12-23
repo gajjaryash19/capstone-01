@@ -29,7 +29,10 @@ def test_full_retraining_frozen_comparison_and_rollback(tmp_path, monkeypatch):
     first = process(orders(tmp_path, 0, 511), **settings)
     assert first["classification"] == "B" and first["trained"]
     previous = output / first["dataset_id"] / "candidate.joblib"
-    assert joblib.load(previous)["metadata"]["seed"] == 42
+    metadata = joblib.load(previous)["metadata"]
+    assert metadata["seed"] == 42 and metadata["horizon_days"] == 90
+    assert metadata["data_hash"] == first["history_hash"]
+    assert metadata["cutoff_date"] == first["prediction_cutoff"]
     assert first["additional_benchmarks"]["GradientBoostingRegressor"]["MAE"] >= 0
     source = orders(tmp_path, 520, 601)
     second = process(source, **settings)

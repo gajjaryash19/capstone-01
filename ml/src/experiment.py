@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import r2_score
 
-from clv_core.config import FEATURE_COLUMNS, MODEL_NAME, TARGET_COLUMN
+from clv_core.config import FEATURE_COLUMNS, HORIZON_DAYS, MODEL_NAME, TARGET_COLUMN
 from clv_core.models import (
     bootstrap_model_vs_baseline, compute_eval_metrics, compute_spearman_rank,
     train_and_predict_clv,
@@ -108,7 +108,9 @@ def train_candidate(history, report, folder, prior, compare):
     report.update(
         trained=True, candidate_version=report["dataset_id"], previous_version=(prior or {}).get("candidate_version"),
         prediction_cutoff=str(meta["cutoff_date"]), training_rows=meta["training_cohort_size"],
-        evaluation_mode=meta["evaluation_mode"], model=meta["model_name"], seed=meta["seed"],
+        evaluation_mode=meta["evaluation_mode"], model_name=meta["model_name"], seed=meta["seed"],
+        cutoff_date=str(meta["cutoff_date"]), horizon_days=HORIZON_DAYS,
+        data_hash=report["history_hash"], best_params=meta["best_params"],
         parameters=model.get_params(), diagnostics=meta["diagnostics"], evaluation=records,
         packages={p: version(p) for p in ("numpy", "pandas", "scikit-learn", "scipy", "joblib")},
         snapshot_bytes=int(snapshot.memory_usage(deep=True).sum()),
