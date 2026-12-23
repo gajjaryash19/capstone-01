@@ -69,7 +69,7 @@ This checklist tracks the original 39 groups. See the [feature audit](docs/testi
 
 - [x] **Choose hosting & write it down** (`F-89`): Pick where the website, API server, background worker, and PostgreSQL database will live online.
 - [ ] **Live passwords, HTTPS & error alerts** (`F-88`, `F-90`, `F-91`, `F-92`, `F-93`): Set up separate `staging` and `production` environments, store all secrets only in hosting settings, enforce HTTPS, add Sentry error monitoring, and run a smoke test after every deploy (`F-87`). *(Env templates `.env.staging.example`, `.env.production.example`, Sentry hook `observability.py`, and `scripts/deploy_smoke.py` are implemented; provisioning live cloud accounts & secrets is manual.)*
-- [ ] **Daily backups & practice restore** (`F-94`): Turn on automatic daily database backups and test restoring one backup to be sure it works. *(Backup/restore procedures documented in `docs/guides/DEPLOYMENT_AND_HOSTING.md`; scheduling on live Supabase project is manual.)*
+- [ ] **Daily backups & practice restore** (`F-94`): Turn on automatic daily database backups and test restoring one backup to be sure it works. *(The [disposable database drill](docs/guides/DEPLOYMENT_AND_HOSTING.md#disposable-ci-drill) checks restored data and row policies. Hosted backup scheduling and recovery of the database and artifact volume remain open.)*
 
 ---
 

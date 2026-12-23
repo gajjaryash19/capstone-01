@@ -1,5 +1,15 @@
 # Vyora release validation, 23 December 2026
 
+## Production readiness follow-up
+
+PR #75 merged at `de4f852`. [Main CI](https://github.com/gajjaryash19/capstone-01/actions/runs/51244917874) passed. The production-readiness branch continues the deployment and recovery checks without changing the model or the earlier submission package.
+
+- `b85d3ea` added browser preflights and all three documentation endpoints to the deployment checks. Nine regression tests passed. A local production-mode FastAPI server returned 200 for the trusted preflight, 400 for the untrusted origin, 401 without authentication and 404 on all documentation routes.
+- `eb73d52` added the [disposable recovery drill](../guides/DEPLOYMENT_AND_HOSTING.md#disposable-ci-drill). PostgreSQL 17 restored a synthetic fixture with a signed total of -12.50 and checked restricted access. A negative run with row security disabled on audit_logs failed with exit 3. The fresh database and probe role were absent afterward. The final successful local drill took four seconds. This figure applies only to that fixture.
+- `7c101bc` added the missing Compose settings to both hosted examples. Static checks confirmed the standalone and Compose origins match and all three services have separate database placeholders. CI also renders both examples.
+
+The 48 verified IDs remain unchanged. F-87 to F-94 still require evidence from the relevant hosted environments where indicated in the [audit](ROADMAP_AUDIT.md). No live credentials, customer data or external destinations were used in the drills.
+
 ## Submission checkpoint on final-submission
 
 PR #73 merged at `b440cda`. [Main CI](https://github.com/gajjaryash19/capstone-01/actions/runs/51054829574) passed backend, frontend and Docker checks. There were no open PRs at resumption. Earlier results below refer to their named revisions.
