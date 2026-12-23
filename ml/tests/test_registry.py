@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 
 import pandas as pd
 import pytest
@@ -32,7 +33,7 @@ def test_registry_replay_overlap_corrections_and_store_isolation(tmp_path):
     assert conflict["classification"] == "E" and conflict["new_rows"] == 0
     assert submit(tmp_path, [(1, 15)], store_id="B")["history_signed_revenue"] == 15
     assert submit(tmp_path, [(4, 3)], store_id="A")["history_signed_revenue"] == 33
-    with sqlite3.connect(out / "registry.sqlite3") as db:
+    with closing(sqlite3.connect(out / "registry.sqlite3")) as db:
         assert db.execute("SELECT count(*) FROM runs WHERE history=1").fetchone()[0] == 4
 
 

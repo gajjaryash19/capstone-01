@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 
 import joblib
 import pandas as pd
@@ -53,7 +54,7 @@ def test_full_retraining_frozen_comparison_and_rollback(tmp_path, monkeypatch):
     monkeypatch.setattr(experiment, "train_and_predict_clv", failed)
     with pytest.raises(RuntimeError, match="simulated"):
         process(orders(tmp_path, 610, 701), **settings)
-    with sqlite3.connect(output / "registry.sqlite3") as db:
+    with closing(sqlite3.connect(output / "registry.sqlite3")) as db:
         assert db.execute("SELECT count(*) FROM runs").fetchone()[0] == 2
     assert len(list(output.glob("*/history.csv.gz"))) == 2
     assert file_hash(previous) == first["artifact_hash"]
