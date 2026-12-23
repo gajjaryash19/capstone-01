@@ -43,11 +43,11 @@ export function NotFoundPage() {
         <div className="space-y-3">
           <div
             aria-hidden="true"
-            className="font-display text-[clamp(4.5rem,13vw,7.5rem)] font-semibold leading-none tracking-tighter text-foreground select-none"
+            className="font-display text-[clamp(4.5rem,13vw,7.5rem)] leading-none tracking-tighter text-foreground select-none"
           >
             404
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-foreground">
+          <h1 className="font-display text-2xl sm:text-3xl tracking-[-0.03em] text-foreground">
             Page Not Found
             <DisplayPeriod className="text-accent" />
           </h1>

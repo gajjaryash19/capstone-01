@@ -48,30 +48,33 @@ const easeOutExpoFn = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t))
 interface ElementPose {
   yPercent?: number
   yPx?: number
-  scaleX?: number
+  scale?: number
   opacity?: number
 }
 
-function setElementPose(el: HTMLElement | null, pose: ElementPose) {
-  if (!el) return
-  if (pose.scaleX !== undefined) {
-    el.style.transform = `scaleX(${pose.scaleX})`
-  } else if (pose.yPercent !== undefined) {
-    el.style.transform = `translate3d(0, ${pose.yPercent}%, 0)`
+function setElementPose(el: Element | null, pose: ElementPose) {
+  if (!el || !('style' in el)) return
+  const styled = el as HTMLElement | SVGElement
+  if (pose.yPercent !== undefined) {
+    styled.style.transform = `translate3d(0, ${pose.yPercent}%, 0)`
   } else if (pose.yPx !== undefined) {
-    el.style.transform = `translate3d(0, ${pose.yPx}px, 0)`
+    styled.style.transform = `translate3d(0, ${pose.yPx}px, 0)`
+  } else if (pose.scale !== undefined) {
+    styled.style.transform = `scale(${pose.scale})`
   }
   if (pose.opacity !== undefined) {
-    el.style.opacity = String(pose.opacity)
+    styled.style.opacity = String(pose.opacity)
   }
 }
 
-function applyKeyframeToElement(el: HTMLElement, frame: Keyframe) {
+function applyKeyframeToElement(el: Element, frame: Keyframe) {
+  if (!('style' in el)) return
+  const styled = el as HTMLElement | SVGElement
   if (frame.transform !== undefined) {
-    el.style.transform = String(frame.transform)
+    styled.style.transform = String(frame.transform)
   }
   if (frame.opacity !== undefined) {
-    el.style.opacity = String(frame.opacity)
+    styled.style.opacity = String(frame.opacity)
   }
 }
 
@@ -97,9 +100,9 @@ function splitRouterOptions(options?: SceneNavigateOptions) {
 }
 
 /**
- * Continuous cross-scene transition veil built on the identical split-aperture
- * VyoraCurtainChrome signature as VyoraLoader. Uses native WAAPI + requestAnimationFrame
- * so GSAP/Lenis remain strictly isolated to the public landing route bundle.
+ * Minimal cross-scene transition veil matching the exact quiet luxury visual language
+ * of `VyoraLoader`: bare 00–100 counter, drawn V emblem, and a single 1px bottom rule.
+ * Uses native WAAPI + requestAnimationFrame so GSAP/Lenis remain isolated to the landing bundle.
  */
 export const SceneTransitionCurtain = forwardRef<
   SceneTransitionCurtainHandle,
@@ -122,15 +125,12 @@ export const SceneTransitionCurtain = forwardRef<
   const wasClosedBeforeCoverRef = useRef(false)
   const hasNavigatedInCoverRef = useRef(false)
   const handledTargetSceneRef = useRef<ActiveScene | null>(null)
-  const customStatusRef = useRef<string | null>(null)
   const progressStateRef = useRef({ value: 0 })
 
   const curtainRef = useRef<HTMLDivElement>(null)
-  const topPanelRef = useRef<HTMLDivElement>(null)
-  const bottomPanelRef = useRef<HTMLDivElement>(null)
-  const centerSeamRef = useRef<HTMLDivElement>(null)
   const brandRef = useRef<HTMLDivElement>(null)
-  const topMetaRef = useRef<HTMLDivElement>(null)
+  const markStrokeRef = useRef<SVGPathElement>(null)
+  const markFillRef = useRef<SVGPathElement>(null)
   const metaRef = useRef<HTMLDivElement>(null)
   const counterRef = useRef<HTMLDivElement>(null)
   const percentTextRef = useRef<HTMLSpanElement>(null)
@@ -152,18 +152,22 @@ export const SceneTransitionCurtain = forwardRef<
   }, [])
 
   const updateCustomStatus = useCallback((next: string | null) => {
-    customStatusRef.current = next
     setCustomStatus(next)
   }, [])
 
   const syncProgressDom = useCallback((pct: number) => {
     const clamped = Math.min(100, Math.max(0, pct))
+    const ratio = clamped / 100
     progressStateRef.current.value = clamped
     if (percentTextRef.current) {
       percentTextRef.current.textContent = String(Math.round(clamped)).padStart(2, '0')
     }
     if (barRef.current) {
-      barRef.current.style.transform = `scaleX(${(clamped / 100).toFixed(4)})`
+      barRef.current.style.transform = `scaleX(${ratio.toFixed(4)})`
+    }
+    if (markStrokeRef.current) {
+      const strokeRatio = Math.min(1, ratio / 0.88)
+      markStrokeRef.current.style.strokeDashoffset = (1 - strokeRatio).toFixed(4)
     }
   }, [])
 
@@ -195,8 +199,9 @@ export const SceneTransitionCurtain = forwardRef<
         syncProgressDom(to)
         return
       }
-      const startTime = performance.now()
+      let startTime: number | null = null
       const step = (now: number) => {
+        if (startTime === null) startTime = now
         const elapsed = now - startTime
         const t = Math.min(1, Math.max(0, elapsed / durationMs))
         syncProgressDom(from + (to - from) * easeFn(t))
@@ -213,7 +218,7 @@ export const SceneTransitionCurtain = forwardRef<
 
   const animateNode = useCallback(
     (
-      el: HTMLElement | null,
+      el: Element | null,
       keyframes: Keyframe[],
       options: { durationMs: number; delayMs?: number; easing: string },
       isCancelled: () => boolean,
@@ -337,7 +342,6 @@ export const SceneTransitionCurtain = forwardRef<
             return
           }
 
-          // Already closed (holding or covering past initial navigate): redirect cleanly in place
           void (async () => {
             if (beforeNavigate) {
               try {
@@ -431,7 +435,6 @@ export const SceneTransitionCurtain = forwardRef<
     ],
   )
 
-  // Unintercepted cross-scene history navigation (Back/Forward buttons or external router jumps)
   useEffect(() => {
     if (!mountedRef.current) {
       mountedRef.current = true
@@ -478,19 +481,13 @@ export const SceneTransitionCurtain = forwardRef<
 
   useLayoutEffect(() => {
     const curtain = curtainRef.current
-    const topPanel = topPanelRef.current
-    const bottomPanel = bottomPanelRef.current
-    const centerSeam = centerSeamRef.current
-    if (curtainPhase === 'idle' || !curtain || !topPanel || !bottomPanel) return
+    if (curtainPhase === 'idle' || !curtain) return
 
     let cancelled = false
     const isCancelled = () => cancelled
-    const interiorNodes = [
-      brandRef.current,
-      topMetaRef.current,
-      metaRef.current,
-      counterRef.current,
-    ].filter((node): node is HTMLDivElement => Boolean(node))
+    const interiorNodes = [brandRef.current, metaRef.current, counterRef.current].filter(
+      (node): node is HTMLDivElement => Boolean(node),
+    )
 
     stopActiveMotion()
 
@@ -499,11 +496,8 @@ export const SceneTransitionCurtain = forwardRef<
         syncProgressDom(18)
       }
       curtain.style.pointerEvents = 'auto'
-      curtain.style.opacity = '1'
-      curtain.style.transform = ''
-      setElementPose(topPanel, { yPercent: 0, opacity: 1 })
-      setElementPose(bottomPanel, { yPercent: 0, opacity: 1 })
-      setElementPose(centerSeam, { scaleX: 1, opacity: 1 })
+      setElementPose(curtain, { yPercent: 0, opacity: 1 })
+      setElementPose(markFillRef.current, { opacity: 0, scale: 0.96 })
       for (const node of interiorNodes) {
         setElementPose(node, { yPx: 0, opacity: 1 })
       }
@@ -545,28 +539,24 @@ export const SceneTransitionCurtain = forwardRef<
 
       curtain.style.pointerEvents = 'auto'
       curtain.style.opacity = '1'
-      curtain.style.transform = ''
 
       if (!wasClosedBeforeCoverRef.current) {
         syncProgressDom(0)
-        setElementPose(topPanel, { yPercent: -102, opacity: 1 })
-        setElementPose(bottomPanel, { yPercent: 102, opacity: 1 })
-        setElementPose(centerSeam, { scaleX: 0.92, opacity: 0 })
-        setElementPose(brandRef.current, { opacity: 0, yPx: -8 })
-        setElementPose(topMetaRef.current, { opacity: 0, yPx: -8 })
-        setElementPose(metaRef.current, { opacity: 0, yPx: 10 })
+        setElementPose(curtain, { yPercent: 100, opacity: 1 })
+        setElementPose(markFillRef.current, { opacity: 0, scale: 0.96 })
+        setElementPose(brandRef.current, { opacity: 0, yPx: -6 })
+        setElementPose(metaRef.current, { opacity: 0, yPx: 8 })
         setElementPose(counterRef.current, { opacity: 0, yPx: 10 })
       } else {
         wasClosedBeforeCoverRef.current = false
       }
 
-      const startTop = topPanel.style.transform || 'translate3d(0, -102%, 0)'
-      const startBottom = bottomPanel.style.transform || 'translate3d(0, 102%, 0)'
+      const startTransform = curtain.style.transform || 'translate3d(0, 100%, 0)'
 
       animateNode(
-        topPanel,
-        [{ transform: startTop }, { transform: 'translate3d(0, 0%, 0)' }],
-        { durationMs: 420, easing: EASE_CURTAIN },
+        curtain,
+        [{ transform: startTransform }, { transform: 'translate3d(0, 0%, 0)' }],
+        { durationMs: 440, easing: EASE_CURTAIN },
         isCancelled,
         () => {
           void (async () => {
@@ -597,29 +587,7 @@ export const SceneTransitionCurtain = forwardRef<
         },
       )
 
-      animateNode(
-        bottomPanel,
-        [{ transform: startBottom }, { transform: 'translate3d(0, 0%, 0)' }],
-        { durationMs: 420, easing: EASE_CURTAIN },
-        isCancelled,
-      )
-
-      if (centerSeam) {
-        animateNode(
-          centerSeam,
-          [
-            {
-              opacity: centerSeam.style.opacity || '0',
-              transform: centerSeam.style.transform || 'scaleX(0.92)',
-            },
-            { opacity: '1', transform: 'scaleX(1)' },
-          ],
-          { durationMs: 280, delayMs: 120, easing: EASE_OUT_QUAD },
-          isCancelled,
-        )
-      }
-
-      startProgressTween(progressStateRef.current.value, 76, 420, easeOutQuadFn)
+      startProgressTween(progressStateRef.current.value, 76, 440, easeOutQuadFn)
 
       interiorNodes.forEach((node, idx) => {
         const fromTransform = node.style.transform || 'translate3d(0, 0px, 0)'
@@ -629,7 +597,7 @@ export const SceneTransitionCurtain = forwardRef<
             { opacity: node.style.opacity || '0', transform: fromTransform },
             { opacity: '1', transform: 'translate3d(0, 0px, 0)' },
           ],
-          { durationMs: 280, delayMs: 85 + idx * 30, easing: EASE_EDITORIAL },
+          { durationMs: 280, delayMs: 90 + idx * 35, easing: EASE_EDITORIAL },
           isCancelled,
         )
       })
@@ -642,12 +610,9 @@ export const SceneTransitionCurtain = forwardRef<
 
     if (curtainPhase === 'revealing') {
       curtain.style.pointerEvents = 'none'
-      setElementPose(topPanel, { yPercent: 0, opacity: 1 })
-      setElementPose(bottomPanel, { yPercent: 0, opacity: 1 })
-      setElementPose(centerSeam, { scaleX: 1, opacity: 1 })
+      setElementPose(curtain, { yPercent: 0, opacity: 1 })
 
       if (prefersReducedMotion()) {
-        curtain.style.opacity = '1'
         animateNode(
           curtain,
           [{ opacity: '1' }, { opacity: '0' }],
@@ -668,13 +633,12 @@ export const SceneTransitionCurtain = forwardRef<
       } else {
         curtain.style.opacity = '1'
       }
-      curtain.style.transform = ''
 
       for (const node of interiorNodes) {
         setElementPose(node, { yPx: 0, opacity: 1 })
       }
 
-      const liftStartMs = isExternal ? 180 : 60
+      const liftStartMs = isExternal ? 200 : 120
       if (isExternal) {
         animateNode(
           curtain,
@@ -684,7 +648,18 @@ export const SceneTransitionCurtain = forwardRef<
         )
       }
 
-      startProgressTween(progressStateRef.current.value, 100, liftStartMs + 130, easeOutExpoFn)
+      startProgressTween(progressStateRef.current.value, 100, liftStartMs + 140, easeOutExpoFn)
+
+      // Signature subtle fill beat matching VyoraLoader
+      animateNode(
+        markFillRef.current,
+        [
+          { opacity: '0', transform: 'scale(0.96)' },
+          { opacity: '1', transform: 'scale(1)' },
+        ],
+        { durationMs: 220, easing: EASE_EDITORIAL },
+        isCancelled,
+      )
 
       interiorNodes.forEach((node) => {
         animateNode(
@@ -694,30 +669,33 @@ export const SceneTransitionCurtain = forwardRef<
             { opacity: '0', transform: 'translate3d(0, -8px, 0)' },
           ],
           {
-            durationMs: 180,
-            delayMs: Math.max(0, liftStartMs - 20),
+            durationMs: 190,
+            delayMs: Math.max(0, liftStartMs - 10),
             easing: EASE_EDITORIAL,
           },
           isCancelled,
         )
       })
 
-      if (centerSeam) {
-        animateNode(
-          centerSeam,
-          [
-            { opacity: '1', transform: 'scaleX(1)' },
-            { opacity: '0', transform: 'scaleX(1.35)' },
-          ],
-          { durationMs: 200, delayMs: Math.max(0, liftStartMs - 10), easing: EASE_EDITORIAL },
-          isCancelled,
-        )
-      }
+      animateNode(
+        markStrokeRef.current,
+        [{ opacity: '1' }, { opacity: '0' }],
+        { durationMs: 190, delayMs: Math.max(0, liftStartMs - 10), easing: EASE_EDITORIAL },
+        isCancelled,
+      )
 
       animateNode(
-        topPanel,
-        [{ transform: 'translate3d(0, 0%, 0)' }, { transform: 'translate3d(0, -102%, 0)' }],
-        { durationMs: 540, delayMs: liftStartMs, easing: EASE_CURTAIN },
+        markFillRef.current,
+        [{ opacity: '1' }, { opacity: '0' }],
+        { durationMs: 190, delayMs: Math.max(0, liftStartMs - 10), easing: EASE_EDITORIAL },
+        isCancelled,
+      )
+
+      // Glide single full-screen veil cleanly upward off the destination scene
+      animateNode(
+        curtain,
+        [{ transform: 'translate3d(0, 0%, 0)' }, { transform: 'translate3d(0, -100%, 0)' }],
+        { durationMs: 560, delayMs: liftStartMs + 40, easing: EASE_CURTAIN },
         isCancelled,
         () => {
           syncProgressDom(0)
@@ -725,13 +703,6 @@ export const SceneTransitionCurtain = forwardRef<
           hasNavigatedInCoverRef.current = false
           setPhase('idle')
         },
-      )
-
-      animateNode(
-        bottomPanel,
-        [{ transform: 'translate3d(0, 0%, 0)' }, { transform: 'translate3d(0, 102%, 0)' }],
-        { durationMs: 540, delayMs: liftStartMs, easing: EASE_CURTAIN },
-        isCancelled,
       )
 
       return () => {
@@ -757,13 +728,10 @@ export const SceneTransitionCurtain = forwardRef<
 
   return (
     <VyoraCurtainChrome
-      splitMode
       containerRef={curtainRef}
-      topPanelRef={topPanelRef}
-      bottomPanelRef={bottomPanelRef}
-      centerSeamRef={centerSeamRef}
       topBrandRef={brandRef}
-      topMetaRef={topMetaRef}
+      markStrokeRef={markStrokeRef}
+      markFillRef={markFillRef}
       cornerMetaRef={metaRef}
       cornerCounterRef={counterRef}
       percentTextRef={percentTextRef}

@@ -7,7 +7,7 @@ export function SupabaseSetupNotice({ actionLabel }: { actionLabel: string }) {
         <AlertTriangle className="h-4 w-4 shrink-0" />
         <span>Supabase Setup Required</span>
       </div>
-      <p className="text-[11px] text-foreground-muted leading-relaxed">
+      <p className="text-xs text-foreground-muted leading-relaxed">
         Configure <code className="font-mono text-foreground">VITE_SUPABASE_URL</code> and{' '}
         <code className="font-mono text-foreground">VITE_SUPABASE_PUBLISHABLE_KEY</code> in{' '}
         <code className="font-mono text-foreground">frontend/.env</code> to {actionLabel}.
@@ -44,7 +44,7 @@ export function AuthOrDivider() {
   return (
     <div className="relative flex items-center py-0.5">
       <div className="grow border-t border-border" />
-      <span className="mx-3 shrink font-mono text-xs text-foreground-subtle">or</span>
+      <span className="mx-3 shrink text-xs text-foreground-subtle">or</span>
       <div className="grow border-t border-border" />
     </div>
   )

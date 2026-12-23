@@ -46,7 +46,7 @@ function GainsTooltip({
         Reaches {item.capturePct.toFixed(1)}% of future spend
       </div>
       {item.lift !== null && (
-        <div className="font-mono text-[11px] text-foreground-muted tabular-nums">
+        <div className="font-mono text-xs text-foreground-muted tabular-nums">
           Lift vs random: {item.lift.toFixed(2)}x
         </div>
       )}
@@ -107,7 +107,7 @@ export function EvaluationDiagnosticsSection({
                 ? formatPercent(top20.cumulativeRevenueCapture * 100)
                 : '—'}
             </div>
-            <p className="text-[11px] text-foreground-muted">
+            <p className="text-xs text-foreground-muted">
               {top20?.cumulativeRevenueCapture !== null &&
               top20?.cumulativeRevenueCapture !== undefined
                 ? `Contacting the top 20% customers reaches ${(top20.cumulativeRevenueCapture * 100).toFixed(1)}% of future sales (${top20.liftVsRandom?.toFixed(2) ?? '—'}x lift).`
@@ -122,7 +122,7 @@ export function EvaluationDiagnosticsSection({
                 ? diagnostics.spearmanRank.toFixed(3)
                 : '—'}
             </div>
-            <p className="text-[11px] text-foreground-muted">
+            <p className="text-xs text-foreground-muted">
               Measures how accurately customers are ranked from lowest to highest spend.
             </p>
           </Card>
@@ -135,7 +135,7 @@ export function EvaluationDiagnosticsSection({
                 ? formatPercent(diagnostics.intervalCoverage80 * 100)
                 : '—'}
             </div>
-            <p className="text-[11px] text-foreground-muted">
+            <p className="text-xs text-foreground-muted">
               Share of test customers whose real spend landed inside their low-to-high range.
             </p>
           </Card>
@@ -224,7 +224,7 @@ export function EvaluationDiagnosticsSection({
                         {b.significant ? 'Statistically significant' : 'Inconclusive'}
                       </Badge>
                     </div>
-                    <div className="font-mono text-[11px] text-foreground tabular-nums">
+                    <div className="font-mono text-xs text-foreground tabular-nums">
                       Mean MAE gain: {formatCurrency(b.meanImprovement, currency)} (95% CI:{' '}
                       {formatCurrency(b.ciLow, currency)} to {formatCurrency(b.ciHigh, currency)})
                     </div>
@@ -234,7 +234,7 @@ export function EvaluationDiagnosticsSection({
                         style={{ width: `${Math.round(b.pModelBetter * 100)}%` }}
                       />
                     </div>
-                    <p className="text-[11px] text-foreground-muted">
+                    <p className="text-xs text-foreground-muted">
                       Model beat baseline in {formatPercent(b.pModelBetter * 100)} of bootstrap
                       resamples.
                     </p>
@@ -400,7 +400,7 @@ export function EvaluationDiagnosticsSection({
                     {formatDate(run.cutoffDate)}
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs">{run.seed ?? '—'}</TableCell>
-                  <TableCell className="font-mono text-[11px] text-foreground-muted">
+                  <TableCell className="font-mono text-xs text-foreground-muted">
                     {run.dataHash ? `${run.dataHash.slice(0, 12)}…` : '—'}
                   </TableCell>
                   <TableCell className="text-right text-xs text-foreground-muted">

@@ -147,7 +147,7 @@ export function UploadJobStatusCard({
             style={{ width: `${progressPct}%` }}
           />
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 font-mono text-[10px]">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 font-mono text-xs">
           {PIPELINE_STAGES.map((stage, idx) => {
             const isDone = job.status === 'completed' || (stageIdx > idx && !isTerminalFail)
             const isCurrent = stageIdx === idx && job.status !== 'completed'
@@ -187,7 +187,7 @@ export function UploadJobStatusCard({
             <AlertTriangle className="h-4 w-4 text-warning shrink-0" aria-hidden="true" />
             <span>Store Habit Shift Detected Since Previous Upload</span>
           </div>
-          <ul className="space-y-1 text-[11px] text-foreground-muted list-disc pl-5">
+          <ul className="space-y-1 text-xs text-foreground-muted list-disc pl-5">
             {job.driftSummary.alerts.map((alert) => (
               <li key={alert.metric}>{alert.message}</li>
             ))}

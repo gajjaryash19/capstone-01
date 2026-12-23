@@ -283,7 +283,7 @@ export function AppHeader({
                 {activeDataset?.name ?? 'Dataset'}
               </span>
               {activeDataset?.currency && (
-                <span className="hidden lg:inline font-mono text-[10px] text-foreground-subtle shrink-0">
+                <span className="hidden lg:inline font-mono text-xs text-foreground-subtle shrink-0">
                   {activeDataset.currency}
                 </span>
               )}
@@ -294,7 +294,7 @@ export function AppHeader({
               align="end"
               className="w-80 bg-popover border-border-strong p-2 space-y-1 shadow-popover"
             >
-              <DropdownMenuLabel className="px-2 py-1 text-[11px] font-medium text-foreground-subtle">
+              <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-foreground-subtle">
                 Active Store Dataset
               </DropdownMenuLabel>
               <DropdownMenuSeparator className="bg-border" />
@@ -314,12 +314,12 @@ export function AppHeader({
                         <span className="font-medium text-foreground truncate">{ds.name}</span>
                         <Badge
                           variant={ds.isDemo ? 'neutral' : 'accent'}
-                          className="text-[10px] py-0 px-1.5"
+                          className="text-xs py-0 px-1.5"
                         >
                           {ds.isDemo ? 'Demo' : 'Uploaded'}
                         </Badge>
                       </div>
-                      <div className="font-mono text-[10px] text-foreground-muted">
+                      <div className="text-xs text-foreground-muted tabular-nums">
                         {ds.currency} · {ds.horizonDays}d · {ds.customerCount.toLocaleString()}{' '}
                         customers
                       </div>
@@ -363,8 +363,8 @@ export function AppHeader({
             className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-2.5 sm:px-3 py-1 min-h-8.5 text-xs text-foreground-muted hover-fine:hover:border-border-strong hover-fine:hover:text-foreground transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="hidden md:inline">Lookup</span>
-            <kbd className="hidden md:inline font-mono text-[10px] text-foreground-subtle">/</kbd>
+            <span className="hidden md:inline">Search</span>
+            <kbd className="hidden md:inline font-mono text-xs text-foreground-subtle">/</kbd>
           </button>
         </SimpleTooltip>
 
@@ -393,9 +393,7 @@ export function AppHeader({
               <DropdownMenuLabel className="px-2 py-1.5 font-normal">
                 <div className="text-xs font-medium text-foreground truncate">{rawDisplayName}</div>
                 {user.email && (
-                  <div className="mt-0.5 text-[11px] font-mono text-foreground-muted truncate">
-                    {user.email}
-                  </div>
+                  <div className="mt-0.5 text-xs text-foreground-muted truncate">{user.email}</div>
                 )}
               </DropdownMenuLabel>
 
@@ -403,9 +401,7 @@ export function AppHeader({
 
               {/* Theme Switcher directly in Navbar Menu */}
               <div className="px-2 py-1.5 space-y-1.5">
-                <span className="block text-[11px] font-medium text-foreground-subtle">
-                  Appearance
-                </span>
+                <span className="block text-xs font-medium text-foreground-subtle">Appearance</span>
                 <ThemeSwitcher variant="segmented" className="w-full justify-between" />
               </div>
 
@@ -423,7 +419,7 @@ export function AppHeader({
                         reducedMotionPreference === 'reduce' ? 'no-preference' : 'reduce',
                       )
                     }
-                    className="rounded-full border border-border bg-background/70 px-2.5 py-0.5 font-mono text-[11px] text-foreground hover:border-border-strong hover:bg-primary-light/70 cursor-pointer transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="rounded-full border border-border bg-background/70 px-2.5 py-0.5 text-xs font-medium text-foreground hover:border-border-strong hover:bg-primary-light/70 cursor-pointer transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {reducedMotionPreference === 'reduce' ? 'Reduced' : 'Full'}
                   </button>
@@ -437,7 +433,7 @@ export function AppHeader({
                   <button
                     type="button"
                     onClick={handleToggleGuide}
-                    className="rounded-full border border-border bg-background/70 px-2.5 py-0.5 font-mono text-[11px] text-foreground hover:border-border-strong hover:bg-primary-light/70 cursor-pointer transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="rounded-full border border-border bg-background/70 px-2.5 py-0.5 text-xs font-medium text-foreground hover:border-border-strong hover:bg-primary-light/70 cursor-pointer transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {guideDismissed ? 'Hidden' : 'Visible'}
                   </button>
@@ -449,19 +445,10 @@ export function AppHeader({
               <DropdownMenuItem
                 onClick={() => navigate('/app/profile')}
                 onPointerEnter={() => prefetchRoute('profile')}
-                className="text-xs justify-between gap-2 text-foreground"
+                className="text-xs gap-2 text-foreground"
               >
-                <span className="inline-flex items-center gap-2">
-                  <UserIcon
-                    className="h-3.5 w-3.5 text-current opacity-65 transition-opacity group-hover:opacity-100 group-data-highlighted:opacity-100"
-                    aria-hidden="true"
-                  />
-                  <span>Profile &amp; Account Security</span>
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 rounded-full bg-accent opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-data-highlighted:opacity-100"
-                />
+                <UserIcon className="h-3.5 w-3.5 text-current opacity-65" aria-hidden="true" />
+                <span>Profile &amp; Settings</span>
               </DropdownMenuItem>
 
               <DropdownMenuItem
@@ -469,19 +456,10 @@ export function AppHeader({
                   sceneTransition ? sceneTransition.smoothNavigate('/') : navigate('/')
                 }
                 onPointerEnter={() => prefetchRoute('landing')}
-                className="text-xs justify-between gap-2 text-foreground"
+                className="text-xs gap-2 text-foreground"
               >
-                <span className="inline-flex items-center gap-2">
-                  <Home
-                    className="h-3.5 w-3.5 text-current opacity-65 transition-opacity group-hover:opacity-100 group-data-highlighted:opacity-100"
-                    aria-hidden="true"
-                  />
-                  <span>Homepage</span>
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 rounded-full bg-accent opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-data-highlighted:opacity-100"
-                />
+                <Home className="h-3.5 w-3.5 text-current opacity-65" aria-hidden="true" />
+                <span>Homepage</span>
               </DropdownMenuItem>
 
               <DropdownMenuSeparator className="bg-border" />

@@ -77,7 +77,7 @@ export function UploadHistoryTable({
                       ? `${formatNumber(quality.cleanRows)} / ${formatNumber(quality.rawRows)}`
                       : '—'}
                     {quality.totalDropped !== null && quality.totalDropped > 0 && (
-                      <span className="ml-1.5 text-[11px] text-warning">
+                      <span className="ml-1.5 text-xs text-warning">
                         (-{formatNumber(quality.totalDropped)})
                       </span>
                     )}
@@ -146,7 +146,7 @@ export function UploadHistoryTable({
                       <div className="animate-disclosure-enter">
                         <div className="vyora-collapse-inner">
                           <div className="p-4 space-y-3 border-t border-border/70">
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-foreground-muted">
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-foreground-muted tabular-nums">
                               <span>
                                 Currency:{' '}
                                 <strong className="text-foreground">{job.currency}</strong> ·

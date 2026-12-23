@@ -4,6 +4,8 @@ import { ArrowRight } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
+import { FieldValidTick } from '@/components/ui/FieldValidTick'
+import { isValidEmail } from '@/lib/validation'
 import { Input } from '@/components/ui/Input'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { useSmoothNavigate } from '@/experience/SceneTransitionContext'
@@ -107,7 +109,7 @@ export function LoginPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="font-display text-3xl sm:text-[2.15rem] font-semibold tracking-[-0.036em] leading-tight text-foreground">
+        <h1 className="font-display text-3xl sm:text-[2.15rem] tracking-[-0.04em] leading-tight text-foreground">
           Sign in to{' '}
           <span className="whitespace-nowrap">
             Vyora
@@ -136,18 +138,21 @@ export function LoginPage() {
           <label htmlFor="login-email" className="block text-xs font-medium text-foreground-muted">
             Email address
           </label>
-          <Input
-            id="login-email"
-            name="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@company.com"
-            autoComplete="email"
-            spellCheck={false}
-            required
-            className="h-12 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
-          />
+          <div className="relative">
+            <Input
+              id="login-email"
+              name="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@company.com"
+              autoComplete="email"
+              spellCheck={false}
+              required
+              className="h-12 pr-10 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
+            />
+            <FieldValidTick visible={isValidEmail(email)} />
+          </div>
         </div>
 
         <div className="space-y-1.5">

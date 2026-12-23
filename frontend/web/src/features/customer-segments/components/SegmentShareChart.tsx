@@ -46,7 +46,7 @@ function ShareTooltip({
     <div className="rounded-md border border-border bg-popover p-3 text-xs text-popover-foreground shadow-sm min-w-53.75">
       <div className="border-b border-border/80 pb-1.5 mb-2 flex items-center justify-between gap-2">
         <span className="font-medium text-foreground">{point.label}</span>
-        <span className="font-mono text-[11px] text-foreground-muted tabular-nums">
+        <span className="font-mono text-xs text-foreground-muted tabular-nums">
           {formatNumber(point.customerCount)} buyers
         </span>
       </div>

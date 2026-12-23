@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
 import { formatCurrency, formatNumber } from '@/lib/formatters'
 import { cn } from '@/lib/utils'
 import type { CustomerDirectoryKpiSummary } from '../types'
@@ -10,6 +11,9 @@ interface CustomerKpiCardsProps {
   currency?: string
 }
 
+const formatCount = (v: number | null | undefined) =>
+  formatNumber(v !== null && v !== undefined ? Math.round(v) : null)
+
 function CustomerKpiCardsComponent({
   kpis,
   filteredCount,
@@ -19,7 +23,8 @@ function CustomerKpiCardsComponent({
   const items: Array<{
     id: string
     title: string
-    value: string
+    value: number | null | undefined
+    formatter: (v: number | null | undefined) => string
     context: string
     accent?: boolean
     warn?: boolean
@@ -27,7 +32,8 @@ function CustomerKpiCardsComponent({
     {
       id: 'kpi-total-customers',
       title: 'Customers in Snapshot',
-      value: formatNumber(kpis.totalCustomers),
+      value: kpis.totalCustomers,
+      formatter: formatCount,
       context: isFiltered
         ? `${formatNumber(filteredCount ?? 0)} accounts match active filters`
         : 'Evaluated records in current snapshot',
@@ -35,7 +41,8 @@ function CustomerKpiCardsComponent({
     {
       id: 'kpi-avg-clv',
       title: 'Avg. Expected 90d Spend',
-      value: formatCurrency(kpis.averageClv, currency),
+      value: kpis.averageClv,
+      formatter: (v) => formatCurrency(v, currency),
       context: 'Mean 90-day signed net-revenue forecast',
       accent: true,
     },
@@ -45,7 +52,8 @@ function CustomerKpiCardsComponent({
     items.push({
       id: 'kpi-filtered-count',
       title: 'Filtered Selection',
-      value: formatNumber(filteredCount),
+      value: filteredCount,
+      formatter: formatCount,
       context: 'Accounts matching search and active criteria',
     })
   }
@@ -54,7 +62,8 @@ function CustomerKpiCardsComponent({
     items.push({
       id: 'kpi-high-value',
       title: 'High-Value Accounts',
-      value: formatNumber(kpis.highValueCustomers),
+      value: kpis.highValueCustomers,
+      formatter: formatCount,
       context: 'Flagged high-value cohort',
     })
   }
@@ -63,7 +72,8 @@ function CustomerKpiCardsComponent({
     items.push({
       id: 'kpi-at-risk',
       title: 'At-Risk Accounts (Rule-Based)',
-      value: formatNumber(kpis.atRiskCustomers),
+      value: kpis.atRiskCustomers,
+      formatter: formatCount,
       context: 'Rule-based RFM risk tier active',
       warn: kpis.atRiskCustomers > 0,
     })
@@ -106,7 +116,7 @@ function CustomerKpiCardsComponent({
           </div>
 
           <div className="mt-2.5 font-sans text-2xl sm:text-[1.75rem] font-semibold tracking-tight tabular-nums text-foreground">
-            {item.value}
+            <AnimatedMetricValue value={item.value} formatter={item.formatter} />
           </div>
 
           <div className="mt-2 text-xs text-foreground-muted">{item.context}</div>

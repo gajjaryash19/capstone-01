@@ -117,7 +117,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           {/* Lower Editorial Lockup Framed Cleanly Over Sculpture Horizon */}
           <div className="relative z-10 mt-auto max-w-xl space-y-6">
             <div className="space-y-4">
-              <h2 className="font-display text-3xl xl:text-[2.85rem] font-semibold tracking-[-0.04em] leading-[1.03] text-balance">
+              <h2 className="font-display text-3xl xl:text-[2.85rem] tracking-[-0.04em] leading-[1.03] text-balance">
                 Predict next-quarter customer spend with{' '}
                 <span className="whitespace-nowrap">
                   confidence
@@ -130,7 +130,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
               </p>
             </div>
 
-            <div className="flex items-center justify-between border-t border-border pt-5 font-mono text-xs text-foreground-subtle">
+            <div className="flex items-center justify-between border-t border-border pt-5 text-xs text-foreground-subtle">
               <span>Returns Included</span>
               <span>Tested on Past Data</span>
             </div>
@@ -215,7 +215,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
 
         {/* Centered Bespoke Form Surface (Unboxed Editorial Hierarchy) */}
         <div className="my-auto py-4 sm:py-6 w-full max-w-105 mx-auto space-y-5">
-          <div className="flex lg:hidden items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground-subtle">
+          <div className="flex lg:hidden items-center gap-2 text-xs text-foreground-subtle">
             <VyoraStaticSymbol size="xs" tone="monochrome" className="text-accent" />
             <span>Customer Revenue Intelligence</span>
           </div>
@@ -260,7 +260,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         </div>
 
         {/* Footer Strip */}
-        <div className="pt-5 border-t border-border/70 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-foreground-subtle select-none">
+        <div className="pt-5 border-t border-border/70 flex flex-wrap items-center justify-between gap-2 text-xs text-foreground-subtle select-none">
           <div className="flex items-center gap-3">
             <Link
               to="/privacy"

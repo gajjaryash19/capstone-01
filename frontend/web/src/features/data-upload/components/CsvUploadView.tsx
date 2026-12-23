@@ -13,7 +13,6 @@ import { setActiveDatasetId } from '@/features/datasets/useActiveDataset'
 import { UploadValidationReportCard } from './UploadValidationReportCard'
 import { Check, ShieldAlert } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { Badge } from '@/components/ui/Badge'
 import { cn } from '@/lib/utils'
 import { FirstTimeGuideCard } from '@/components/feedback/FirstTimeGuideCard'
 import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
@@ -290,12 +289,7 @@ export function CsvUploadView() {
     <div className="space-y-6 max-w-5xl">
       <PageHeader
         title="Upload CSV"
-        description="Import a transaction CSV, map columns, train the 90-day net-revenue forecast model, and review cleaning counts."
-        badge={
-          <Badge variant="accent" dot>
-            Live Pipeline
-          </Badge>
-        }
+        description="Upload an order file, match your columns, and build fresh 90-day forecasts."
         actions={<KnownLimitationsLink />}
       />
 
@@ -320,7 +314,7 @@ export function CsvUploadView() {
               <div className="flex items-center gap-2.5 min-w-0">
                 <span
                   className={cn(
-                    'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px]',
+                    'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-xs',
                     isComplete
                       ? 'bg-accent text-accent-foreground'
                       : isActive
@@ -332,11 +326,7 @@ export function CsvUploadView() {
                 </span>
                 <span className="truncate">{item.label}</span>
               </div>
-              {isActive && (
-                <span className="font-mono text-[10px] uppercase tracking-wider text-accent shrink-0">
-                  Active
-                </span>
-              )}
+              {isActive && <span className="text-xs font-medium text-accent shrink-0">Active</span>}
             </li>
           )
         })}

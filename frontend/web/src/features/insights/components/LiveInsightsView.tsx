@@ -88,14 +88,9 @@ export function LiveInsightsView() {
   return (
     <div className="space-y-6 min-w-0">
       <PageHeader
-        title="Insights & Action Center"
-        description="Customer outreach queues and rule-based cohort signals telling you who needs attention first."
-        badge={
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="neutral">{insights.length} Active Items</Badge>
-            <Badge variant="neutral">Rule-based prioritization</Badge>
-          </div>
-        }
+        title="Insights"
+        description="Customers who need attention first based on order habits and returns."
+        badge={<Badge variant="neutral">{insights.length} Items</Badge>}
       />
 
       <ConfidenceQualityBadges
@@ -189,7 +184,7 @@ export function LiveInsightsView() {
                   )}
                 >
                   <span>{tab.label}</span>
-                  <span className="font-mono text-[11px] tabular-nums text-foreground-subtle">
+                  <span className="font-mono text-xs tabular-nums text-foreground-subtle">
                     {tab.count}
                   </span>
                 </button>
@@ -219,7 +214,7 @@ export function LiveInsightsView() {
                             {item.cohortTarget}
                           </Badge>
                         </div>
-                        <span className="font-mono text-[11px] uppercase tracking-wider text-foreground-subtle">
+                        <span className="text-xs font-medium capitalize tracking-wide text-foreground-subtle">
                           {item.severity}
                         </span>
                       </div>
@@ -227,7 +222,7 @@ export function LiveInsightsView() {
                       <p className="text-xs text-foreground-muted leading-relaxed">
                         {item.description}
                       </p>
-                      <div className="rounded-md bg-surface-elevated/55 px-3 py-2 text-[11px] font-mono tabular-nums text-foreground">
+                      <div className="rounded-md bg-surface-elevated/55 px-3 py-2 text-xs font-mono tabular-nums text-foreground">
                         Impact: {item.impactEstimate}
                       </div>
                     </div>
@@ -255,7 +250,7 @@ export function LiveInsightsView() {
       ) : (
         <LiveModuleEmptyState
           title="No automated recommendations connected"
-          description="Actionable policy prescriptions require an active recommendation endpoint. In live mode, Vyora never generates fabricated customer alerts."
+          description="Automated recommendations require an active backend feed. In live mode, Vyora never generates fabricated customer alerts."
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Button asChild variant="outline" size="sm">

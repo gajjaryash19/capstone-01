@@ -220,7 +220,7 @@ python ml/src/rerun_local.py --input path/to/online_retail_II.xlsx
 python ml/src/validate_second_dataset.py   # Synthetic EU B2B cross-business check
 ```
 
-For a new authorized store export, use the [private intake and retraining CLI](docs/data/dataset_intake.md). Review the [single-week rejection example](docs/data/week_200607_assessment.md) before attempting to pool data.
+For a new authorized store export, use the [private intake and retraining CLI](docs/data/dataset_intake.md) before attempting to pool data.
 
 ---
 

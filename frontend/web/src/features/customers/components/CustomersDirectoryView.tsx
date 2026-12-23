@@ -120,10 +120,10 @@ export function CustomersDirectoryView() {
       <div>
         <PageHeader
           title="Customers"
-          description="Search, filter, and inspect individual customer ledgers and expected 90-day spend forecasts."
+          description="Search and filter buyers by past orders, returns, and 90-day forecast."
           badge={
             <Badge variant="neutral" className="shrink-0 font-mono text-xs">
-              {formatNumber(globalKpis.totalCustomers)} Accounts
+              {formatNumber(globalKpis.totalCustomers)}
             </Badge>
           }
           actions={

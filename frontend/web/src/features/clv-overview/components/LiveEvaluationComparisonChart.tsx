@@ -184,7 +184,7 @@ function LiveEvaluationComparisonChartComponent({
         <div className="flex items-center gap-2 shrink-0">
           {hasValidationSplit && validationChartData.length > 0 ? (
             <div
-              className="relative grid grid-cols-2 items-center rounded-full border border-border bg-surface p-0.5 text-[11px]"
+              className="relative grid grid-cols-2 items-center rounded-full border border-border bg-surface p-0.5 text-xs"
               role="group"
               aria-label="Evaluation split selector"
             >
@@ -200,7 +200,7 @@ function LiveEvaluationComparisonChartComponent({
                 onClick={() => setSelectedSplit('test')}
                 aria-pressed={activeSplit === 'test'}
                 className={cn(
-                  'relative z-10 rounded-full px-3 py-1 font-mono text-[11px] transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  'relative z-10 rounded-full px-3 py-1 text-xs transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                   activeSplit === 'test'
                     ? 'text-background font-medium'
                     : 'text-foreground-muted hover:text-foreground',
@@ -213,7 +213,7 @@ function LiveEvaluationComparisonChartComponent({
                 onClick={() => setSelectedSplit('validation')}
                 aria-pressed={activeSplit === 'validation'}
                 className={cn(
-                  'relative z-10 rounded-full px-3 py-1 font-mono text-[11px] transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  'relative z-10 rounded-full px-3 py-1 text-xs transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                   activeSplit === 'validation'
                     ? 'text-background font-medium'
                     : 'text-foreground-muted hover:text-foreground',
@@ -223,7 +223,7 @@ function LiveEvaluationComparisonChartComponent({
               </button>
             </div>
           ) : (
-            <Badge variant="neutral" className="font-mono text-[10px]">
+            <Badge variant="neutral" className="text-xs">
               Test Split · {currency}
             </Badge>
           )}
@@ -242,7 +242,7 @@ function LiveEvaluationComparisonChartComponent({
                   <Badge
                     key={`${d.metric}-${d.baselineName}`}
                     variant={better ? 'accent' : 'warning'}
-                    className="font-mono text-[11px] tabular-nums"
+                    className="font-mono text-xs tabular-nums"
                   >
                     {d.metric}{' '}
                     {better ? `-${delta.toFixed(1)}%` : `+${Math.abs(delta).toFixed(1)}%`} vs{' '}

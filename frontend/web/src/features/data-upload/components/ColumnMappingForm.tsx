@@ -113,14 +113,14 @@ export function ColumnMappingForm({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {rememberedMappingSource && (
-            <Badge variant="accent" className="font-mono text-[11px]">
+            <Badge variant="accent" className="text-xs">
               Remembered previous mapping
             </Badge>
           )}
-          <Badge variant={canAnalyze ? 'success' : 'warning'} className="font-mono text-[11px]">
+          <Badge variant={canAnalyze ? 'success' : 'warning'} className="text-xs tabular-nums">
             Required Mapped: {mappedRequiredCount}/{requiredFields.length}
           </Badge>
-          <Badge variant="neutral" className="font-mono text-[11px]">
+          <Badge variant="neutral" className="font-mono text-xs">
             {preview.filename}
           </Badge>
           {rememberedMappingSource && onResetMapping && (
@@ -129,7 +129,7 @@ export function ColumnMappingForm({
               variant="ghost"
               size="sm"
               onClick={onResetMapping}
-              className="h-7 px-2 text-[11px] text-foreground-muted"
+              className="h-7 px-2 text-xs text-foreground-muted"
             >
               <RotateCcw className="mr-1 h-3 w-3" aria-hidden="true" />
               Reset
@@ -323,7 +323,7 @@ export function ColumnMappingForm({
               <TableHeader className="bg-surface-elevated/40">
                 <TableRow>
                   {preview.columns.map((col) => (
-                    <TableHead key={col} className="text-[11px] whitespace-nowrap">
+                    <TableHead key={col} className="text-xs whitespace-nowrap">
                       {col}
                     </TableHead>
                   ))}
@@ -349,7 +349,7 @@ export function ColumnMappingForm({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border/70">
-        <p className="text-[11px] text-foreground-muted">
+        <p className="text-xs text-foreground-muted">
           {validationBlockReason ||
             'Running analysis creates a new isolated snapshot and makes it your active workspace view (earlier uploads stay preserved).'}
         </p>

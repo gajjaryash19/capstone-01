@@ -165,7 +165,7 @@ export function LiveEvaluationView() {
       <div>
         <PageHeader
           title="Model Evaluation"
-          description="Measured holdout error benchmarks across Validation and Test splits comparing trained forecasts directly against baseline heuristics."
+          description="Forecast error compared against simple averages on unseen months."
           badge={
             <Badge variant="neutral" dot>
               {evaluation.status}
@@ -340,7 +340,7 @@ export function LiveEvaluationView() {
                   <div className="flex items-center gap-2">
                     <span>{row.metricName}</span>
                     {isDimensionlessRatioMetric(row.metricName) && (
-                      <Badge variant="neutral" className="text-[10px] px-1.5 py-0 font-mono">
+                      <Badge variant="neutral" className="text-xs px-1.5 py-0 font-mono">
                         %
                       </Badge>
                     )}

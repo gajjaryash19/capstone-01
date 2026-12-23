@@ -156,7 +156,7 @@ export function LiveOverviewView() {
       <div>
         <PageHeader
           title="Overview"
-          description="Expected 90-day net-revenue forecasts, top customer expectations, and holdout baseline benchmarks."
+          description="Expected 90-day customer revenue with returns included, checked against simple baselines."
         />
         <ConfidenceQualityBadges
           totalCustomers={summary?.totalCustomers}
@@ -193,26 +193,23 @@ export function LiveOverviewView() {
               />
             </div>
             <p className="text-xs text-foreground-muted">
-              Sum of 90-day signed net-revenue forecasts after cutoff{' '}
-              {formatDate(summary?.cutoffDate)}
+              Total forecast after cutoff {formatDate(summary?.cutoffDate)}
             </p>
           </div>
 
           <div className="p-5 sm:p-6 space-y-2">
-            <div className="text-xs font-medium text-foreground-subtle">Historical Net Revenue</div>
+            <div className="text-xs font-medium text-foreground-subtle">Past Revenue (Net)</div>
             <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-tight tabular-nums text-foreground">
               <AnimatedMetricValue
                 value={summary?.historicalRevenue}
                 formatter={(v) => formatCurrency(v, currency)}
               />
             </div>
-            <p className="text-xs text-foreground-muted">
-              Signed historical ledger total net of returns and credit cancellations
-            </p>
+            <p className="text-xs text-foreground-muted">All past orders with returns subtracted</p>
           </div>
 
           <div className="p-5 sm:p-6 space-y-2">
-            <div className="text-xs font-medium text-foreground-subtle">Snapshot Accounts</div>
+            <div className="text-xs font-medium text-foreground-subtle">Customers</div>
             <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-tight tabular-nums text-foreground">
               <AnimatedMetricValue
                 value={summary?.totalCustomers}
@@ -221,9 +218,7 @@ export function LiveOverviewView() {
                 }
               />
             </div>
-            <p className="text-xs text-foreground-muted">
-              Evaluated distinct customer IDs in current run snapshot
-            </p>
+            <p className="text-xs text-foreground-muted">Unique buyers in this dataset</p>
           </div>
         </div>
 
@@ -296,7 +291,7 @@ export function LiveOverviewView() {
                         style={{ width: `${revShare}%` }}
                       />
                     </div>
-                    <div className="flex items-center justify-between font-mono text-[11px] tabular-nums text-foreground-muted">
+                    <div className="flex items-center justify-between font-mono text-xs tabular-nums text-foreground-muted">
                       <span>Rev {formatPercent(tier.revenueShare)}</span>
                       <span>Pop {formatPercent(custShare)}</span>
                     </div>

@@ -111,13 +111,11 @@ export function WorkspaceActivityCard() {
                       <Badge variant={meta.variant}>{meta.badge}</Badge>
                       <span className="font-medium text-foreground truncate">{meta.title}</span>
                     </div>
-                    {meta.detail && (
-                      <p className="text-[11px] text-foreground-muted">{meta.detail}</p>
-                    )}
+                    {meta.detail && <p className="text-xs text-foreground-muted">{meta.detail}</p>}
                   </div>
                   <time
                     dateTime={event.createdAt}
-                    className="font-mono text-[11px] text-foreground-subtle shrink-0 tabular-nums"
+                    className="font-mono text-xs text-foreground-subtle shrink-0 tabular-nums"
                   >
                     {formatDate(event.createdAt)}
                   </time>

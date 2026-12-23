@@ -337,7 +337,7 @@ function WorkspaceLookupPanel({
                         <div className="text-xs font-medium text-foreground truncate">
                           {opt.title}
                         </div>
-                        <div className="font-mono text-[11px] text-foreground-subtle truncate">
+                        <div className="text-xs text-foreground-subtle truncate">
                           {opt.subtitle}
                         </div>
                       </div>
@@ -364,7 +364,7 @@ function WorkspaceLookupPanel({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-border bg-surface/65 px-4 py-2 font-mono text-[11px] text-foreground-subtle">
+        <div className="flex items-center justify-between border-t border-border bg-surface/65 px-4 py-2 text-xs text-foreground-subtle">
           <span>↑↓ Navigate · Enter Open</span>
           <span>Esc Close</span>
         </div>

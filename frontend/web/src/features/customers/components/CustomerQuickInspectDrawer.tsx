@@ -158,7 +158,7 @@ function QuickInspectPanel({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs text-accent">{customer.id}</span>
                 {segment && (
-                  <span className="rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 text-[11px] font-medium text-foreground">
+                  <span className="rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 text-xs font-medium text-foreground">
                     {segment}
                   </span>
                 )}
@@ -190,13 +190,13 @@ function QuickInspectPanel({
           {/* Primary Forecast vs Net Spend */}
           <div className="grid grid-cols-2 divide-x divide-border rounded-xl border border-border bg-surface-elevated">
             <div className="p-4 space-y-1">
-              <div className="text-[11px] text-foreground-subtle">Expected 90d Revenue</div>
+              <div className="text-xs text-foreground-subtle">Expected 90d Revenue</div>
               <div className="font-mono text-lg font-semibold tabular-nums text-accent">
                 {formatCurrency(pred90, currency)}
               </div>
             </div>
             <div className="p-4 space-y-1">
-              <div className="text-[11px] text-foreground-subtle">Historical Signed Net</div>
+              <div className="text-xs text-foreground-subtle">Historical Signed Net</div>
               <div className="font-mono text-lg font-semibold tabular-nums text-foreground">
                 {formatCurrency(histNet, currency)}
               </div>
@@ -206,13 +206,11 @@ function QuickInspectPanel({
           {/* Detailed RFM & Risk Signals */}
           <div className="rounded-xl border border-border bg-surface-elevated/65 p-4 space-y-3">
             <div className="flex items-center justify-between border-b border-border/75 pb-2">
-              <span className="font-mono text-[11px] text-foreground-subtle">
-                Pre-Cutoff Signals
-              </span>
+              <span className="text-xs font-medium text-foreground-subtle">Pre-Cutoff Signals</span>
               {risk ? (
                 <CustomerRiskBadge risk={risk} format="lowercase" />
               ) : (
-                <span className="font-mono text-[11px] text-foreground-subtle">Risk —</span>
+                <span className="text-xs text-foreground-subtle">Risk —</span>
               )}
             </div>
 

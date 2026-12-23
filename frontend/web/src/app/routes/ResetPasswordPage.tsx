@@ -91,7 +91,7 @@ export function ResetPasswordPage() {
     return (
       <div className="space-y-6">
         <div className="space-y-2">
-          <h1 className="font-display text-3xl sm:text-[2.15rem] font-semibold tracking-[-0.036em] leading-tight text-foreground">
+          <h1 className="font-display text-3xl sm:text-[2.15rem] tracking-[-0.04em] leading-tight text-foreground">
             Reset link{' '}
             <span className="whitespace-nowrap">
               invalid
@@ -129,7 +129,7 @@ export function ResetPasswordPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="font-display text-3xl sm:text-[2.15rem] font-semibold tracking-[-0.036em] leading-tight text-foreground">
+        <h1 className="font-display text-3xl sm:text-[2.15rem] tracking-[-0.04em] leading-tight text-foreground">
           Set new{' '}
           <span className="whitespace-nowrap">
             password
@@ -160,6 +160,7 @@ export function ResetPasswordPage() {
             onToggleShowPassword={() => setShowPassword((prev) => !prev)}
             placeholder="Minimum 8 characters"
             autoComplete="new-password"
+            isValid={newPassword.length >= 8}
           />
         </div>
 
@@ -179,6 +180,7 @@ export function ResetPasswordPage() {
             onToggleShowPassword={() => setShowConfirmPassword((prev) => !prev)}
             placeholder="Repeat your password"
             autoComplete="new-password"
+            isValid={confirmPassword.length >= 8 && confirmPassword === newPassword}
           />
         </div>
 

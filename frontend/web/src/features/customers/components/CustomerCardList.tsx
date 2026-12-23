@@ -45,7 +45,7 @@ function CustomerCardListComponent({
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 space-y-0.5">
                 <div className="font-medium text-foreground text-sm truncate">{displayName}</div>
-                <div className="flex items-center gap-1.5 text-[11px] text-foreground-muted tabular-nums">
+                <div className="flex items-center gap-1.5 text-xs text-foreground-muted tabular-nums">
                   <span className="font-mono">{customer.id}</span>
                   {secondaryMeta && (
                     <>
@@ -99,7 +99,7 @@ function CustomerCardListComponent({
             </div>
 
             <div className="mt-3 flex items-center justify-between pt-2.5 border-t border-border/60 text-xs">
-              <span className="font-mono text-[11px] text-foreground-muted">
+              <span className="text-xs text-foreground-muted">
                 {customer.segment ?? 'No segment'}
               </span>
 
@@ -117,14 +117,14 @@ function CustomerCardListComponent({
                       }
                     }}
                     aria-label={`Quick inspect ${displayName}`}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-surface-elevated px-2.5 text-[11px] font-medium text-foreground-muted transition-colors hover:border-border-strong hover:text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-surface-elevated px-2.5 text-xs font-medium text-foreground-muted transition-colors hover:border-border-strong hover:text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Plus className="h-3 w-3 text-accent" aria-hidden="true" />
                     <span>Quick inspect</span>
                   </button>
                 )}
 
-                <div className="flex items-center gap-1 text-[11px] text-foreground font-medium">
+                <div className="flex items-center gap-1 text-xs text-foreground font-medium">
                   <span>Inspect Profile</span>
                   <ChevronRight className="h-3.5 w-3.5 text-foreground-muted" aria-hidden="true" />
                 </div>

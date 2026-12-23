@@ -57,7 +57,7 @@ export function UploadValidationReportCard({
           <Badge variant={verdictMeta.badge} dot>
             {verdictMeta.label}
           </Badge>
-          <span className="font-mono text-[11px] text-foreground-muted tabular-nums">
+          <span className="font-mono text-xs text-foreground-muted tabular-nums">
             {formatNumber(report.cleanRows)} clean of {formatNumber(report.rawRows)} rows ·{' '}
             {formatNumber(report.customerCount)} customers
           </span>
@@ -81,7 +81,7 @@ export function UploadValidationReportCard({
               <span className="font-medium text-foreground">{check.label}</span>
               <span
                 className={cn(
-                  'font-mono text-[11px] font-semibold uppercase',
+                  'font-mono text-xs font-semibold uppercase',
                   check.status === 'fail'
                     ? 'text-destructive'
                     : check.status === 'warn'
@@ -92,7 +92,7 @@ export function UploadValidationReportCard({
                 {check.metric}
               </span>
             </div>
-            <p className="text-[11px] text-foreground-muted leading-snug">{check.message}</p>
+            <p className="text-xs text-foreground-muted leading-snug">{check.message}</p>
           </div>
         ))}
       </div>
@@ -101,14 +101,14 @@ export function UploadValidationReportCard({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 border-t border-border/70">
           {report.dateSamples.length > 0 && (
             <div className="space-y-1.5">
-              <div className="text-[11px] font-medium text-foreground-subtle">
+              <div className="text-xs font-medium text-foreground-subtle">
                 Date Check (first {report.dateSamples.length} sample rows)
               </div>
               <div className="rounded-md border border-border divide-y divide-border/60 text-xs">
                 {report.dateSamples.map((sample, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 font-mono text-[11px]"
+                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 font-mono text-xs"
                   >
                     <span className="text-foreground-muted truncate">{sample.raw ?? '—'}</span>
                     <span className={sample.parsed ? 'text-foreground' : 'text-destructive'}>
@@ -122,14 +122,14 @@ export function UploadValidationReportCard({
 
           {report.amountSamples.length > 0 && (
             <div className="space-y-1.5">
-              <div className="text-[11px] font-medium text-foreground-subtle">
+              <div className="text-xs font-medium text-foreground-subtle">
                 Amount Check (first {report.amountSamples.length} sample rows)
               </div>
               <div className="rounded-md border border-border divide-y divide-border/60 text-xs">
                 {report.amountSamples.map((sample, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 font-mono text-[11px]"
+                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 font-mono text-xs"
                   >
                     <span className="text-foreground-muted truncate">{sample.raw ?? '—'}</span>
                     <span className={sample.parsed ? 'text-foreground' : 'text-destructive'}>

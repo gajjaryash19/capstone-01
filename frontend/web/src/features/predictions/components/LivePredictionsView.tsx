@@ -341,11 +341,11 @@ export function LivePredictionsView() {
       <div>
         <PageHeader
           title="Predictions"
-          description="90-day signed net-revenue forecasts per customer account (tested on held-out later orders)."
+          description="Expected 90-day revenue per customer, checked on later orders."
           badge={
             summary?.modelMetadata ? (
               <Badge variant="neutral" className="font-mono text-xs">
-                {summary.modelMetadata.name} · {summary.modelMetadata.horizonDays}d
+                {summary.modelMetadata.horizonDays}d
               </Badge>
             ) : undefined
           }
@@ -547,7 +547,7 @@ export function LivePredictionsView() {
             )}
           </div>
 
-          <span className="font-mono text-[11px] text-foreground-muted tabular-nums">
+          <span className="text-xs text-foreground-muted tabular-nums">
             {formatNumber(totalCustomers)} Matching Records
           </span>
         </div>
@@ -598,7 +598,7 @@ export function LivePredictionsView() {
                     >
                       <TableCell>
                         <div className="font-medium text-foreground text-xs">{label}</div>
-                        <div className="font-mono text-[11px] text-foreground-muted tabular-nums">
+                        <div className="font-mono text-xs text-foreground-muted tabular-nums">
                           {row.id}
                           {row.country ? ` · ${row.country}` : ''}
                         </div>
@@ -608,7 +608,7 @@ export function LivePredictionsView() {
                         {row.predictedClv !== null &&
                           row.historicalRevenue !== null &&
                           row.historicalRevenue > 0 && (
-                            <div className="mt-1 inline-flex items-center justify-end gap-1.5 font-mono text-[10px] font-normal text-foreground-muted">
+                            <div className="mt-1 inline-flex items-center justify-end gap-1.5 font-mono text-xs font-normal text-foreground-muted">
                               <span
                                 aria-hidden="true"
                                 className="inline-block h-1 w-10 rounded-full bg-surface-hover overflow-hidden"
@@ -636,7 +636,7 @@ export function LivePredictionsView() {
                       <TableCell className="text-right font-mono tabular-nums text-foreground-muted">
                         {formatNumber(row.totalOrders)}
                       </TableCell>
-                      <TableCell className="font-mono text-[11px] text-foreground-muted tabular-nums">
+                      <TableCell className="font-mono text-xs text-foreground-muted tabular-nums">
                         {formatDate(row.lastPurchaseDate)}
                       </TableCell>
                       <TableCell className="text-right">

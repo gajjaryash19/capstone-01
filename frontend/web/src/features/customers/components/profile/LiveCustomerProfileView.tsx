@@ -306,7 +306,7 @@ export function LiveCustomerProfileView() {
               {customer.prediction.drivers.map((driver) => (
                 <li
                   key={driver.feature}
-                  className="rounded-md border border-border/70 bg-surface-elevated/35 px-2.5 py-2 text-[11px] space-y-0.5"
+                  className="rounded-md border border-border/70 bg-surface-elevated/35 px-2.5 py-2 text-xs space-y-0.5"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span className="font-medium text-foreground capitalize truncate">
@@ -396,7 +396,7 @@ export function LiveCustomerProfileView() {
           {chartSeries.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg border border-border bg-surface-elevated/40 text-xs">
               <div className="px-3 py-2 space-y-0.5 min-w-0">
-                <div className="text-[11px] text-foreground-subtle truncate">90d / Hist. Ratio</div>
+                <div className="text-xs text-foreground-subtle truncate">90d / Hist. Ratio</div>
                 <div className="font-mono font-medium tabular-nums text-accent">
                   {customer.historicalRevenue !== null &&
                   customer.historicalRevenue > 0 &&
@@ -409,7 +409,7 @@ export function LiveCustomerProfileView() {
                 </div>
               </div>
               <div className="px-3 py-2 space-y-0.5 min-w-0">
-                <div className="text-[11px] text-foreground-subtle truncate">AOV Share of Net</div>
+                <div className="text-xs text-foreground-subtle truncate">AOV Share of Net</div>
                 <div className="font-mono font-medium tabular-nums text-foreground">
                   {customer.historicalRevenue !== null &&
                   customer.historicalRevenue > 0 &&
@@ -419,9 +419,7 @@ export function LiveCustomerProfileView() {
                 </div>
               </div>
               <div className="px-3 py-2 space-y-0.5 min-w-0">
-                <div className="text-[11px] text-foreground-subtle truncate">
-                  90-Day vs. Past Spend
-                </div>
+                <div className="text-xs text-foreground-subtle truncate">90-Day vs. Past Spend</div>
                 <div className="font-mono font-medium tabular-nums text-foreground">
                   {customer.historicalRevenue !== null && customer.prediction
                     ? formatCurrency(

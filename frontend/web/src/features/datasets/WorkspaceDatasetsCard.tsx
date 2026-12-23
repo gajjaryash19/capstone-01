@@ -87,7 +87,7 @@ function EditableDatasetRow({
               </Badge>
             )}
           </div>
-          <p className="font-mono text-[11px] text-foreground-muted">
+          <p className="font-mono text-xs text-foreground-muted tabular-nums">
             {formatNumber(dataset.customerCount)} customers · {dataset.currency} ·{' '}
             {dataset.horizonDays}d
             {dataset.dateMax ? ` · cutoff ${formatDate(dataset.dateMax)}` : ''}
@@ -112,7 +112,7 @@ function EditableDatasetRow({
         <div className="space-y-3 border-t border-border/70 pt-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <label className="space-y-1 block">
-              <span className="text-[11px] font-medium text-foreground-subtle">Dataset Name</span>
+              <span className="text-xs font-medium text-foreground-subtle">Dataset Name</span>
               <Input
                 value={name}
                 onChange={(e) => {
@@ -126,7 +126,7 @@ function EditableDatasetRow({
             </label>
 
             <label className="space-y-1 block">
-              <span className="text-[11px] font-medium text-foreground-subtle">Currency</span>
+              <span className="text-xs font-medium text-foreground-subtle">Currency</span>
               <select
                 value={currency}
                 onChange={(e) => {
@@ -145,7 +145,7 @@ function EditableDatasetRow({
             </label>
 
             <label className="space-y-1 block">
-              <span className="text-[11px] font-medium text-foreground-subtle">
+              <span className="text-xs font-medium text-foreground-subtle">
                 Next Training Window (Days)
               </span>
               <Input
@@ -163,7 +163,7 @@ function EditableDatasetRow({
             </label>
 
             <label className="space-y-1 block">
-              <span className="text-[11px] font-medium text-foreground-subtle">
+              <span className="text-xs font-medium text-foreground-subtle">
                 Auto-Retrain Cadence
               </span>
               <select
@@ -245,7 +245,7 @@ function EditableDatasetRow({
           </div>
         </div>
       ) : (
-        <p className="text-[11px] text-foreground-muted border-t border-border/70 pt-2">
+        <p className="text-xs text-foreground-muted border-t border-border/70 pt-2">
           Shared reference store snapshot (read-only). Upload your own CSV to customize settings or
           delete data.
         </p>

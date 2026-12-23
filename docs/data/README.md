@@ -16,9 +16,8 @@ Governance rules, data dictionaries, cleaning audits, model evaluation reports, 
 | [model_evaluation_report.md](model_evaluation_report.md) | Measured validation, test, rolling-origin, gains/lift, and cleaning-sensitivity results (`m2-rf-v2`) |
 | [output_contract.md](output_contract.md) | CSV & JSON export schema and backend M3 importer field mapping (`ml/data/exports/`) |
 | [M2_WORK_SUMMARY.md](M2_WORK_SUMMARY.md) | Summary of M2 data cleaning, modeling, provenance, and verification work |
-| [second_dataset_validation.md](second_dataset_validation.md) | Cross-business synthetic EUR B2B (`F-46`) and simulated grocery benchmark results |
+| [second_dataset_validation.md](second_dataset_validation.md) | Cross-business synthetic EU B2B (`F-46`), H&M 54K real benchmark, and AVS 52K stress-test results |
 | [dataset_intake.md](dataset_intake.md) | Private store CSV intake and isolated retraining CLI guide (`ml/src/retrain.py`) |
-| [week_200607_assessment.md](week_200607_assessment.md) | Example quarantine/rejection audit for damaged `transactions_200607.csv` input |
 
 ---
 

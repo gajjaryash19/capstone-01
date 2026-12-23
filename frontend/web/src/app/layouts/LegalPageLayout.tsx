@@ -91,23 +91,21 @@ export function LegalPageLayout({
       >
         <article className="space-y-12">
           <div className="space-y-4 border-b border-border pb-8">
-            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground-subtle">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-foreground-subtle">
               <span>{eyebrow}</span>
-              <span>Last updated: {lastUpdated}</span>
+              <span className="tabular-nums">Last updated: {lastUpdated}</span>
             </div>
-            <h1 className="font-display text-[clamp(2rem,4.5vw,3.25rem)] font-semibold tracking-[-0.04em] leading-[1.06] text-foreground">
+            <h1 className="font-display text-[clamp(2rem,4.5vw,3.25rem)] tracking-[-0.04em] leading-[1.06] text-foreground">
               {title}
               <DisplayPeriod className="text-accent" />
             </h1>
-            <p className="max-w-2xl text-sm sm:text-base leading-relaxed text-foreground-muted text-pretty">
+            <p className="max-w-2xl text-sm sm:text-base leading-[1.65] text-foreground-muted text-pretty">
               {summary}
             </p>
           </div>
 
           <nav aria-label="On this page" className="rounded-xl border border-border bg-surface p-5">
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground-subtle mb-3">
-              Contents
-            </p>
+            <p className="text-xs font-medium text-foreground-subtle mb-3">Contents</p>
             <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs">
               {sections.map((section, idx) => (
                 <li key={section.id}>
@@ -115,9 +113,7 @@ export function LegalPageLayout({
                     href={`#${section.id}`}
                     className="inline-flex items-baseline gap-2 text-foreground-muted hover:text-accent transition-colors rounded-xs outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <span className="font-mono text-[10px] text-foreground-subtle tabular-nums">
-                      0{idx + 1}
-                    </span>
+                    <span className="text-xs text-foreground-subtle tabular-nums">0{idx + 1}</span>
                     <span>{section.heading}</span>
                   </a>
                 </li>
@@ -133,12 +129,12 @@ export function LegalPageLayout({
                 className="scroll-mt-24 space-y-3 border-b border-border/70 pb-8 last:border-b-0 last:pb-0"
               >
                 <div className="flex items-baseline gap-3">
-                  <span className="font-mono text-xs text-accent tabular-nums">0{idx + 1}</span>
-                  <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                  <span className="text-xs font-medium text-accent tabular-nums">0{idx + 1}</span>
+                  <h2 className="font-display text-xl sm:text-2xl tracking-[-0.025em] text-foreground">
                     {section.heading}
                   </h2>
                 </div>
-                <div className="space-y-3 text-sm leading-[1.7] text-foreground-muted sm:pl-7">
+                <div className="space-y-3 text-sm leading-[1.65] text-foreground-muted sm:pl-7">
                   {section.content}
                 </div>
               </section>
@@ -174,7 +170,7 @@ export function LegalPageLayout({
               <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
             </a>
           </div>
-          <span className="font-mono text-[11px] text-foreground-subtle">
+          <span className="text-xs text-foreground-subtle tabular-nums">
             &copy; {new Date().getFullYear()} Vyora
           </span>
         </div>

@@ -112,7 +112,7 @@ export function LandingView({ isRevealed = true, onHeroFieldReady }: LandingView
       <main
         id="landing-main"
         tabIndex={-1}
-        className="relative flex-1 focus-visible:outline-2 focus-visible:outline-ring"
+        className="relative z-10 flex-1 bg-background lg:[@media(min-height:740px)]:rounded-b-[32px] lg:[@media(min-height:740px)]:border-b lg:[@media(min-height:740px)]:border-border/80 lg:[@media(min-height:740px)]:shadow-[0_28px_72px_rgba(0,0,0,0.45)] focus-visible:outline-2 focus-visible:outline-ring"
       >
         <LandingHero isRevealed={isRevealed} onFieldReady={onHeroFieldReady} />
 

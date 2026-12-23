@@ -135,7 +135,7 @@ const FILTER_OPTIONS: { id: SegmentFilter; label: string }[] = [
   { id: 'returns', label: 'With Returns' },
 ]
 const SORT_OPTIONS: { id: SortMetric; label: string }[] = [
-  { id: 'netPreSpend', label: 'Pre-T0 Net' },
+  { id: 'netPreSpend', label: 'Past Spend (Net)' },
   { id: 'post90dActual', label: 'Next 90d Actual' },
   { id: 'recencyDays', label: 'Most Recent' },
 ]
@@ -202,63 +202,51 @@ export function SampleCohortWorkbench() {
 
   return (
     <div
-      className="rounded-2xl sm:rounded-3xl border border-border-strong bg-surface overflow-hidden shadow-md"
+      className="border-t border-b border-border-strong"
       aria-label="Interactive sample cohort and cutoff preview"
     >
-      {/* Control Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-border bg-surface-elevated/80 px-5 py-4 sm:px-7">
+      {/* Open Control Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-border py-6">
         <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-2 font-mono text-xs font-medium text-foreground">
-              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />
-              Interactive Sample Sandbox
-            </span>
-            <span className="rounded-full border border-border bg-surface px-2.5 py-0.5 font-mono text-[11px] text-foreground-muted">
-              vyora_sample_orders.csv · 40 buyers
-            </span>
+          <div className="flex flex-wrap items-baseline gap-3">
+            <span className="text-sm font-medium text-foreground">Sample cohort</span>
+            <span className="text-xs text-foreground-subtle">40 buyers</span>
           </div>
-          <p className="text-xs text-foreground-muted">
-            Shift Cutoff T0 and filter buyer cohorts to inspect pre-cutoff signed net spend against
-            unseen 90-day holdout totals.
+          <p className="text-sm text-foreground-muted">
+            Change the cutoff day to compare past net spend against the next 90 days of real orders.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div
-            role="group"
-            aria-label="Cutoff day split"
-            className="inline-flex items-center rounded-full border border-border bg-background p-1 gap-0.5"
-          >
-            {CUTOFF_OPTIONS.map((day) => {
-              const active = cutoffDay === day
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  onClick={() => setCutoffDay(day)}
-                  aria-pressed={active}
-                  className={cn(
-                    'rounded-full border px-3.5 py-1.5 font-mono text-[11px] tabular-nums transition-[background-color,border-color,color,box-shadow,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-                    active
-                      ? 'border-border-strong bg-surface-hover text-foreground font-medium shadow-xs'
-                      : 'border-transparent text-foreground-muted hover-fine:hover:text-foreground',
-                  )}
-                >
-                  T0 Day {day}
-                </button>
-              )
-            })}
-          </div>
+        <div
+          role="group"
+          aria-label="Cutoff day split"
+          className="inline-flex items-center gap-1 rounded-full border border-border p-1"
+        >
+          {CUTOFF_OPTIONS.map((day) => {
+            const active = cutoffDay === day
+            return (
+              <button
+                key={day}
+                type="button"
+                onClick={() => setCutoffDay(day)}
+                aria-pressed={active}
+                className={cn(
+                  'rounded-full px-3.5 py-1.5 text-xs tabular-nums transition-[background-color,color] duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  active
+                    ? 'bg-foreground text-background font-medium'
+                    : 'text-foreground-muted hover:text-foreground',
+                )}
+              >
+                Day {day}
+              </button>
+            )
+          })}
         </div>
       </div>
 
-      {/* Filter Pills + Smooth Settling Cohort Totals */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border bg-background/55 px-5 py-3.5 sm:px-7">
-        <div
-          className="flex flex-wrap items-center gap-1.5"
-          role="group"
-          aria-label="Cohort filter"
-        >
+      {/* Filter Row + Live Count-Up Summary */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 border-b border-border py-5">
+        <div className="flex flex-wrap items-center gap-5" role="group" aria-label="Cohort filter">
           {FILTER_OPTIONS.map((opt) => {
             const active = segment === opt.id
             return (
@@ -268,10 +256,10 @@ export function SampleCohortWorkbench() {
                 onClick={() => setSegment(opt.id)}
                 aria-pressed={active}
                 className={cn(
-                  'rounded-full border px-3 py-1.5 text-xs font-medium transition-[background-color,border-color,color,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  'pb-1 border-b text-sm transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs',
                   active
-                    ? 'border-accent/55 bg-accent-muted text-accent'
-                    : 'border-border bg-surface text-foreground-muted hover-fine:hover:border-border-strong hover-fine:hover:text-foreground',
+                    ? 'border-accent text-foreground'
+                    : 'border-transparent text-foreground-muted hover:text-foreground',
                 )}
               >
                 {opt.label}
@@ -280,10 +268,10 @@ export function SampleCohortWorkbench() {
           })}
         </div>
 
-        <dl className="flex flex-wrap items-center gap-x-6 gap-y-1 font-mono text-xs tabular-nums">
+        <dl className="flex flex-wrap items-center gap-x-7 gap-y-2 text-xs tabular-nums">
           <div>
-            <dt className="inline text-foreground-subtle mr-1.5">Accounts:</dt>
-            <dd className="inline font-medium text-foreground">
+            <dt className="inline text-foreground-subtle mr-1.5">Accounts</dt>
+            <dd className="inline text-sm text-foreground">
               <AnimatedMetricValue
                 value={aggregate.count}
                 formatter={formatWholeCount}
@@ -292,8 +280,8 @@ export function SampleCohortWorkbench() {
             </dd>
           </div>
           <div>
-            <dt className="inline text-foreground-subtle mr-1.5">Pre-T0 Net:</dt>
-            <dd className="inline font-medium text-foreground">
+            <dt className="inline text-foreground-subtle mr-1.5">Past Net</dt>
+            <dd className="inline text-sm text-foreground">
               <AnimatedMetricValue
                 value={aggregate.netPre}
                 formatter={formatCurrency}
@@ -302,8 +290,8 @@ export function SampleCohortWorkbench() {
             </dd>
           </div>
           <div>
-            <dt className="inline text-foreground-subtle mr-1.5">Returns:</dt>
-            <dd className="inline font-medium text-warning">
+            <dt className="inline text-foreground-subtle mr-1.5">Returns</dt>
+            <dd className="inline text-sm text-warning">
               <AnimatedMetricValue
                 value={aggregate.returnsSum}
                 formatter={formatCurrency}
@@ -312,8 +300,8 @@ export function SampleCohortWorkbench() {
             </dd>
           </div>
           <div>
-            <dt className="inline text-foreground-subtle mr-1.5">Next 90d Actual:</dt>
-            <dd className="inline font-medium text-accent">
+            <dt className="inline text-foreground-subtle mr-1.5">Next 90d</dt>
+            <dd className="inline text-sm text-accent">
               <AnimatedMetricValue
                 value={aggregate.post90}
                 formatter={formatCurrency}
@@ -324,20 +312,22 @@ export function SampleCohortWorkbench() {
         </dl>
       </div>
 
-      {/* Ledger Table */}
+      {/* Open Hairline Table */}
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-border font-mono text-[11px] text-foreground-subtle">
-              <th className="py-2.5 px-5 sm:px-7 font-medium">Buyer</th>
-              <th className="py-2.5 px-3 font-medium hidden sm:table-cell">Cadence</th>
-              <th className="py-2.5 px-3 font-medium text-right hidden md:table-cell">Recency</th>
-              <th className="py-2.5 px-3 font-medium text-right">Pre-T0 Net</th>
-              <th className="py-2.5 px-3 font-medium text-right">Next 90d Window</th>
-              <th className="py-2.5 px-5 sm:px-7 font-medium text-right w-14">Inspect</th>
+            <tr className="border-b border-border text-xs text-foreground-subtle">
+              <th className="py-3.5 pr-4 font-normal">Buyer</th>
+              <th className="py-3.5 px-3 font-normal hidden sm:table-cell">Cadence</th>
+              <th className="py-3.5 px-3 font-normal text-right hidden md:table-cell">
+                Last Order
+              </th>
+              <th className="py-3.5 px-3 font-normal text-right">Past Spend (Net)</th>
+              <th className="py-3.5 px-3 font-normal text-right">Next 90d Actual</th>
+              <th className="py-3.5 pl-4 font-normal text-right w-14">Inspect</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border/75">
+          <tbody className="divide-y divide-border/70">
             {visibleBuyers.map((buyer) => {
               const isExpanded = expandedId === buyer.customerId
               return (
@@ -354,17 +344,17 @@ export function SampleCohortWorkbench() {
         </table>
       </div>
 
-      {/* Ranking Disclosure & Sort Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-border bg-background/55 px-5 py-3 sm:px-7">
-        <p className="font-mono text-[11px] text-foreground-muted tabular-nums">
-          Showing top {visibleBuyers.length} of {filteredBuyers.length} matching buyers
+      {/* Quiet Sort & Range Strip */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-border py-4">
+        <p className="text-xs text-foreground-muted tabular-nums">
+          Top {visibleBuyers.length} of {filteredBuyers.length} buyers
         </p>
         <div
-          className="flex flex-wrap items-center gap-1.5"
+          className="flex flex-wrap items-center gap-4"
           role="group"
           aria-label="Sort visible sample accounts"
         >
-          <span className="font-mono text-[11px] text-foreground-subtle mr-1">Sort by:</span>
+          <span className="text-xs text-foreground-subtle">Sort</span>
           {SORT_OPTIONS.map((opt) => {
             const active = sortBy === opt.id
             return (
@@ -374,10 +364,8 @@ export function SampleCohortWorkbench() {
                 onClick={() => setSortBy(opt.id)}
                 aria-pressed={active}
                 className={cn(
-                  'rounded-full border px-2.5 py-1 font-mono text-[11px] transition-[background-color,border-color,color] duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-                  active
-                    ? 'border-accent/55 bg-accent-muted text-accent font-medium'
-                    : 'border-border bg-surface text-foreground-muted hover-fine:hover:border-border-strong hover-fine:hover:text-foreground',
+                  'text-xs transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs',
+                  active ? 'text-accent' : 'text-foreground-muted hover:text-foreground',
                 )}
               >
                 {opt.label}
@@ -403,28 +391,26 @@ function FragmentRow({
 }) {
   return (
     <>
-      <tr className="transition-colors duration-150 hover-fine:hover:bg-surface-hover/70">
-        <td className="py-3.5 px-5 sm:px-7 text-xs">
-          <div className="font-medium text-foreground">{buyer.customerName}</div>
-          <div className="font-mono text-[11px] text-foreground-subtle">
+      <tr className="transition-colors duration-150 hover-fine:hover:bg-background/40">
+        <td className="py-4 pr-4 text-sm">
+          <div className="text-foreground">{buyer.customerName}</div>
+          <div className="text-xs text-foreground-subtle">
             {buyer.customerId} · {buyer.country}
           </div>
         </td>
-        <td className="py-3.5 px-3 hidden sm:table-cell">
-          <span className="inline-flex items-center rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 font-mono text-[11px] text-foreground-muted">
-            {buyer.cadenceLabel}
-          </span>
+        <td className="py-4 px-3 hidden sm:table-cell text-xs text-foreground-muted">
+          {buyer.cadenceLabel}
         </td>
-        <td className="py-3.5 px-3 text-right font-mono text-xs tabular-nums text-foreground-muted hidden md:table-cell">
+        <td className="py-4 px-3 text-right text-sm tabular-nums text-foreground-muted hidden md:table-cell">
           {buyer.recencyDays}d
         </td>
-        <td className="py-3.5 px-3 text-right font-mono text-xs tabular-nums text-foreground">
+        <td className="py-4 px-3 text-right text-sm tabular-nums text-foreground">
           {formatCurrency(buyer.netPreSpend)}
         </td>
-        <td className="py-3.5 px-3 text-right font-mono text-xs tabular-nums font-medium text-accent">
+        <td className="py-4 px-3 text-right text-sm tabular-nums text-accent">
           {formatCurrency(buyer.post90dActual)}
         </td>
-        <td className="py-3.5 px-5 sm:px-7 text-right">
+        <td className="py-4 pl-4 text-right">
           <button
             type="button"
             onClick={onToggle}
@@ -434,11 +420,11 @@ function FragmentRow({
                 ? `Collapse details for ${buyer.customerName}`
                 : `Inspect ${buyer.customerName}`
             }
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface-elevated text-foreground-muted transition-[transform,border-color,color] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:border-accent/60 hover-fine:hover:text-foreground active:scale-95 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex h-8 w-8 items-center justify-center text-foreground-muted transition-colors hover-fine:hover:text-foreground cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
           >
             <ChevronDown
               className={cn(
-                'h-3.5 w-3.5 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
+                'h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
                 isExpanded && 'rotate-180 text-accent',
               )}
               aria-hidden="true"
@@ -447,30 +433,30 @@ function FragmentRow({
         </td>
       </tr>
       {isExpanded && (
-        <tr className="bg-background/70 border-t-0!">
+        <tr className="bg-background/35 border-t-0!">
           <td colSpan={6} className="p-0 border-0">
             <div className="animate-disclosure-enter">
               <div className="min-h-0 overflow-hidden">
-                <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 px-5 py-3.5 sm:px-7 font-mono text-xs tabular-nums border-t border-border/75">
+                <dl className="grid grid-cols-2 sm:grid-cols-4 gap-6 py-4 px-4 text-xs tabular-nums border-t border-border/60">
                   <div>
-                    <dt className="text-foreground-subtle">Pre-T0 Orders (&le;Day {cutoffDay})</dt>
-                    <dd className="mt-0.5 font-medium text-foreground">{buyer.preOrders}</dd>
+                    <dt className="text-foreground-subtle">Orders (&le;Day {cutoffDay})</dt>
+                    <dd className="mt-1 text-sm text-foreground">{buyer.preOrders}</dd>
                   </div>
                   <div>
-                    <dt className="text-foreground-subtle">Gross Orders</dt>
-                    <dd className="mt-0.5 font-medium text-foreground">
+                    <dt className="text-foreground-subtle">Total Orders</dt>
+                    <dd className="mt-1 text-sm text-foreground">
                       {formatCurrency(buyer.grossSpend)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-foreground-subtle">Credit Returns</dt>
-                    <dd className="mt-0.5 font-medium text-warning">
+                    <dt className="text-foreground-subtle">Returns</dt>
+                    <dd className="mt-1 text-sm text-warning">
                       {formatCurrency(buyer.returnsTotal)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-foreground-subtle">Signed Net Pre-T0</dt>
-                    <dd className="mt-0.5 font-medium text-foreground">
+                    <dt className="text-foreground-subtle">Past Spend (Net)</dt>
+                    <dd className="mt-1 text-sm text-foreground">
                       {formatCurrency(buyer.netPreSpend)}
                     </dd>
                   </div>

@@ -102,13 +102,8 @@ export function LiveSegmentsView() {
     <div className="space-y-6 min-w-0">
       <PageHeader
         title="Segments"
-        description="Customer cohorts grouped by source segment or rule-based RFM scoring (recency, repeat frequency, net spend)."
-        badge={
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="neutral">{segments.length} Segments</Badge>
-            <Badge variant="neutral">Rule-based score</Badge>
-          </div>
-        }
+        description="Customers grouped by recency, repeat orders, and net spend."
+        badge={<Badge variant="neutral">{segments.length} Segments</Badge>}
       />
 
       <ConfidenceQualityBadges
@@ -283,7 +278,7 @@ export function LiveSegmentsView() {
       ) : (
         <LiveModuleEmptyState
           title="No source segments classified"
-          description="The imported transaction snapshot does not include pre-assigned segment taxonomy columns. Synthetic client-side segmentation is disabled in the live workspace."
+          description="The imported transaction snapshot does not include pre-assigned segment columns. Synthetic client-side segmentation is disabled in the live workspace."
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Button asChild variant="outline" size="sm">

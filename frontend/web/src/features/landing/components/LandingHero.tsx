@@ -9,7 +9,6 @@ import { useTheme } from '@/hooks/useTheme'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { DotGrid } from '@/components/ui/DotGrid'
 import { RotatingText } from '@/components/ui/RotatingText'
-import { cn } from '@/lib/utils'
 
 export interface LandingHeroProps {
   isRevealed?: boolean
@@ -26,18 +25,17 @@ const HERO_ROTATING_TEXTS = [
 export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProps) {
   const containerRef = useRef<HTMLElement>(null)
   const contentLayerRef = useRef<HTMLDivElement>(null)
-  const headlineIntroRef = useRef<HTMLSpanElement>(null)
-  const rotatingWrapRef = useRef<HTMLSpanElement>(null)
+  const lineOneRef = useRef<HTMLSpanElement>(null)
+  const lineTwoRef = useRef<HTMLSpanElement>(null)
+  const railLineRef = useRef<HTMLSpanElement>(null)
   const supportRef = useRef<HTMLParagraphElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
-  const scrollCueRef = useRef<HTMLDivElement>(null)
   const primaryCtaRef = useRef<HTMLAnchorElement>(null)
   const visualLayerRef = useRef<HTMLDivElement>(null)
 
   const hasAnimatedRef = useRef(false)
   const startedRevealedRef = useRef(isRevealed)
   const [isHeroCovered, setIsHeroCovered] = useState(false)
-  const [hasScrolledPastTop, setHasScrolledPastTop] = useState(false)
 
   const { scrollTo } = useSmoothScroll()
   const gsap = useDesktopGsap()
@@ -49,39 +47,53 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
   useLayoutEffect(() => {
     if (!containerRef.current || !gsap) return
 
-    const introEl = headlineIntroRef.current
-    const rotateEl = rotatingWrapRef.current
+    const lineOneEl = lineOneRef.current
+    const lineTwoEl = lineTwoRef.current
+    const railEl = railLineRef.current
     const supportEl = supportRef.current
-    const actionButtons = actionsRef.current ? Array.from(actionsRef.current.children) : []
-    const cueEl = scrollCueRef.current
+    const actionItems = actionsRef.current ? Array.from(actionsRef.current.children) : []
     const visualEl = visualLayerRef.current
     const contentEl = contentLayerRef.current
     const allTargets = [
-      introEl,
-      rotateEl,
+      lineOneEl,
+      lineTwoEl,
+      railEl,
       supportEl,
-      ...actionButtons,
-      cueEl,
+      ...actionItems,
       visualEl,
       contentEl,
     ].filter(Boolean)
 
     if (prefersReducedMotion()) {
-      gsap.set(allTargets, { opacity: 1, y: 0, scale: 1, clearProps: 'all' })
+      gsap.set(allTargets, {
+        opacity: 1,
+        y: 0,
+        yPercent: 0,
+        scaleX: 1,
+        scale: 1,
+        clearProps: 'all',
+      })
+      if (containerRef.current) {
+        gsap.set(containerRef.current, { clearProps: 'clipPath,transform' })
+      }
       hasAnimatedRef.current = true
       return
     }
 
-    // Keep headline text & CTAs paint-ready (opacity: 1) behind the veil for fast LCP;
-    // gently settle transforms as the curtain opens.
     if (startedRevealedRef.current) {
-      // These elements already have their final styles on direct entry.
       hasAnimatedRef.current = true
     } else if (!isRevealed) {
-      if (rotateEl) gsap.set(rotateEl, { y: 12 })
-      if (supportEl) gsap.set(supportEl, { y: 10 })
-      if (actionButtons.length) gsap.set(actionButtons, { y: 10 })
-      if (cueEl) gsap.set(cueEl, { opacity: 0, y: 8 })
+      // Hold hero clipped to a sleek small centered gallery frame behind the preloader
+      gsap.set(containerRef.current, {
+        clipPath: 'inset(26% 24% 26% 24% round 20px)',
+        scale: 0.94,
+        transformOrigin: 'center center',
+      })
+      if (lineOneEl) gsap.set(lineOneEl, { yPercent: 108 })
+      if (lineTwoEl) gsap.set(lineTwoEl, { yPercent: 108 })
+      if (railEl) gsap.set(railEl, { scaleX: 0, transformOrigin: 'left center' })
+      if (supportEl) gsap.set(supportEl, { opacity: 0, y: 16 })
+      if (actionItems.length) gsap.set(actionItems, { opacity: 0, y: 16 })
       return
     }
 
@@ -89,42 +101,60 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
       if (!hasAnimatedRef.current) {
         hasAnimatedRef.current = true
         const tl = gsap.timeline({
-          defaults: { ease: 'vyoraExpo' },
           onComplete: () => {
             gsap.set(allTargets, { clearProps: 'transform,opacity' })
+            if (containerRef.current) {
+              gsap.set(containerRef.current, { clearProps: 'clipPath,transform' })
+            }
           },
         })
 
-        if (introEl && startedRevealedRef.current) {
-          gsap.set(introEl, { opacity: 1 })
+        // 1. Expand small gallery frame smoothly into the full viewport
+        if (!startedRevealedRef.current && containerRef.current) {
+          tl.to(
+            containerRef.current,
+            {
+              clipPath: 'inset(0% 0% 0% 0% round 0px)',
+              scale: 1,
+              duration: 0.92,
+              ease: 'power4.inOut',
+            },
+            0,
+          )
         }
 
-        if (introEl && !startedRevealedRef.current) {
-          tl.fromTo(introEl, { y: 14 }, { y: 0, duration: 0.62 }, 0)
+        // 2. Masked baseline headline rise right as the frame finishes opening
+        if (lineOneEl && !startedRevealedRef.current) {
+          tl.to(lineOneEl, { yPercent: 0, duration: 0.85, ease: 'power4.out' }, 0.36)
+        }
+        if (lineTwoEl && !startedRevealedRef.current) {
+          tl.to(lineTwoEl, { yPercent: 0, duration: 0.85, ease: 'power4.out' }, 0.45)
         }
 
-        if (rotateEl) {
-          tl.to(rotateEl, { y: 0, duration: 0.56 }, 0.08)
+        // 3. Draw bottom architectural hairline across viewport
+        if (railEl && !startedRevealedRef.current) {
+          tl.to(railEl, { scaleX: 1, duration: 0.78, ease: 'power3.inOut' }, 0.52)
         }
-        if (supportEl) {
-          tl.to(supportEl, { y: 0, duration: 0.5 }, 0.14)
+
+        // 4. Gently settle supporting sentence and actions across the bottom rail
+        if (supportEl && !startedRevealedRef.current) {
+          tl.to(supportEl, { opacity: 1, y: 0, duration: 0.62, ease: 'power3.out' }, 0.6)
         }
-        if (actionButtons.length) {
-          tl.to(actionButtons, { y: 0, duration: 0.44, stagger: 0.06 }, 0.2)
-        }
-        if (cueEl) {
-          tl.to(cueEl, { opacity: 1, y: 0, duration: 0.4 }, 0.28)
+        if (actionItems.length && !startedRevealedRef.current) {
+          tl.to(
+            actionItems,
+            { opacity: 1, y: 0, duration: 0.58, stagger: 0.08, ease: 'power3.out' },
+            0.66,
+          )
         }
       }
 
-      // Synchronized dual-layer scroll depth recess as #why-vyora unfolds over Hero
+      // Subtle, weighted parallax drift without shrinking or ghosting out the hero
       const mm = gsap.matchMedia()
       mm.add('(min-width: 768px)', () => {
         if (contentEl) {
           gsap.to(contentEl, {
-            y: -60,
-            scale: 0.94,
-            opacity: 0.14,
+            y: -44,
             ease: 'none',
             scrollTrigger: {
               trigger: containerRef.current,
@@ -136,8 +166,7 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
         }
         if (visualEl) {
           gsap.to(visualEl, {
-            y: -26,
-            scale: 1.07,
+            y: -18,
             ease: 'none',
             scrollTrigger: {
               trigger: containerRef.current,
@@ -158,49 +187,36 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
   useEffect(() => {
     let rafId = 0
     let heroCovered = false
-    let pastTop = false
 
-    const syncTopState = () => {
+    const updateScrollState = () => {
       rafId = 0
-      const nextPastTop = window.scrollY > 48
-      if (nextPastTop !== pastTop) {
-        pastTop = nextPastTop
-        setHasScrolledPastTop(nextPastTop)
-      }
-      const nextSection = document.getElementById('why-vyora')
-      if (nextSection) {
-        // Keep the sticky WebGL canvas paused through Acts 1-4 and the footer once covered.
-        const nextCovered = nextSection.getBoundingClientRect().top <= 4
-        if (nextCovered !== heroCovered) {
-          heroCovered = nextCovered
-          setIsHeroCovered(nextCovered)
-        }
+      const covered = window.scrollY > window.innerHeight * 0.95
+      if (covered !== heroCovered) {
+        heroCovered = covered
+        setIsHeroCovered(covered)
       }
     }
 
     const onScroll = () => {
       if (!rafId) {
-        rafId = window.requestAnimationFrame(syncTopState)
+        rafId = window.requestAnimationFrame(updateScrollState)
       }
     }
 
-    syncTopState()
+    updateScrollState()
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll, { passive: true })
-
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId)
       window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
     }
   }, [])
 
   useEffect(() => {
     const cta = primaryCtaRef.current
-    if (!gsap || !cta || prefersReducedMotion() || isTouchOrMobileDevice()) return
+    if (!cta || !gsap || prefersReducedMotion() || isTouchOrMobileDevice()) return
 
-    const xTo = gsap.quickTo(cta, 'x', { duration: 0.34, ease: 'power3.out' })
-    const yTo = gsap.quickTo(cta, 'y', { duration: 0.34, ease: 'power3.out' })
+    const xTo = gsap.quickTo(cta, 'x', { duration: 0.35, ease: 'power3.out' })
+    const yTo = gsap.quickTo(cta, 'y', { duration: 0.35, ease: 'power3.out' })
     let centerX = 0
     let centerY = 0
 
@@ -212,14 +228,13 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
 
     const onMove = (e: MouseEvent) => {
       if (!centerX && !centerY) cacheRect()
-      xTo((e.clientX - centerX) * 0.16)
-      yTo((e.clientY - centerY) * 0.2)
+      xTo((e.clientX - centerX) * 0.14)
+      yTo((e.clientY - centerY) * 0.18)
     }
     const invalidateRect = () => {
       centerX = 0
       centerY = 0
     }
-
     const onLeave = () => {
       invalidateRect()
       xTo(0)
@@ -257,9 +272,9 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
       id="hero-stage"
       ref={containerRef}
       aria-label="Customer lifetime value overview"
-      className="relative md:sticky md:top-0 z-0 min-h-svh flex flex-col justify-center bg-background overflow-hidden pt-20 pb-14"
+      className="relative md:sticky md:top-0 z-0 min-h-svh flex flex-col bg-background overflow-hidden pt-28 sm:pt-36 pb-10 sm:pb-14"
     >
-      {/* Full-Viewport Interactive DotGrid Backdrop */}
+      {/* Subtle Full-Viewport Interactive DotGrid Backdrop */}
       <div
         ref={visualLayerRef}
         className="pointer-events-none absolute inset-0 z-0 will-change-transform"
@@ -281,7 +296,7 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
           stretch={0.45}
           glow={isDark ? 0.45 : 0.35}
           fade={0.25}
-          opacity={isDark ? 0.68 : 0.64}
+          opacity={isDark ? 0.56 : 0.52}
           dpr={1.5}
           intro={!reducedMotion}
           paused={!isRevealed || isHeroCovered}
@@ -289,25 +304,24 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
         />
       </div>
 
-      {/* Centered Focal Composition */}
-      <div ref={contentLayerRef} className="relative z-10 w-full will-change-transform">
-        <div className="mx-auto w-full max-w-5xl px-5 sm:px-8 lg:px-12">
-          <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-            <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.16em] text-foreground-subtle">
-              Next 90-Day Sales Forecast · Returns Included · Tested on Past Data
-            </p>
-            <h1 className="font-display text-[clamp(2.85rem,7.4vw,6.35rem)] font-semibold tracking-[-0.045em] leading-[1.01] text-foreground">
-              <span className="sr-only">
-                Know the value of every customer, repeat buyers, future orders, and every cohort.
-              </span>
-              <span ref={headlineIntroRef} className="block text-balance" aria-hidden="true">
+      {/* Editorial Asymmetric Spread — Strict 3-size type scale: Display / Lead / Control */}
+      <div
+        ref={contentLayerRef}
+        className="relative z-10 flex flex-1 flex-col justify-between mx-auto w-full max-w-350 px-6 sm:px-10 lg:px-14 will-change-transform"
+      >
+        {/* Top-Left Expansive Headline with Baseline Clip Reveal */}
+        <div className="my-auto py-10 sm:py-16">
+          <h1 className="font-display text-[clamp(2.9rem,7.1vw,6.5rem)] leading-[0.98] tracking-[-0.045em] text-foreground max-w-5xl">
+            <span className="sr-only">
+              Know the value of every customer, repeat buyers, future orders, and every cohort.
+            </span>
+            <span className="block overflow-hidden pb-[0.06em]" aria-hidden="true">
+              <span ref={lineOneRef} className="block will-change-transform">
                 Know the value of
               </span>
-              <span
-                ref={rotatingWrapRef}
-                className="mt-1 flex min-h-[1.22em] w-full items-center justify-center overflow-hidden"
-                aria-hidden="true"
-              >
+            </span>
+            <span className="block overflow-hidden pb-[0.08em]" aria-hidden="true">
+              <span ref={lineTwoRef} className="block will-change-transform">
                 <RotatingText
                   texts={HERO_ROTATING_TEXTS}
                   effect="slide"
@@ -316,32 +330,55 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
                   staggerFrom="first"
                   staggerDuration={0.045}
                   splitLevelClassName="overflow-hidden py-1 -my-1"
-                  mainClassName="w-full justify-center font-display font-semibold tracking-[-0.04em] text-accent"
+                  mainClassName="w-full justify-start font-display tracking-[-0.045em] text-accent"
                   rotationInterval={2800}
                   pauseOnHover
                   auto={!reducedMotion && !isHeroCovered}
                 />
               </span>
-            </h1>
+            </span>
+          </h1>
+        </div>
 
+        {/* Bottom Architectural Rail: Copy Left / Actions Opposite Right */}
+        <div className="relative pt-7 sm:pt-9">
+          <span
+            ref={railLineRef}
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-px origin-left bg-border-strong/75 will-change-transform"
+          />
+
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-7 lg:gap-12">
             <p
               ref={supportRef}
-              className="mt-6 sm:mt-7 max-w-xl text-base sm:text-lg lg:text-[1.15rem] leading-[1.65] text-foreground-muted text-pretty will-change-transform"
+              className="max-w-md text-base sm:text-lg leading-[1.6] text-foreground-muted text-pretty will-change-transform"
             >
-              Understand customer spend expectations, uncover retention risks, and turn order
-              history into confident priorities.
+              Forecast next 90-day customer revenue with returns included, checked honestly against
+              past orders.
             </p>
 
             <div
               ref={actionsRef}
-              className="mt-9 sm:mt-11 flex flex-wrap items-center justify-center gap-3.5"
+              className="flex flex-wrap items-center gap-6 lg:justify-end will-change-transform"
             >
+              <button
+                type="button"
+                onClick={() => scrollTo('#sandbox', { offset: -36 })}
+                className="group inline-flex h-11 items-center gap-2 text-sm text-foreground-muted transition-colors duration-200 hover-fine:hover:text-foreground cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+              >
+                <span>Try Live Sandbox</span>
+                <ArrowDown
+                  className="h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:translate-y-0.5"
+                  aria-hidden="true"
+                />
+              </button>
+
               <Link
                 ref={primaryCtaRef}
                 to={appTarget}
                 onPointerEnter={prefetchAppEntry}
                 onFocus={prefetchAppEntry}
-                className="group inline-flex h-12 sm:h-13 items-center gap-2.5 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground shadow-sm transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.97] outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.97] outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 <span>{user ? 'Open Workspace' : 'Try Vyora'}</span>
                 <ArrowRight
@@ -349,47 +386,9 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
                   aria-hidden="true"
                 />
               </Link>
-
-              <button
-                type="button"
-                onClick={() => scrollTo('#sandbox', { offset: -36 })}
-                className="group inline-flex h-12 sm:h-13 items-center gap-2 rounded-full border border-border-strong bg-surface/90 px-6 text-sm font-medium text-foreground transition-[transform,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:border-accent/60 hover-fine:hover:bg-surface-hover active:scale-[0.97] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              >
-                <span>Try Live Sandbox</span>
-                <ArrowDown
-                  className="h-3.5 w-3.5 text-foreground-muted transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:translate-y-0.5"
-                  aria-hidden="true"
-                />
-              </button>
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Quiet Scroll Guidance Anchor */}
-      <div
-        ref={scrollCueRef}
-        className={cn(
-          'pointer-events-none absolute inset-x-0 bottom-7 z-10 flex justify-center transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]',
-          hasScrolledPastTop ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0',
-        )}
-      >
-        <button
-          type="button"
-          onClick={() => scrollTo('#why-vyora', { offset: -12 })}
-          aria-label="Scroll to Why Vyora"
-          tabIndex={hasScrolledPastTop ? -1 : undefined}
-          className={cn(
-            'group inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground-subtle transition-colors hover:text-foreground cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-            hasScrolledPastTop ? 'pointer-events-none' : 'pointer-events-auto',
-          )}
-        >
-          <span>Scroll</span>
-          <ArrowDown
-            className="h-3 w-3 transition-transform duration-300 group-hover:translate-y-0.5"
-            aria-hidden="true"
-          />
-        </button>
       </div>
     </section>
   )

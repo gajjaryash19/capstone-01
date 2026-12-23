@@ -109,7 +109,7 @@ function CustomerFilterBarComponent({
         </div>
 
         <div className="flex items-center justify-between sm:justify-end gap-2 text-xs">
-          <span className="text-muted-foreground tabular-nums font-mono text-[11px]">
+          <span className="text-muted-foreground tabular-nums text-xs">
             Showing{' '}
             <strong className="text-foreground font-semibold">{formatNumber(totalFiltered)}</strong>{' '}
             of <strong className="text-foreground font-semibold">{formatNumber(totalAll)}</strong>{' '}
@@ -120,7 +120,7 @@ function CustomerFilterBarComponent({
               variant="outline"
               size="sm"
               onClick={onResetFilters}
-              className="h-8 gap-1.5 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer border-border-strong"
+              className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground cursor-pointer border-border-strong"
               aria-label="Reset all filters"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />

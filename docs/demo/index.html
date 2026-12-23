@@ -277,15 +277,13 @@
   <small>UCI Online Retail II · 90-day test · model run m2-rf-v2_3d06a68da0eb2047104e</small>
 </section>
 <section>
-  <small>05 / Transfer to another setting</small>
-  <h2>The grocery simulation exposed<br><em>overconfident forecasts</em></h2>
-  <p>Only <strong>63.56%</strong> of observed results fell within the model's intended 80% ranges for 247 simulated
-    grocery buyers.</p>
-  <p>The historical spending rate also had a smaller mean absolute error than the forest, 37.05 versus 53.70 in the
-    source units.</p>
-  <p>Before using these ranges in another shop, check them against that shop's orders and compare with a simple
-    forecast.</p>
-  <small>dunnhumby Let's Get Sort-of-Real · 116 usable weeks · simulated transactions</small>
+  <small>05 / Independent 54K-customer benchmark</small>
+  <h2>Gradient boosting outperformed<br><em>Random Forest across 54,431 buyers</em></h2>
+  <p>On the separate two-year H&amp;M holdout (<strong>n = 51,549</strong>), Huber gradient boosting cut MAE from
+    <strong>83.64 to 69.87</strong> (−16.5%, p &lt; 0.001) and won <strong>5 of 6</strong> rolling 90-day windows.</p>
+  <p>Validation split-conformal 80% intervals reached <strong>82.27%</strong> coverage with tighter width (197.4 vs
+    234.7 for forest tree quantiles) and 33% faster training (36.2 s vs 54.2 s).</p>
+  <small>H&amp;M real transactions · 2018-09-20 to 2020-09-22 · normalized price index (×1000), no returns</small>
 </section>
 <section>
   <small>06 / Product walkthrough</small>

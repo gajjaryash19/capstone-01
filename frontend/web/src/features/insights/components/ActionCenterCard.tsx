@@ -223,7 +223,7 @@ export function ActionCenterCard() {
             >
               <QueueIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{queue.label}</span>
-              <span className="font-mono text-[10px] opacity-80 tabular-nums">{count}</span>
+              <span className="font-mono text-xs opacity-80 tabular-nums">{count}</span>
             </button>
           )
         })}
@@ -280,19 +280,19 @@ export function ActionCenterCard() {
 
               <div className="flex items-center gap-5 shrink-0 font-mono text-xs tabular-nums">
                 <div className="text-right">
-                  <div className="text-[10px] font-sans text-foreground-subtle">Past Spend</div>
+                  <div className="text-xs font-sans text-foreground-subtle">Past Spend</div>
                   <div className="text-foreground">
                     {formatCurrency(item.historicalRevenue, currency)}
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-[10px] font-sans text-foreground-subtle">Next 90d</div>
+                  <div className="text-xs font-sans text-foreground-subtle">Next 90d</div>
                   <div className="font-semibold text-accent">
                     {formatCurrency(item.predictedClv, currency)}
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-[10px] font-sans text-foreground-subtle">Orders</div>
+                  <div className="text-xs font-sans text-foreground-subtle">Orders</div>
                   <div className="text-foreground">{formatNumber(item.totalOrders)}</div>
                 </div>
               </div>
@@ -306,7 +306,7 @@ export function ActionCenterCard() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-xs font-medium text-foreground">What-If Win-Back Simulator</h3>
-              <p className="text-[11px] text-foreground-muted">
+              <p className="text-xs text-foreground-muted">
                 Estimate recovered 90-day sales if you win back {winBackRate}% of{' '}
                 {sleepingPool.length > 0 ? 'sleeping' : 'going-quiet'} customers (
                 {formatNumber(winBackPool.length)} queued). This scenario uses forecast revenue or
@@ -318,7 +318,7 @@ export function ActionCenterCard() {
                 {simulatedRecoveredSales > 0 ? '+' : ''}
                 {formatCurrency(simulatedRecoveredSales, currency)}
               </div>
-              <div className="text-[11px] text-foreground-subtle tabular-nums">
+              <div className="text-xs text-foreground-subtle tabular-nums">
                 ~{formatNumber(simulatedCustomersSaved)} customers reactivated
               </div>
             </div>

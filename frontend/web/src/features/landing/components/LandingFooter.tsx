@@ -65,12 +65,16 @@ export function LandingFooter() {
     () => {
       if (!footerRef.current || prefersReducedMotion()) return
 
+      const mainEl = document.getElementById('landing-main')
+      const revealTrigger = mainEl ?? footerRef.current
+      const revealEnd = () => `+=${footerRef.current?.offsetHeight ?? 560}`
+
       if (ctaHeadingRef.current) {
         revealClipHeading(ctaHeadingRef.current, {
           duration: 0.78,
           scrollTrigger: {
-            trigger: ctaHeadingRef.current,
-            start: 'top 86%',
+            trigger: revealTrigger,
+            start: 'bottom bottom',
             once: true,
           },
         })
@@ -84,8 +88,8 @@ export function LandingFooter() {
           ease: 'power3.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
-            trigger: footerRef.current,
-            start: 'top 82%',
+            trigger: revealTrigger,
+            start: 'bottom bottom',
             once: true,
           },
         })
@@ -100,8 +104,8 @@ export function LandingFooter() {
           ease: 'power3.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
-            trigger: columnsRef.current,
-            start: 'top 88%',
+            trigger: revealTrigger,
+            start: 'bottom 88%',
             once: true,
           },
         })
@@ -110,15 +114,15 @@ export function LandingFooter() {
       if (footerInnerRef.current) {
         gsap.fromTo(
           footerInnerRef.current,
-          { yPercent: -8 },
+          { yPercent: -5 },
           {
             yPercent: 0,
             ease: 'none',
             clearProps: 'transform',
             scrollTrigger: {
-              trigger: footerRef.current,
-              start: 'top bottom',
-              end: 'top 35%',
+              trigger: revealTrigger,
+              start: 'bottom bottom',
+              end: revealEnd,
               scrub: true,
             },
           },
@@ -133,9 +137,9 @@ export function LandingFooter() {
             scaleX: 1,
             ease: 'none',
             scrollTrigger: {
-              trigger: footerRef.current,
-              start: 'center bottom',
-              end: 'bottom bottom',
+              trigger: revealTrigger,
+              start: 'bottom 82%',
+              end: revealEnd,
               scrub: true,
             },
           },
@@ -145,16 +149,15 @@ export function LandingFooter() {
       if (signatureSvgRef.current) {
         gsap.fromTo(
           signatureSvgRef.current,
-          { opacity: 0.35, y: 24, scale: 0.98 },
+          { opacity: 0.7, y: 14 },
           {
             opacity: 1,
             y: 0,
-            scale: 1,
             ease: 'none',
             scrollTrigger: {
-              trigger: signatureRef.current,
-              start: 'top 95%',
-              end: 'bottom 88%',
+              trigger: revealTrigger,
+              start: 'bottom 86%',
+              end: revealEnd,
               scrub: true,
             },
           },
@@ -169,8 +172,8 @@ export function LandingFooter() {
           ease: 'power2.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
-            trigger: footerRef.current,
-            start: 'top 62%',
+            trigger: revealTrigger,
+            start: 'bottom 76%',
             once: true,
           },
         })
@@ -302,11 +305,11 @@ export function LandingFooter() {
     <footer
       ref={footerRef}
       id="footer"
-      className="relative z-42 min-h-[76svh] flex flex-col justify-between overflow-hidden border-t border-border bg-surface text-foreground-muted"
+      className="relative z-0 lg:[@media(min-height:740px)]:sticky lg:[@media(min-height:740px)]:bottom-0 min-h-[76svh] flex flex-col justify-between overflow-hidden border-t border-border bg-surface text-foreground-muted"
     >
       <div
         ref={footerInnerRef}
-        className="mx-auto w-full max-w-340 flex-1 flex flex-col justify-between px-5 sm:px-8 lg:px-12 pt-24 sm:pt-32 lg:pt-36 pb-10 sm:pb-12 gap-14 sm:gap-20"
+        className="mx-auto w-full max-w-350 flex-1 flex flex-col justify-between px-6 sm:px-10 lg:px-14 pt-24 sm:pt-32 lg:pt-40 pb-10 sm:pb-12 gap-16 sm:gap-20"
       >
         {/* Closing Conversion Block */}
         <section
@@ -315,9 +318,9 @@ export function LandingFooter() {
         >
           <h2
             ref={ctaHeadingRef}
-            className="font-display max-w-5xl text-[clamp(2.4rem,5.1vw,4.55rem)] font-semibold tracking-[-0.04em] leading-none text-foreground text-balance"
+            className="font-display max-w-5xl text-[clamp(2.25rem,4.6vw,4.25rem)] tracking-[-0.04em] leading-[1.03] text-foreground text-balance"
           >
-            Understand Your Customers. <span className="text-accent">Forecast Next Quarter.</span>
+            Ready to inspect your own <span className="text-accent">orders?</span>
           </h2>
 
           <div
@@ -352,7 +355,7 @@ export function LandingFooter() {
                 to={targetHref}
                 onPointerEnter={prefetchTarget}
                 onFocus={prefetchTarget}
-                className="group relative inline-flex h-12 items-center gap-2.5 rounded-full bg-primary px-6 sm:px-7 text-sm font-medium text-primary-foreground transition-colors duration-200 hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.98] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="group relative inline-flex h-12 items-center gap-2.5 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors duration-200 hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.98] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span>{user ? 'Open Workspace' : 'Try Vyora'}</span>
                 <ArrowRight
@@ -380,13 +383,9 @@ export function LandingFooter() {
                 <VyoraStaticLogo variant="primary" size="lg" />
               </Link>
 
-              <p className="max-w-md text-base font-normal tracking-[-0.015em] leading-[1.55] text-foreground-muted">
-                Customer revenue forecasting built for analysts, operators, and ecommerce teams.
+              <p className="max-w-md text-sm sm:text-base leading-[1.65] text-foreground-muted">
+                90-day customer revenue forecasting built for clarity and honesty.
               </p>
-            </div>
-
-            <div className="font-mono text-xs text-foreground-subtle">
-              Orders &amp; Returns · 90-Day Sales Forecasts
             </div>
           </div>
 
@@ -516,7 +515,7 @@ export function LandingFooter() {
                   y="196"
                   textAnchor="middle"
                   fill="url(#vyora-footer-spotlight)"
-                  className="font-display font-semibold uppercase"
+                  className="font-display uppercase"
                   style={{ fontSize: '238px', letterSpacing: '-0.045em' }}
                 >
                   VYORA
@@ -527,7 +526,7 @@ export function LandingFooter() {
 
           <div
             ref={bottomBarRef}
-            className="pt-5 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono text-xs text-foreground-subtle"
+            className="pt-5 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-foreground-subtle"
           >
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <span>&copy; {currentYear} Vyora</span>

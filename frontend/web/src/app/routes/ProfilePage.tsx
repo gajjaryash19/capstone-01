@@ -23,6 +23,7 @@ import {
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
+import { FieldValidTick } from '@/components/ui/FieldValidTick'
 import { Input } from '@/components/ui/Input'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useAuth } from '@/context/AuthContext'
@@ -451,7 +452,7 @@ export function ProfilePage() {
                   aria-hidden="true"
                 />
                 <span className="text-muted-foreground">Account ID:</span>
-                <code className="truncate font-mono text-[11px] text-foreground">
+                <code className="truncate font-mono text-xs text-foreground">
                   {user?.id ?? 'unavailable'}
                 </code>
               </div>
@@ -510,20 +511,23 @@ export function ProfilePage() {
                 >
                   New password
                 </label>
-                <Input
-                  id="profile-new-password"
-                  name="newPassword"
-                  type="password"
-                  value={newPassword}
-                  onChange={(event) => {
-                    setNewPassword(event.target.value)
-                    if (passwordStatus) setPasswordStatus(null)
-                  }}
-                  placeholder="At least 8 characters"
-                  autoComplete="new-password"
-                  disabled={!isConfigured || isSavingPassword}
-                  className="min-h-11"
-                />
+                <div className="relative">
+                  <Input
+                    id="profile-new-password"
+                    name="newPassword"
+                    type="password"
+                    value={newPassword}
+                    onChange={(event) => {
+                      setNewPassword(event.target.value)
+                      if (passwordStatus) setPasswordStatus(null)
+                    }}
+                    placeholder="At least 8 characters"
+                    autoComplete="new-password"
+                    disabled={!isConfigured || isSavingPassword}
+                    className="min-h-11 pr-10"
+                  />
+                  <FieldValidTick visible={newPassword.length >= 8} />
+                </div>
               </div>
 
               <div className="space-y-1.5">
@@ -533,20 +537,25 @@ export function ProfilePage() {
                 >
                   Confirm password
                 </label>
-                <Input
-                  id="profile-confirm-password"
-                  name="confirmPassword"
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(event) => {
-                    setConfirmPassword(event.target.value)
-                    if (passwordStatus) setPasswordStatus(null)
-                  }}
-                  placeholder="Repeat new password"
-                  autoComplete="new-password"
-                  disabled={!isConfigured || isSavingPassword}
-                  className="min-h-11"
-                />
+                <div className="relative">
+                  <Input
+                    id="profile-confirm-password"
+                    name="confirmPassword"
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(event) => {
+                      setConfirmPassword(event.target.value)
+                      if (passwordStatus) setPasswordStatus(null)
+                    }}
+                    placeholder="Repeat new password"
+                    autoComplete="new-password"
+                    disabled={!isConfigured || isSavingPassword}
+                    className="min-h-11 pr-10"
+                  />
+                  <FieldValidTick
+                    visible={confirmPassword.length >= 8 && confirmPassword === newPassword}
+                  />
+                </div>
               </div>
 
               <Button
@@ -641,7 +650,7 @@ export function ProfilePage() {
                       <span className="text-xs font-medium text-foreground">{option.label}</span>
                       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     </div>
-                    <span className="text-[11px] leading-snug text-muted-foreground">
+                    <span className="text-xs leading-snug text-muted-foreground">
                       {option.description}
                     </span>
                   </button>
@@ -702,7 +711,7 @@ export function ProfilePage() {
                       ].join(' ')}
                     >
                       <span className="text-xs font-medium text-foreground">{option.label}</span>
-                      <span className="text-[11px] leading-snug text-muted-foreground">
+                      <span className="text-xs leading-snug text-muted-foreground">
                         {option.description}
                       </span>
                     </button>
@@ -719,7 +728,7 @@ export function ProfilePage() {
                 />
                 <div className="space-y-0.5">
                   <p className="text-xs font-medium text-foreground">3-Step Workspace Guide</p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {guideDismissed
                       ? 'Hidden on the overview dashboard.'
                       : 'Visible on the overview dashboard for quick CSV onboarding.'}

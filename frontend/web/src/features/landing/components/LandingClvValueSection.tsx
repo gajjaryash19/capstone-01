@@ -1,123 +1,78 @@
-import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, m, useReducedMotion } from 'motion/react'
-import { gsap, DrawSVGPlugin } from '@/lib/motion/gsap'
-import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimation'
+import { useRef } from 'react'
+import { gsap } from '@/lib/motion/gsap'
+import { useGsapAnimation } from '@/lib/motion/useGsapAnimation'
 import { prefersReducedMotion } from '@/lib/motion/device'
-import { EASINGS, DURATION } from '@/styles/motion'
 import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
-import { cn } from '@/lib/utils'
 
-interface PipelineStage {
-  id: string
-  step: string
-  title: string
-  shortSummary: string
-  inputs: string[]
-  guarantee: string
-  limitation: string
-}
-
-const PIPELINE_STAGES: PipelineStage[] = [
+const PRINCIPLES = [
   {
-    id: 'ingest',
-    step: '01',
-    title: 'Ingest & Preserve Net Returns',
-    shortSummary: 'Normalize customer IDs, timestamps, and signed amounts from raw retail CSVs.',
-    inputs: ['Customer identifier', 'Order timestamp', 'Signed amount (orders + credits)'],
-    guarantee:
-      'Keeps negative return adjustments inside net historical spend instead of inflating sales.',
-    limitation:
-      'Rows without valid customer identifiers are counted cleanly and excluded prior to training.',
+    index: '01',
+    title: 'Returns stay negative',
+    body: 'Upload any order CSV or TSV (up to 250k rows). Cancellations and refunds subtract from past spend instead of inflating totals, and skipped rows are logged openly.',
   },
   {
-    id: 'cutoff',
-    step: '02',
-    title: 'Isolate Signals Before Cutoff Date',
-    shortSummary:
-      'Use only past orders up to the cutoff date so future sales never leak into predictions.',
-    inputs: ['Days since last order', 'Repeat order frequency', 'Past spend minus returns'],
-    guarantee:
-      'Every input uses only orders placed before the cutoff date; later months are saved for testing.',
-    limitation:
-      'Needs enough order history (about 9 months) for full future-month accuracy checks.',
+    index: '02',
+    title: 'No future data leaks',
+    body: 'Every signal—recency, repeat count, and net spend—is computed strictly before the cutoff date. Later months stay sealed away to test accuracy fairly.',
   },
   {
-    id: 'audit',
-    step: '03',
-    title: 'Compare Against Simple Rules',
-    shortSummary:
-      'Check our forecast model side-by-side against simple rules on unseen future months.',
-    inputs: [
-      'Forecast model (RandomForest)',
-      'Simple daily spend rate',
-      'Last 90 days repeat guess',
-    ],
-    guarantee:
-      'Shows average prediction error in your currency right beside forecasts so you can see whether the model helps.',
-    limitation: 'Estimates next 90-day sales only — not profit or multi-year lifetime value.',
+    index: '03',
+    title: 'Benchmarked against simple rules',
+    body: 'Predictions sit right beside straightforward baselines (daily spend rate and last-90-day repeats) in your own currency so you always see whether the model helps.',
   },
-]
+  {
+    index: '04',
+    title: 'Honest 90-day scope',
+    body: 'Instead of guessing multi-year profit where product costs are missing, Vyora forecasts the next 90 days of revenue and groups buyers into six clear RFM tiers.',
+  },
+] as const
 
+/**
+ * Chapter 2 — Clean 2×2 Architectural Grid detailing what Vyora actually does
+ * (grounded directly in `clv_core/`). Zero gimmicks, calm single-pass reveals.
+ */
 export function LandingClvValueSection() {
   const sectionRef = useRef<HTMLElement>(null)
-  const headingRef = useRef<HTMLHeadingElement>(null)
-  const cardsRef = useRef<HTMLDivElement>(null)
-  const railLineRef = useRef<SVGPathElement>(null)
-  const scrambleLabelRef = useRef<HTMLDivElement>(null)
-  const [activeId, setActiveId] = useState<string>(PIPELINE_STAGES[0].id)
-  const reduceMotion = useReducedMotion()
+  const headerRef = useRef<HTMLDivElement>(null)
+  const gridRef = useRef<HTMLDivElement>(null)
 
   useGsapAnimation(
     () => {
       if (!sectionRef.current || prefersReducedMotion()) return
 
-      if (headingRef.current) {
-        revealClipHeading(headingRef.current, {
-          duration: 0.78,
-          scrollTrigger: {
-            trigger: headingRef.current,
-            start: 'top 86%',
-            once: true,
-          },
-        })
-      }
-
-      if (railLineRef.current) {
-        try {
-          DrawSVGPlugin.getLength(railLineRef.current)
-          gsap.fromTo(
-            railLineRef.current,
-            { drawSVG: '0%' },
-            {
-              drawSVG: '100%',
-              ease: 'none',
-              scrollTrigger: {
-                trigger: cardsRef.current,
-                start: 'top 84%',
-                end: 'top 42%',
-                scrub: 0.5,
-              },
-            },
-          )
-        } catch {
-          // Safe test-env noop
-        }
-      }
-
-      if (cardsRef.current) {
+      if (headerRef.current) {
         gsap.fromTo(
-          cardsRef.current.children,
-          { opacity: 0, y: 24 },
+          headerRef.current,
+          { opacity: 0, y: 18 },
           {
             opacity: 1,
             y: 0,
-            duration: 0.62,
-            stagger: 0.09,
-            ease: 'vyoraExpo',
+            duration: 0.72,
+            ease: 'power3.out',
             clearProps: 'transform,opacity',
             scrollTrigger: {
-              trigger: cardsRef.current,
-              start: 'top 82%',
+              trigger: headerRef.current,
+              start: 'top 86%',
+              once: true,
+            },
+          },
+        )
+      }
+
+      if (gridRef.current) {
+        gsap.fromTo(
+          gridRef.current.children,
+          { opacity: 0, y: 16 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: gridRef.current,
+              start: 'top 84%',
               once: true,
             },
           },
@@ -127,218 +82,54 @@ export function LandingClvValueSection() {
     { scope: sectionRef },
   )
 
-  const activeStage = PIPELINE_STAGES.find((s) => s.id === activeId) ?? PIPELINE_STAGES[0]
-
-  useEffect(() => {
-    const el = scrambleLabelRef.current
-    if (!el || prefersReducedMotion()) return
-
-    const tween = gsap.to(el, {
-      duration: 0.42,
-      scrambleText: {
-        text: `Stage ${activeStage.step} Inputs`,
-        chars: '0123456789STG',
-        revealDelay: 0.08,
-      },
-      ease: 'none',
-    })
-    return () => {
-      tween.kill()
-    }
-  }, [activeStage.step])
-
   return (
     <section
       id="workflow"
       ref={sectionRef}
-      aria-label="Three-stage forecasting architecture"
-      className="relative z-20 scroll-mt-24 border-t border-border bg-background text-foreground pt-24 pb-24 sm:pt-28 sm:pb-28"
+      aria-label="How Vyora works"
+      className="relative z-20 scroll-mt-16 border-t border-border bg-background text-foreground py-24 sm:py-32 lg:py-40"
     >
-      <div className="mx-auto max-w-340 px-5 sm:px-8 lg:px-12 space-y-12 sm:space-y-16">
-        <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-7 space-y-4">
-            <div className="font-mono text-xs uppercase tracking-[0.14em] text-foreground-subtle">
-              02 · Forecasting Architecture
-            </div>
-            <h2
-              ref={headingRef}
-              className="font-display text-[clamp(2.2rem,4.3vw,3.9rem)] font-semibold tracking-[-0.04em] leading-[1.03] text-balance"
-            >
-              Three verifiable steps from order CSV to 90-day{' '}
-              <span className="whitespace-nowrap">
-                priorities
-                <DisplayPeriod />
-              </span>
-            </h2>
-          </div>
-
-          <p className="lg:col-span-5 text-sm sm:text-base leading-[1.68] text-foreground-muted lg:text-right text-pretty">
-            See what goes into each step and how we check our forecasts so results stay honest and
-            easy to trust.
+      <div className="mx-auto max-w-350 px-6 sm:px-10 lg:px-14 space-y-16 sm:space-y-20">
+        <div ref={headerRef} className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end">
+          <h2 className="lg:col-span-7 font-display text-[clamp(2.25rem,4.6vw,4.25rem)] tracking-[-0.04em] leading-[1.03] text-balance">
+            Built to be checked, not blindly{' '}
+            <span className="whitespace-nowrap">
+              trusted
+              <DisplayPeriod />
+            </span>
+          </h2>
+          <p className="lg:col-span-4 lg:col-start-9 text-base leading-[1.65] text-foreground-muted text-pretty">
+            One consistent analytics engine powers every CSV upload, benchmark, and customer group
+            inside your workspace.
           </p>
         </div>
 
-        <div className="space-y-4">
-          {/* Scrubbed DrawSVG Connecting Vector Rail + Active Stepper Anchor */}
-          <div className="hidden md:block px-8" aria-hidden="true">
-            <svg viewBox="0 0 1200 18" className="w-full h-4 overflow-visible">
-              <line x1="0" y1="9" x2="1200" y2="9" className="stroke-border" strokeWidth="1" />
-              <path
-                ref={railLineRef}
-                d="M 0 9 L 1200 9"
-                fill="none"
-                className="stroke-accent"
-                strokeWidth="1.75"
-              />
-              {PIPELINE_STAGES.map((stage, idx) => {
-                const cx = idx * 600
-                const isNodeActive = stage.id === activeStage.id
-                return (
-                  <g key={stage.id}>
-                    {isNodeActive && (
-                      <circle
-                        cx={cx}
-                        cy="9"
-                        r="6.5"
-                        fill="none"
-                        className="stroke-accent/45"
-                        strokeWidth="1.5"
-                      />
-                    )}
-                    <circle
-                      cx={cx}
-                      cy="9"
-                      r={isNodeActive ? '3.5' : '3'}
-                      className={
-                        isNodeActive
-                          ? 'fill-accent transition-[fill,r] duration-200'
-                          : 'fill-surface stroke-border-strong transition-[fill,stroke] duration-200'
-                      }
-                      strokeWidth={isNodeActive ? 0 : 1.5}
-                    />
-                  </g>
-                )
-              })}
-            </svg>
-          </div>
-
-          {/* Unified Architectural Hairline Stepper Ledger */}
-          <div
-            ref={cardsRef}
-            className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border rounded-2xl border border-border-strong bg-surface overflow-hidden"
-            role="tablist"
-            aria-label="Pipeline stages"
-          >
-            {PIPELINE_STAGES.map((stage) => {
-              const isSelected = stage.id === activeStage.id
-              return (
-                <button
-                  key={stage.id}
-                  type="button"
-                  role="tab"
-                  id={`stage-tab-${stage.id}`}
-                  aria-selected={isSelected}
-                  aria-controls={`stage-panel-${stage.id}`}
-                  onClick={() => setActiveId(stage.id)}
-                  className={cn(
-                    'group relative overflow-hidden p-6 text-left transition-[background-color,color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-                    isSelected
-                      ? 'bg-surface-elevated'
-                      : 'bg-surface hover-fine:hover:bg-surface-hover',
-                  )}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'absolute inset-x-0 top-0 h-0.5 origin-left bg-accent transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
-                      isSelected ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0',
-                    )}
-                  />
-
-                  <div className="flex items-center justify-between gap-2 pb-4 border-b border-border/80">
-                    <span
-                      className={cn(
-                        'font-mono text-xs tabular-nums transition-colors duration-150',
-                        isSelected ? 'text-accent font-medium' : 'text-foreground-subtle',
-                      )}
-                    >
-                      Step {stage.step}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        'h-1.5 w-1.5 rounded-full transition-transform duration-200',
-                        isSelected ? 'scale-125 bg-accent' : 'scale-100 bg-border-strong',
-                      )}
-                    />
-                  </div>
-
-                  <h3 className="mt-4 font-display text-xl font-semibold tracking-tight text-foreground">
-                    {stage.title}
-                  </h3>
-                  <p className="mt-2 text-xs sm:text-sm leading-relaxed text-foreground-muted">
-                    {stage.shortSummary}
-                  </p>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Focused Selected Stage Specification Ledger */}
+        {/* Crisp 2×2 Hairline Architecture */}
         <div
-          id={`stage-panel-${activeStage.id}`}
-          role="tabpanel"
-          aria-labelledby={`stage-tab-${activeStage.id}`}
-          className="rounded-2xl sm:rounded-3xl border border-border-strong bg-surface p-6 sm:p-8"
+          ref={gridRef}
+          className="grid grid-cols-1 md:grid-cols-2 border-t border-b border-border"
         >
-          <AnimatePresence mode="wait" initial={false}>
-            <m.div
-              key={activeStage.id}
-              initial={reduceMotion ? false : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
-              transition={{
-                duration: reduceMotion ? 0 : DURATION.fast,
-                ease: EASINGS.out,
-              }}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+          {PRINCIPLES.map((item, idx) => (
+            <div
+              key={item.index}
+              className={[
+                'py-10 sm:py-12 space-y-4',
+                idx >= 2 ? 'border-t border-border' : '',
+                idx === 1 ? 'border-t md:border-t-0 border-border' : '',
+                idx % 2 === 0 ? 'md:pr-12' : 'md:pl-12 md:border-l md:border-border',
+              ]
+                .filter(Boolean)
+                .join(' ')}
             >
-              <div className="lg:col-span-4 space-y-3">
-                <div ref={scrambleLabelRef} className="font-mono text-xs text-accent">
-                  Stage {activeStage.step} Inputs
-                </div>
-                <ul className="space-y-2.5">
-                  {activeStage.inputs.map((inputItem) => (
-                    <li
-                      key={inputItem}
-                      className="flex items-center gap-2.5 text-sm text-foreground"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent/80"
-                      />
-                      <span>{inputItem}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="lg:col-span-4 space-y-2 lg:border-l lg:border-border lg:pl-8">
-                <div className="font-mono text-xs text-foreground-subtle">Verification Rule</div>
-                <p className="text-sm leading-relaxed text-foreground-muted">
-                  {activeStage.guarantee}
-                </p>
-              </div>
-
-              <div className="lg:col-span-4 space-y-2 lg:border-l lg:border-border lg:pl-8">
-                <div className="font-mono text-xs text-foreground-subtle">Scope Boundary</div>
-                <p className="text-sm leading-relaxed text-foreground-muted">
-                  {activeStage.limitation}
-                </p>
-              </div>
-            </m.div>
-          </AnimatePresence>
+              <div className="text-xs tabular-nums text-foreground-subtle">{item.index}</div>
+              <h3 className="font-display text-xl sm:text-2xl tracking-[-0.025em] text-foreground">
+                {item.title}
+              </h3>
+              <p className="max-w-md text-sm sm:text-base leading-[1.65] text-foreground-muted text-pretty">
+                {item.body}
+              </p>
+            </div>
+          ))}
         </div>
       </div>
     </section>
