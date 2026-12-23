@@ -6,14 +6,13 @@ import pytest
 from sqlalchemy import create_engine, inspect, select
 from sqlalchemy.exc import IntegrityError
 
-from backend.app.core.config import Settings, settings
+from backend.app.core.config import Settings
 from backend.app.db.models import (
     Customer,
     CustomerMetric,
     EvaluationMetric,
     ModelRun,
     Prediction,
-    UploadJob,
 )
 from backend.app.db.queries import (
     get_latest_model_run,

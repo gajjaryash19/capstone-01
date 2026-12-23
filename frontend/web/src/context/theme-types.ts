@@ -8,7 +8,7 @@ export interface ThemeContextValue {
 }
 
 export const STORAGE_KEY = 'vyora-theme'
-export const DEFAULT_THEME: Theme = 'dark'
+const DEFAULT_THEME: Theme = 'dark'
 
 export function getSystemTheme(): ResolvedTheme {
   if (typeof window === 'undefined') return 'dark'

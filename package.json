@@ -13,8 +13,5 @@
     "check:size": "npm --prefix frontend/web run check:size",
     "lhci": "npm --prefix frontend/web run lhci",
     "pipeline:rerun": "python ml/src/rerun_local.py"
-  },
-  "dependencies": {
-    "motion": "^15.0.3"
   }
 }

@@ -6,7 +6,6 @@ from datetime import date
 from decimal import Decimal
 
 import jwt
-import pytest
 from sqlalchemy import text
 
 from backend.app.db.models import (
@@ -17,7 +16,6 @@ from backend.app.db.models import (
     ModelRun,
     Prediction,
     Workspace,
-    WorkspaceMember,
 )
 from backend.app.db.rls import apply_rls_policies, set_rls_owner
 from backend.tests.test_auth_and_isolation import isolated_auth_db, jwks_server  # noqa: F401

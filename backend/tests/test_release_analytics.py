@@ -101,3 +101,67 @@ def test_product_returns_do_not_inflate_sales_or_invoice_count():
         "highReturn": [{"product": "A", "returnAmount": 4, "returnLines": 1}],
     }
     assert _summarize_top_products(frame.drop(columns="product_name")) is None
+
+
+def test_conformal_intervals_and_validation_bounds(constant):
+    pred = pd.Series(np.zeros(len(constant)), index=constant.index)
+    actual = pd.Series(np.arange(1, len(constant) + 1, dtype=float), index=constant.index)
+    hw = models.compute_conformal_half_width(actual, pred, alpha=0.20)
+    assert hw == pytest.approx(np.quantile(actual, 11.0 / 12.0))
+    est = SimpleNamespace(predict=lambda x: np.full(len(x), 5.0))
+    pt, lo, hi = models.predict_with_conformal_intervals(est, constant, half_width=hw)
+    assert (lo <= pt).all() and (pt <= hi).all()
+    np.testing.assert_allclose(hi - lo, 2.0 * hw)
+    for bad in (-1.0, np.nan, np.inf):
+        with pytest.raises(ValueError, match="half_width"):
+            models.predict_with_conformal_intervals(est, constant, half_width=bad)
+    with pytest.raises(ValueError, match="alpha"):
+        models.compute_conformal_half_width(actual, pred, alpha=1.0)
+
+
+def test_bgnbd_model_supports_joblib_roundtrip_and_scoring(constant, tmp_path):
+    import joblib
+
+    est = models.fit_bgnbd_gamma_gamma(constant.head(4), horizon_days=90)
+    path = tmp_path / "bgnbd.joblib"
+    joblib.dump(est, path)
+    loaded = joblib.load(path)
+    np.testing.assert_allclose(loaded.predict(constant[FEATURE_COLUMNS]), est.predict(constant[FEATURE_COLUMNS]))
+    assert "horizon_days" in loaded.get_params()
+    assert loaded.score(constant[FEATURE_COLUMNS], constant[TARGET_COLUMN]) == 0.0
+    assert loaded.feature_importances_.shape == (len(FEATURE_COLUMNS),)
+    global_imp, local = models.compute_permutation_drivers(loaded, constant, constant)
+    assert len(global_imp) == len(FEATURE_COLUMNS)
+    assert set(local) == set(constant.customer_id)
+    assert loaded.fit(constant.head(4)) is loaded
+
+
+def test_validation_model_selection_records_winner_and_conformal_diagnostics():
+    rng = np.random.default_rng(11)
+    start = pd.Timestamp("2024-01-01")
+    rows = []
+    for idx in range(40):
+        for step in range(14):
+            dt = start + pd.Timedelta(days=step * 38 + int(rng.integers(0, 5)))
+            if dt <= pd.Timestamp("2025-10-15"):
+                rows.append((f"C{idx:03d}", f"I-{idx}-{step}", dt, float(20 + (idx % 5) * 30), False))
+    clean = pd.DataFrame(rows, columns=["customer_id", "invoice", "invoice_date", "line_revenue", "is_cancellation"])
+    snap, preds, records, meta = models.train_and_predict_clv(clean, horizon_days=90)
+    diag = meta["diagnostics"]
+    candidates = {models.GRADIENT_BOOSTING_NAME, models.MODEL_NAME, models.BGNBD_BASELINE_NAME}
+    assert meta["model_name"] in candidates
+    assert diag["selectedModel"] == meta["model_name"]
+    assert diag["selectionMetric"] == "validation.MAE"
+    assert diag["intervalMethod"] == "split_conformal_80"
+    assert set(diag["validationCandidateMae"]) == candidates
+    assert meta["fitted_model"] is not None
+    assert len(preds) == len(snap)
+    val_selected_mae = min(diag["validationCandidateMae"].values())
+    assert diag["validationCandidateMae"][meta["model_name"]] == pytest.approx(val_selected_mae)
+    non_baseline_test = {
+        r["metric_name"] for r in records if r["split_name"] == "test" and not r["is_baseline"]
+    }
+    assert all(name.startswith(meta["model_name"] + ".") for name in non_baseline_test)
+    assert f"{models.GRADIENT_BOOSTING_NAME}.MAE" in {r["metric_name"] for r in records}
+    assert f"{models.MODEL_NAME}.MAE" in {r["metric_name"] for r in records}
+    assert f"{models.BGNBD_BASELINE_NAME}.MAE" in {r["metric_name"] for r in records}

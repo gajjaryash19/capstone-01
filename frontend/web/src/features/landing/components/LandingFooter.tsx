@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { gsap } from '@/lib/motion/gsap'
-import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimation'
+import { useGsapAnimation } from '@/lib/motion/useGsapAnimation'
 import { isTouchOrMobileDevice, prefersReducedMotion } from '@/lib/motion/device'
 import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
 import { useAuth } from '@/context/AuthContext'
@@ -35,10 +35,6 @@ const navLinkClass =
 
 export function LandingFooter() {
   const footerRef = useRef<HTMLElement>(null)
-  const footerInnerRef = useRef<HTMLDivElement>(null)
-  const ctaHeadingRef = useRef<HTMLHeadingElement>(null)
-  const ctaActionsRef = useRef<HTMLDivElement>(null)
-  const ctaLinkRef = useRef<HTMLAnchorElement>(null)
   const columnsRef = useRef<HTMLDivElement>(null)
   const signatureRef = useRef<HTMLDivElement>(null)
   const signatureSvgRef = useRef<SVGSVGElement>(null)
@@ -67,33 +63,7 @@ export function LandingFooter() {
 
       const mainEl = document.getElementById('landing-main')
       const revealTrigger = mainEl ?? footerRef.current
-      const revealEnd = () => `+=${footerRef.current?.offsetHeight ?? 560}`
-
-      if (ctaHeadingRef.current) {
-        revealClipHeading(ctaHeadingRef.current, {
-          duration: 0.78,
-          scrollTrigger: {
-            trigger: revealTrigger,
-            start: 'bottom bottom',
-            once: true,
-          },
-        })
-      }
-
-      if (ctaActionsRef.current) {
-        gsap.from(ctaActionsRef.current, {
-          opacity: 0,
-          y: 16,
-          duration: 0.6,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: revealTrigger,
-            start: 'bottom bottom',
-            once: true,
-          },
-        })
-      }
+      const revealEnd = () => `+=${footerRef.current?.offsetHeight ?? 480}`
 
       if (columnsRef.current) {
         gsap.from(columnsRef.current.children, {
@@ -109,24 +79,6 @@ export function LandingFooter() {
             once: true,
           },
         })
-      }
-
-      if (footerInnerRef.current) {
-        gsap.fromTo(
-          footerInnerRef.current,
-          { yPercent: -5 },
-          {
-            yPercent: 0,
-            ease: 'none',
-            clearProps: 'transform',
-            scrollTrigger: {
-              trigger: revealTrigger,
-              start: 'bottom bottom',
-              end: revealEnd,
-              scrub: true,
-            },
-          },
-        )
       }
 
       if (horizonLineRef.current) {
@@ -181,50 +133,6 @@ export function LandingFooter() {
     },
     { scope: footerRef },
   )
-
-  useEffect(() => {
-    const cta = ctaLinkRef.current
-    if (!cta || prefersReducedMotion() || isTouchOrMobileDevice()) return
-
-    const xTo = gsap.quickTo(cta, 'x', { duration: 0.35, ease: 'power3.out' })
-    const yTo = gsap.quickTo(cta, 'y', { duration: 0.35, ease: 'power3.out' })
-    let centerX = 0
-    let centerY = 0
-
-    const cacheRect = () => {
-      const rect = cta.getBoundingClientRect()
-      centerX = rect.left + rect.width / 2
-      centerY = rect.top + rect.height / 2
-    }
-
-    const onMove = (e: MouseEvent) => {
-      if (!centerX && !centerY) cacheRect()
-      xTo((e.clientX - centerX) * 0.16)
-      yTo((e.clientY - centerY) * 0.2)
-    }
-    const invalidateRect = () => {
-      centerX = 0
-      centerY = 0
-    }
-    const onLeave = () => {
-      invalidateRect()
-      xTo(0)
-      yTo(0)
-    }
-
-    cta.addEventListener('mouseenter', cacheRect, { passive: true })
-    cta.addEventListener('mousemove', onMove, { passive: true })
-    cta.addEventListener('mouseleave', onLeave)
-    window.addEventListener('scroll', invalidateRect, { passive: true })
-    window.addEventListener('resize', invalidateRect, { passive: true })
-    return () => {
-      cta.removeEventListener('mouseenter', cacheRect)
-      cta.removeEventListener('mousemove', onMove)
-      cta.removeEventListener('mouseleave', onLeave)
-      window.removeEventListener('scroll', invalidateRect)
-      window.removeEventListener('resize', invalidateRect)
-    }
-  }, [])
 
   useEffect(() => {
     const footerEl = footerRef.current
@@ -305,72 +213,13 @@ export function LandingFooter() {
     <footer
       ref={footerRef}
       id="footer"
-      className="relative z-0 lg:[@media(min-height:740px)]:sticky lg:[@media(min-height:740px)]:bottom-0 min-h-[76svh] flex flex-col justify-between overflow-hidden border-t border-border bg-surface text-foreground-muted"
+      className="relative z-0 lg:[@media(min-height:760px)]:sticky lg:[@media(min-height:760px)]:bottom-0 min-h-[72svh] flex flex-col justify-between overflow-hidden border-t border-border bg-surface text-foreground-muted"
     >
-      <div
-        ref={footerInnerRef}
-        className="mx-auto w-full max-w-350 flex-1 flex flex-col justify-between px-6 sm:px-10 lg:px-14 pt-24 sm:pt-32 lg:pt-40 pb-10 sm:pb-12 gap-16 sm:gap-20"
-      >
-        {/* Closing Conversion Block */}
-        <section
-          aria-label="Enter the Vyora platform"
-          className="space-y-8 sm:space-y-10 pb-12 sm:pb-14 border-b border-border"
-        >
-          <h2
-            ref={ctaHeadingRef}
-            className="font-display max-w-5xl text-[clamp(2.25rem,4.6vw,4.25rem)] tracking-[-0.04em] leading-[1.03] text-foreground text-balance"
-          >
-            Ready to inspect your own <span className="text-accent">orders?</span>
-          </h2>
-
-          <div
-            ref={ctaActionsRef}
-            className="grid grid-cols-1 items-end gap-8 lg:grid-cols-12 lg:gap-12"
-          >
-            <p className="lg:col-span-6 max-w-xl text-base sm:text-lg leading-[1.65] text-foreground-muted text-pretty">
-              Turn past order history into 90-day sales forecasts with returns included and honest
-              accuracy checks against past months.
-            </p>
-
-            <div className="lg:col-span-6 flex flex-wrap items-center gap-3.5 lg:justify-end">
-              {!user && (
-                <Link
-                  to="/signup"
-                  onPointerEnter={() => {
-                    prefetchRoute('authLayout')
-                    prefetchRoute('signup')
-                  }}
-                  onFocus={() => {
-                    prefetchRoute('authLayout')
-                    prefetchRoute('signup')
-                  }}
-                  className="inline-flex h-12 items-center rounded-full border border-border-strong bg-background px-6 text-sm font-medium text-foreground transition-colors hover:border-accent/60 hover:bg-surface-hover outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  Create Account
-                </Link>
-              )}
-
-              <Link
-                ref={ctaLinkRef}
-                to={targetHref}
-                onPointerEnter={prefetchTarget}
-                onFocus={prefetchTarget}
-                className="group relative inline-flex h-12 items-center gap-2.5 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors duration-200 hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.98] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <span>{user ? 'Open Workspace' : 'Try Vyora'}</span>
-                <ArrowRight
-                  className="h-4 w-4 transition-transform duration-200 hover-fine:group-hover:translate-x-0.5"
-                  aria-hidden="true"
-                />
-              </Link>
-            </div>
-          </div>
-        </section>
-
+      <div className="mx-auto w-full max-w-350 flex-1 flex flex-col justify-between px-6 sm:px-10 lg:px-14 pt-20 sm:pt-24 lg:pt-28 pb-10 sm:pb-12 gap-14 sm:gap-16 lg:gap-20">
         {/* Directory Columns */}
         <div
           ref={columnsRef}
-          className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-14 py-4 sm:py-6"
+          className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-14 py-8 sm:py-10"
         >
           <div className="md:col-span-12 lg:col-span-5 min-w-0 flex flex-col justify-between space-y-5">
             <div className="space-y-4">
@@ -475,11 +324,11 @@ export function LandingFooter() {
         </div>
 
         {/* Monumental Signature Wordmark & Copyright Bottom Bar */}
-        <div className="space-y-6">
+        <div className="space-y-8">
           <div
             ref={signatureRef}
             aria-hidden="true"
-            className="relative pt-8 pb-4 sm:pt-10 sm:pb-5 border-t border-border select-none overflow-hidden"
+            className="relative pt-10 pb-6 sm:pt-12 sm:pb-8 border-t border-border select-none overflow-hidden"
           >
             <div className="relative mx-auto flex justify-center">
               <svg

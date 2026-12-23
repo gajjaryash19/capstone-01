@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from backend.app.core.cache import summary_cache
 from backend.app.core.config import settings
 from backend.app.db.models import CustomerMetric, EvaluationMetric, ModelRun, Prediction, SYSTEM_OWNER_ID
-from backend.app.db.queries import resolve_workspace_scope, resolve_workspace_with_run
+from backend.app.db.queries import resolve_workspace_with_run
 from backend.app.schemas.summary import (
     DashboardSummaryResponse,
     KpiItem,

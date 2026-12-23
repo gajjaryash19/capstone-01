@@ -13,7 +13,7 @@ import { CustomEase } from 'gsap/CustomEase'
 
 let isConfigured = false
 
-export function configureGsap(): typeof gsap {
+function configureGsap(): typeof gsap {
   if (typeof window === 'undefined') {
     return gsap
   }

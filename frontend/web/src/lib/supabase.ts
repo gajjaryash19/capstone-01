@@ -11,8 +11,8 @@ import { clientEnv } from '@/config/env'
 
 const { supabaseUrl, supabaseClientKey, isSupabaseConfigured } = clientEnv
 
-export const AUTH_STORAGE_KEY = 'vyora_auth_token'
-export const LEGACY_AUTH_STORAGE_KEY = 'valora_auth_token'
+const AUTH_STORAGE_KEY = 'vyora_auth_token'
+const LEGACY_AUTH_STORAGE_KEY = 'valora_auth_token'
 
 export { isSupabaseConfigured }
 

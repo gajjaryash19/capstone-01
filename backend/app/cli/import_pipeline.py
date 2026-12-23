@@ -1,7 +1,6 @@
 import argparse
 import sys
 from pathlib import Path
-from typing import Tuple
 
 from backend.app.cli._bootstrap import REPO_ROOT
 from backend.app.db.session import SessionLocal
