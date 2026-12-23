@@ -131,6 +131,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
+      - name: Check hosted Compose templates without connecting to a database
+        run: |
+          for stage in staging production; do
+            template=".env.$stage.example"
+            origin=$(sed -n 's/^CORS_ORIGINS=//p' "$template")
+            docker compose --env-file "$template" config --format json |
+              jq -e --arg origin "$origin" '
+                .services as $s |
+                ($origin | startswith("https://")) and
+                ($s.api.environment.CORS_ORIGINS == $origin) and
+                ($s.worker.environment.CORS_ORIGINS == $origin) and
+                ($s.api.environment.ALLOW_LOCAL_CORS == "false") and
+                ($s.worker.environment.ALLOW_LOCAL_CORS == "false") and
+                ($s.migrate.environment.DATABASE_URL == "<migration-session-url>") and
+                ($s.api.environment.DATABASE_URL == "<restricted-api-url>") and
+                ($s.worker.environment.DATABASE_URL == "<scheduler-url>")'
+          done
+
       - name: Build backend and frontend Docker images and enforce size budgets
         run: |
           docker build -f backend/Dockerfile -t vyora-backend:ci .
