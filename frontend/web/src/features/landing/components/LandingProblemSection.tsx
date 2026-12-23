@@ -1,194 +1,342 @@
-import { useRef } from 'react'
-import { gsap } from '@/lib/motion/gsap'
-import { useGsapAnimation } from '@/lib/motion/useGsapAnimation'
-import { prefersReducedMotion } from '@/lib/motion/device'
+import { useRef, useState } from 'react'
+import { m, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
+import { EASINGS } from '@/styles/motion'
+import { cn } from '@/lib/utils'
+import { DepthBand } from './DepthBand'
 
-const BUYER_EXAMPLES = [
+type RankingView = 'gross' | 'forecast'
+
+interface BuyerCase {
+  id: string
+  role: string
+  profile: string
+  grossValue: number
+  grossLabel: string
+  returnsLabel: string
+  hasReturns: boolean
+  recency: string
+  forecastValue: number
+  forecastLabel: string
+  grossRank: number
+  forecastRank: number
+  note: string
+  isSteady: boolean
+}
+
+const BUYERS: BuyerCase[] = [
   {
-    role: 'One large order, heavy returns',
-    gross: '£3,420',
-    returns: '−£940',
-    recency: '118 days ago',
-    oldRank: '#1',
-    forecast: '£140',
-    note: 'Past totals rank this account first because of one seasonal spike. Recency and returns tell a different story.',
-    accent: false,
+    id: 'spike',
+    role: 'Seasonal bulk buyer',
+    profile: 'One large invoice · heavy returns',
+    grossValue: 3420,
+    grossLabel: '£3,420',
+    returnsLabel: '−£940',
+    hasReturns: true,
+    recency: '118d ago',
+    forecastValue: 140,
+    forecastLabel: '£140',
+    grossRank: 1,
+    forecastRank: 2,
+    note: 'A single peak order pushes this account to the top of raw revenue tables, masking heavy refunds and four months of silence.',
+    isSteady: false,
   },
   {
-    role: 'Steady orders, zero returns',
-    gross: '£2,180',
-    returns: '£0',
-    recency: '8 days ago',
-    oldRank: '#2',
-    forecast: '£695',
-    note: 'Smaller on paper, yet orders every 24 days without a refund. Far more likely to spend again next quarter.',
-    accent: true,
+    id: 'steady',
+    role: 'Core repeat buyer',
+    profile: '24-day cadence · zero returns',
+    grossValue: 2180,
+    grossLabel: '£2,180',
+    returnsLabel: '£0',
+    hasReturns: false,
+    recency: '8d ago',
+    forecastValue: 695,
+    forecastLabel: '£695',
+    grossRank: 2,
+    forecastRank: 1,
+    note: 'Looks smaller in historical totals, yet returns every three to four weeks without a single refund — carrying next quarter.',
+    isSteady: true,
   },
-] as const
+]
 
-const TIMELINE_SEGMENTS = [
+const MAX_GROSS = 3420
+const MAX_FORECAST = 760
+
+const TIMELINE_ZONES = [
   {
     label: 'Order history',
-    detail: 'All past orders & negative returns before the cutoff date.',
-    width: 'lg:col-span-5',
-    tone: 'border-t border-border-strong text-foreground',
+    detail: 'All invoices and negative return lines strictly before the cutoff date.',
+    span: 'lg:col-span-5',
   },
   {
-    label: 'Cutoff date',
-    detail: 'Strict boundary—no future sales ever touch training.',
-    width: 'lg:col-span-2',
-    tone: 'border-t-2 border-accent text-accent',
+    label: 'Cutoff boundary',
+    detail: 'Sealed split point. Zero future rows touch feature building.',
+    span: 'lg:col-span-2',
   },
   {
     label: 'Next 90 days',
-    detail: 'Forecast window tested directly on unseen later months.',
-    width: 'lg:col-span-5',
-    tone: 'border-t border-border-strong text-foreground',
+    detail: 'Held-out order window used to measure real forecast error.',
+    span: 'lg:col-span-5',
   },
 ] as const
 
 /**
- * Chapter 1 — Explains the core problem directly from the Hero promise:
- * why raw revenue totals mislead, shown with two concrete buyers and a clean timeline.
+ * Chapter 1 — The Split Ledger.
+ * Contrasts gross revenue rankings against 90-day signed forecasts using a live
+ * interactive rank switch and scroll-linked cutoff horizon physics via Motion v14.
  */
 export function LandingProblemSection() {
-  const sectionRef = useRef<HTMLElement>(null)
-  const headerRef = useRef<HTMLDivElement>(null)
-  const comparisonRef = useRef<HTMLDivElement>(null)
   const timelineRef = useRef<HTMLDivElement>(null)
+  const [view, setView] = useState<RankingView>('forecast')
+  const shouldReduceMotion = Boolean(useReducedMotion())
 
-  useGsapAnimation(
-    () => {
-      if (!sectionRef.current || prefersReducedMotion()) return
+  const { scrollYProgress: timelineProgress } = useScroll({
+    target: timelineRef,
+    offset: ['start 88%', 'center 52%'],
+  })
 
-      const blocks = [headerRef.current, comparisonRef.current, timelineRef.current].filter(Boolean)
-      blocks.forEach((el) => {
-        gsap.fromTo(
-          el,
-          { opacity: 0, y: 18 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.72,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: el,
-              start: 'top 86%',
-              once: true,
-            },
-          },
-        )
-      })
-    },
-    { scope: sectionRef },
-  )
+  const horizonScaleX = useTransform(timelineProgress, [0, 1], [shouldReduceMotion ? 1 : 0.08, 1])
+  const markerX = useTransform(timelineProgress, [0, 1], ['0%', '100%'])
+
+  const orderedBuyers =
+    view === 'gross'
+      ? [...BUYERS].sort((a, b) => a.grossRank - b.grossRank)
+      : [...BUYERS].sort((a, b) => a.forecastRank - b.forecastRank)
 
   return (
-    <section
+    <DepthBand
       id="why-vyora"
-      ref={sectionRef}
-      aria-label="Why past sales totals mislead"
-      className="relative z-10 scroll-mt-16 border-t border-border bg-surface text-foreground py-24 sm:py-32 lg:py-40"
+      ariaLabel="Why past sales totals mislead"
+      zClass="z-10"
+      surfaceClass="bg-surface"
     >
       <div className="mx-auto max-w-350 px-6 sm:px-10 lg:px-14 space-y-20 sm:space-y-24">
-        {/* Direct, Plain-English Problem Statement */}
-        <div ref={headerRef} className="max-w-3xl space-y-6">
-          <h2 className="font-display text-[clamp(2.25rem,4.6vw,4.25rem)] tracking-[-0.04em] leading-[1.03] text-balance">
-            Past sales don&apos;t tell you who buys{' '}
-            <span className="whitespace-nowrap">
-              next
-              <DisplayPeriod />
-            </span>
-          </h2>
-          <p className="max-w-2xl text-base sm:text-lg leading-[1.65] text-foreground-muted text-pretty">
-            Most retail reports simply add up revenue and stop. Refunds, one-off spikes, and quiet
-            accounts quietly rise to the top—hiding the steady customers carrying next quarter.
-          </p>
-        </div>
+        {/* Asymmetric Editorial Heading + Rank Lens Control */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-end">
+          <div className="lg:col-span-8 space-y-6">
+            <h2 className="font-display text-[clamp(2.25rem,4.8vw,4.5rem)] tracking-[-0.042em] leading-[1.01] text-balance">
+              Past sales don&apos;t tell you who buys{' '}
+              <span className="whitespace-nowrap">
+                next
+                <DisplayPeriod />
+              </span>
+            </h2>
+            <p className="max-w-xl text-base sm:text-lg leading-[1.65] text-foreground-muted text-pretty">
+              Raw revenue tables reward seasonal spikes and hide returns. Flip the lens below to see
+              how ranking by net 90-day expectation reverses the order.
+            </p>
+          </div>
 
-        {/* Clean Two-Buyer Comparison Table Directly on Surface */}
-        <div
-          ref={comparisonRef}
-          className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-border border-t border-b border-border"
-        >
-          {BUYER_EXAMPLES.map((buyer) => (
-            <article
-              key={buyer.role}
-              className={
-                buyer.accent
-                  ? 'py-10 sm:py-12 lg:pl-14 flex flex-col justify-between gap-10'
-                  : 'py-10 sm:py-12 lg:pr-14 flex flex-col justify-between gap-10'
-              }
+          <div className="lg:col-span-4 flex lg:justify-end">
+            <div
+              role="group"
+              aria-label="Switch buyer ranking metric"
+              className="relative grid grid-cols-2 items-center rounded-full border border-border-strong bg-background p-1"
             >
-              <div className="space-y-6">
-                <div className="flex items-baseline justify-between gap-4">
-                  <h3 className="text-base font-medium text-foreground">{buyer.role}</h3>
-                  <span className="text-xs text-foreground-subtle tabular-nums whitespace-nowrap">
-                    Old rank {buyer.oldRank}
-                  </span>
-                </div>
-
-                <dl className="grid grid-cols-3 gap-4 border-t border-border/70 pt-5 tabular-nums">
-                  <div>
-                    <dt className="text-xs text-foreground-subtle">Orders</dt>
-                    <dd className="mt-1 text-base text-foreground">{buyer.gross}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-foreground-subtle">Returns</dt>
-                    <dd
-                      className={
-                        buyer.returns !== '£0'
-                          ? 'mt-1 text-base text-warning'
-                          : 'mt-1 text-base text-foreground-muted'
-                      }
-                    >
-                      {buyer.returns}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-foreground-subtle">Last order</dt>
-                    <dd className="mt-1 text-base text-foreground-muted">{buyer.recency}</dd>
-                  </div>
-                </dl>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 border-t border-border/70 pt-6">
-                <p className="max-w-xs text-sm leading-relaxed text-foreground-muted">
-                  {buyer.note}
-                </p>
-                <div className="sm:text-right shrink-0">
-                  <div className="text-xs text-foreground-subtle">Expected next 90 days</div>
-                  <div
-                    className={
-                      buyer.accent
-                        ? 'mt-1 font-display text-4xl sm:text-5xl tracking-[-0.04em] leading-none tabular-nums text-accent'
-                        : 'mt-1 font-display text-4xl sm:text-5xl tracking-[-0.04em] leading-none tabular-nums text-foreground-muted'
-                    }
-                  >
-                    {buyer.forecast}
-                  </div>
-                </div>
-              </div>
-            </article>
-          ))}
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-foreground transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]',
+                  view === 'forecast' ? 'translate-x-full' : 'translate-x-0',
+                )}
+              />
+              <button
+                type="button"
+                onClick={() => setView('gross')}
+                aria-pressed={view === 'gross'}
+                className={cn(
+                  'relative z-10 rounded-full px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  view === 'gross'
+                    ? 'text-background'
+                    : 'text-foreground-muted hover-fine:hover:text-foreground',
+                )}
+              >
+                Past totals
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('forecast')}
+                aria-pressed={view === 'forecast'}
+                className={cn(
+                  'relative z-10 rounded-full px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  view === 'forecast'
+                    ? 'text-background'
+                    : 'text-foreground-muted hover-fine:hover:text-foreground',
+                )}
+              >
+                Next 90 days
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* Clean Structural Timeline Explaining the Cutoff Boundary */}
-        <div ref={timelineRef} className="space-y-4">
-          <p className="text-sm text-foreground-subtle">How Vyora separates past from future</p>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-4">
-            {TIMELINE_SEGMENTS.map((seg) => (
-              <div key={seg.label} className={`${seg.width} pt-4 space-y-1.5 ${seg.tone}`}>
-                <div className="text-sm font-medium">{seg.label}</div>
-                <p className="text-sm leading-relaxed text-foreground-muted">{seg.detail}</p>
-              </div>
-            ))}
+        {/* Open Horizontal Split Ledger (zero nested boxes) */}
+        <div className="border-t border-b border-border divide-y divide-border">
+          {orderedBuyers.map((buyer) => {
+            const rank = view === 'gross' ? buyer.grossRank : buyer.forecastRank
+            const isHighlighted = view === 'forecast' ? buyer.isSteady : !buyer.isSteady
+            const grossRatio = buyer.grossValue / MAX_GROSS
+            const forecastRatio = buyer.forecastValue / MAX_FORECAST
+
+            return (
+              <m.article
+                key={buyer.id}
+                data-cursor-label={view === 'forecast' ? '90d view' : 'Gross view'}
+                initial={false}
+                animate={{ opacity: isHighlighted ? 1 : 0.78 }}
+                transition={{
+                  duration: shouldReduceMotion ? 0 : 0.35,
+                  ease: EASINGS.out,
+                }}
+                className="group relative py-10 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center transition-colors duration-200"
+              >
+                {/* Rank & Buyer Identity */}
+                <div className="lg:col-span-4 flex items-baseline gap-6 sm:gap-8">
+                  <span
+                    className={cn(
+                      'font-display text-4xl sm:text-5xl tracking-[-0.04em] leading-none tabular-nums transition-colors duration-300',
+                      isHighlighted ? 'text-accent' : 'text-foreground-subtle',
+                    )}
+                  >
+                    0{rank}
+                  </span>
+                  <div className="space-y-1.5 min-w-0">
+                    <h3 className="font-display text-xl sm:text-2xl tracking-[-0.025em] text-foreground">
+                      {buyer.role}
+                    </h3>
+                    <p className="text-xs text-foreground-subtle">{buyer.profile}</p>
+                    <p className="pt-2 text-sm leading-relaxed text-foreground-muted max-w-xs">
+                      {buyer.note}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Proportional Dual Signal Bars */}
+                <div className="lg:col-span-5 space-y-5">
+                  <div className="space-y-2">
+                    <div className="flex items-baseline justify-between gap-4 text-xs">
+                      <span className="text-foreground-subtle">Past gross revenue</span>
+                      <span className="font-mono tabular-nums text-foreground">
+                        {buyer.grossLabel}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full bg-background/80 overflow-hidden">
+                      <m.div
+                        initial={false}
+                        animate={{
+                          scaleX: grossRatio,
+                          opacity: view === 'gross' ? 1 : 0.35,
+                        }}
+                        transition={{
+                          duration: shouldReduceMotion ? 0 : 0.55,
+                          ease: EASINGS.out,
+                        }}
+                        className="h-full w-full origin-left bg-foreground will-change-transform"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-baseline justify-between gap-4 text-xs">
+                      <span className="text-foreground-subtle">Expected next 90 days</span>
+                      <span
+                        className={cn(
+                          'font-mono tabular-nums',
+                          buyer.isSteady ? 'text-accent' : 'text-foreground-muted',
+                        )}
+                      >
+                        {buyer.forecastLabel}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full bg-background/80 overflow-hidden">
+                      <m.div
+                        initial={false}
+                        animate={{
+                          scaleX: forecastRatio,
+                          opacity: view === 'forecast' ? 1 : 0.4,
+                        }}
+                        transition={{
+                          duration: shouldReduceMotion ? 0 : 0.55,
+                          ease: EASINGS.out,
+                        }}
+                        className={cn(
+                          'h-full w-full origin-left will-change-transform',
+                          buyer.isSteady ? 'bg-accent' : 'bg-foreground-muted',
+                        )}
+                      />
+                    </div>
+                  </div>
+
+                  <dl className="flex flex-wrap items-center gap-x-8 gap-y-2 pt-1 text-xs tabular-nums">
+                    <div>
+                      <dt className="inline text-foreground-subtle mr-2">Returns</dt>
+                      <dd
+                        className={cn(
+                          'inline font-mono',
+                          buyer.hasReturns ? 'text-warning' : 'text-foreground-muted',
+                        )}
+                      >
+                        {buyer.returnsLabel}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="inline text-foreground-subtle mr-2">Last order</dt>
+                      <dd className="inline font-mono text-foreground-muted">{buyer.recency}</dd>
+                    </div>
+                  </dl>
+                </div>
+
+                {/* Monumental Active Readout */}
+                <div className="lg:col-span-3 lg:text-right space-y-1">
+                  <div className="text-xs text-foreground-subtle">
+                    {view === 'forecast' ? 'Next 90 days' : 'Historical gross'}
+                  </div>
+                  <div
+                    className={cn(
+                      'font-display text-[clamp(2.5rem,4.2vw,3.75rem)] tracking-[-0.045em] leading-none tabular-nums transition-colors duration-300',
+                      view === 'forecast' && buyer.isSteady ? 'text-accent' : 'text-foreground',
+                    )}
+                  >
+                    {view === 'forecast' ? buyer.forecastLabel : buyer.grossLabel}
+                  </div>
+                </div>
+              </m.article>
+            )
+          })}
+        </div>
+
+        {/* Scroll-Scrubbed Cutoff Horizon Beam */}
+        <div ref={timelineRef} className="space-y-6">
+          <div className="flex items-center justify-between gap-4 text-xs text-foreground-subtle">
+            <span>How Vyora separates past from future</span>
+            <span className="font-mono tabular-nums">t = cutoff</span>
+          </div>
+
+          <div className="relative pt-1">
+            <div className="relative h-px w-full bg-border-strong">
+              <m.div
+                style={{ scaleX: horizonScaleX }}
+                className="absolute inset-0 origin-left bg-accent will-change-transform"
+              />
+              <m.span
+                aria-hidden="true"
+                style={{ left: markerX }}
+                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-2.5 w-2.5 rotate-45 bg-accent will-change-transform"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 pt-6">
+              {TIMELINE_ZONES.map((zone) => (
+                <div key={zone.label} className={cn(zone.span, 'space-y-1.5')}>
+                  <div className="text-sm font-medium text-foreground">{zone.label}</div>
+                  <p className="text-sm leading-relaxed text-foreground-muted">{zone.detail}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
-    </section>
+    </DepthBand>
   )
 }
 

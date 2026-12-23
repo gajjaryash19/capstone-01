@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
@@ -52,37 +52,47 @@ export function LiveSegmentsView() {
   })
 
   const summary = summaryQuery.data
-  const segments = summary?.segmentHealth ?? []
-  const tierDistribution = summary?.tierDistribution ?? []
-  const tierByName = new Map(tierDistribution.map((tier) => [tier.tier, tier]))
-  const hasTierChartData = tierDistribution.some(
-    (t) => t.customerShare !== null || t.revenueShare !== null,
+  const segments = useMemo(() => summary?.segmentHealth ?? [], [summary?.segmentHealth])
+  const tierDistribution = useMemo(
+    () => summary?.tierDistribution ?? [],
+    [summary?.tierDistribution],
   )
-  const currency = summary?.currency ?? 'GBP'
-
-  const topRevenueTier = [...tierDistribution]
-    .filter((t) => t.revenueShare !== null || t.totalRevenue !== null)
-    .sort(
-      (a, b) =>
-        (b.revenueShare ?? b.totalRevenue ?? -Infinity) -
-        (a.revenueShare ?? a.totalRevenue ?? -Infinity),
-    )[0]
-
-  const topSpendSegment =
-    !topRevenueTier && segments.length > 0
-      ? [...segments].sort(
-          (a, b) => (b.averageSpend ?? -Infinity) - (a.averageSpend ?? -Infinity),
+  const { tierByName, hasTierChartData, topRevenueTier, topSpendSegment, highestRiskSegment } =
+    useMemo(() => {
+      const byName = new Map(tierDistribution.map((tier) => [tier.tier, tier]))
+      const hasChart = tierDistribution.some(
+        (t) => t.customerShare !== null || t.revenueShare !== null,
+      )
+      const topRev = [...tierDistribution]
+        .filter((t) => t.revenueShare !== null || t.totalRevenue !== null)
+        .sort(
+          (a, b) =>
+            (b.revenueShare ?? b.totalRevenue ?? -Infinity) -
+            (a.revenueShare ?? a.totalRevenue ?? -Infinity),
         )[0]
-      : undefined
-
-  const highestRiskSegment = [...segments]
-    .filter((s) => s.churnRisk)
-    .sort((a, b) => {
-      const rankDiff =
-        (RISK_PRIORITY[b.churnRisk ?? ''] ?? 0) - (RISK_PRIORITY[a.churnRisk ?? ''] ?? 0)
-      if (rankDiff !== 0) return rankDiff
-      return b.customerCount - a.customerCount
-    })[0]
+      const topSpend =
+        !topRev && segments.length > 0
+          ? [...segments].sort(
+              (a, b) => (b.averageSpend ?? -Infinity) - (a.averageSpend ?? -Infinity),
+            )[0]
+          : undefined
+      const highestRisk = [...segments]
+        .filter((s) => s.churnRisk)
+        .sort((a, b) => {
+          const rankDiff =
+            (RISK_PRIORITY[b.churnRisk ?? ''] ?? 0) - (RISK_PRIORITY[a.churnRisk ?? ''] ?? 0)
+          if (rankDiff !== 0) return rankDiff
+          return b.customerCount - a.customerCount
+        })[0]
+      return {
+        tierByName: byName,
+        hasTierChartData: hasChart,
+        topRevenueTier: topRev,
+        topSpendSegment: topSpend,
+        highestRiskSegment: highestRisk,
+      }
+    }, [segments, tierDistribution])
+  const currency = summary?.currency ?? 'GBP'
 
   if (summaryQuery.isPending && !summary) {
     return <LoadingState message="Checking source segment classifications…" />
@@ -115,12 +125,12 @@ export function LiveSegmentsView() {
       {segments.length > 0 ? (
         <>
           {/* 3-Metric Top Cohort Summary Strip */}
-          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden">
-            <div className="p-4 sm:p-5 space-y-1">
+          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border/80 rounded-2xl border border-border/85 bg-card shadow-xs overflow-hidden">
+            <div className="p-5 sm:p-6 flex flex-col justify-between gap-2.5">
               <div className="text-xs font-medium text-foreground-subtle">
                 Total Classified Segments
               </div>
-              <div className="font-sans text-2xl font-semibold tracking-tight tabular-nums text-foreground">
+              <div className="font-sans text-2xl sm:text-[1.9rem] font-semibold leading-none tracking-[-0.03em] tabular-nums text-foreground">
                 {formatNumber(segments.length)}
               </div>
               <p className="text-xs text-foreground-muted">
@@ -128,9 +138,10 @@ export function LiveSegmentsView() {
               </p>
             </div>
 
-            <div className="p-4 sm:p-5 space-y-1">
+            <div className="relative p-5 sm:p-6 flex flex-col justify-between gap-2.5">
+              <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-accent" />
               <div className="text-xs font-medium text-accent">Top Revenue Cohort</div>
-              <div className="font-sans text-2xl font-semibold tracking-tight text-foreground truncate">
+              <div className="font-sans text-2xl sm:text-[1.9rem] font-semibold leading-none tracking-[-0.03em] text-foreground truncate">
                 {topRevenueTier?.label ?? topSpendSegment?.name ?? '—'}
               </div>
               <p className="text-xs text-foreground-muted font-mono tabular-nums">
@@ -142,10 +153,10 @@ export function LiveSegmentsView() {
               </p>
             </div>
 
-            <div className="p-4 sm:p-5 space-y-1">
+            <div className="p-5 sm:p-6 flex flex-col justify-between gap-2.5">
               <div className="text-xs font-medium text-foreground-subtle">Highest Risk Cohort</div>
               <div className="flex items-center gap-2 min-w-0">
-                <span className="font-sans text-2xl font-semibold tracking-tight text-foreground truncate">
+                <span className="font-sans text-2xl sm:text-[1.9rem] font-semibold leading-none tracking-[-0.03em] text-foreground truncate">
                   {highestRiskSegment?.name ?? 'None flagged'}
                 </span>
                 {highestRiskSegment?.churnRisk && (
@@ -178,7 +189,7 @@ export function LiveSegmentsView() {
           )}
 
           {/* Interactive Segment Ledger */}
-          <Card className="overflow-hidden">
+          <Card className="vyora-below-fold overflow-hidden">
             <Table aria-label="Source segments breakdown">
               <TableHeader className="bg-surface-elevated">
                 <TableRow className="hover:bg-transparent">
@@ -225,8 +236,8 @@ export function LiveSegmentsView() {
                               className="hidden sm:inline-block h-1.5 w-14 rounded-full bg-surface-hover overflow-hidden"
                             >
                               <span
-                                className="block h-full rounded-full bg-accent"
-                                style={{ width: `${sharePct}%` }}
+                                className="block h-full w-full origin-left rounded-full bg-accent transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]"
+                                style={{ transform: `scaleX(${sharePct / 100})` }}
                               />
                             </span>
                             <span>{formatPercent(tier.customerShare)}</span>

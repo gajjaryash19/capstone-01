@@ -169,7 +169,7 @@ export function AppLayout() {
           id="workspace-main"
           tabIndex={-1}
           ref={mainRef}
-          className="vyora-scrollbar-hidden relative flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 lg:p-8 focus-visible:outline-2 focus-visible:outline-ring"
+          className="vyora-scrollbar-hidden relative flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-surface/45 dark:bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 lg:p-8 focus-visible:outline-2 focus-visible:outline-ring"
         >
           <FloatingScrollIndicator containerRef={mainRef} className="top-[calc(50%+1.75rem)]" />
           <div key={location.pathname} className="mx-auto max-w-360 animate-workspace-enter">

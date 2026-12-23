@@ -137,14 +137,14 @@ export function UploadJobStatusCard({
         <div className="h-1.5 w-full rounded-full bg-surface-hover overflow-hidden">
           <div
             className={cn(
-              'h-full rounded-full transition-[width] duration-220 ease-[cubic-bezier(0.23,1,0.32,1)]',
+              'h-full w-full origin-left rounded-full transition-transform duration-220 ease-[cubic-bezier(0.23,1,0.32,1)]',
               isTerminalFail
                 ? 'bg-destructive'
                 : job.status === 'completed'
                   ? 'bg-success'
                   : 'bg-accent',
             )}
-            style={{ width: `${progressPct}%` }}
+            style={{ transform: `scaleX(${progressPct / 100})` }}
           />
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 font-mono text-xs">

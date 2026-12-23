@@ -177,7 +177,7 @@ export function AppHeader({
   }, [])
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/95 px-3 sm:px-6 select-none transition-colors duration-150">
+    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border/75 bg-background/88 backdrop-blur-xs px-3 sm:px-6 select-none transition-colors duration-150">
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         <button
           ref={mobileTriggerRef}

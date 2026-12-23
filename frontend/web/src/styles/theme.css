@@ -216,6 +216,7 @@
   --foreground-muted: #a1a1aa;
   --foreground-subtle: #82828b;
   --accent: #a4b7ff;
+  --warning: #d89b6b;
   --border: #1a1a1f;
   --border-strong: #2b2b33;
 }

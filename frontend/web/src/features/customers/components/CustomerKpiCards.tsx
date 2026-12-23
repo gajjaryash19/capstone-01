@@ -91,7 +91,7 @@ function CustomerKpiCardsComponent({
   return (
     <div
       className={cn(
-        'grid grid-cols-1 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden min-w-0',
+        'grid grid-cols-1 divide-y sm:divide-y-0 sm:divide-x divide-border/80 rounded-2xl border border-border/85 bg-card shadow-xs overflow-hidden min-w-0',
         gridColsClass,
       )}
     >
@@ -99,10 +99,13 @@ function CustomerKpiCardsComponent({
         <div
           key={item.id}
           className={cn(
-            'p-4 sm:p-5 flex flex-col justify-between min-w-0',
-            items.length >= 4 && idx >= 2 && 'sm:border-t sm:border-border lg:border-t-0',
+            'relative p-5 sm:p-6 flex flex-col justify-between min-w-0',
+            items.length >= 4 && idx >= 2 && 'sm:border-t sm:border-border/80 lg:border-t-0',
           )}
         >
+          {item.accent && (
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-accent" />
+          )}
           <div className="flex items-center justify-between gap-2">
             <span
               className={cn(
@@ -115,7 +118,7 @@ function CustomerKpiCardsComponent({
             {item.warn && <span className="text-xs font-medium text-warning">Review</span>}
           </div>
 
-          <div className="mt-2.5 font-sans text-2xl sm:text-[1.75rem] font-semibold tracking-tight tabular-nums text-foreground">
+          <div className="mt-3 font-sans text-2xl sm:text-[1.9rem] font-semibold leading-none tracking-[-0.03em] tabular-nums text-foreground">
             <AnimatedMetricValue value={item.value} formatter={item.formatter} />
           </div>
 

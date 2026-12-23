@@ -582,8 +582,8 @@ export function LiveCustomerProfileView() {
                 <div className="h-1.5 w-full rounded-full bg-surface-hover overflow-hidden">
                   {pct !== null && (
                     <div
-                      className={`h-full rounded-full ${signal.barClass} transition-[width] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]`}
-                      style={{ width: `${pct}%` }}
+                      className={`h-full w-full origin-left rounded-full ${signal.barClass} transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]`}
+                      style={{ transform: `scaleX(${pct / 100})` }}
                     />
                   )}
                 </div>

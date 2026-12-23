@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
+import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { ChevronDown } from 'lucide-react'
 import { buildSampleOrdersCsv } from '@/features/data-upload/sample/sampleOrdersCsv'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
+import { EASINGS } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 
 type SegmentFilter = 'all' | 'fast' | 'steady' | 'returns'
@@ -159,6 +161,7 @@ export function SampleCohortWorkbench() {
   const [segment, setSegment] = useState<SegmentFilter>('all')
   const [sortBy, setSortBy] = useState<SortMetric>('netPreSpend')
   const [expandedId, setExpandedId] = useState<string>('CUST-036')
+  const shouldReduceMotion = Boolean(useReducedMotion())
 
   const orders = useMemo(() => parseSampleOrders(), [])
   const buyers = useMemo(() => summarizeAtCutoff(orders, cutoffDay), [orders, cutoffDay])
@@ -183,6 +186,16 @@ export function SampleCohortWorkbench() {
 
   const visibleBuyers = useMemo(() => filteredBuyers.slice(0, 6), [filteredBuyers])
 
+  const { maxPre, maxPost } = useMemo(() => {
+    let mp = 1
+    let mpo = 1
+    for (const b of visibleBuyers) {
+      if (b.netPreSpend > mp) mp = b.netPreSpend
+      if (b.post90dActual > mpo) mpo = b.post90dActual
+    }
+    return { maxPre: mp, maxPost: mpo }
+  }, [visibleBuyers])
+
   const aggregate = useMemo(() => {
     let netPre = 0
     let returnsSum = 0
@@ -200,28 +213,35 @@ export function SampleCohortWorkbench() {
     }
   }, [filteredBuyers])
 
+  const activeCutoffIndex = Math.max(0, CUTOFF_OPTIONS.indexOf(cutoffDay))
+
   return (
-    <div
-      className="border-t border-b border-border-strong"
-      aria-label="Interactive sample cohort and cutoff preview"
-    >
-      {/* Open Control Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-border py-6">
-        <div className="space-y-1">
+    <div aria-label="Interactive sample cohort and cutoff preview" className="text-foreground">
+      {/* Editorial Workbench Header with Sliding Cutoff Control */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-border py-7">
+        <div className="space-y-1.5">
           <div className="flex flex-wrap items-baseline gap-3">
-            <span className="text-sm font-medium text-foreground">Sample cohort</span>
-            <span className="text-xs text-foreground-subtle">40 buyers</span>
+            <span className="font-display text-lg tracking-[-0.02em] text-foreground">
+              vyora_sample_orders.csv
+            </span>
+            <span className="font-mono text-xs text-foreground-subtle">40 buyers · 320 days</span>
           </div>
           <p className="text-sm text-foreground-muted">
-            Change the cutoff day to compare past net spend against the next 90 days of real orders.
+            Shift the cutoff date to watch past net spend and next-90-day outcomes re-balance in
+            real time.
           </p>
         </div>
 
         <div
           role="group"
           aria-label="Cutoff day split"
-          className="inline-flex items-center gap-1 rounded-full border border-border p-1"
+          className="relative grid grid-cols-3 items-center rounded-full border border-border-strong bg-surface p-1 shrink-0"
         >
+          <span
+            aria-hidden="true"
+            style={{ transform: `translateX(${activeCutoffIndex * 100}%)` }}
+            className="pointer-events-none absolute inset-y-1 left-1 w-[calc(33.333333%-2.67px)] rounded-full bg-foreground transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]"
+          />
           {CUTOFF_OPTIONS.map((day) => {
             const active = cutoffDay === day
             return (
@@ -231,10 +251,10 @@ export function SampleCohortWorkbench() {
                 onClick={() => setCutoffDay(day)}
                 aria-pressed={active}
                 className={cn(
-                  'rounded-full px-3.5 py-1.5 text-xs tabular-nums transition-[background-color,color] duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  'relative z-10 rounded-full px-4 py-1.5 text-xs font-medium tabular-nums whitespace-nowrap transition-colors duration-200 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                   active
-                    ? 'bg-foreground text-background font-medium'
-                    : 'text-foreground-muted hover:text-foreground',
+                    ? 'text-background'
+                    : 'text-foreground-muted hover-fine:hover:text-foreground',
                 )}
               >
                 Day {day}
@@ -244,9 +264,9 @@ export function SampleCohortWorkbench() {
         </div>
       </div>
 
-      {/* Filter Row + Live Count-Up Summary */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 border-b border-border py-5">
-        <div className="flex flex-wrap items-center gap-5" role="group" aria-label="Cohort filter">
+      {/* Filter Tabs + Monumental Count-Up Summary Strip */}
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-6 border-b border-border py-6">
+        <div className="flex flex-wrap items-center gap-6" role="group" aria-label="Cohort filter">
           {FILTER_OPTIONS.map((opt) => {
             const active = segment === opt.id
             return (
@@ -256,75 +276,80 @@ export function SampleCohortWorkbench() {
                 onClick={() => setSegment(opt.id)}
                 aria-pressed={active}
                 className={cn(
-                  'pb-1 border-b text-sm transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs',
+                  'relative pb-1.5 text-sm transition-colors duration-200 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs',
                   active
-                    ? 'border-accent text-foreground'
-                    : 'border-transparent text-foreground-muted hover:text-foreground',
+                    ? 'text-foreground'
+                    : 'text-foreground-muted hover-fine:hover:text-foreground',
                 )}
               >
                 {opt.label}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'absolute inset-x-0 bottom-0 h-px bg-accent origin-left transition-transform duration-250 ease-[cubic-bezier(0.23,1,0.32,1)]',
+                    active ? 'scale-x-100' : 'scale-x-0',
+                  )}
+                />
               </button>
             )
           })}
         </div>
 
-        <dl className="flex flex-wrap items-center gap-x-7 gap-y-2 text-xs tabular-nums">
-          <div>
-            <dt className="inline text-foreground-subtle mr-1.5">Accounts</dt>
-            <dd className="inline text-sm text-foreground">
+        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-3 tabular-nums">
+          <div className="space-y-0.5">
+            <dt className="text-xs text-foreground-subtle">Accounts</dt>
+            <dd className="font-display text-2xl tracking-[-0.03em] leading-none text-foreground">
               <AnimatedMetricValue
                 value={aggregate.count}
                 formatter={formatWholeCount}
-                duration={0.34}
+                duration={0.36}
               />
             </dd>
           </div>
-          <div>
-            <dt className="inline text-foreground-subtle mr-1.5">Past Net</dt>
-            <dd className="inline text-sm text-foreground">
+          <div className="space-y-0.5">
+            <dt className="text-xs text-foreground-subtle">Past Net</dt>
+            <dd className="font-display text-2xl tracking-[-0.03em] leading-none text-foreground">
               <AnimatedMetricValue
                 value={aggregate.netPre}
                 formatter={formatCurrency}
-                duration={0.36}
+                duration={0.38}
               />
             </dd>
           </div>
-          <div>
-            <dt className="inline text-foreground-subtle mr-1.5">Returns</dt>
-            <dd className="inline text-sm text-warning">
+          <div className="space-y-0.5">
+            <dt className="text-xs text-foreground-subtle">Returns</dt>
+            <dd className="font-display text-2xl tracking-[-0.03em] leading-none text-warning">
               <AnimatedMetricValue
                 value={aggregate.returnsSum}
                 formatter={formatCurrency}
-                duration={0.36}
+                duration={0.38}
               />
             </dd>
           </div>
-          <div>
-            <dt className="inline text-foreground-subtle mr-1.5">Next 90d</dt>
-            <dd className="inline text-sm text-accent">
+          <div className="space-y-0.5">
+            <dt className="text-xs text-foreground-subtle">Next 90d Actual</dt>
+            <dd className="font-display text-2xl tracking-[-0.03em] leading-none text-accent">
               <AnimatedMetricValue
                 value={aggregate.post90}
                 formatter={formatCurrency}
-                duration={0.36}
+                duration={0.38}
               />
             </dd>
           </div>
         </dl>
       </div>
 
-      {/* Open Hairline Table */}
+      {/* Hairline Table with Live Proportional Signal Bars */}
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-border text-xs text-foreground-subtle">
-              <th className="py-3.5 pr-4 font-normal">Buyer</th>
-              <th className="py-3.5 px-3 font-normal hidden sm:table-cell">Cadence</th>
-              <th className="py-3.5 px-3 font-normal text-right hidden md:table-cell">
-                Last Order
-              </th>
-              <th className="py-3.5 px-3 font-normal text-right">Past Spend (Net)</th>
-              <th className="py-3.5 px-3 font-normal text-right">Next 90d Actual</th>
-              <th className="py-3.5 pl-4 font-normal text-right w-14">Inspect</th>
+              <th className="py-4 pr-4 font-normal">Buyer</th>
+              <th className="py-4 px-3 font-normal hidden sm:table-cell">Cadence</th>
+              <th className="py-4 px-3 font-normal text-right hidden md:table-cell">Recency</th>
+              <th className="py-4 px-3 font-normal text-right min-w-36">Past Spend (Net)</th>
+              <th className="py-4 px-3 font-normal text-right min-w-36">Next 90d Actual</th>
+              <th className="py-4 pl-4 font-normal text-right w-14">Inspect</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/70">
@@ -336,6 +361,9 @@ export function SampleCohortWorkbench() {
                   buyer={buyer}
                   isExpanded={isExpanded}
                   cutoffDay={cutoffDay}
+                  maxPre={maxPre}
+                  maxPost={maxPost}
+                  reduced={shouldReduceMotion}
                   onToggle={() => setExpandedId(isExpanded ? '' : buyer.customerId)}
                 />
               )
@@ -344,17 +372,17 @@ export function SampleCohortWorkbench() {
         </table>
       </div>
 
-      {/* Quiet Sort & Range Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-border py-4">
-        <p className="text-xs text-foreground-muted tabular-nums">
+      {/* Quiet Sort Strip */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-border py-5">
+        <p className="font-mono text-xs text-foreground-subtle tabular-nums">
           Top {visibleBuyers.length} of {filteredBuyers.length} buyers
         </p>
         <div
-          className="flex flex-wrap items-center gap-4"
+          className="flex flex-wrap items-center gap-5"
           role="group"
           aria-label="Sort visible sample accounts"
         >
-          <span className="text-xs text-foreground-subtle">Sort</span>
+          <span className="text-xs text-foreground-subtle">Sort by</span>
           {SORT_OPTIONS.map((opt) => {
             const active = sortBy === opt.id
             return (
@@ -364,8 +392,8 @@ export function SampleCohortWorkbench() {
                 onClick={() => setSortBy(opt.id)}
                 aria-pressed={active}
                 className={cn(
-                  'text-xs transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs',
-                  active ? 'text-accent' : 'text-foreground-muted hover:text-foreground',
+                  'text-xs font-medium transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs',
+                  active ? 'text-accent' : 'text-foreground-muted hover-fine:hover:text-foreground',
                 )}
               >
                 {opt.label}
@@ -382,38 +410,68 @@ function FragmentRow({
   buyer,
   isExpanded,
   cutoffDay,
+  maxPre,
+  maxPost,
+  reduced,
   onToggle,
 }: {
   buyer: SampleBuyerSummary
   isExpanded: boolean
   cutoffDay: CutoffDay
+  maxPre: number
+  maxPost: number
+  reduced: boolean
   onToggle: () => void
 }) {
+  const preRatio = Math.max(0.03, Math.min(1, Math.max(0, buyer.netPreSpend) / maxPre))
+  const postRatio = Math.max(0.03, Math.min(1, Math.max(0, buyer.post90dActual) / maxPost))
+
   return (
     <>
-      <tr className="transition-colors duration-150 hover-fine:hover:bg-background/40">
+      <tr className="transition-colors duration-150 hover-fine:hover:bg-surface/60">
         <td className="py-4 pr-4 text-sm">
           <div className="text-foreground">{buyer.customerName}</div>
-          <div className="text-xs text-foreground-subtle">
+          <div className="font-mono text-xs text-foreground-subtle">
             {buyer.customerId} · {buyer.country}
           </div>
         </td>
         <td className="py-4 px-3 hidden sm:table-cell text-xs text-foreground-muted">
           {buyer.cadenceLabel}
         </td>
-        <td className="py-4 px-3 text-right text-sm tabular-nums text-foreground-muted hidden md:table-cell">
+        <td className="py-4 px-3 text-right font-mono text-xs tabular-nums text-foreground-muted hidden md:table-cell">
           {buyer.recencyDays}d
         </td>
-        <td className="py-4 px-3 text-right text-sm tabular-nums text-foreground">
-          {formatCurrency(buyer.netPreSpend)}
+        <td className="py-4 px-3 text-right">
+          <div className="font-mono text-sm tabular-nums text-foreground">
+            {formatCurrency(buyer.netPreSpend)}
+          </div>
+          <div className="mt-1.5 ml-auto h-0.5 w-24 bg-border overflow-hidden">
+            <m.div
+              initial={false}
+              animate={{ scaleX: preRatio }}
+              transition={{ duration: reduced ? 0 : 0.42, ease: EASINGS.out }}
+              className="h-full w-full origin-right bg-foreground-muted will-change-transform"
+            />
+          </div>
         </td>
-        <td className="py-4 px-3 text-right text-sm tabular-nums text-accent">
-          {formatCurrency(buyer.post90dActual)}
+        <td className="py-4 px-3 text-right">
+          <div className="font-mono text-sm tabular-nums text-accent">
+            {formatCurrency(buyer.post90dActual)}
+          </div>
+          <div className="mt-1.5 ml-auto h-0.5 w-24 bg-border overflow-hidden">
+            <m.div
+              initial={false}
+              animate={{ scaleX: postRatio }}
+              transition={{ duration: reduced ? 0 : 0.42, ease: EASINGS.out }}
+              className="h-full w-full origin-right bg-accent will-change-transform"
+            />
+          </div>
         </td>
         <td className="py-4 pl-4 text-right">
           <button
             type="button"
             onClick={onToggle}
+            data-cursor-label="Inspect"
             aria-expanded={isExpanded}
             aria-label={
               isExpanded
@@ -432,40 +490,46 @@ function FragmentRow({
           </button>
         </td>
       </tr>
-      {isExpanded && (
-        <tr className="bg-background/35 border-t-0!">
-          <td colSpan={6} className="p-0 border-0">
-            <div className="animate-disclosure-enter">
-              <div className="min-h-0 overflow-hidden">
-                <dl className="grid grid-cols-2 sm:grid-cols-4 gap-6 py-4 px-4 text-xs tabular-nums border-t border-border/60">
+      <AnimatePresence initial={false}>
+        {isExpanded && (
+          <tr className="bg-surface/45 border-t-0!">
+            <td colSpan={6} className="p-0 border-0">
+              <m.div
+                initial={reduced ? false : { height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={reduced ? undefined : { height: 0, opacity: 0 }}
+                transition={{ duration: reduced ? 0 : 0.24, ease: EASINGS.out }}
+                className="overflow-hidden"
+              >
+                <dl className="grid grid-cols-2 sm:grid-cols-4 gap-6 py-5 px-4 text-xs tabular-nums border-t border-border/60">
                   <div>
                     <dt className="text-foreground-subtle">Orders (&le;Day {cutoffDay})</dt>
-                    <dd className="mt-1 text-sm text-foreground">{buyer.preOrders}</dd>
+                    <dd className="mt-1 font-mono text-sm text-foreground">{buyer.preOrders}</dd>
                   </div>
                   <div>
-                    <dt className="text-foreground-subtle">Total Orders</dt>
-                    <dd className="mt-1 text-sm text-foreground">
+                    <dt className="text-foreground-subtle">Gross orders</dt>
+                    <dd className="mt-1 font-mono text-sm text-foreground">
                       {formatCurrency(buyer.grossSpend)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-foreground-subtle">Returns</dt>
-                    <dd className="mt-1 text-sm text-warning">
+                    <dt className="text-foreground-subtle">Signed returns</dt>
+                    <dd className="mt-1 font-mono text-sm text-warning">
                       {formatCurrency(buyer.returnsTotal)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-foreground-subtle">Past Spend (Net)</dt>
-                    <dd className="mt-1 text-sm text-foreground">
+                    <dt className="text-foreground-subtle">Past net spend</dt>
+                    <dd className="mt-1 font-mono text-sm text-foreground">
                       {formatCurrency(buyer.netPreSpend)}
                     </dd>
                   </div>
                 </dl>
-              </div>
-            </div>
-          </td>
-        </tr>
-      )}
+              </m.div>
+            </td>
+          </tr>
+        )}
+      </AnimatePresence>
     </>
   )
 }

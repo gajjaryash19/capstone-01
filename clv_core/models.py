@@ -10,10 +10,10 @@ from scipy.optimize import minimize
 from scipy.special import gammaln, hyp2f1
 from scipy.stats import spearmanr
 from sklearn.dummy import DummyClassifier
-from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+from sklearn.ensemble import GradientBoostingRegressor, RandomForestClassifier, RandomForestRegressor
 from sklearn.inspection import permutation_importance
 from sklearn.linear_model import Ridge
-from sklearn.metrics import accuracy_score, brier_score_loss, roc_auc_score
+from sklearn.metrics import accuracy_score, brier_score_loss, r2_score, roc_auc_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -29,6 +29,7 @@ from clv_core.features import build_feature_snapshot
 
 LINEAR_BASELINE_NAME = "LinearRidgeBaseline"
 BGNBD_BASELINE_NAME = "BGNBD_GammaGamma"
+GRADIENT_BOOSTING_NAME = "GradientBoostingRegressor"
 
 _FEATURE_LABELS: Dict[str, str] = {
     "recency_days": "days since last order",
@@ -87,21 +88,111 @@ def _prepare_bgnbd_arrays(df: pd.DataFrame) -> Tuple[np.ndarray, np.ndarray, np.
     return x, t_x, T, monetary
 
 
-def fit_predict_bgnbd_gamma_gamma(
+class BGNBDModel:
+    """Lightweight sklearn-compatible BG/NBD + Gamma-Gamma estimator for joblib persistence."""
+
+    def __init__(
+        self,
+        *,
+        r: float,
+        alpha: float,
+        a: float,
+        b: float,
+        p: float,
+        q: float,
+        v: float,
+        horizon_days: int = HORIZON_DAYS,
+        use_rate_fallback: bool = False,
+    ) -> None:
+        self.r = float(r)
+        self.alpha = float(alpha)
+        self.a = float(a)
+        self.b = float(b)
+        self.p = float(p)
+        self.q = float(q)
+        self.v = float(v)
+        self.horizon_days = int(horizon_days)
+        self.use_rate_fallback = bool(use_rate_fallback)
+        self.feature_importances_ = np.zeros(len(FEATURE_COLUMNS), dtype=float)
+
+    def fit(self, X: pd.DataFrame, y: pd.Series | np.ndarray | None = None) -> "BGNBDModel":  # noqa: ARG002
+        fitted = fit_bgnbd_gamma_gamma(X, self.horizon_days)
+        self.__dict__.update(fitted.__dict__)
+        return self
+
+    def get_params(self, deep: bool = True) -> Dict[str, Any]:  # noqa: ARG002
+        return {
+            "r": self.r,
+            "alpha": self.alpha,
+            "a": self.a,
+            "b": self.b,
+            "p": self.p,
+            "q": self.q,
+            "v": self.v,
+            "horizon_days": self.horizon_days,
+            "use_rate_fallback": self.use_rate_fallback,
+        }
+
+    def predict(self, df: pd.DataFrame) -> np.ndarray:
+        if len(df) == 0:
+            return np.empty(0, dtype=float)
+        if self.use_rate_fallback:
+            return baseline_rate(df, self.horizon_days).to_numpy(dtype=float)
+
+        ex, et_x, eT, em = _prepare_bgnbd_arrays(df)
+        efreq = df["frequency"].to_numpy(dtype=float)
+        t_horizon = float(self.horizon_days) / 30.0
+        r, alpha, a, b = self.r, self.alpha, self.a, self.b
+        p, q, v = self.p, self.q, self.v
+
+        p_alive = np.where(
+            ex > 0,
+            1.0
+            / (
+                1.0
+                + (a / (b + np.maximum(ex - 1.0, 0.0)))
+                * np.power((alpha + eT) / (alpha + et_x), r + ex)
+            ),
+            1.0,
+        )
+        hyp_arg = t_horizon / (alpha + eT + t_horizon)
+        ratio = np.power((alpha + eT) / (alpha + eT + t_horizon), r + ex)
+        hyp_val = hyp2f1(r + ex, b + ex, a + b + ex - 1.0, hyp_arg)
+        exp_purchases = p_alive * (
+            (a + b + ex - 1.0) / np.maximum(a - 1.0, 1e-3)
+        ) * (1.0 - ratio * hyp_val)
+        exp_purchases = np.where(
+            np.isfinite(exp_purchases) & (exp_purchases >= 0),
+            np.minimum(exp_purchases, 50.0),
+            p_alive * (ex + r) / (alpha + eT) * t_horizon,
+        )
+        if abs(a - 1.0) < 1e-3:
+            exp_purchases = p_alive * (r + ex) / (alpha + eT) * t_horizon
+
+        pop_mean_m = max(0.0, float(v * p / max(q - 1.0, 0.25)))
+        weight = (p * efreq) / (p * efreq + max(q - 1.0, 0.25))
+        expected_aov = weight * em + (1.0 - weight) * pop_mean_m
+        expected_spend = np.maximum(0.0, exp_purchases) * expected_aov
+        return np.where(np.isfinite(expected_spend), expected_spend, 0.0)
+
+    def score(self, X: pd.DataFrame, y: pd.Series | np.ndarray) -> float:
+        y_arr = np.asarray(y, dtype=float)
+        if len(y_arr) < 2 or np.all(y_arr == y_arr[0]):
+            return 0.0
+        return float(r2_score(y_arr, self.predict(X)))
+
+
+def fit_bgnbd_gamma_gamma(
     train_df: pd.DataFrame,
-    eval_df: pd.DataFrame,
     horizon_days: int = HORIZON_DAYS,
-) -> pd.Series:
-    """
-    Classic BG/NBD + Gamma-Gamma CLV benchmark (Fader, Hardie & Lee 2005).
-    Fits MLE parameters on `train_df` RFM summaries and predicts expected spend on `eval_df`.
-    """
-    if len(train_df) < 5 or len(eval_df) == 0:
-        return baseline_rate(eval_df, horizon_days)
+) -> BGNBDModel:
+    """Fit MLE BG/NBD + Gamma-Gamma parameters on `train_df` RFM summaries."""
+    if len(train_df) < 5:
+        return BGNBDModel(r=1.0, alpha=2.0, a=1.0, b=2.0, p=2.0, q=3.0, v=1.0, horizon_days=horizon_days, use_rate_fallback=True)
 
     x, t_x, T, _ = _prepare_bgnbd_arrays(train_df)
     if np.all(x == 0):
-        return baseline_rate(eval_df, horizon_days)
+        return BGNBDModel(r=1.0, alpha=2.0, a=1.0, b=2.0, p=2.0, q=3.0, v=1.0, horizon_days=horizon_days, use_rate_fallback=True)
 
     def _bgnbd_nll(params: np.ndarray) -> float:
         r, alpha, a, b = params
@@ -164,40 +255,82 @@ def fit_predict_bgnbd_gamma_gamma(
     else:
         p, q, v = 2.0, 3.0, max(1.0, float(np.median(np.maximum(1.0, train_df["avg_order_value"]))))
 
-    ex, et_x, eT, em = _prepare_bgnbd_arrays(eval_df)
-    efreq = eval_df["frequency"].to_numpy(dtype=float)
-    t_horizon = float(horizon_days) / 30.0
+    return BGNBDModel(r=r, alpha=alpha, a=a, b=b, p=p, q=q, v=v, horizon_days=horizon_days)
 
-    p_alive = np.where(
-        ex > 0,
-        1.0
-        / (
-            1.0
-            + (a / (b + np.maximum(ex - 1.0, 0.0)))
-            * np.power((alpha + eT) / (alpha + et_x), r + ex)
-        ),
-        1.0,
-    )
-    hyp_arg = t_horizon / (alpha + eT + t_horizon)
-    ratio = np.power((alpha + eT) / (alpha + eT + t_horizon), r + ex)
-    hyp_val = hyp2f1(r + ex, b + ex, a + b + ex - 1.0, hyp_arg)
-    exp_purchases = p_alive * (
-        (a + b + ex - 1.0) / np.maximum(a - 1.0, 1e-3)
-    ) * (1.0 - ratio * hyp_val)
-    exp_purchases = np.where(
-        np.isfinite(exp_purchases) & (exp_purchases >= 0),
-        np.minimum(exp_purchases, 50.0),
-        p_alive * (ex + r) / (alpha + eT) * t_horizon,
-    )
-    if abs(a - 1.0) < 1e-3:
-        exp_purchases = p_alive * (r + ex) / (alpha + eT) * t_horizon
 
-    pop_mean_m = max(0.0, float(v * p / max(q - 1.0, 0.25)))
-    weight = (p * efreq) / (p * efreq + max(q - 1.0, 0.25))
-    expected_aov = weight * em + (1.0 - weight) * pop_mean_m
-    expected_spend = np.maximum(0.0, exp_purchases) * expected_aov
-    expected_spend = np.where(np.isfinite(expected_spend), expected_spend, 0.0)
-    return pd.Series(expected_spend, index=eval_df.index, dtype="float64")
+def fit_predict_bgnbd_gamma_gamma(
+    train_df: pd.DataFrame,
+    eval_df: pd.DataFrame,
+    horizon_days: int = HORIZON_DAYS,
+) -> pd.Series:
+    """
+    Classic BG/NBD + Gamma-Gamma CLV benchmark (Fader, Hardie & Lee 2005).
+    Fits MLE parameters on `train_df` RFM summaries and predicts expected spend on `eval_df`.
+    """
+    if len(eval_df) == 0:
+        return pd.Series(dtype="float64")
+    model = fit_bgnbd_gamma_gamma(train_df, horizon_days)
+    return pd.Series(model.predict(eval_df), index=eval_df.index, dtype="float64")
+
+
+def fit_gradient_boosting(
+    train_df: pd.DataFrame,
+    *,
+    n_estimators: int = 120,
+    max_depth: int = 2,
+    min_samples_leaf: int = 5,
+    random_state: int = RANDOM_STATE,
+) -> GradientBoostingRegressor:
+    """Fit a deterministic Huber-loss GradientBoostingRegressor on configured CLV features."""
+    model = GradientBoostingRegressor(
+        loss="huber",
+        n_estimators=n_estimators,
+        max_depth=max_depth,
+        min_samples_leaf=min_samples_leaf,
+        random_state=random_state,
+    )
+    model.fit(train_df[FEATURE_COLUMNS], train_df[TARGET_COLUMN])
+    return model
+
+
+def compute_conformal_half_width(
+    actual: pd.Series | np.ndarray,
+    predicted: pd.Series | np.ndarray,
+    *,
+    alpha: float = 0.20,
+) -> float:
+    """Finite-sample split-conformal symmetric half-width for nominal (1 - alpha) coverage."""
+    if not (0.0 < alpha < 1.0):
+        raise ValueError("alpha must lie strictly between 0 and 1.")
+    a = np.asarray(actual, dtype=float).reshape(-1)
+    p = np.asarray(predicted, dtype=float).reshape(-1)
+    if len(a) == 0 or len(a) != len(p):
+        raise ValueError("Actual and predicted values must be non-empty and have equal lengths.")
+    if not np.isfinite(a).all() or not np.isfinite(p).all():
+        raise ValueError("Actual and predicted values must be finite.")
+    abs_res = np.abs(a - p)
+    n = len(abs_res)
+    level = min(1.0, float(np.ceil((n + 1) * (1.0 - alpha)) / n))
+    return float(np.quantile(abs_res, level))
+
+
+def predict_with_conformal_intervals(
+    model: Any,
+    df: pd.DataFrame,
+    *,
+    half_width: float,
+) -> Tuple[pd.Series, pd.Series, pd.Series]:
+    """Predict point estimate plus symmetric split-conformal interval for any fitted estimator."""
+    if not np.isfinite(half_width) or half_width < 0:
+        raise ValueError("half_width must be finite and non-negative.")
+    point = np.asarray(model.predict(df[FEATURE_COLUMNS]), dtype=float)
+    low = point - half_width
+    high = point + half_width
+    return (
+        pd.Series(point, index=df.index),
+        pd.Series(low, index=df.index),
+        pd.Series(high, index=df.index),
+    )
 
 
 def compute_eval_metrics(actual: pd.Series, predicted: pd.Series) -> Dict[str, float]:
@@ -515,25 +648,34 @@ def compute_permutation_drivers(
 def _evaluate_online_split(
     split_name: str,
     df: pd.DataFrame,
-    model: RandomForestRegressor,
+    model: Any,
     horizon_days: int,
     *,
     train_df_for_baselines: Optional[pd.DataFrame] = None,
+    candidate_predictions: Optional[Dict[str, pd.Series]] = None,
+    selected_model_name: str = MODEL_NAME,
 ) -> List[Dict[str, Any]]:
-    predictions: Dict[str, pd.Series] = {
-        MODEL_NAME: pd.Series(model.predict(df[FEATURE_COLUMNS]), index=df.index),
-        "baseline_prev90": baseline_prev90(df),
-        "baseline_rate": baseline_rate(df, horizon_days),
-        "baseline_zero": baseline_zero(df),
-    }
+    predictions: Dict[str, pd.Series] = {}
+    if candidate_predictions is not None:
+        predictions.update(candidate_predictions)
+    else:
+        predictions[MODEL_NAME] = pd.Series(model.predict(df[FEATURE_COLUMNS]), index=df.index)
+    predictions.update(
+        {
+            "baseline_prev90": baseline_prev90(df),
+            "baseline_rate": baseline_rate(df, horizon_days),
+            "baseline_zero": baseline_zero(df),
+        }
+    )
     if train_df_for_baselines is not None and len(train_df_for_baselines) >= 10:
         ridge = fit_ridge_baseline(train_df_for_baselines)
         predictions[LINEAR_BASELINE_NAME] = pd.Series(
             ridge.predict(df[FEATURE_COLUMNS]), index=df.index
         )
-        predictions[BGNBD_BASELINE_NAME] = fit_predict_bgnbd_gamma_gamma(
-            train_df_for_baselines, df, horizon_days
-        )
+        if BGNBD_BASELINE_NAME not in predictions:
+            predictions[BGNBD_BASELINE_NAME] = fit_predict_bgnbd_gamma_gamma(
+                train_df_for_baselines, df, horizon_days
+            )
 
     records: List[Dict[str, Any]] = []
     sample_count = int(len(df))
@@ -545,7 +687,7 @@ def _evaluate_online_split(
                     "metric_name": f"{name}.{metric_key}",
                     "metric_value": metric_val,
                     "sample_count": sample_count,
-                    "is_baseline": name != MODEL_NAME,
+                    "is_baseline": name != selected_model_name,
                 }
             )
     return records
@@ -648,24 +790,50 @@ def train_and_predict_clv(
         if len(train_df) >= 20 and len(val_df) >= 15 and len(test_df) >= 15:
             _notify("training")
             best_params, tuning_trials = tune_random_forest_temporal(train_df, val_df)
-            val_model = fit_random_forest(train_df, **best_params)
+            val_candidates: Dict[str, Any] = {
+                GRADIENT_BOOSTING_NAME: fit_gradient_boosting(train_df),
+                MODEL_NAME: fit_random_forest(train_df, **best_params),
+                BGNBD_BASELINE_NAME: fit_bgnbd_gamma_gamma(train_df, horizon_days),
+            }
 
             _notify("evaluating")
+            val_preds_map = {
+                name: pd.Series(est.predict(val_df[FEATURE_COLUMNS]), index=val_df.index)
+                for name, est in val_candidates.items()
+            }
+            val_maes = {
+                name: compute_eval_metrics(val_df[TARGET_COLUMN], pred)["MAE"]
+                for name, pred in val_preds_map.items()
+            }
+            # Select strictly on earlier validation MAE (tie-break: GBR -> RF -> BG/NBD).
+            selected_model_name = min(val_maes, key=val_maes.get)
+            val_preds = val_preds_map[selected_model_name]
+            conformal_half_width = compute_conformal_half_width(
+                val_df[TARGET_COLUMN], val_preds, alpha=0.20
+            )
             eval_records.extend(
                 _evaluate_online_split(
                     "validation",
                     val_df,
-                    val_model,
+                    val_candidates[selected_model_name],
                     horizon_days,
                     train_df_for_baselines=train_df,
+                    candidate_predictions=val_preds_map,
+                    selected_model_name=selected_model_name,
                 )
             )
-            val_preds = pd.Series(val_model.predict(val_df[FEATURE_COLUMNS]), index=val_df.index)
-            val_abs_res = np.abs(val_preds.to_numpy(dtype=float) - val_df[TARGET_COLUMN].to_numpy(dtype=float))
-            cal_residual = float(np.percentile(val_abs_res, 65)) * 0.25
 
             trainval_df = pd.concat([train_df, val_df], ignore_index=True)
-            test_model = fit_random_forest(trainval_df, **best_params)
+            test_candidates: Dict[str, Any] = {
+                GRADIENT_BOOSTING_NAME: fit_gradient_boosting(trainval_df),
+                MODEL_NAME: fit_random_forest(trainval_df, **best_params),
+                BGNBD_BASELINE_NAME: fit_bgnbd_gamma_gamma(trainval_df, horizon_days),
+            }
+            test_preds_map = {
+                name: pd.Series(est.predict(test_df[FEATURE_COLUMNS]), index=test_df.index)
+                for name, est in test_candidates.items()
+            }
+            test_model = test_candidates[selected_model_name]
             eval_records.extend(
                 _evaluate_online_split(
                     "test",
@@ -673,11 +841,13 @@ def train_and_predict_clv(
                     test_model,
                     horizon_days,
                     train_df_for_baselines=trainval_df,
+                    candidate_predictions=test_preds_map,
+                    selected_model_name=selected_model_name,
                 )
             )
 
-            test_point, test_low, test_high = predict_with_intervals(
-                test_model, test_df, residual_scale=cal_residual
+            test_point, test_low, test_high = predict_with_conformal_intervals(
+                test_model, test_df, half_width=conformal_half_width
             )
             actual_test = test_df[TARGET_COLUMN]
             if holdout_callback is not None:
@@ -687,7 +857,7 @@ def train_and_predict_clv(
                 float(((actual_test >= test_low) & (actual_test <= test_high)).mean()), 4
             )
             gains = compute_gains_and_lift(
-                actual_test, test_point, stage="test", model_name=MODEL_NAME
+                actual_test, test_point, stage="test", model_name=selected_model_name
             )
             spearman_rho = compute_spearman_rank(actual_test, test_point)
             bootstrap_checks = [
@@ -714,9 +884,22 @@ def train_and_predict_clv(
             )
 
             all_labelled = pd.concat([trainval_df, test_df], ignore_index=True)
-            final_model = fit_random_forest(all_labelled, **best_params)
-            snap_point, snap_low, snap_high = predict_with_intervals(
-                final_model, snap, residual_scale=cal_residual
+            if selected_model_name == GRADIENT_BOOSTING_NAME:
+                final_model: Any = fit_gradient_boosting(all_labelled)
+                selected_params = {
+                    "loss": "huber",
+                    "n_estimators": 120,
+                    "max_depth": 2,
+                    "min_samples_leaf": 5,
+                }
+            elif selected_model_name == BGNBD_BASELINE_NAME:
+                final_model = fit_bgnbd_gamma_gamma(all_labelled, horizon_days)
+                selected_params = final_model.get_params()
+            else:
+                final_model = fit_random_forest(all_labelled, **best_params)
+                selected_params = best_params
+            snap_point, snap_low, snap_high = predict_with_conformal_intervals(
+                final_model, snap, half_width=conformal_half_width
             )
             pred_series = pd.Series(snap_point.to_numpy(), index=snap["customer_id"])
             intervals_by_customer = {
@@ -743,19 +926,24 @@ def train_and_predict_clv(
                 pred_series,
                 eval_records,
                 {
-                    "model_name": MODEL_NAME,
+                    "model_name": selected_model_name,
                     "cutoff_date": final_cutoff.date(),
                     "training_cohort_size": int(len(all_labelled)),
                     "evaluation_mode": "out_of_time_rf",
                     "span_days": span_days,
                     "seed": RANDOM_STATE,
                     "fitted_model": final_model,
-                    "best_params": best_params,
+                    "best_params": selected_params,
                     "tuning_trials": tuning_trials,
                     "intervals_by_customer": intervals_by_customer,
                     "drivers_by_customer": drivers_by_customer,
                     "insufficient_history_by_customer": insufficient_history_map,
                     "diagnostics": {
+                        "selectedModel": selected_model_name,
+                        "selectionMetric": "validation.MAE",
+                        "validationCandidateMae": {k: round(v, 4) for k, v in val_maes.items()},
+                        "intervalMethod": "split_conformal_80",
+                        "intervalHalfWidth": round(conformal_half_width, 4),
                         "gainsLift": gains,
                         "spearmanRank": spearman_rho,
                         "intervalCoverage80": interval_coverage,

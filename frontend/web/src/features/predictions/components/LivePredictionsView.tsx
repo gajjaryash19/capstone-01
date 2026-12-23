@@ -391,12 +391,13 @@ export function LivePredictionsView() {
       )}
 
       {/* Portfolio Prediction Totals Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden">
-        <div className="p-4 sm:p-5 space-y-1.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border/80 rounded-2xl border border-border/85 bg-card shadow-xs overflow-hidden">
+        <div className="relative p-5 sm:p-6 flex flex-col justify-between gap-2.5">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-accent" />
           <div className="text-xs font-medium text-accent">
             <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
           </div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+          <div className="font-sans text-2xl sm:text-[2rem] font-semibold leading-none tabular-nums tracking-[-0.03em] text-foreground">
             <AnimatedMetricValue
               value={summary?.predictedClvTotal}
               formatter={(v) => formatCurrency(v, currency)}
@@ -407,9 +408,9 @@ export function LivePredictionsView() {
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-1.5">
+        <div className="p-5 sm:p-6 flex flex-col justify-between gap-2.5">
           <div className="text-xs font-medium text-foreground-subtle">Mean Account Forecast</div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+          <div className="font-sans text-2xl sm:text-[1.9rem] font-semibold leading-none tabular-nums tracking-[-0.03em] text-foreground">
             <AnimatedMetricValue
               value={summary?.averageClv}
               formatter={(v) => formatCurrency(v, currency)}
@@ -420,11 +421,11 @@ export function LivePredictionsView() {
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-1.5">
+        <div className="p-5 sm:p-6 flex flex-col justify-between gap-2.5">
           <div className="text-xs font-medium text-foreground-subtle">
             <GlossaryTerm termKey="cutoff_date" label="Cutoff Discipline" />
           </div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+          <div className="font-sans text-2xl sm:text-[1.9rem] font-semibold leading-none tabular-nums tracking-[-0.03em] text-foreground">
             {formatDate(summary?.cutoffDate)}
           </div>
           <div className="text-xs text-foreground-muted">

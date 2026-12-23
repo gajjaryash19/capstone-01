@@ -179,52 +179,57 @@ export function LiveOverviewView() {
         <FirstTimeGuideCard />
       </div>
 
-      {/* Clear Typographic Two-Tier Portfolio Hierarchy */}
-      <div className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
-        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border">
-          <div className="p-5 sm:p-6 space-y-2">
+      {/* Asymmetric Focal-Hero Portfolio Telemetry */}
+      <div className="rounded-2xl border border-border/85 bg-card shadow-xs overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-border/80">
+          <div className="relative lg:col-span-5 p-6 sm:p-7 flex flex-col justify-between gap-4">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-accent" />
             <div className="text-xs font-medium text-accent">
               <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
             </div>
-            <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-tight tabular-nums text-foreground">
+            <div className="font-sans text-3xl sm:text-[2.45rem] font-semibold leading-none tracking-[-0.035em] tabular-nums text-foreground">
               <AnimatedMetricValue
                 value={summary?.predictedClvTotal}
                 formatter={(v) => formatCurrency(v, currency)}
               />
             </div>
             <p className="text-xs text-foreground-muted">
-              Total forecast after cutoff {formatDate(summary?.cutoffDate)}
+              Signed net forecast after cutoff {formatDate(summary?.cutoffDate)}
             </p>
           </div>
 
-          <div className="p-5 sm:p-6 space-y-2">
-            <div className="text-xs font-medium text-foreground-subtle">Past Revenue (Net)</div>
-            <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-tight tabular-nums text-foreground">
-              <AnimatedMetricValue
-                value={summary?.historicalRevenue}
-                formatter={(v) => formatCurrency(v, currency)}
-              />
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border/80">
+            <div className="p-6 sm:p-7 flex flex-col justify-between gap-4">
+              <div className="text-xs font-medium text-foreground-subtle">Past Revenue (Net)</div>
+              <div className="font-sans text-2xl sm:text-[2rem] font-semibold leading-none tracking-[-0.03em] tabular-nums text-foreground">
+                <AnimatedMetricValue
+                  value={summary?.historicalRevenue}
+                  formatter={(v) => formatCurrency(v, currency)}
+                />
+              </div>
+              <p className="text-xs text-foreground-muted">
+                All past orders with returns subtracted
+              </p>
             </div>
-            <p className="text-xs text-foreground-muted">All past orders with returns subtracted</p>
-          </div>
 
-          <div className="p-5 sm:p-6 space-y-2">
-            <div className="text-xs font-medium text-foreground-subtle">Customers</div>
-            <div className="font-sans text-2xl sm:text-[1.95rem] font-semibold tracking-tight tabular-nums text-foreground">
-              <AnimatedMetricValue
-                value={summary?.totalCustomers}
-                formatter={(v) =>
-                  formatNumber(v !== null && v !== undefined ? Math.round(v) : null)
-                }
-              />
+            <div className="p-6 sm:p-7 flex flex-col justify-between gap-4">
+              <div className="text-xs font-medium text-foreground-subtle">Customers</div>
+              <div className="font-sans text-2xl sm:text-[2rem] font-semibold leading-none tracking-[-0.03em] tabular-nums text-foreground">
+                <AnimatedMetricValue
+                  value={summary?.totalCustomers}
+                  formatter={(v) =>
+                    formatNumber(v !== null && v !== undefined ? Math.round(v) : null)
+                  }
+                />
+              </div>
+              <p className="text-xs text-foreground-muted">Unique buyers in this dataset</p>
             </div>
-            <p className="text-xs text-foreground-muted">Unique buyers in this dataset</p>
           </div>
         </div>
 
         {/* Quiet Secondary Analytical Ratios Rail */}
-        <div className="border-t border-border bg-surface-elevated/35 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border">
-          <div className="px-5 py-3.5 flex items-center justify-between gap-4">
+        <div className="border-t border-border/80 bg-surface-elevated/40 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border/80">
+          <div className="px-6 py-4 flex items-center justify-between gap-4">
             <span className="text-xs text-foreground-muted">Avg. Expected Spend (90d)</span>
             <span className="font-mono text-sm font-medium tabular-nums text-foreground">
               <AnimatedMetricValue
@@ -233,7 +238,7 @@ export function LiveOverviewView() {
               />
             </span>
           </div>
-          <div className="px-5 py-3.5 flex items-center justify-between gap-4">
+          <div className="px-6 py-4 flex items-center justify-between gap-4">
             <span className="text-xs text-foreground-muted">Observed Repeat Purchase Rate</span>
             <span className="font-mono text-sm font-medium tabular-nums text-foreground">
               <AnimatedMetricValue
@@ -276,7 +281,7 @@ export function LiveOverviewView() {
                   key={tier.tier}
                   to={`/app/customers?segment=${encodeURIComponent(tier.label)}`}
                   onPointerEnter={() => prefetchRoute('customers')}
-                  className="group rounded-lg border border-border bg-surface-elevated/35 p-3.5 space-y-2 transition-colors hover-fine:hover:border-accent/50 hover-fine:hover:bg-surface-hover/50 outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="group rounded-xl border border-border/80 bg-surface-elevated/35 p-4 space-y-2.5 transition-[border-color,background-color] duration-150 hover-fine:hover:border-accent/50 hover-fine:hover:bg-surface-hover/50 outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-medium text-foreground truncate">{tier.label}</span>
@@ -287,8 +292,8 @@ export function LiveOverviewView() {
                   <div className="space-y-1.5">
                     <div className="h-1.5 w-full rounded-full bg-surface-hover overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-accent transition-[width] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]"
-                        style={{ width: `${revShare}%` }}
+                        className="h-full w-full origin-left rounded-full bg-accent transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] will-change-transform"
+                        style={{ transform: `scaleX(${revShare / 100})` }}
                       />
                     </div>
                     <div className="flex items-center justify-between font-mono text-xs tabular-nums text-foreground-muted">

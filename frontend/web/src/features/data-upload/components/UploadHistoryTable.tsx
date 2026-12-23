@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, memo, useState } from 'react'
 import { ChevronDown, ChevronRight, RotateCcw, XCircle } from 'lucide-react'
 import type { UploadJobResponse } from '@/services/uploads'
 import { Badge } from '@/components/ui/Badge'
@@ -16,7 +16,7 @@ import { formatDate, formatNumber } from '@/lib/formatters'
 import { summarizeUploadQuality } from '../utils/uploadQuality'
 import { UploadQualityBreakdown } from './UploadQualityBreakdown'
 
-export function UploadHistoryTable({
+function UploadHistoryTableComponent({
   jobs,
   onCancel,
   onRetry,
@@ -175,3 +175,5 @@ export function UploadHistoryTable({
     </Card>
   )
 }
+
+export const UploadHistoryTable = memo(UploadHistoryTableComponent)

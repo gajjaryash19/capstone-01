@@ -230,8 +230,12 @@ export function EvaluationDiagnosticsSection({
                     </div>
                     <div className="h-1.5 w-full rounded-full bg-surface-hover overflow-hidden">
                       <div
-                        className={b.significant ? 'h-full bg-success' : 'h-full bg-warning'}
-                        style={{ width: `${Math.round(b.pModelBetter * 100)}%` }}
+                        className={
+                          b.significant
+                            ? 'h-full w-full origin-left rounded-full bg-success transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]'
+                            : 'h-full w-full origin-left rounded-full bg-warning transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]'
+                        }
+                        style={{ transform: `scaleX(${b.pModelBetter})` }}
                       />
                     </div>
                     <p className="text-xs text-foreground-muted">
@@ -367,7 +371,7 @@ export function EvaluationDiagnosticsSection({
 
       {/* Saved Model Run History & Provenance */}
       {runs.length > 0 && (
-        <Card className="overflow-hidden">
+        <Card className="vyora-below-fold overflow-hidden">
           <div className="border-b border-border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-medium text-foreground">Saved Model Run History</h2>

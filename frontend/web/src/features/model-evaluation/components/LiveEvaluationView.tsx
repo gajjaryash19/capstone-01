@@ -180,8 +180,8 @@ export function LiveEvaluationView() {
       </div>
 
       {/* Top Specification Bento Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden">
-        <div className="p-4 sm:p-5 space-y-1.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border/80 rounded-2xl border border-border/85 bg-card shadow-xs overflow-hidden">
+        <div className="p-5 sm:p-6 flex flex-col justify-between gap-2">
           <div className="text-xs font-medium text-foreground-subtle">Active Model</div>
           <div className="text-sm sm:text-base font-medium text-foreground wrap-break-word">
             {evaluation.modelName ?? 'Unavailable'}{' '}
@@ -192,7 +192,7 @@ export function LiveEvaluationView() {
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-1.5">
+        <div className="p-5 sm:p-6 flex flex-col justify-between gap-2">
           <div className="text-xs font-medium text-foreground-subtle">
             <GlossaryTerm termKey="cutoff_date" label="Cutoff Boundary" />
           </div>
@@ -204,11 +204,12 @@ export function LiveEvaluationView() {
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="text-xs font-medium text-foreground-subtle">
+        <div className="relative p-5 sm:p-6 flex flex-col justify-between gap-2">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-accent" />
+          <div className="text-xs font-medium text-accent">
             <GlossaryTerm termKey="mae" label={`Benchmark MAE (${currency})`} />
           </div>
-          <div className="text-sm sm:text-base font-mono font-medium text-foreground tabular-nums">
+          <div className="font-sans text-xl sm:text-2xl font-semibold leading-none tracking-[-0.025em] text-foreground tabular-nums">
             {testBestMae ? (
               <AnimatedMetricValue
                 value={testBestMae.model}
@@ -227,7 +228,7 @@ export function LiveEvaluationView() {
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-1.5">
+        <div className="p-5 sm:p-6 flex flex-col justify-between gap-2">
           <div className="text-xs font-medium text-foreground-subtle">Policy &amp; Source</div>
           <div className="text-sm sm:text-base font-medium text-foreground">
             {evaluation.policyStatus ?? 'Recorded'}
