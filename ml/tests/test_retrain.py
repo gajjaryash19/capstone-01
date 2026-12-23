@@ -38,6 +38,8 @@ def test_full_retraining_frozen_comparison_and_rollback(tmp_path, monkeypatch):
     assert second["test_cutoff"] == first["prediction_cutoff"]
     assert second["history_rows"] == first["clean_rows"] + second["clean_rows"]
     assert "MAE" in second["comparison"]
+    if second["comparison"]["MAE"]["change"] > 0:
+        assert second["decision"].startswith("Candidate rejected")
     assert max(pd.to_datetime(second["fit_cutoffs"])) + pd.Timedelta(days=90) <= pd.Timestamp(second["test_cutoff"])
     assert process(source, **settings)["new_rows"] == 0
     assert len(list(output.glob("*/candidate.joblib"))) == 2
@@ -50,6 +52,7 @@ def test_full_retraining_frozen_comparison_and_rollback(tmp_path, monkeypatch):
         process(orders(tmp_path, 610, 701), **settings)
     with sqlite3.connect(output / "registry.sqlite3") as db:
         assert db.execute("SELECT count(*) FROM runs").fetchone()[0] == 2
+    assert len(list(output.glob("*/history.csv.gz"))) == 2
     assert file_hash(previous) == first["artifact_hash"]
 
 

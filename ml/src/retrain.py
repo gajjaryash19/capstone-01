@@ -210,6 +210,8 @@ def process(source, *, store_id=None, output=DEFAULT_OUTPUT, mapping=None,
         if store and mode != "independent":
             row = db.execute("SELECT report FROM runs WHERE store=? AND history=1 ORDER BY rowid DESC LIMIT 1",
                              (store,)).fetchone()
+            if not row and mode == "reconcile":
+                raise ValueError("Reconciliation requires existing store history")
             if row:
                 prior = json.loads(row[0])
                 report["parent"] = prior["dataset_id"]

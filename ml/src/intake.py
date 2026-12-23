@@ -215,7 +215,7 @@ def prepare(raw, options):
     reject("invalid_invoice", invalid)
     if "STORE_CODE" in raw:
         report["store_codes"] = int(raw.STORE_CODE.nunique())
-        if report["store_codes"] > 1 and not options.get("sharedStoreNamespace"):
+        if report["store_codes"] > 1 and options.get("sharedStoreNamespace") is not True:
             reasons.append("Multiple stores require confirmed shared IDs and business scope")
         report["multi_store_customers"] = int((raw.STORE_CODE.groupby(ids).nunique() > 1).sum())
 

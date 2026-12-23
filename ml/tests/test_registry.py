@@ -52,6 +52,8 @@ def test_validation_and_dry_run_do_not_accept_history(tmp_path):
 
 
 def test_confirmed_complete_correction_replaces_entire_invoice_and_preserves_parent(tmp_path):
+    with pytest.raises(ValueError, match="existing store history"):
+        submit(tmp_path, [(1, 10)], store_id="A", mode="reconcile")
     parent = submit(tmp_path, [(1, 10), (1, 10), (2, -1)], store_id="A")
     changes = [(1, 11), (2, -1), (3, 5)]
     update = submit(tmp_path, changes, store_id="A", mode="reconcile")
