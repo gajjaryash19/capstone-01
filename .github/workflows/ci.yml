@@ -170,6 +170,7 @@ jobs:
           done
           docker tag vyora-frontend:ci vyoraci-web
           docker compose up --no-build --wait --wait-timeout 150 web worker
+          python3 scripts/deploy_smoke.py --base-url http://127.0.0.1:8000 --expect-docs-disabled --web-origin http://127.0.0.1:8080
           worker_host=$(docker compose exec -T worker hostname)
           docker compose exec -T api python - "$worker_host" < scripts/worker_smoke.py
           docker compose exec -T api python - "$worker_host" "Second shop" < scripts/worker_smoke.py
