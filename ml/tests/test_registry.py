@@ -49,3 +49,21 @@ def test_validation_and_dry_run_do_not_accept_history(tmp_path):
     df.to_csv(path, index=False)
     with pytest.raises(ValueError, match="fingerprint"):
         submit(tmp_path, [(2, 3)], store_id="A")
+
+
+def test_confirmed_complete_correction_replaces_entire_invoice_and_preserves_parent(tmp_path):
+    parent = submit(tmp_path, [(1, 10), (1, 10), (2, -1)], store_id="A")
+    changes = [(1, 11), (2, -1), (3, 5)]
+    update = submit(tmp_path, changes, store_id="A", mode="reconcile")
+    assert update["parent"] == parent["dataset_id"]
+    assert update["history_signed_revenue"] == 15 and update["history_rows"] == 3
+    assert update["corrected_invoices"] == 1 and update["replaced_rows"] == 2
+    assert update["new_invoices"] == 1 and update["overlap_lines"] == 1
+    assert submit(tmp_path, changes, store_id="A", mode="reconcile")["new_rows"] == 0
+    assert submit(tmp_path, [(4, 7)], store_id="A")["history_signed_revenue"] == 22
+    original = tmp_path / "local" / parent["dataset_id"] / "history.csv.gz"
+    assert pd.read_csv(original).line_revenue.sum() == 19
+    source = tmp_path / "collision.csv"
+    source.write_text("CustomerID,Invoice,Date,Revenue,Currency\nOther,1,20240201,1,USD\n")
+    blocked = process(source, store_id="A", mode="reconcile", output=tmp_path / "local")
+    assert blocked["classification"] == "E"

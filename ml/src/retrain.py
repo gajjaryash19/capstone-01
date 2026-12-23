@@ -33,7 +33,8 @@ def load_history(folder):
 
 
 def reconcile(clean, previous, report):
-    report.update(overlap_lines=0, overlapping_dates=False, shared_customers=0)
+    report.update(overlap_lines=0, overlapping_dates=False, shared_customers=0,
+                  replaced_rows=0, corrected_invoices=0)
     if previous is None or clean.empty:
         return clean
     report["overlapping_dates"] = bool(
@@ -42,11 +43,29 @@ def reconcile(clean, previous, report):
     )
     report["shared_customers"] = int(clean.loc[clean.customer_id.isin(previous.customer_id), "customer_id"].nunique())
     overlap = clean.invoice.isin(previous.invoice)
+    report["new_invoices"] = int(clean.loc[~overlap, "invoice"].nunique())
+    report["incoming_mean_line"] = float(clean.line_revenue.mean())
+    report["previous_mean_line"] = float(previous.line_revenue.mean())
+    report["incoming_refund_share"] = float((clean.line_revenue < 0).mean())
+    report["previous_refund_share"] = float((previous.line_revenue < 0).mean())
     if overlap.any():
         old = previous[previous.invoice.isin(clean.invoice)]
-        if fingerprint(old) != fingerprint(clean.loc[overlap]):
-            report["blockers"].append("Conflicting or partial invoices. Supply a reconciled independent snapshot.")
-            return clean.iloc[:0]
+        incoming = clean.loc[overlap]
+        if fingerprint(old) != fingerprint(incoming):
+            keys = ["invoice", "customer_id", "invoice_date"]
+            same_keys = fingerprint(old[keys].drop_duplicates()) == fingerprint(incoming[keys].drop_duplicates())
+            if report["mode"] != "reconcile" or not same_keys or report["rejected_rows"]:
+                report["blockers"].append("Conflicting invoices require confirmed full replacements with stable keys")
+                report["new_invoices"] = 0
+                return clean.iloc[:0]
+            # Compare line multisets, including multiplicity, before replacing a whole invoice.
+            counts = old.value_counts(sort=False).sub(incoming.value_counts(sort=False), fill_value=0)
+            changed = counts[counts != 0].index.get_level_values("invoice").unique()
+            report["corrected_invoices"] = len(changed)
+            replace = previous.invoice.isin(changed)
+            report["replaced_rows"] = int(replace.sum())
+            previous = previous.loc[~replace]
+            overlap &= ~clean.invoice.isin(changed)
         report["overlap_lines"] = int(overlap.sum())
     return pd.concat([previous, clean.loc[~overlap]], ignore_index=True)
 
@@ -142,8 +161,10 @@ def process(source, *, store_id=None, output=DEFAULT_OUTPUT, mapping=None,
     digest = file_hash(source)
     # An unnamed source can never append to another file.
     store = store_id.strip() if store_id else ""
-    if mode not in ("auto", "independent"):
-        raise ValueError("Expected auto or independent mode")
+    if mode not in ("auto", "independent", "reconcile"):
+        raise ValueError("Expected auto, independent or reconcile mode")
+    if mode == "reconcile" and not store:
+        raise ValueError("Reconciliation requires an explicit store ID")
     config = json.dumps([VERSION, POLICY_VERSION, options, mode, validate_only], sort_keys=True)
     registry = output / "registry.sqlite3"
     if not dry_run:
@@ -186,7 +207,7 @@ def process(source, *, store_id=None, output=DEFAULT_OUTPUT, mapping=None,
                       mode=mode, dry_run=dry_run, validate_only=validate_only, trained=False)
         previous = None
         prior = None
-        if store and mode == "auto":
+        if store and mode != "independent":
             row = db.execute("SELECT report FROM runs WHERE store=? AND history=1 ORDER BY rowid DESC LIMIT 1",
                              (store,)).fetchone()
             if row:
@@ -205,10 +226,9 @@ def process(source, *, store_id=None, output=DEFAULT_OUTPUT, mapping=None,
         classification = assess(history, report)
         report.update(classification=classification, decision="Excluded from training. Existing model retained.")
         if classification != "E":
-            report["new_rows"] = len(history) - report["previous_rows"]
-            report["new_invoices"] = int(history.invoice.nunique()) - (
-                int(previous.invoice.nunique()) if previous is not None else 0
-            )
+            report["new_rows"] = len(clean) - report["overlap_lines"]
+            if previous is None:
+                report["new_invoices"] = int(history.invoice.nunique())
             report["history_hash"] = fingerprint(history)
         if dry_run:
             return report
@@ -227,7 +247,7 @@ def process(source, *, store_id=None, output=DEFAULT_OUTPUT, mapping=None,
                 report["decision"] = "Validation only. No history or model changed."
             write_report(folder, report)
             db.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?)",
-                       (run_id, *args, digest, normalized, int(register and mode == "auto"),
+                       (run_id, *args, digest, normalized, int(register and mode != "independent"),
                         int(report["trained"]), json.dumps(report, allow_nan=False, default=str)))
             folder.rename(output / run_id)
         db.commit()
@@ -239,7 +259,7 @@ def main():
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--mapping", type=Path)
     parser.add_argument("--store-id")
-    parser.add_argument("--mode", choices=("auto", "independent"), default="auto")
+    parser.add_argument("--mode", choices=("auto", "independent", "reconcile"), default="auto")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--validate-only", action="store_true")
     parser.add_argument("--compare", action="store_true")
