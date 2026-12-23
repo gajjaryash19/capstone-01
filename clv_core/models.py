@@ -592,6 +592,7 @@ def train_and_predict_clv(
     horizon_days: int = HORIZON_DAYS,
     *,
     stage_callback: Optional[Callable[[str], None]] = None,
+    holdout_callback: Optional[Callable[[pd.DataFrame, pd.DataFrame, pd.Series], None]] = None,
 ) -> Tuple[pd.DataFrame, pd.Series, List[Dict[str, Any]], Dict[str, Any]]:
     """
     Train an out-of-time RandomForest CLV model with temporal tuning, classic/linear benchmarks,
@@ -679,6 +680,9 @@ def train_and_predict_clv(
                 test_model, test_df, residual_scale=cal_residual
             )
             actual_test = test_df[TARGET_COLUMN]
+            if holdout_callback is not None:
+                # Offline comparisons must use these predictions, before the final refit.
+                holdout_callback(trainval_df, test_df, test_point)
             interval_coverage = round(
                 float(((actual_test >= test_low) & (actual_test <= test_high)).mean()), 4
             )

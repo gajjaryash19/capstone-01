@@ -302,6 +302,7 @@ def clean_csv_transactions(
     *,
     date_format: DateFormatOption = "auto",
     decimal_separator: DecimalSeparatorOption = ".",
+    preserve_repeated_lines: bool = False,
 ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
     """Apply the shared cleaning policy to a mapped user CSV dataframe."""
     work, dropped_missing_customer, dropped_invalid_date, dropped_invalid_amount = (
@@ -328,7 +329,7 @@ def clean_csv_transactions(
 
     dup_subset = ["customer_id", "invoice", "invoice_date", "line_revenue"]
     dup_mask = clean.duplicated(subset=dup_subset, keep="first")
-    dup_count = int(dup_mask.sum())
+    dup_count = 0 if preserve_repeated_lines else int(dup_mask.sum())
     if dup_count > 0:
         clean = clean.loc[~dup_mask].copy()
 

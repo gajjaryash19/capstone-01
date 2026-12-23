@@ -2,6 +2,7 @@ from datetime import date, timedelta
 
 import pytest
 
+from backend.app.core.config import settings
 from backend.app.services.csv_upload_service import preview_csv
 from backend.tests.test_backend_contract import backend_db  # noqa: F401
 
@@ -64,7 +65,8 @@ def test_csv_preview_suggests_mapping_and_rejects_empty(backend_db):
     assert empty_res.status_code == 422
 
 
-def test_csv_analyze_long_history_trains_rf_and_populates_all_endpoints(backend_db):
+def test_csv_analyze_long_history_trains_rf_and_populates_all_endpoints(backend_db, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "model_artifacts_dir", str(tmp_path))
     client, _ = backend_db
     csv_text = _generate_long_history_csv()
 
@@ -95,6 +97,7 @@ def test_csv_analyze_long_history_trains_rf_and_populates_all_endpoints(backend_
     assert job["status"] == "completed"
     assert job["customersProcessed"] == 36
     assert job["evaluationMode"] == "out_of_time_rf"
+    assert len(list(tmp_path.glob("*/*.joblib"))) == 1
 
     summary = client.get("/api/v1/summary").json()
     assert summary["currency"] == "USD"
