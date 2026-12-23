@@ -58,10 +58,10 @@
 
   /* Typography Scale & Font Families (Display / UI Sans / Telemetry Mono) */
   --font-display:
-    'Bricolage Grotesque', 'Display Fallback', -apple-system, BlinkMacSystemFont, sans-serif;
+    'Vercetti Regular', 'Display Fallback', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans:
-    'Inter', 'Inter Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', 'JetBrains Mono Fallback', ui-monospace, SFMono-Regular, monospace;
+    'Satoshi', 'Satoshi Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, SFMono-Regular, monospace;
 
   /* Redesigned Border Radii */
   --radius-xs: 0.25rem;
