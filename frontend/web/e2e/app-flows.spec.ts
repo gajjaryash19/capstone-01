@@ -627,7 +627,7 @@ test.describe('Vyora E2E core deployment and user flows', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/')
     const sandbox = page.locator('#sandbox')
-    const button = page.getByRole('button', { name: 'Try Live Sandbox' })
+    const button = page.getByRole('button', { name: 'Sandbox', exact: true })
     await expect(button).toBeVisible()
     await expect(sandbox).toHaveCount(0)
     await button.click()
@@ -685,7 +685,7 @@ test.describe('Vyora E2E core deployment and user flows', () => {
 
     // Scroll to #why-vyora at 1366x768 and confirm unclipped visibility + horizontal overflow check
     await page.locator('#why-vyora').scrollIntoViewIfNeeded()
-    await expect(page.getByText('High-Return Outlier Account')).toBeVisible()
+    await expect(page.getByText('Seasonal bulk buyer')).toBeVisible()
     await assertFitsViewport('/ at 1366x768')
 
     // 2. Test mobile 375px + tablet 768px + desktop 1440px + 200% zoom (720px CSS px) with prefers-reduced-motion

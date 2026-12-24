@@ -359,19 +359,23 @@ export function AppHeader({
             ref={lookupTriggerRef}
             type="button"
             onClick={() => setLookupOpen(true)}
-            aria-label="Open workspace lookup"
+            aria-label="Search workspace"
             className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-2.5 sm:px-3 py-1 min-h-8.5 text-xs text-foreground-muted hover-fine:hover:border-border-strong hover-fine:hover:text-foreground transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="hidden md:inline">Search</span>
-            <kbd className="hidden md:inline font-mono text-xs text-foreground-subtle">/</kbd>
+            <kbd
+              aria-hidden="true"
+              className="hidden md:inline font-mono text-xs text-foreground-subtle"
+            >
+              /
+            </kbd>
           </button>
         </SimpleTooltip>
 
         {user ? (
           <DropdownMenu>
             <DropdownMenuTrigger
-              aria-label={`Account menu for ${rawDisplayName}`}
               aria-describedby="account-menu-description"
               className="flex items-center gap-2 rounded-full border border-border bg-surface p-1 min-h-9 min-w-9 md:pr-3 text-xs text-foreground hover:border-border-strong transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -381,10 +385,10 @@ export function AppHeader({
               <span className="text-xs font-medium max-w-30 truncate hidden md:inline">
                 {rawDisplayName}
               </span>
-              <span id="account-menu-description" className="sr-only">
-                Account menu
-              </span>
             </DropdownMenuTrigger>
+            <span id="account-menu-description" className="sr-only">
+              Account menu
+            </span>
 
             <DropdownMenuContent
               align="end"

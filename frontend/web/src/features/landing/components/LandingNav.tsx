@@ -488,7 +488,10 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                           >
                             {link.label}
                           </span>
-                          <span className="text-xs tabular-nums text-foreground-subtle">
+                          <span
+                            aria-hidden="true"
+                            className="text-xs tabular-nums text-foreground-subtle"
+                          >
                             0{idx + 1}
                           </span>
                         </m.a>
