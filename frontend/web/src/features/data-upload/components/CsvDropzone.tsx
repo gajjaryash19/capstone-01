@@ -51,10 +51,10 @@ export function CsvDropzone({
           )}
         </div>
         <p className="text-sm font-medium text-foreground">
-          {loadedFilename ? `Loaded: ${loadedFilename}` : 'Drop a transaction CSV file here'}
+          {loadedFilename ? `Loaded: ${loadedFilename}` : 'Drop an orders CSV file here'}
         </p>
         <p className="mt-1.5 text-xs text-foreground-muted max-w-lg text-pretty">
-          Needs customer ID, transaction date, and amount (or quantity + unit price). Up to 20 MB.
+          Needs customer ID, order date, and total (or quantity + price). Up to 20 MB.
         </p>
         <input
           id="csv-file-input"

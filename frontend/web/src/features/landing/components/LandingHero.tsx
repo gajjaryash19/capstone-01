@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import {
   m,
   useMotionValue,
@@ -23,20 +23,18 @@ export interface LandingHeroProps {
 }
 
 const HERO_ROTATING_TEXTS = [
-  'every customer.',
-  'repeat buyers.',
-  'future orders.',
-  'every cohort.',
+  'next 90-day revenue.',
+  'who comes back next.',
+  'net spend, not gross.',
+  'your strongest buyers.',
 ] as const
 
-const RISE_EASE = 'cubic-bezier(0.23, 1, 0.32, 1)'
-const RULE_EASE = 'cubic-bezier(0.77, 0, 0.175, 1)'
+const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)'
+const EASE_RULE = 'cubic-bezier(0.77, 0, 0.175, 1)'
 
 /**
- * Clean, symmetrically grounded editorial hero.
- * Aligns flush left with the navbar wordmark and page grid, uses a synchronous
- * baseline mask reveal (never clips the outer frame), and pairs quiet DotGrid
- * parallax with a spring-magnetic primary action.
+ * Reactive DotGrid Hero — Vyora's spring-coupled WebGL2 dot lattice reacting to
+ * cursor proximity and click shockwaves behind bottom-left Vercetti Regular display type.
  */
 export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProps) {
   const sectionRef = useRef<HTMLElement>(null)
@@ -58,14 +56,31 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
     return () => window.cancelAnimationFrame(rafId)
   }, [isRevealed, skipIntro])
 
-  // Exit depth-recede: hero pulls gently back and dims as #why-vyora glides cleanly over it
-  const { scrollYProgress } = useScroll({
+  // Exit depth-recede + opposing typographic separation on scroll
+  const { scrollYProgress: exitProgress } = useScroll({
     target: sectionRef,
     offset: ['end end', 'end start'],
   })
-  const exitScale = useTransform(scrollYProgress, [0, 1], [1, shouldReduceMotion ? 1 : 0.955])
-  const exitY = useTransform(scrollYProgress, [0, 1], ['0%', shouldReduceMotion ? '0%' : '12%'])
-  const exitScrim = useTransform(scrollYProgress, [0, 1], [0, shouldReduceMotion ? 0 : 1])
+  const { scrollYProgress: heroScroll } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  })
+  const exitScale = useTransform(exitProgress, [0, 1], [1, shouldReduceMotion ? 1 : 0.955])
+  const exitY = useTransform(exitProgress, [0, 1], ['0%', shouldReduceMotion ? '0%' : '12%'])
+  const exitScrim = useTransform(exitProgress, [0, 1], [0, shouldReduceMotion ? 0 : 1])
+  const lineOneX = useTransform(heroScroll, [0, 1], [0, shouldReduceMotion ? 0 : -32])
+  const lineTwoX = useTransform(heroScroll, [0, 1], [0, shouldReduceMotion ? 0 : 32])
+  const typeLiftY = useTransform(heroScroll, [0, 1], [0, shouldReduceMotion ? 0 : -28])
+
+  // Subtle 3D optical tilt reacting smoothly to mouse position over the living field
+  const rawTiltX = useMotionValue(0)
+  const rawTiltY = useMotionValue(0)
+  const rawShiftX = useMotionValue(0)
+  const rawShiftY = useMotionValue(0)
+  const tiltX = useSpring(rawTiltX, { stiffness: 120, damping: 24, mass: 0.6 })
+  const tiltY = useSpring(rawTiltY, { stiffness: 120, damping: 24, mass: 0.6 })
+  const shiftX = useSpring(rawShiftX, { stiffness: 120, damping: 24, mass: 0.6 })
+  const shiftY = useSpring(rawShiftY, { stiffness: 120, damping: 24, mass: 0.6 })
 
   // Spring-magnetic primary CTA
   const ctaX = useMotionValue(0)
@@ -99,6 +114,34 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
       window.removeEventListener('scroll', onScroll)
     }
   }, [])
+
+  useEffect(() => {
+    const section = sectionRef.current
+    if (!section || shouldReduceMotion || isTouchOrMobileDevice()) return
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType && e.pointerType !== 'mouse') return
+      const nx = e.clientX / Math.max(1, window.innerWidth) - 0.5
+      const ny = e.clientY / Math.max(1, window.innerHeight) - 0.5
+      rawTiltY.set(nx * 5.2)
+      rawTiltX.set(-ny * 4.4)
+      rawShiftX.set(nx * 12)
+      rawShiftY.set(ny * 8)
+    }
+    const onLeave = () => {
+      rawTiltX.set(0)
+      rawTiltY.set(0)
+      rawShiftX.set(0)
+      rawShiftY.set(0)
+    }
+
+    section.addEventListener('pointermove', onMove, { passive: true })
+    section.addEventListener('pointerleave', onLeave)
+    return () => {
+      section.removeEventListener('pointermove', onMove)
+      section.removeEventListener('pointerleave', onLeave)
+    }
+  }, [rawTiltX, rawTiltY, rawShiftX, rawShiftY, shouldReduceMotion])
 
   useEffect(() => {
     const cta = ctaRef.current
@@ -142,6 +185,7 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
   }, [ctaX, ctaY, shouldReduceMotion])
 
   const appTarget = user ? '/app' : '/login'
+  const isVisible = entered || skipIntro
 
   const prefetchAppEntry = () => {
     if (user) {
@@ -153,32 +197,30 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
     }
   }
 
-  const isVisible = entered || skipIntro
-
   const riseStyle = (delayMs: number) =>
     skipIntro
       ? undefined
       : {
           opacity: isVisible ? 1 : 0,
-          transform: isVisible ? 'translate3d(0, 0%, 0)' : 'translate3d(0, 100%, 0)',
-          transition: `transform 760ms ${RISE_EASE} ${delayMs}ms, opacity 520ms ${RISE_EASE} ${delayMs}ms`,
+          transform: isVisible ? 'translate3d(0, 0%, 0)' : 'translate3d(0, 108%, 0)',
+          transition: `transform 840ms ${EASE_OUT} ${delayMs}ms, opacity 540ms ${EASE_OUT} ${delayMs}ms`,
         }
 
-  const fadeStyle = (delayMs: number) =>
+  const settleStyle = (delayMs: number) =>
     skipIntro
       ? undefined
       : {
           opacity: isVisible ? 1 : 0,
-          transform: isVisible ? 'translate3d(0, 0px, 0)' : 'translate3d(0, 16px, 0)',
-          transition: `opacity 580ms ${RISE_EASE} ${delayMs}ms, transform 580ms ${RISE_EASE} ${delayMs}ms`,
+          transform: isVisible ? 'translate3d(0, 0px, 0)' : 'translate3d(0, 14px, 0)',
+          transition: `opacity 640ms ${EASE_OUT} ${delayMs}ms, transform 640ms ${EASE_OUT} ${delayMs}ms`,
         }
 
   return (
     <section
       id="hero-stage"
       ref={sectionRef}
-      aria-label="Customer lifetime value overview"
-      className="relative z-0 min-h-[88svh] sm:min-h-[92svh] flex flex-col bg-background overflow-hidden"
+      aria-label="Vyora 90-day customer revenue forecasting"
+      className="relative z-0 min-h-svh flex flex-col bg-background overflow-hidden"
     >
       <m.div
         style={
@@ -186,9 +228,9 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
             ? undefined
             : { scale: exitScale, y: exitY, transformOrigin: 'center bottom' }
         }
-        className="relative flex flex-1 flex-col pt-24 sm:pt-28 pb-10 sm:pb-12 bg-background will-change-transform"
+        className="relative flex flex-1 flex-col bg-background will-change-transform"
       >
-        {/* Subtle Full-Bleed WebGL DotGrid Field */}
+        {/* Full-Bleed Reactive DotGrid Field (cursor wakes + click shockwaves, calm at rest) */}
         <div className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
           <div
             style={
@@ -197,70 +239,110 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
                 : {
                     opacity: isVisible ? 1 : 0,
                     transform: isVisible ? 'scale(1)' : 'scale(1.03)',
-                    transition: `opacity 900ms ${RISE_EASE}, transform 950ms ${RISE_EASE}`,
+                    transition: `opacity 980ms ${EASE_OUT}, transform 1100ms ${EASE_OUT}`,
                   }
             }
             className="h-full w-full"
           >
             <DotGrid
-              baseColor={isDark ? '#4a4a55' : '#b6b5ae'}
+              baseColor={isDark ? '#4d4d59' : '#b2b1aa'}
               activeColor={isDark ? '#a4b7ff' : '#3350c4'}
-              dotSize={3.25}
-              gap={28}
-              proximity={156}
-              strength={0.9}
-              bounce={0.58}
-              tension={0.4}
-              returnDuration={0.8}
-              shockRadius={300}
-              shockStrength={5}
-              swell={0.8}
-              stretch={0.42}
-              glow={isDark ? 0.42 : 0.32}
+              dotSize={3.6}
+              gap={26}
+              proximity={200}
+              strength={1.25}
+              bounce={0.68}
+              tension={0.56}
+              returnDuration={0.85}
+              shockRadius={380}
+              shockStrength={6.5}
+              swell={1.08}
+              stretch={0.62}
+              glow={isDark ? 0.6 : 0.44}
               fade={0.28}
-              opacity={isDark ? 0.52 : 0.48}
-              dpr={1.25}
+              opacity={isDark ? 0.68 : 0.6}
+              dpr={1.5}
               intro={!shouldReduceMotion}
               paused={!isRevealed || isHeroCovered}
               onReady={onFieldReady}
             />
           </div>
+
+          {/* Soft bottom-left clarity halo so flush-left typography pops over the calm dot field */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_62%_42%_at_30%_70%,color-mix(in_srgb,var(--background)_82%,transparent)_0%,transparent_100%)]" />
         </div>
 
-        {/* Flush-Left Swiss Poster Grid — Monumental Scale, Zero Extra Elements */}
-        <div className="relative z-10 flex flex-1 flex-col justify-between mx-auto w-full max-w-350 px-6 sm:px-10 lg:px-14">
-          <div className="my-auto py-8 sm:py-12">
-            <h1 className="font-display text-[clamp(3.35rem,8.4vw,7.8rem)] leading-[0.94] tracking-[-0.048em] text-foreground max-w-6xl">
-              <span className="sr-only">
-                Know the value of every customer, repeat buyers, future orders, and every cohort.
-              </span>
-              <span className="block overflow-hidden pb-[0.06em]" aria-hidden="true">
-                <span style={riseStyle(80)} className="block will-change-transform">
-                  Know the value of
-                </span>
-              </span>
-              <span className="block overflow-hidden pb-[0.08em]" aria-hidden="true">
-                <span style={riseStyle(170)} className="block will-change-transform">
-                  <RotatingText
-                    texts={HERO_ROTATING_TEXTS}
-                    effect="slide"
-                    direction="up"
-                    splitBy="words"
-                    staggerFrom="first"
-                    staggerDuration={0.045}
-                    splitLevelClassName="overflow-hidden py-1 -my-1"
-                    mainClassName="w-full justify-start font-display tracking-[-0.048em] text-accent"
-                    rotationInterval={2800}
-                    pauseOnHover
-                    auto={!shouldReduceMotion && !isHeroCovered}
-                  />
-                </span>
-              </span>
-            </h1>
-          </div>
+        {/* Main Frame */}
+        <div className="relative z-10 flex flex-1 flex-col justify-between mx-auto w-full max-w-350 px-6 sm:px-10 lg:px-14 pt-24 sm:pt-28 pb-9 sm:pb-12 pointer-events-none">
+          <div className="h-4 sm:h-6" aria-hidden="true" />
 
-          {/* Clean Two-End Bottom Rail */}
-          <div className="relative pt-7 sm:pt-9">
+          {/* Floating 3D-Responsive Monumental Typography */}
+          <m.div
+            style={
+              shouldReduceMotion
+                ? undefined
+                : {
+                    y: typeLiftY,
+                    perspective: 1200,
+                  }
+            }
+            className="mt-auto pt-8 pb-7 sm:pb-9 lg:pb-11 will-change-transform"
+          >
+            <m.div
+              style={
+                shouldReduceMotion
+                  ? undefined
+                  : {
+                      rotateX: tiltX,
+                      rotateY: tiltY,
+                      x: shiftX,
+                      y: shiftY,
+                      transformStyle: 'preserve-3d',
+                    }
+              }
+              className="will-change-transform"
+            >
+              <h1 className="font-display text-left text-[clamp(2.85rem,7.2vw,6.9rem)] leading-[0.98] tracking-[-0.048em] text-foreground">
+                <span className="sr-only">
+                  Forecast next 90-day revenue, who comes back next, net spend not gross, and your
+                  strongest buyers.
+                </span>
+                <m.span
+                  style={shouldReduceMotion ? undefined : { x: lineOneX }}
+                  className="block overflow-hidden pb-[0.06em] will-change-transform"
+                  aria-hidden="true"
+                >
+                  <span style={riseStyle(120)} className="block will-change-transform">
+                    Forecast
+                  </span>
+                </m.span>
+                <m.span
+                  style={shouldReduceMotion ? undefined : { x: lineTwoX }}
+                  className="block overflow-hidden pt-[0.04em] pb-[0.26em] -mb-[0.18em] will-change-transform"
+                  aria-hidden="true"
+                >
+                  <span style={riseStyle(210)} className="block will-change-transform">
+                    <RotatingText
+                      texts={HERO_ROTATING_TEXTS}
+                      effect="slide"
+                      direction="up"
+                      splitBy="words"
+                      staggerFrom="first"
+                      staggerDuration={0.038}
+                      splitLevelClassName="overflow-hidden pt-[0.06em] -mt-[0.06em] pb-[0.24em] -mb-[0.24em]"
+                      mainClassName="w-full justify-start font-display tracking-[-0.048em] text-accent"
+                      rotationInterval={3200}
+                      pauseOnHover
+                      auto={!shouldReduceMotion && !isHeroCovered}
+                    />
+                  </span>
+                </m.span>
+              </h1>
+            </m.div>
+          </m.div>
+
+          {/* Clean 2-End Floor Rail */}
+          <div className="relative pt-6 sm:pt-7 pointer-events-auto">
             <span
               aria-hidden="true"
               style={
@@ -268,42 +350,37 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
                   ? undefined
                   : {
                       transform: isVisible ? 'scaleX(1)' : 'scaleX(0)',
-                      transition: `transform 780ms ${RULE_EASE} 220ms`,
+                      transition: `transform 820ms ${EASE_RULE} 300ms`,
                     }
               }
-              className="absolute inset-x-0 top-0 h-px origin-left bg-border-strong/80 will-change-transform"
+              className="absolute inset-x-0 top-0 h-px origin-center bg-border-strong/75 will-change-transform"
             />
 
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 lg:gap-12">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-12">
               <p
-                style={fadeStyle(300)}
-                className="max-w-md text-base sm:text-lg leading-[1.6] text-foreground-muted text-pretty"
+                style={settleStyle(420)}
+                className="max-w-md text-sm sm:text-base leading-[1.55] text-foreground-muted text-pretty text-center lg:text-left mx-auto lg:mx-0"
               >
-                Forecast next 90-day customer revenue with returns included, checked honestly
-                against past orders.
+                Next 90-day customer revenue with returns subtracted, checked against past orders.
               </p>
 
               <div
-                style={fadeStyle(380)}
-                className="flex flex-wrap items-center gap-6 sm:gap-8 lg:justify-end"
+                style={settleStyle(460)}
+                className="flex flex-wrap items-center justify-center lg:justify-end gap-6"
               >
                 <button
                   type="button"
-                  data-cursor-label="Scroll"
+                  data-cursor-label="Preview"
                   onClick={() => scrollTo('#sandbox', { offset: -24 })}
-                  className="group relative inline-flex h-11 items-center gap-2 text-sm text-foreground-muted transition-colors duration-200 hover-fine:hover:text-foreground cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
+                  className="group relative inline-flex h-10 items-center text-sm text-foreground-muted transition-colors duration-200 hover-fine:hover:text-foreground cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
                 >
                   <span className="relative">
-                    Try Live Sandbox
+                    Sandbox
                     <span
                       aria-hidden="true"
                       className="pointer-events-none absolute -bottom-1 inset-x-0 h-px origin-left scale-x-0 bg-accent transition-transform duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:scale-x-100"
                     />
                   </span>
-                  <ArrowDown
-                    className="h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:translate-y-0.5"
-                    aria-hidden="true"
-                  />
                 </button>
 
                 <m.div style={{ x: springCtaX, y: springCtaY }} className="will-change-transform">

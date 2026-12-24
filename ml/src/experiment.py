@@ -93,7 +93,6 @@ def train_candidate(history, report, folder, prior, compare):
             report["additional_benchmarks"] = {
                 name: scores(actual, forecasts)
                 for name, forecasts in predict_model_candidates(candidates, test).items()
-                if name != MODEL_NAME
             }
             matched_forecast(prior, history, folder, test, predicted, report)
 

@@ -113,7 +113,7 @@ function CustomerFilterBarComponent({
             Showing{' '}
             <strong className="text-foreground font-semibold">{formatNumber(totalFiltered)}</strong>{' '}
             of <strong className="text-foreground font-semibold">{formatNumber(totalAll)}</strong>{' '}
-            accounts
+            customers
           </span>
           {hasActiveFilters && (
             <Button
@@ -146,7 +146,7 @@ function CustomerFilterBarComponent({
             className="h-9 w-full sm:w-auto rounded-md border border-border bg-surface-elevated/60 px-2.5 py-1 text-xs text-foreground shadow-2xs hover:border-border-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             <option value="all" className="bg-popover text-popover-foreground">
-              All Segments
+              All Groups
             </option>
             {segmentOptions.map((seg) => (
               <option key={seg} value={seg} className="bg-popover text-popover-foreground">

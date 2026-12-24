@@ -105,16 +105,16 @@ describe('EvaluationDiagnosticsSection', () => {
   it('renders evaluation diagnostics and saved model provenance', () => {
     render(<EvaluationDiagnosticsSection diagnostics={diagnostics} runs={runs} currency="USD" />)
 
-    expect(screen.getByText('Top 20% Revenue Capture')).toBeInTheDocument()
-    expect(screen.getByText('Cumulative Gains Curve')).toBeInTheDocument()
-    expect(screen.getByText('Bootstrap Statistical Check (95% CI)')).toBeInTheDocument()
-    expect(screen.getByText('Statistically significant')).toBeInTheDocument()
-    expect(screen.getByText('Inconclusive')).toBeInTheDocument()
-    expect(screen.getByText('Trained Buy Classifier vs Rule-Based Risk')).toBeInTheDocument()
+    expect(screen.getByText('Sales From Your Top 20%')).toBeInTheDocument()
+    expect(screen.getByText('How Much Sales Your Top Customers Drive')).toBeInTheDocument()
+    expect(screen.getByText('Is the Improvement Real or Just Luck?')).toBeInTheDocument()
+    expect(screen.getByText('Clear win')).toBeInTheDocument()
+    expect(screen.getByText('Too close to call')).toBeInTheDocument()
+    expect(screen.getByText('Repeat-Buyer Check: Model vs. Simple Rules')).toBeInTheDocument()
     expect(screen.getByText('until 2024-03-31')).toBeInTheDocument()
-    expect(screen.getByText('Prior 90d MAE')).toBeInTheDocument()
-    expect(screen.getByText('Temporal Holdout Windows')).toBeInTheDocument()
-    expect(screen.getByText('Saved Model Run History')).toBeInTheDocument()
+    expect(screen.getByText('Last 90d Miss')).toBeInTheDocument()
+    expect(screen.getByText('Checks on Past 90-Day Periods')).toBeInTheDocument()
+    expect(screen.getByText('Past Forecast Runs')).toBeInTheDocument()
     expect(screen.getByText('run-001')).toBeInTheDocument()
   })
 
@@ -142,12 +142,12 @@ describe('EvaluationDiagnosticsSection', () => {
     )
 
     expect(
-      screen.getByText('Needs positive holdout sales to compute cumulative capture.'),
+      screen.getByText('Needs positive test sales to calculate this share.'),
     ).toBeInTheDocument()
     expect(screen.getAllByText('—')).toHaveLength(3)
     expect(
       container.querySelector(
-        '[aria-label="Cumulative gains chart showing future sales capture by customer decile"]',
+        '[aria-label="Chart showing share of future sales reached by top customer groups"]',
       ),
     ).not.toBeInTheDocument()
   })

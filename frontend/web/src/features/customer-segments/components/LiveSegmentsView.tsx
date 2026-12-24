@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { m, useReducedMotion } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
 import { analyticsService } from '@/services/analytics'
 import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
@@ -23,6 +24,7 @@ import {
 } from '@/components/ui/Table'
 import { formatCurrency, formatNumber, formatPercent } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import { DURATION, EASINGS } from '@/styles/motion'
 
 const SegmentShareChart = lazy(() =>
   import('./SegmentShareChart').then((m) => ({
@@ -46,6 +48,7 @@ const RISK_PRIORITY: Record<string, number> = {
 export function LiveSegmentsView() {
   const navigate = useNavigate()
   const datasetId = useActiveDatasetId()
+  const shouldReduceMotion = useReducedMotion()
   const summaryQuery = useQuery({
     queryKey: datasetId ? ['analytics', 'summary', datasetId] : ['analytics', 'summary'],
     queryFn: () => analyticsService.getSummary('all', datasetId),
@@ -109,11 +112,16 @@ export function LiveSegmentsView() {
   }
 
   return (
-    <div className="space-y-6 min-w-0">
+    <m.div
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: shouldReduceMotion ? 0 : DURATION.normal, ease: EASINGS.out }}
+      className="space-y-6 min-w-0"
+    >
       <PageHeader
         title="Segments"
-        description="Customers grouped by recency, repeat orders, and net spend."
-        badge={<Badge variant="neutral">{segments.length} Segments</Badge>}
+        description="Customers grouped by how recently they bought, how often, and how much they spent."
+        badge={<Badge variant="neutral">{segments.length} Groups</Badge>}
       />
 
       <ConfidenceQualityBadges
@@ -127,34 +135,32 @@ export function LiveSegmentsView() {
           {/* 3-Metric Top Cohort Summary Strip */}
           <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border/80 rounded-2xl border border-border/85 bg-card shadow-xs overflow-hidden">
             <div className="p-5 sm:p-6 flex flex-col justify-between gap-2.5">
-              <div className="text-xs font-medium text-foreground-subtle">
-                Total Classified Segments
-              </div>
+              <div className="text-xs font-medium text-foreground-subtle">Customer Groups</div>
               <div className="font-sans text-2xl sm:text-[1.9rem] font-semibold leading-none tracking-[-0.03em] tabular-nums text-foreground">
                 {formatNumber(segments.length)}
               </div>
               <p className="text-xs text-foreground-muted">
-                Distinct cohorts scored across {formatNumber(summary?.totalCustomers)} buyers
+                Groups across {formatNumber(summary?.totalCustomers)} buyers
               </p>
             </div>
 
             <div className="relative p-5 sm:p-6 flex flex-col justify-between gap-2.5">
               <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-accent" />
-              <div className="text-xs font-medium text-accent">Top Revenue Cohort</div>
+              <div className="text-xs font-medium text-accent">Biggest Sales Group</div>
               <div className="font-sans text-2xl sm:text-[1.9rem] font-semibold leading-none tracking-[-0.03em] text-foreground truncate">
                 {topRevenueTier?.label ?? topSpendSegment?.name ?? '—'}
               </div>
               <p className="text-xs text-foreground-muted font-mono tabular-nums">
                 {topRevenueTier?.revenueShare !== null && topRevenueTier?.revenueShare !== undefined
-                  ? `${formatPercent(topRevenueTier.revenueShare)} revenue share · ${formatNumber(topRevenueTier.customerCount)} buyers`
+                  ? `${formatPercent(topRevenueTier.revenueShare)} of sales · ${formatNumber(topRevenueTier.customerCount)} buyers`
                   : topSpendSegment
-                    ? `Avg. net spend ${formatCurrency(topSpendSegment.averageSpend, currency)}`
+                    ? `Avg. past sales ${formatCurrency(topSpendSegment.averageSpend, currency)}`
                     : 'Not measured'}
               </p>
             </div>
 
             <div className="p-5 sm:p-6 flex flex-col justify-between gap-2.5">
-              <div className="text-xs font-medium text-foreground-subtle">Highest Risk Cohort</div>
+              <div className="text-xs font-medium text-foreground-subtle">Most At-Risk Group</div>
               <div className="flex items-center gap-2 min-w-0">
                 <span className="font-sans text-2xl sm:text-[1.9rem] font-semibold leading-none tracking-[-0.03em] text-foreground truncate">
                   {highestRiskSegment?.name ?? 'None flagged'}
@@ -171,8 +177,8 @@ export function LiveSegmentsView() {
               </div>
               <p className="text-xs text-foreground-muted font-mono tabular-nums">
                 {highestRiskSegment
-                  ? `${formatNumber(highestRiskSegment.customerCount)} accounts`
-                  : 'No elevated churn classification'}
+                  ? `${formatNumber(highestRiskSegment.customerCount)} customers`
+                  : 'No high-risk group found'}
               </p>
             </div>
           </div>
@@ -180,9 +186,7 @@ export function LiveSegmentsView() {
           {/* Lazy-Loaded Cohort Share Chart */}
           {hasTierChartData && (
             <Suspense
-              fallback={
-                <LoadingState message="Loading cohort comparison chart…" className="h-60" />
-              }
+              fallback={<LoadingState message="Loading group comparison chart…" className="h-60" />}
             >
               <SegmentShareChart tierDistribution={tierDistribution} currency={currency} />
             </Suspense>
@@ -193,27 +197,24 @@ export function LiveSegmentsView() {
             <Table aria-label="Source segments breakdown">
               <TableHeader className="bg-surface-elevated">
                 <TableRow className="hover:bg-transparent">
-                  <TableHead>Segment</TableHead>
+                  <TableHead>Group</TableHead>
                   <TableHead className="text-right">Customers</TableHead>
-                  <TableHead className="text-right">Population Share</TableHead>
-                  <TableHead className="text-right">Avg. Historical Net ({currency})</TableHead>
+                  <TableHead className="text-right">Share of Buyers</TableHead>
+                  <TableHead className="text-right">Avg. Past Sales ({currency})</TableHead>
                   <TableHead className="text-right">
-                    <GlossaryTerm
-                      termKey="expected_90d"
-                      label={`Avg. Expected 90d (${currency})`}
-                    />
+                    <GlossaryTerm termKey="expected_90d" label={`Avg. Next 90d (${currency})`} />
                   </TableHead>
                   <TableHead className="text-right">
-                    <GlossaryTerm termKey="p_active" label="Chance Still Buying" />
+                    <GlossaryTerm termKey="p_active" label="Likely Still Active" />
                   </TableHead>
                   <TableHead>
-                    <GlossaryTerm termKey="rule_risk" label="Risk Score" />
+                    <GlossaryTerm termKey="rule_risk" label="Risk Level" />
                   </TableHead>
-                  <TableHead className="text-right">Directory</TableHead>
+                  <TableHead className="text-right">View</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {segments.map((seg) => {
+                {segments.map((seg, idx) => {
                   const tier = tierByName.get(seg.tier)
                   const customersPath = `/app/customers?segment=${encodeURIComponent(seg.name)}`
                   const sharePct = Math.min(100, Math.max(0, tier?.customerShare ?? 0))
@@ -235,9 +236,15 @@ export function LiveSegmentsView() {
                               aria-hidden="true"
                               className="hidden sm:inline-block h-1.5 w-14 rounded-full bg-surface-hover overflow-hidden"
                             >
-                              <span
-                                className="block h-full w-full origin-left rounded-full bg-accent transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]"
-                                style={{ transform: `scaleX(${sharePct / 100})` }}
+                              <m.span
+                                initial={shouldReduceMotion ? false : { scaleX: 0 }}
+                                animate={{ scaleX: sharePct / 100 }}
+                                transition={{
+                                  duration: shouldReduceMotion ? 0 : DURATION.reveal,
+                                  delay: shouldReduceMotion ? 0 : Math.min(idx * 0.035, 0.21),
+                                  ease: EASINGS.out,
+                                }}
+                                className="block h-full w-full origin-left rounded-full bg-accent will-change-transform"
                               />
                             </span>
                             <span>{formatPercent(tier.customerShare)}</span>
@@ -288,24 +295,24 @@ export function LiveSegmentsView() {
         </>
       ) : (
         <LiveModuleEmptyState
-          title="No source segments classified"
-          description="The imported transaction snapshot does not include pre-assigned segment columns. Synthetic client-side segmentation is disabled in the live workspace."
+          title="No customer groups yet"
+          description="This file did not include customer groups. You can still browse all customers and their 90-day forecasts."
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Button asChild variant="outline" size="sm">
                 <Link to="/app/customers" onPointerEnter={() => prefetchRoute('customers')}>
-                  Browse Customer Intelligence
+                  Browse Customers
                 </Link>
               </Button>
               <Button asChild size="sm">
                 <Link to="/app/predictions" onPointerEnter={() => prefetchRoute('predictions')}>
-                  Inspect 90d Predictions
+                  See 90-Day Forecasts
                 </Link>
               </Button>
             </div>
           }
         />
       )}
-    </div>
+    </m.div>
   )
 }

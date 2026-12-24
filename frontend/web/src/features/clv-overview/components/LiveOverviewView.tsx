@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { m, useReducedMotion } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { analyticsService } from '@/services/analytics'
@@ -25,6 +26,7 @@ import { FirstTimeGuideCard } from '@/components/feedback/FirstTimeGuideCard'
 import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import { formatCurrency, formatDate, formatNumber, formatPercent } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import { DURATION, EASINGS } from '@/styles/motion'
 
 const LiveEvaluationComparisonChart = lazy(() =>
   import('./LiveEvaluationComparisonChart').then((m) => ({
@@ -40,6 +42,7 @@ const LiveTopForecastsChart = lazy(() =>
 
 export function LiveOverviewView() {
   const datasetId = useActiveDatasetId()
+  const shouldReduceMotion = useReducedMotion()
   const summaryQuery = useQuery({
     queryKey: datasetId ? ['analytics', 'summary', datasetId] : ['analytics', 'summary'],
     queryFn: () => analyticsService.getSummary('all', datasetId),
@@ -116,12 +119,12 @@ export function LiveOverviewView() {
       <div className="space-y-6">
         <PageHeader
           title="Overview"
-          description="Expected 90-day customer spend (signed net revenue) and baseline model comparisons."
+          description="Expected sales for the next 90 days (after returns), compared to simple guesses."
         />
         <FirstTimeGuideCard defaultOpen showActions />
         <EmptyState
-          title="No live analytics imported"
-          description="No customer snapshot or model predictions are present in the connected database yet. Upload an orders CSV or try the built-in sample dataset."
+          title="No store data yet"
+          description="Upload your orders file or try the sample dataset to see your 90-day sales forecast."
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Button asChild size="sm">
@@ -152,11 +155,16 @@ export function LiveOverviewView() {
   )
 
   return (
-    <div className="space-y-6 min-w-0">
+    <m.div
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: shouldReduceMotion ? 0 : DURATION.normal, ease: EASINGS.out }}
+      className="space-y-6 min-w-0"
+    >
       <div>
         <PageHeader
           title="Overview"
-          description="Expected 90-day customer revenue with returns included, checked against simple baselines."
+          description="Expected sales for the next 90 days (after returns), compared to simple guesses."
         />
         <ConfidenceQualityBadges
           totalCustomers={summary?.totalCustomers}
@@ -171,7 +179,7 @@ export function LiveOverviewView() {
           className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive"
           role="alert"
         >
-          Some live metrics could not be refreshed: {error.message}
+          Some numbers could not be refreshed: {error.message}
         </div>
       )}
 
@@ -194,22 +202,22 @@ export function LiveOverviewView() {
               />
             </div>
             <p className="text-xs text-foreground-muted">
-              Signed net forecast after cutoff {formatDate(summary?.cutoffDate)}
+              Next 90 days after {formatDate(summary?.cutoffDate)} (after returns)
             </p>
           </div>
 
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border/80">
             <div className="p-6 sm:p-7 flex flex-col justify-between gap-4">
-              <div className="text-xs font-medium text-foreground-subtle">Past Revenue (Net)</div>
+              <div className="text-xs font-medium text-foreground-subtle">
+                Past Sales (After Returns)
+              </div>
               <div className="font-sans text-2xl sm:text-[2rem] font-semibold leading-none tracking-[-0.03em] tabular-nums text-foreground">
                 <AnimatedMetricValue
                   value={summary?.historicalRevenue}
                   formatter={(v) => formatCurrency(v, currency)}
                 />
               </div>
-              <p className="text-xs text-foreground-muted">
-                All past orders with returns subtracted
-              </p>
+              <p className="text-xs text-foreground-muted">All past orders minus returns</p>
             </div>
 
             <div className="p-6 sm:p-7 flex flex-col justify-between gap-4">
@@ -222,7 +230,7 @@ export function LiveOverviewView() {
                   }
                 />
               </div>
-              <p className="text-xs text-foreground-muted">Unique buyers in this dataset</p>
+              <p className="text-xs text-foreground-muted">Total buyers in this file</p>
             </div>
           </div>
         </div>
@@ -230,7 +238,7 @@ export function LiveOverviewView() {
         {/* Quiet Secondary Analytical Ratios Rail */}
         <div className="border-t border-border/80 bg-surface-elevated/40 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border/80">
           <div className="px-6 py-4 flex items-center justify-between gap-4">
-            <span className="text-xs text-foreground-muted">Avg. Expected Spend (90d)</span>
+            <span className="text-xs text-foreground-muted">Avg. Expected Sales (90d)</span>
             <span className="font-mono text-sm font-medium tabular-nums text-foreground">
               <AnimatedMetricValue
                 value={summary?.averageClv}
@@ -239,7 +247,7 @@ export function LiveOverviewView() {
             </span>
           </div>
           <div className="px-6 py-4 flex items-center justify-between gap-4">
-            <span className="text-xs text-foreground-muted">Observed Repeat Purchase Rate</span>
+            <span className="text-xs text-foreground-muted">Repeat Buyers</span>
             <span className="font-mono text-sm font-medium tabular-nums text-foreground">
               <AnimatedMetricValue
                 value={summary?.repeatPurchaseRate}
@@ -255,9 +263,9 @@ export function LiveOverviewView() {
         <Card className="p-4 sm:p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-medium text-foreground">Cohort Value Share</h2>
+              <h2 className="text-sm font-medium text-foreground">Sales Share by Customer Group</h2>
               <p className="text-xs text-foreground-muted mt-0.5">
-                Revenue concentration versus buyer count share across active customer cohorts.
+                How much of your sales comes from each group compared to its share of buyers.
               </p>
             </div>
             <Link
@@ -265,7 +273,7 @@ export function LiveOverviewView() {
               onPointerEnter={() => prefetchRoute('segments')}
               className="group inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:text-foreground transition-colors"
             >
-              <span>Inspect Segments</span>
+              <span>See All Groups</span>
               <ArrowRight
                 className="h-3.5 w-3.5 transition-transform hover-fine:group-hover:translate-x-0.5"
                 aria-hidden="true"
@@ -273,7 +281,7 @@ export function LiveOverviewView() {
             </Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {tierDistribution.map((tier) => {
+            {tierDistribution.map((tier, idx) => {
               const revShare = Math.min(100, Math.max(0, tier.revenueShare ?? 0))
               const custShare = Math.min(100, Math.max(0, tier.customerShare ?? 0))
               return (
@@ -281,7 +289,7 @@ export function LiveOverviewView() {
                   key={tier.tier}
                   to={`/app/customers?segment=${encodeURIComponent(tier.label)}`}
                   onPointerEnter={() => prefetchRoute('customers')}
-                  className="group rounded-xl border border-border/80 bg-surface-elevated/35 p-4 space-y-2.5 transition-[border-color,background-color] duration-150 hover-fine:hover:border-accent/50 hover-fine:hover:bg-surface-hover/50 outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="group rounded-xl border border-border/80 bg-surface-elevated/35 p-4 space-y-2.5 transition-[border-color,background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:border-accent/50 hover-fine:hover:bg-surface-hover/50 active:scale-[0.985] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-medium text-foreground truncate">{tier.label}</span>
@@ -291,14 +299,20 @@ export function LiveOverviewView() {
                   </div>
                   <div className="space-y-1.5">
                     <div className="h-1.5 w-full rounded-full bg-surface-hover overflow-hidden">
-                      <div
-                        className="h-full w-full origin-left rounded-full bg-accent transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] will-change-transform"
-                        style={{ transform: `scaleX(${revShare / 100})` }}
+                      <m.div
+                        initial={shouldReduceMotion ? false : { scaleX: 0 }}
+                        animate={{ scaleX: revShare / 100 }}
+                        transition={{
+                          duration: shouldReduceMotion ? 0 : DURATION.reveal,
+                          delay: shouldReduceMotion ? 0 : Math.min(idx * 0.04, 0.24),
+                          ease: EASINGS.out,
+                        }}
+                        className="h-full w-full origin-left rounded-full bg-accent will-change-transform"
                       />
                     </div>
                     <div className="flex items-center justify-between font-mono text-xs tabular-nums text-foreground-muted">
-                      <span>Rev {formatPercent(tier.revenueShare)}</span>
-                      <span>Pop {formatPercent(custShare)}</span>
+                      <span>Sales {formatPercent(tier.revenueShare)}</span>
+                      <span>Buyers {formatPercent(custShare)}</span>
                     </div>
                   </div>
                 </Link>
@@ -334,13 +348,13 @@ export function LiveOverviewView() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <Card className="lg:col-span-7 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
-            <h2 className="text-sm font-medium text-foreground">Active Model Run</h2>
+            <h2 className="text-sm font-medium text-foreground">Current Forecast Setup</h2>
             <Link
               to="/app/evaluation"
               onPointerEnter={() => prefetchRoute('evaluation')}
               className="group inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:text-foreground transition-colors"
             >
-              <span>Full Model Evaluation</span>
+              <span>See Accuracy Check</span>
               <ArrowRight
                 className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                 aria-hidden="true"
@@ -358,46 +372,46 @@ export function LiveOverviewView() {
               </div>
               <div>
                 <dt className="text-foreground-subtle">
-                  <GlossaryTerm termKey="cutoff_date" label="Cutoff Date" />
+                  <GlossaryTerm termKey="cutoff_date" label="Data Ends On" />
                 </dt>
                 <dd className="mt-1 font-mono tabular-nums text-foreground">
                   {formatDate(summary.modelMetadata.cutoffDate)}
                 </dd>
               </div>
               <div>
-                <dt className="text-foreground-subtle">Forecast Horizon</dt>
+                <dt className="text-foreground-subtle">Looking Ahead</dt>
                 <dd className="mt-1 font-mono tabular-nums text-foreground">
                   {formatNumber(summary.modelMetadata.horizonDays)} days
                 </dd>
               </div>
               <div>
-                <dt className="text-foreground-subtle">Training Cohort</dt>
+                <dt className="text-foreground-subtle">Customers Used</dt>
                 <dd className="mt-1 font-mono tabular-nums text-foreground">
                   {formatNumber(summary.modelMetadata.trainingCohortSize)}
                 </dd>
               </div>
               <div>
-                <dt className="text-foreground-subtle">Evaluation Status</dt>
+                <dt className="text-foreground-subtle">Check Status</dt>
                 <dd className="mt-1 text-foreground">{summary.modelMetadata.evaluationStatus}</dd>
               </div>
               <div>
-                <dt className="text-foreground-subtle">Policy Status</dt>
+                <dt className="text-foreground-subtle">Source</dt>
                 <dd className="mt-1 text-foreground">
                   {summary.modelMetadata.policyStatus ?? 'Not available'}
                 </dd>
               </div>
             </dl>
           ) : (
-            <p className="text-xs text-foreground-muted">No model run metadata recorded.</p>
+            <p className="text-xs text-foreground-muted">No forecast details saved yet.</p>
           )}
         </Card>
 
         <Card className="lg:col-span-5 p-5 flex flex-col justify-between space-y-4">
           <div className="space-y-2">
-            <h2 className="text-sm font-medium text-foreground">Methodology &amp; Bounds</h2>
+            <h2 className="text-sm font-medium text-foreground">What These Numbers Mean</h2>
             <p className="text-xs text-foreground-muted leading-relaxed">
-              Forecasts estimate signed net spend (orders minus returns) in {currency} over the next
-              90 days after cutoff — not total customer lifetime value or profit.
+              These forecasts estimate sales (orders minus returns) in {currency} for the next 90
+              days only — not total lifetime value or profit.
             </p>
           </div>
           <div className="pt-3 border-t border-border/70 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -422,9 +436,9 @@ export function LiveOverviewView() {
         <Card className="vyora-below-fold overflow-hidden">
           <div className="border-b border-border p-4 sm:p-5 flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-medium text-foreground">Source Segment Breakdown</h2>
+              <h2 className="text-sm font-medium text-foreground">Customer Groups</h2>
               <p className="mt-0.5 text-xs text-foreground-muted">
-                Observed counts and average historical net spend by imported segment.
+                Buyers and average past sales (after returns) for each group.
               </p>
             </div>
             <Link
@@ -442,9 +456,9 @@ export function LiveOverviewView() {
           <Table aria-label="Source segment breakdown">
             <TableHeader className="bg-surface-elevated/50">
               <TableRow className="hover:bg-transparent">
-                <TableHead>Segment</TableHead>
+                <TableHead>Group</TableHead>
                 <TableHead className="text-right">Customers</TableHead>
-                <TableHead className="text-right">Avg. Historical Spend</TableHead>
+                <TableHead className="text-right">Avg. Past Sales</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -475,6 +489,6 @@ export function LiveOverviewView() {
           </Table>
         </Card>
       )}
-    </div>
+    </m.div>
   )
 }

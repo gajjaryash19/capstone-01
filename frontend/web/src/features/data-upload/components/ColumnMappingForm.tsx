@@ -107,8 +107,8 @@ export function ColumnMappingForm({
         <div>
           <h2 className="text-sm font-medium text-foreground">Map Columns</h2>
           <p className="text-xs text-foreground-muted mt-0.5">
-            Detected {formatNumber(preview.totalRows)} rows and {preview.columns.length} columns.
-            Verify the fields below before running the model.
+            Found {formatNumber(preview.totalRows)} rows and {preview.columns.length} columns. Check
+            the columns below before building your forecast.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -351,7 +351,7 @@ export function ColumnMappingForm({
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border/70">
         <p className="text-xs text-foreground-muted">
           {validationBlockReason ||
-            'Running analysis creates a new isolated snapshot and makes it your active workspace view (earlier uploads stay preserved).'}
+            'Starting the forecast saves this file as your active view (earlier uploads are kept safely).'}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {onRevalidate && (

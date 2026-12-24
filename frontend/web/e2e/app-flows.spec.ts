@@ -580,7 +580,7 @@ test.describe('Vyora E2E core deployment and user flows', () => {
 
     await inspectAdaBtn.click()
     await expect(page).toHaveURL(/\/app\/customers\/CUST-001$/)
-    await expect(page.getByText('Rule-based risk score', { exact: true }).last()).toBeVisible()
+    await expect(page.getByText('Simple-rule risk score', { exact: true }).last()).toBeVisible()
     await expect(page.getByRole('link', { name: /Known limitations/i }).last()).toHaveAttribute(
       'href',
       '/app/evaluation#limitations',

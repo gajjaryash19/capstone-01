@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { m, useReducedMotion } from 'motion/react'
 import { Download, Check, Upload } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -7,6 +8,7 @@ import { Badge } from '@/components/ui/Badge'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { formatNumber } from '@/lib/formatters'
+import { DURATION, EASINGS } from '@/styles/motion'
 import { analyticsService } from '@/services/analytics'
 import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
 import { useCustomerDirectory } from '@/features/customers/hooks/useCustomerDirectory'
@@ -22,6 +24,7 @@ export function CustomersDirectoryView() {
   const navigate = useNavigate()
   const location = useLocation()
   const activeDatasetId = useActiveDatasetId()
+  const shouldReduceMotion = useReducedMotion()
   const [previewCustomer, setPreviewCustomer] = useState<CustomerListItem | null>(null)
   const [isExportingAll, setIsExportingAll] = useState(false)
   const [exportAllError, setExportAllError] = useState<string | null>(null)
@@ -116,11 +119,16 @@ export function CustomersDirectoryView() {
   }
 
   return (
-    <div className="space-y-6 min-w-0">
+    <m.div
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: shouldReduceMotion ? 0 : DURATION.normal, ease: EASINGS.out }}
+      className="space-y-6 min-w-0"
+    >
       <div>
         <PageHeader
           title="Customers"
-          description="Search and filter buyers by past orders, returns, and 90-day forecast."
+          description="Search and filter buyers by past orders, returns, and expected 90-day sales."
           badge={
             <Badge variant="neutral" className="shrink-0 font-mono text-xs">
               {formatNumber(globalKpis.totalCustomers)}
@@ -262,9 +270,7 @@ export function CustomersDirectoryView() {
           ) : customers.length === 0 ? (
             <div className="rounded-lg border border-border bg-card p-8 text-center text-xs text-muted-foreground">
               <p className="font-medium text-foreground">
-                {hasActiveFilters
-                  ? 'No customers match your criteria.'
-                  : 'No customer records imported.'}
+                {hasActiveFilters ? 'No customers match your filters.' : 'No customers added yet.'}
               </p>
               {hasActiveFilters ? (
                 <div className="mt-3">
@@ -312,7 +318,7 @@ export function CustomersDirectoryView() {
         fromSearch={location.search}
         onClose={() => setPreviewCustomer(null)}
       />
-    </div>
+    </m.div>
   )
 }
 

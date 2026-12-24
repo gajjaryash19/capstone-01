@@ -57,7 +57,7 @@ function describeAuditEvent(event: AuditLogItem): {
         title: `Deleted ${targetName}`,
         badge: 'Deleted',
         variant: 'warning',
-        detail: 'Dataset and scoped analytics removed',
+        detail: 'File and its customer scores removed',
       }
     default:
       return {
@@ -86,8 +86,7 @@ export function WorkspaceActivityCard() {
           <CardTitle>Activity Log</CardTitle>
         </div>
         <CardDescription>
-          Recent audit trail of CSV uploads, dataset setting changes, and deletions in your
-          workspace.
+          Recent list of file uploads, setting updates, and deletions in your workspace.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -162,9 +161,9 @@ export function WorkspaceDangerZoneCard() {
           <CardTitle className="text-destructive">Delete Account Data</CardTitle>
         </div>
         <CardDescription>
-          Permanently remove your entire workspace, uploaded datasets, customer metrics, saved
-          column mappings, upload jobs, and activity log in one go. The shared demo dataset stays
-          read-only. Your Supabase sign-in account remains active.
+          Permanently delete all your uploaded files, customer numbers, saved column choices, upload
+          history, and activity log. The shared sample dataset stays untouched. Your sign-in account
+          stays active.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -299,8 +298,7 @@ export function WorkspaceTeamSharingCard() {
           <CardTitle>Team Sharing</CardTitle>
         </div>
         <CardDescription>
-          Invite store teammates to collaborate on this workspace with editor or read-only viewer
-          permissions.
+          Invite teammates to view your dashboard or help edit store files.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

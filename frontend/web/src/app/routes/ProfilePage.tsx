@@ -46,19 +46,19 @@ const THEME_OPTIONS: ReadonlyArray<RadioOption<Theme> & { icon: typeof Moon }> =
   {
     id: 'dark',
     label: 'Dark',
-    description: 'Low-glare precision slate workspace',
+    description: 'Easy on the eyes in low light',
     icon: Moon,
   },
   {
     id: 'light',
     label: 'Light',
-    description: 'High-clarity daytime analytical canvas',
+    description: 'Bright and clear for daytime',
     icon: Sun,
   },
   {
     id: 'system',
     label: 'System',
-    description: 'Follows your operating system appearance',
+    description: 'Matches your device setting',
     icon: Monitor,
   },
 ]
@@ -67,17 +67,17 @@ const MOTION_OPTIONS: ReadonlyArray<RadioOption<MotionOptionId>> = [
   {
     id: 'system',
     label: 'Match OS',
-    description: 'Follows your device reduced-motion preference',
+    description: 'Follows your device animation setting',
   },
   {
     id: 'reduce',
     label: 'Reduced',
-    description: 'Minimizes transitions and particle motion',
+    description: 'Turns down animations and moving effects',
   },
   {
     id: 'no-preference',
     label: 'Full',
-    description: 'Enables standard transitions and ambient depth',
+    description: 'Turns on smooth animations',
   },
 ]
 
@@ -605,9 +605,7 @@ export function ProfilePage() {
               <CardTitle>Appearance</CardTitle>
               <Badge variant="outline">Active: {resolvedTheme}</Badge>
             </div>
-            <CardDescription>
-              Choose how Vyora renders across analytical views and exports.
-            </CardDescription>
+            <CardDescription>Choose how Vyora looks across the dashboard.</CardDescription>
           </CardHeader>
           <CardContent>
             <div
@@ -667,7 +665,7 @@ export function ProfilePage() {
               <CardTitle>Motion & Guided Setup</CardTitle>
             </div>
             <CardDescription>
-              Adjust visual motion sensitivity and workspace onboarding visibility.
+              Control animations and whether the 3-step welcome guide shows up.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -730,8 +728,8 @@ export function ProfilePage() {
                   <p className="text-xs font-medium text-foreground">3-Step Workspace Guide</p>
                   <p className="text-xs text-muted-foreground">
                     {guideDismissed
-                      ? 'Hidden on the overview dashboard.'
-                      : 'Visible on the overview dashboard for quick CSV onboarding.'}
+                      ? 'Hidden on Overview.'
+                      : 'Shown on Overview to help you get started.'}
                   </p>
                 </div>
               </div>

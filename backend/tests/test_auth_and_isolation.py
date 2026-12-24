@@ -379,7 +379,11 @@ def test_alembic_0004_upgrade_backfills_and_downgrade_roundtrips():
         normalized_url,
         connect_args={"options": f"-csearch_path={schema_name}"},
     )
-    alembic_env = {**os.environ, "PGOPTIONS": f"-csearch_path={schema_name}"}
+    alembic_env = {
+        **os.environ,
+        "DATABASE_URL": test_db_url,
+        "PGOPTIONS": f"-csearch_path={schema_name}",
+    }
 
     try:
         up_0003 = subprocess.run(

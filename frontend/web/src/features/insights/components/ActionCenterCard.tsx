@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { m, useReducedMotion } from 'motion/react'
 import { AlertTriangle, Check, Download, Mail, Sparkles, Clock } from 'lucide-react'
 import { analyticsService, type ActionCustomerItem } from '@/services/analytics'
 import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
@@ -10,6 +11,7 @@ import { Card } from '@/components/ui/Card'
 import { downloadCsvReport } from '@/lib/csv'
 import { formatCurrency, formatNumber } from '@/lib/formatters'
 import { prefetchCustomerProfile } from '@/lib/router/workspacePrefetch'
+import { DURATION, EASINGS } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 
 type QueueKey = 'bestGoingQuiet' | 'likelyToBuySoon' | 'sleepingCustomers'
@@ -47,6 +49,7 @@ const QUEUE_META: Array<{
 export function ActionCenterCard() {
   const queryClient = useQueryClient()
   const datasetId = useActiveDatasetId()
+  const shouldReduceMotion = useReducedMotion()
   const [selectedQueue, setSelectedQueue] = useState<QueueKey>('bestGoingQuiet')
   const [exported, setExported] = useState(false)
   const [emailExported, setEmailExported] = useState(false)
@@ -149,12 +152,11 @@ export function ActionCenterCard() {
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-medium text-foreground">Who to Contact First</h2>
-            <Badge variant="accent">Rule-based action queues</Badge>
+            <Badge variant="accent">Simple-rule lists</Badge>
           </div>
           <p className="text-xs text-foreground-muted">
-            Prioritized customer outreach lists built from your latest snapshot and rule-based RFM
-            rules. {contacts.size} unique email addresses available to the owner in this queue.
-            Check marketing consent before import.
+            Suggested customer lists based on how recently and often people ordered. {contacts.size}{' '}
+            unique email addresses ready to export. Check customer permission before sending emails.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -215,7 +217,7 @@ export function ActionCenterCard() {
               onClick={() => setSelectedQueue(queue.key)}
               aria-pressed={active}
               className={cn(
-                'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer min-h-8.5',
+                'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-[color,background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer min-h-8.5 outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                 active
                   ? 'bg-accent text-accent-foreground border-accent'
                   : 'bg-surface border-border text-foreground-muted hover-fine:hover:border-border-strong hover-fine:hover:text-foreground',
@@ -229,77 +231,85 @@ export function ActionCenterCard() {
         })}
       </div>
 
-      <p className="text-xs text-foreground-muted">{activeMeta.subtitle}</p>
+      <m.div
+        key={selectedQueue}
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: shouldReduceMotion ? 0 : DURATION.fast, ease: EASINGS.out }}
+        className="space-y-4"
+      >
+        <p className="text-xs text-foreground-muted">{activeMeta.subtitle}</p>
 
-      {actionsQuery.isPending && !data ? (
-        <div className="py-6 text-xs text-foreground-muted">Loading priority queues…</div>
-      ) : actionsQuery.isError ? (
-        <div role="alert" className="text-xs text-destructive">
-          Could not load contact queues.
-          <Button variant="outline" size="sm" onClick={() => void actionsQuery.refetch()}>
-            Retry
-          </Button>
-        </div>
-      ) : activeRows.length === 0 ? (
-        <div className="rounded-md border border-border/70 bg-surface-elevated/30 p-5 text-center text-xs text-foreground-muted">
-          {activeMeta.emptyMessage}
-        </div>
-      ) : (
-        <div className="divide-y divide-border/70 border border-border/70 rounded-lg overflow-hidden">
-          {activeRows.map((item) => (
-            <div
-              key={item.customerId}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-surface/40 hover-fine:hover:bg-surface-elevated/40 transition-colors"
-            >
-              <div className="space-y-1 min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    to={`/app/customers/${encodeURIComponent(item.customerId)}`}
-                    onPointerEnter={() => prefetchCustomerProfile(queryClient, item.customerId)}
-                    className="text-sm font-medium text-foreground hover:text-accent transition-colors truncate"
-                  >
-                    {item.name?.trim() || `Customer ${item.customerId}`}
-                  </Link>
-                  {item.segment && <Badge variant="neutral">{item.segment}</Badge>}
-                  {item.churnRisk && (
-                    <Badge
-                      variant={
-                        item.churnRisk === 'high'
-                          ? 'destructive'
-                          : item.churnRisk === 'moderate'
-                            ? 'warning'
-                            : 'success'
-                      }
+        {actionsQuery.isPending && !data ? (
+          <div className="py-6 text-xs text-foreground-muted">Loading priority queues…</div>
+        ) : actionsQuery.isError ? (
+          <div role="alert" className="text-xs text-destructive">
+            Could not load contact queues.
+            <Button variant="outline" size="sm" onClick={() => void actionsQuery.refetch()}>
+              Retry
+            </Button>
+          </div>
+        ) : activeRows.length === 0 ? (
+          <div className="rounded-md border border-border/70 bg-surface-elevated/30 p-5 text-center text-xs text-foreground-muted">
+            {activeMeta.emptyMessage}
+          </div>
+        ) : (
+          <div className="divide-y divide-border/70 border border-border/70 rounded-lg overflow-hidden">
+            {activeRows.map((item) => (
+              <div
+                key={item.customerId}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-surface/40 hover-fine:hover:bg-surface-elevated/40 transition-colors"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      to={`/app/customers/${encodeURIComponent(item.customerId)}`}
+                      onPointerEnter={() => prefetchCustomerProfile(queryClient, item.customerId)}
+                      className="text-sm font-medium text-foreground hover:text-accent transition-colors truncate"
                     >
-                      {item.churnRisk} risk
-                    </Badge>
-                  )}
+                      {item.name?.trim() || `Customer ${item.customerId}`}
+                    </Link>
+                    {item.segment && <Badge variant="neutral">{item.segment}</Badge>}
+                    {item.churnRisk && (
+                      <Badge
+                        variant={
+                          item.churnRisk === 'high'
+                            ? 'destructive'
+                            : item.churnRisk === 'moderate'
+                              ? 'warning'
+                              : 'success'
+                        }
+                      >
+                        {item.churnRisk} risk
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-xs text-foreground-muted">{item.reason}</p>
                 </div>
-                <p className="text-xs text-foreground-muted">{item.reason}</p>
-              </div>
 
-              <div className="flex items-center gap-5 shrink-0 font-mono text-xs tabular-nums">
-                <div className="text-right">
-                  <div className="text-xs font-sans text-foreground-subtle">Past Spend</div>
-                  <div className="text-foreground">
-                    {formatCurrency(item.historicalRevenue, currency)}
+                <div className="flex items-center gap-5 shrink-0 font-mono text-xs tabular-nums">
+                  <div className="text-right">
+                    <div className="text-xs font-sans text-foreground-subtle">Past Spend</div>
+                    <div className="text-foreground">
+                      {formatCurrency(item.historicalRevenue, currency)}
+                    </div>
                   </div>
-                </div>
-                <div className="text-right">
-                  <div className="text-xs font-sans text-foreground-subtle">Next 90d</div>
-                  <div className="font-semibold text-accent">
-                    {formatCurrency(item.predictedClv, currency)}
+                  <div className="text-right">
+                    <div className="text-xs font-sans text-foreground-subtle">Next 90d</div>
+                    <div className="font-semibold text-accent">
+                      {formatCurrency(item.predictedClv, currency)}
+                    </div>
                   </div>
-                </div>
-                <div className="text-right">
-                  <div className="text-xs font-sans text-foreground-subtle">Orders</div>
-                  <div className="text-foreground">{formatNumber(item.totalOrders)}</div>
+                  <div className="text-right">
+                    <div className="text-xs font-sans text-foreground-subtle">Orders</div>
+                    <div className="text-foreground">{formatNumber(item.totalOrders)}</div>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </m.div>
 
       {winBackPool.length > 0 && (
         <div className="rounded-lg border border-border/80 bg-surface-elevated/35 p-4 space-y-2.5">
@@ -307,10 +317,10 @@ export function ActionCenterCard() {
             <div>
               <h3 className="text-xs font-medium text-foreground">What-If Win-Back Simulator</h3>
               <p className="text-xs text-foreground-muted">
-                Estimate recovered 90-day sales if you win back {winBackRate}% of{' '}
+                Rough estimate of extra 90-day sales if {winBackRate}% of{' '}
                 {sleepingPool.length > 0 ? 'sleeping' : 'going-quiet'} customers (
-                {formatNumber(winBackPool.length)} queued). This scenario uses forecast revenue or
-                25% of past spend when a forecast is missing. Campaign impact is unmeasured.
+                {formatNumber(winBackPool.length)} listed) buy again. Uses their forecast (or 25% of
+                past spend if missing). Real campaign results are not measured here.
               </p>
             </div>
             <div className="text-right font-mono">

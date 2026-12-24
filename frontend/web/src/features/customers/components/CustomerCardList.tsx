@@ -65,16 +65,14 @@ function CustomerCardListComponent({
 
             <div className="mt-3.5 grid grid-cols-2 gap-3 rounded-lg bg-surface-elevated/55 p-3 text-xs border border-border/75">
               <div>
-                <span className="text-xs font-medium text-foreground-subtle block">
-                  Expected 90d
-                </span>
+                <span className="text-xs font-medium text-foreground-subtle block">Next 90d</span>
                 <div className="text-xs font-semibold text-accent font-mono tabular-nums mt-0.5">
                   {formatCurrency(customer.predictedClv, customer.currency)}
                 </div>
               </div>
 
               <div>
-                <span className="text-xs font-medium text-foreground-subtle block">Hist. Net</span>
+                <span className="text-xs font-medium text-foreground-subtle block">Past Sales</span>
                 <div className="text-xs font-semibold text-foreground font-mono tabular-nums mt-0.5">
                   {formatCurrency(customer.historicalRevenue, customer.currency)}
                 </div>
@@ -82,7 +80,7 @@ function CustomerCardListComponent({
 
               <div>
                 <span className="text-xs font-medium text-foreground-subtle block">
-                  Orders / AOV
+                  Orders / Avg. Order
                 </span>
                 <div className="text-xs text-foreground-muted font-mono tabular-nums mt-0.5">
                   {formatNumber(customer.totalOrders)} ·{' '}

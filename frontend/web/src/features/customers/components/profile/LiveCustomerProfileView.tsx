@@ -91,13 +91,13 @@ export function LiveCustomerProfileView() {
     if (!customer) return []
     const pts: MetricBarDatum[] = []
     if (customer.historicalRevenue !== null) {
-      pts.push({ metric: 'Historical Net', amount: customer.historicalRevenue })
+      pts.push({ metric: 'Past Sales', amount: customer.historicalRevenue })
     }
     if (customer.averageOrderValue !== null) {
-      pts.push({ metric: 'Avg Order Value', amount: customer.averageOrderValue })
+      pts.push({ metric: 'Avg. Order', amount: customer.averageOrderValue })
     }
     if (customer.prediction?.predicted90dRevenue !== undefined && customer.prediction !== null) {
-      pts.push({ metric: 'Predicted 90d', amount: customer.prediction.predicted90dRevenue })
+      pts.push({ metric: 'Next 90 Days', amount: customer.prediction.predicted90dRevenue })
     }
     return pts
   }, [customer])
@@ -153,24 +153,24 @@ export function LiveCustomerProfileView() {
         (customer.email ?? '—')
       ),
     ],
-    ['Source segment', customer.segment ?? '—'],
+    ['Group', customer.segment ?? '—'],
     ['Status', customer.status ?? '—'],
     ['First order', formatDate(customer.joinedDate)],
     ['Last order', formatDate(customer.lastPurchaseDate)],
     [
-      'Days since last order (recency)',
+      'Days since last order',
       customer.rfm ? `${formatNumber(customer.rfm.recencyDays)} days` : '—',
     ],
-    ['Snapshot cutoff date', formatDate(customer.rfm?.snapshotDate)],
-    ['Risk tier (rule-based)', customer.churnRisk ?? 'Not scored'],
+    ['Data ends on', formatDate(customer.rfm?.snapshotDate)],
+    ['Risk level (simple rule)', customer.churnRisk ?? 'Not scored'],
     [
-      'Stop-buying risk % (rule-based)',
+      'Stop-buying risk % (simple rule)',
       customer.churnProbability === null
         ? 'Not scored'
         : formatPercent(customer.churnProbability * 100),
     ],
     [
-      'Chance still buying (rule-based)',
+      'Likely still active (simple rule)',
       customer.rfm?.pActive === null || customer.rfm?.pActive === undefined
         ? 'Not scored'
         : formatPercent(customer.rfm.pActive * 100),
@@ -216,18 +216,20 @@ export function LiveCustomerProfileView() {
         </div>
 
         <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="text-xs font-medium text-foreground-subtle">Historical Net Revenue</div>
+          <div className="text-xs font-medium text-foreground-subtle">
+            Past Sales (After Returns)
+          </div>
           <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
             <AnimatedMetricValue
               value={customer.historicalRevenue}
               formatter={(v) => formatCurrency(v, currency)}
             />
           </div>
-          <div className="text-xs text-foreground-muted">Total past spend minus returns</div>
+          <div className="text-xs text-foreground-muted">All past orders minus returns</div>
         </div>
 
         <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="text-xs font-medium text-foreground-subtle">Purchase Frequency</div>
+          <div className="text-xs font-medium text-foreground-subtle">Total Orders</div>
           <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
             <AnimatedMetricValue
               value={customer.rfm?.frequency ?? customer.totalOrders}
@@ -235,19 +237,19 @@ export function LiveCustomerProfileView() {
             />
           </div>
           <div className="text-xs text-foreground-muted">
-            Avg. order value: {formatCurrency(customer.averageOrderValue, currency)}
+            Avg. order size: {formatCurrency(customer.averageOrderValue, currency)}
           </div>
         </div>
 
         <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="text-xs font-medium text-foreground-subtle">Recency at Cutoff</div>
+          <div className="text-xs font-medium text-foreground-subtle">Days Since Last Order</div>
           <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
             {customer.rfm?.recencyDays !== undefined && customer.rfm?.recencyDays !== null
               ? `${formatNumber(customer.rfm.recencyDays)}d`
               : '—'}
           </div>
           <div className="text-xs text-foreground-muted">
-            Last purchase: {formatDate(customer.lastPurchaseDate)}
+            Last order: {formatDate(customer.lastPurchaseDate)}
           </div>
         </div>
       </div>
@@ -283,20 +285,20 @@ export function LiveCustomerProfileView() {
                 parts.push(`Typical order size is ${formatCurrency(aov, currency)}.`)
               }
               if (recency !== undefined) {
-                parts.push(`Last ordered ${formatNumber(recency)} days before the cutoff date.`)
+                parts.push(
+                  `Last ordered ${formatNumber(recency)} days before the latest date in your file.`,
+                )
               }
               if (customer.churnRisk === 'high') {
-                parts.push(
-                  'Risk tier is high because it has been a long time since their last order.',
-                )
+                parts.push('Risk is high because it has been a long time since their last order.')
               } else if (customer.churnRisk === 'low') {
-                parts.push('Still active compared with past buying cadence.')
+                parts.push('Still shopping at their usual pace.')
               }
               if (hist !== null && hist < 0) {
-                parts.push('Net spend is negative because returns exceeded purchases.')
+                parts.push('Past sales are negative because returns were higher than purchases.')
               }
               if (customer.prediction?.insufficientHistory) {
-                parts.push('Not enough order history yet — treat forecast as indicative only.')
+                parts.push('Too few orders yet — treat this forecast as a rough guide only.')
               }
               return parts.join(' ')
             })()}
@@ -329,7 +331,7 @@ export function LiveCustomerProfileView() {
                     </Badge>
                   </div>
                   <div className="font-mono text-foreground-muted tabular-nums">
-                    {formatNumber(driver.value)} (median {formatNumber(driver.cohortMedian)})
+                    {formatNumber(driver.value)} (typical {formatNumber(driver.cohortMedian)})
                   </div>
                 </li>
               ))}
@@ -340,22 +342,22 @@ export function LiveCustomerProfileView() {
         <Card className="lg:col-span-5 p-4 sm:p-5 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-medium text-foreground">
-              Expected Spend Range ({customer.prediction?.horizonDays ?? 90} Days)
+              Likely Spend Range ({customer.prediction?.horizonDays ?? 90} Days)
             </h2>
             <Badge variant="accent">
               {customer.prediction?.confidenceLow !== null &&
               customer.prediction?.confidenceLow !== undefined &&
               customer.prediction?.confidenceHigh !== null &&
               customer.prediction?.confidenceHigh !== undefined
-                ? 'Range interval'
-                : 'Point estimate'}
+                ? 'Likely range'
+                : 'Single guess'}
             </Badge>
           </div>
           {customer.prediction ? (
             customer.prediction.confidenceLow !== null &&
             customer.prediction.confidenceHigh !== null ? (
               <p className="text-xs text-foreground-muted leading-relaxed">
-                Expected range:{' '}
+                Likely range:{' '}
                 <span className="font-mono font-medium text-foreground">
                   {formatCurrency(customer.prediction.confidenceLow, currency)}
                 </span>{' '}
@@ -363,7 +365,7 @@ export function LiveCustomerProfileView() {
                 <span className="font-mono font-medium text-foreground">
                   {formatCurrency(customer.prediction.confidenceHigh, currency)}
                 </span>{' '}
-                around the point estimate of{' '}
+                around our best guess of{' '}
                 <span className="font-mono text-accent">
                   {formatCurrency(customer.prediction.predicted90dRevenue, currency)}
                 </span>
@@ -371,12 +373,12 @@ export function LiveCustomerProfileView() {
               </p>
             ) : (
               <p className="text-xs text-foreground-muted leading-relaxed">
-                {`Single-point estimate only (${formatCurrency(customer.prediction.predicted90dRevenue, currency)}). Treat individual customer numbers as rough guides — actual future orders vary.`}
+                {`Best guess only (${formatCurrency(customer.prediction.predicted90dRevenue, currency)}). Individual customer numbers are rough guides — real orders vary.`}
               </p>
             )
           ) : (
             <p className="text-xs text-foreground-muted">
-              No forward prediction record exists for this customer in the latest snapshot.
+              No forecast saved for this customer yet.
             </p>
           )}
         </Card>
@@ -386,17 +388,17 @@ export function LiveCustomerProfileView() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
         <Card className="lg:col-span-7 p-5 space-y-4 min-w-0">
           <div className="space-y-1 border-b border-border/70 pb-3">
-            <h2 className="text-sm font-medium text-foreground">Value Profile Comparison</h2>
+            <h2 className="text-sm font-medium text-foreground">Past Sales vs. Next 90 Days</h2>
             <p className="text-xs text-foreground-muted">
-              Measured historical net revenue and average order value versus predicted 90-day
-              horizon in {currency}.
+              Compares past sales (after returns) and typical order size against expected 90-day
+              sales in {currency}.
             </p>
           </div>
 
           {chartSeries.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg border border-border bg-surface-elevated/40 text-xs">
               <div className="px-3 py-2 space-y-0.5 min-w-0">
-                <div className="text-xs text-foreground-subtle truncate">90d / Hist. Ratio</div>
+                <div className="text-xs text-foreground-subtle truncate">Next 90d vs. Past</div>
                 <div className="font-mono font-medium tabular-nums text-accent">
                   {customer.historicalRevenue !== null &&
                   customer.historicalRevenue > 0 &&
@@ -409,7 +411,7 @@ export function LiveCustomerProfileView() {
                 </div>
               </div>
               <div className="px-3 py-2 space-y-0.5 min-w-0">
-                <div className="text-xs text-foreground-subtle truncate">AOV Share of Net</div>
+                <div className="text-xs text-foreground-subtle truncate">Avg. Order % of Past</div>
                 <div className="font-mono font-medium tabular-nums text-foreground">
                   {customer.historicalRevenue !== null &&
                   customer.historicalRevenue > 0 &&
@@ -419,7 +421,7 @@ export function LiveCustomerProfileView() {
                 </div>
               </div>
               <div className="px-3 py-2 space-y-0.5 min-w-0">
-                <div className="text-xs text-foreground-subtle truncate">90-Day vs. Past Spend</div>
+                <div className="text-xs text-foreground-subtle truncate">Difference</div>
                 <div className="font-mono font-medium tabular-nums text-foreground">
                   {customer.historicalRevenue !== null && customer.prediction
                     ? formatCurrency(
@@ -473,7 +475,7 @@ export function LiveCustomerProfileView() {
             </div>
           ) : (
             <p className="text-xs text-foreground-muted py-8 text-center">
-              Insufficient numeric revenue metrics recorded for chart rendering.
+              Not enough sales data yet to draw a chart.
             </p>
           )}
         </Card>
@@ -495,19 +497,19 @@ export function LiveCustomerProfileView() {
                 </dd>
               </div>
               <div>
-                <dt className="text-foreground-subtle">Cutoff Date</dt>
+                <dt className="text-foreground-subtle">Data Ends On</dt>
                 <dd className="mt-1 font-mono text-foreground">
                   {formatDate(customer.prediction.cutoffDate)}
                 </dd>
               </div>
               <div>
-                <dt className="text-foreground-subtle">Horizon Window</dt>
+                <dt className="text-foreground-subtle">Days Ahead</dt>
                 <dd className="mt-1 font-mono text-foreground">
                   {formatNumber(customer.prediction.horizonDays)} days
                 </dd>
               </div>
               <div>
-                <dt className="text-foreground-subtle">Predicted Orders</dt>
+                <dt className="text-foreground-subtle">Expected Orders</dt>
                 <dd className="mt-1 font-mono text-foreground">
                   {customer.prediction.predictedOrders !== null
                     ? formatNumber(customer.prediction.predictedOrders)
@@ -515,7 +517,7 @@ export function LiveCustomerProfileView() {
                 </dd>
               </div>
               <div>
-                <dt className="text-foreground-subtle">Confidence Low</dt>
+                <dt className="text-foreground-subtle">Low Estimate</dt>
                 <dd className="mt-1 font-mono text-foreground">
                   {customer.prediction.confidenceLow !== null
                     ? formatCurrency(customer.prediction.confidenceLow, currency)
@@ -523,7 +525,7 @@ export function LiveCustomerProfileView() {
                 </dd>
               </div>
               <div>
-                <dt className="text-foreground-subtle">Confidence High</dt>
+                <dt className="text-foreground-subtle">High Estimate</dt>
                 <dd className="mt-1 font-mono text-foreground">
                   {customer.prediction.confidenceHigh !== null
                     ? formatCurrency(customer.prediction.confidenceHigh, currency)
@@ -550,19 +552,19 @@ export function LiveCustomerProfileView() {
               Saved details and rule-based scores for this customer.
             </p>
           </div>
-          <Badge variant="neutral">Rule-based risk score</Badge>
+          <Badge variant="neutral">Simple-rule risk score</Badge>
         </div>
 
         {/* Rule-Based Activity & Risk Visual Gauge */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border border-border bg-surface-elevated/35 p-4 text-xs">
           {[
             {
-              label: 'Chance still buying (rule-based)',
+              label: 'Likely still active (simple rule)',
               ratio: customer.rfm?.pActive ?? null,
               barClass: 'bg-accent',
             },
             {
-              label: 'Churn Risk Score (rule-based)',
+              label: 'Stop-buying risk (simple rule)',
               ratio: customer.churnProbability ?? null,
               barClass: customer.churnRisk === 'high' ? 'bg-destructive' : 'bg-warning',
             },

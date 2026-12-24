@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { m, useReducedMotion } from 'motion/react'
 import {
   uploadsService,
   type CsvColumnMapping,
@@ -13,6 +14,7 @@ import { setActiveDatasetId } from '@/features/datasets/useActiveDataset'
 import { UploadValidationReportCard } from './UploadValidationReportCard'
 import { Check, ShieldAlert } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { DURATION, EASINGS } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 import { FirstTimeGuideCard } from '@/components/feedback/FirstTimeGuideCard'
 import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
@@ -42,6 +44,7 @@ const emptyMapping: CsvColumnMapping = {
 export function CsvUploadView() {
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
+  const shouldReduceMotion = useReducedMotion()
 
   const [csvText, setCsvText] = useState<string | null>(null)
   const [preview, setPreview] = useState<CsvPreviewResponse | null>(null)
@@ -280,9 +283,9 @@ export function CsvUploadView() {
   const stepIndex = activeJob ? (activeJob.status === 'completed' ? 3 : 2) : preview ? 1 : 0
 
   const pipelineSteps = [
-    { step: '01', label: 'Select / Sample CSV' },
-    { step: '02', label: 'Map & Validate Columns' },
-    { step: '03', label: 'Train & Explore' },
+    { step: '01', label: 'Choose / Sample File' },
+    { step: '02', label: 'Match Columns & Check' },
+    { step: '03', label: 'Build Forecast' },
   ] as const
 
   return (
@@ -340,13 +343,13 @@ export function CsvUploadView() {
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
         <div className="space-y-1 leading-relaxed">
           <p className="font-medium text-foreground">
-            Before uploading your own CSV: isolated model training &amp; data safety
+            Your data stays private inside your own account
           </p>
           <p className="text-foreground-muted">
-            Uploaded rows are used to train a RandomForest model strictly inside your own workspace
-            — never pooled across accounts or used for a shared model. Avoid payment card numbers,
-            passwords, or unnecessary personal details (anonymized customer IDs work fine). You can
-            delete any dataset anytime in{' '}
+            Your orders are used to build your own sales forecast strictly inside your account —
+            never mixed with other stores. Do not upload card numbers, passwords, or private info
+            you don&apos;t need (anonymous customer IDs work great). You can delete any file anytime
+            in{' '}
             <Link
               to="/app/profile#delete-account-data"
               className="font-medium text-foreground underline underline-offset-4 hover:text-accent transition-colors"
@@ -377,7 +380,13 @@ export function CsvUploadView() {
       />
 
       {preview && (
-        <>
+        <m.div
+          key={preview.filename}
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: shouldReduceMotion ? 0 : DURATION.normal, ease: EASINGS.out }}
+          className="space-y-6"
+        >
           <ColumnMappingForm
             preview={preview}
             mapping={mapping}
@@ -423,15 +432,22 @@ export function CsvUploadView() {
               onToggleWarningsConfirmed={setWarningsConfirmed}
             />
           )}
-        </>
+        </m.div>
       )}
 
       {activeJob && (
-        <UploadJobStatusCard
-          job={activeJob}
-          onCancel={(jobId) => void handleCancelJob(jobId)}
-          onRetry={(jobId) => void handleRetryJob(jobId)}
-        />
+        <m.div
+          key={activeJob.jobId}
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: shouldReduceMotion ? 0 : DURATION.normal, ease: EASINGS.out }}
+        >
+          <UploadJobStatusCard
+            job={activeJob}
+            onCancel={(jobId) => void handleCancelJob(jobId)}
+            onRetry={(jobId) => void handleRetryJob(jobId)}
+          />
+        </m.div>
       )}
 
       {jobsQuery.data && jobsQuery.data.length > 0 && (

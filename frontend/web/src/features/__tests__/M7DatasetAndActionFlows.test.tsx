@@ -149,7 +149,7 @@ describe('M7 Workspace Dataset Switcher, Validation Report, Action Center, and S
     )
     try {
       wrapWithProviders(<LiveOverviewView />)
-      expect(await screen.findByText('Active Model Run')).toBeInTheDocument()
+      expect(await screen.findByText('Current Forecast Setup')).toBeInTheDocument()
       expect(screen.getByRole('table', { name: 'Source segment breakdown' })).toHaveTextContent(
         'Champions',
       )
@@ -606,8 +606,8 @@ describe('M7 Workspace Dataset Switcher, Validation Report, Action Center, and S
 
     expect(await screen.findByText('Why this forecast looks like this')).toBeInTheDocument()
     expect(screen.getByText(/Placed 4 orders/i)).toBeInTheDocument()
-    expect(screen.getByText('Expected Spend Range (90 Days)')).toBeInTheDocument()
-    expect(screen.getByText(/Single-point estimate only/i)).toBeInTheDocument()
+    expect(screen.getByText('Likely Spend Range (90 Days)')).toBeInTheDocument()
+    expect(screen.getByText(/Best guess only/i)).toBeInTheDocument()
 
     render(
       <ConfidenceQualityBadges
@@ -616,8 +616,8 @@ describe('M7 Workspace Dataset Switcher, Validation Report, Action Center, and S
         showRuleBasedNote
       />,
     )
-    expect(screen.getByText(/Small dataset \(18 customers/i)).toBeInTheDocument()
-    expect(screen.getByText(/Short-history estimate/i)).toBeInTheDocument()
-    expect(screen.getByText(/Rule-based segments & risk/i)).toBeInTheDocument()
+    expect(screen.getByText(/Small list \(18 customers/i)).toBeInTheDocument()
+    expect(screen.getByText(/Short date range/i)).toBeInTheDocument()
+    expect(screen.getByText(/Simple-rule groups & risk/i)).toBeInTheDocument()
   })
 })

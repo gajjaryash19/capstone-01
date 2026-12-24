@@ -31,19 +31,19 @@ function CustomerKpiCardsComponent({
   }> = [
     {
       id: 'kpi-total-customers',
-      title: 'Customers in Snapshot',
+      title: 'Total Customers',
       value: kpis.totalCustomers,
       formatter: formatCount,
       context: isFiltered
-        ? `${formatNumber(filteredCount ?? 0)} accounts match active filters`
-        : 'Evaluated records in current snapshot',
+        ? `${formatNumber(filteredCount ?? 0)} match your filters`
+        : 'All buyers in this file',
     },
     {
       id: 'kpi-avg-clv',
-      title: 'Avg. Expected 90d Spend',
+      title: 'Avg. Next 90 Days',
       value: kpis.averageClv,
       formatter: (v) => formatCurrency(v, currency),
-      context: 'Mean 90-day signed net-revenue forecast',
+      context: 'Typical expected sales (after returns)',
       accent: true,
     },
   ]
@@ -51,30 +51,30 @@ function CustomerKpiCardsComponent({
   if (isFiltered && filteredCount !== undefined) {
     items.push({
       id: 'kpi-filtered-count',
-      title: 'Filtered Selection',
+      title: 'Showing Now',
       value: filteredCount,
       formatter: formatCount,
-      context: 'Accounts matching search and active criteria',
+      context: 'Customers matching your search',
     })
   }
 
   if (kpis.highValueCustomers !== null) {
     items.push({
       id: 'kpi-high-value',
-      title: 'High-Value Accounts',
+      title: 'Top Customers',
       value: kpis.highValueCustomers,
       formatter: formatCount,
-      context: 'Flagged high-value cohort',
+      context: 'Your highest-value buyers',
     })
   }
 
   if (kpis.atRiskCustomers !== null) {
     items.push({
       id: 'kpi-at-risk',
-      title: 'At-Risk Accounts (Rule-Based)',
+      title: 'At Risk (Simple Rules)',
       value: kpis.atRiskCustomers,
       formatter: formatCount,
-      context: 'Rule-based RFM risk tier active',
+      context: 'Flagged by order gap & spend rules',
       warn: kpis.atRiskCustomers > 0,
     })
   }

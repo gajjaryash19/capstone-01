@@ -25,7 +25,7 @@ export function UploadQualityBreakdown({ job }: { job: UploadJobResponse }) {
   return (
     <div className="rounded-md border border-border/70 bg-surface-elevated/35 p-3.5 space-y-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="font-medium text-foreground">Data Quality &amp; Missing Rows</div>
+        <div className="font-medium text-foreground">Rows Kept &amp; Skipped</div>
         <div className="font-mono text-xs text-foreground-muted tabular-nums">
           {quality.cleanRows !== null && quality.rawRows !== null ? (
             <>
@@ -56,7 +56,7 @@ export function UploadQualityBreakdown({ job }: { job: UploadJobResponse }) {
 
       {quality.dateMin && quality.dateMax && (
         <div className="text-xs text-foreground-muted pt-1 border-t border-border/50">
-          Cleaned order window:{' '}
+          Order dates covered:{' '}
           <span className="font-mono text-foreground">
             {formatDate(quality.dateMin)} — {formatDate(quality.dateMax)}
           </span>

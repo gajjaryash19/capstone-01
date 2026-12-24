@@ -28,7 +28,7 @@ Source names refer to backend/app, its services and API routes, clv_core/models.
 | F-37 | COMPLETE AND VERIFIED | Ridge and repeat purchase benchmarks | models.fit_ridge_baseline, fit_predict_bgnbd_gamma_gamma | roadmap_sections_3_to_9, phase3_analytics | None |
 | F-38 | COMPLETE AND VERIFIED | Temporal trials | models.tune_random_forest_temporal | phase3_ml, roadmap_sections_3_to_9 | None |
 | F-39 | COMPLETE AND VERIFIED | Purchase classification vs rules | models.evaluate_purchase_classifier_vs_rules, EvaluationDiagnosticsSection | roadmap_sections_3_to_9, EvaluationDiagnosticsSection | Keep rule tiers labeled |
-| F-40 | COMPLETE AND VERIFIED | Intervals and coverage | models.predict_with_intervals, LiveCustomerProfileView | roadmap_sections_3_to_9, release_analytics | Coverage is empirical |
+| F-40 | COMPLETE AND VERIFIED | Intervals and coverage | models.compute_conformal_half_width, predict_with_conformal_intervals, predict_with_intervals, LiveCustomerProfileView | roadmap_sections_3_to_9, release_analytics | Live uploads use validation split-conformal 80% intervals; coverage is empirical |
 | F-41 | COMPLETE AND VERIFIED | Gains, lift and ranking | models.compute_gains_and_lift, compute_spearman_rank, EvaluationDiagnosticsSection | release_analytics, EvaluationDiagnosticsSection | Requires positive net denominator |
 | F-61 | COMPLETE AND VERIFIED | Rolling origins | models._rolling_backtest, evaluation_service, EvaluationDiagnosticsSection | phase3_analytics, EvaluationDiagnosticsSection | Retrain older snapshots for new windows |
 | F-42 | COMPLETE AND VERIFIED | Bootstrap comparison | models.bootstrap_model_vs_baseline, EvaluationDiagnosticsSection | release_analytics, roadmap_sections_3_to_9 | None |

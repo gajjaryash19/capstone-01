@@ -1,13 +1,17 @@
 import { useMemo, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { ChevronDown } from 'lucide-react'
-import { buildSampleOrdersCsv } from '@/features/data-upload/sample/sampleOrdersCsv'
+import {
+  buildSampleOrdersCsv,
+  SAMPLE_SPAN_DAYS,
+  SAMPLE_START_UTC_MS,
+} from '@/features/data-upload/sample/sampleOrdersCsv'
 import { AnimatedMetricValue } from '@/components/ui/AnimatedMetricValue'
 import { EASINGS } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 
 type SegmentFilter = 'all' | 'fast' | 'steady' | 'returns'
-type CutoffDay = 180 | 220 | 260
+type CutoffDay = 270 | 360 | 420
 type SortMetric = 'netPreSpend' | 'post90dActual' | 'recencyDays'
 
 interface ParsedOrder {
@@ -32,7 +36,7 @@ interface SampleBuyerSummary {
   post90dActual: number
 }
 
-const START_UTC_MS = Date.UTC(2025, 0, 1)
+const START_UTC_MS = SAMPLE_START_UTC_MS
 
 function parseSampleOrders(): ParsedOrder[] {
   const csv = buildSampleOrdersCsv()
@@ -129,7 +133,7 @@ function summarizeAtCutoff(orders: ParsedOrder[], cutoffDay: CutoffDay): SampleB
     .sort((a, b) => b.netPreSpend - a.netPreSpend)
 }
 
-const CUTOFF_OPTIONS: CutoffDay[] = [180, 220, 260]
+const CUTOFF_OPTIONS: CutoffDay[] = [270, 360, 420]
 const FILTER_OPTIONS: { id: SegmentFilter; label: string }[] = [
   { id: 'all', label: 'All Cohorts' },
   { id: 'fast', label: '24d Repeat' },
@@ -157,7 +161,7 @@ function formatWholeCount(val: number | null | undefined): string {
 }
 
 export function SampleCohortWorkbench() {
-  const [cutoffDay, setCutoffDay] = useState<CutoffDay>(220)
+  const [cutoffDay, setCutoffDay] = useState<CutoffDay>(360)
   const [segment, setSegment] = useState<SegmentFilter>('all')
   const [sortBy, setSortBy] = useState<SortMetric>('netPreSpend')
   const [expandedId, setExpandedId] = useState<string>('CUST-036')
@@ -224,7 +228,9 @@ export function SampleCohortWorkbench() {
             <span className="font-display text-lg tracking-[-0.02em] text-foreground">
               vyora_sample_orders.csv
             </span>
-            <span className="font-mono text-xs text-foreground-subtle">40 buyers · 320 days</span>
+            <span className="font-mono text-xs text-foreground-subtle">
+              {buyers.length} buyers · {SAMPLE_SPAN_DAYS} days
+            </span>
           </div>
           <p className="text-sm text-foreground-muted">
             Shift the cutoff date to watch past net spend and next-90-day outcomes re-balance in

@@ -90,7 +90,7 @@ function EditableDatasetRow({
           <p className="font-mono text-xs text-foreground-muted tabular-nums">
             {formatNumber(dataset.customerCount)} customers · {dataset.currency} ·{' '}
             {dataset.horizonDays}d
-            {dataset.dateMax ? ` · cutoff ${formatDate(dataset.dateMax)}` : ''}
+            {dataset.dateMax ? ` · through ${formatDate(dataset.dateMax)}` : ''}
           </p>
         </div>
 
@@ -146,7 +146,7 @@ function EditableDatasetRow({
 
             <label className="space-y-1 block">
               <span className="text-xs font-medium text-foreground-subtle">
-                Next Training Window (Days)
+                Next Forecast Window (Days)
               </span>
               <Input
                 type="number"
@@ -164,7 +164,7 @@ function EditableDatasetRow({
 
             <label className="space-y-1 block">
               <span className="text-xs font-medium text-foreground-subtle">
-                Auto-Retrain Cadence
+                Auto-Update Schedule
               </span>
               <select
                 value={retrainSchedule}
@@ -246,8 +246,7 @@ function EditableDatasetRow({
         </div>
       ) : (
         <p className="text-xs text-foreground-muted border-t border-border/70 pt-2">
-          Shared reference store snapshot (read-only). Upload your own CSV to customize settings or
-          delete data.
+          Shared sample dataset (read-only). Upload your own CSV to change settings or delete data.
         </p>
       )}
     </div>
@@ -280,8 +279,8 @@ export function WorkspaceDatasetsCard() {
           <CardTitle>Workspace Datasets &amp; Settings</CardTitle>
         </div>
         <CardDescription>
-          Switch active store data, update display currency or forecast window (30–365 days), or
-          delete uploaded datasets.
+          Switch which store file is active, change currency or forecast length (30–365 days), or
+          delete uploaded files.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">

@@ -47,7 +47,7 @@ function GainsTooltip({
       </div>
       {item.lift !== null && (
         <div className="font-mono text-xs text-foreground-muted tabular-nums">
-          Lift vs random: {item.lift.toFixed(2)}x
+          {item.lift.toFixed(2)}x better than picking randomly
         </div>
       )}
     </div>
@@ -100,7 +100,7 @@ export function EvaluationDiagnosticsSection({
         top20?.cumulativeRevenueCapture !== undefined) && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Card className="p-4 space-y-1">
-            <div className="text-xs text-foreground-subtle">Top 20% Revenue Capture</div>
+            <div className="text-xs text-foreground-subtle">Sales From Your Top 20%</div>
             <div className="font-mono text-xl font-semibold tabular-nums text-accent">
               {top20?.cumulativeRevenueCapture !== null &&
               top20?.cumulativeRevenueCapture !== undefined
@@ -110,25 +110,25 @@ export function EvaluationDiagnosticsSection({
             <p className="text-xs text-foreground-muted">
               {top20?.cumulativeRevenueCapture !== null &&
               top20?.cumulativeRevenueCapture !== undefined
-                ? `Contacting the top 20% customers reaches ${(top20.cumulativeRevenueCapture * 100).toFixed(1)}% of future sales (${top20.liftVsRandom?.toFixed(2) ?? '—'}x lift).`
-                : 'Needs positive holdout sales to compute cumulative capture.'}
+                ? `Reaching out to your top 20% covers ${(top20.cumulativeRevenueCapture * 100).toFixed(1)}% of future sales (${top20.liftVsRandom?.toFixed(2) ?? '—'}x better than random).`
+                : 'Needs positive test sales to calculate this share.'}
             </p>
           </Card>
 
           <Card className="p-4 space-y-1">
-            <div className="text-xs text-foreground-subtle">Spearman Rank Correlation</div>
+            <div className="text-xs text-foreground-subtle">Ranking Accuracy</div>
             <div className="font-mono text-xl font-semibold tabular-nums text-foreground">
               {diagnostics?.spearmanRank !== null && diagnostics?.spearmanRank !== undefined
                 ? diagnostics.spearmanRank.toFixed(3)
                 : '—'}
             </div>
             <p className="text-xs text-foreground-muted">
-              Measures how accurately customers are ranked from lowest to highest spend.
+              How well customers are sorted from lowest to highest spend (1.0 is perfect).
             </p>
           </Card>
 
           <Card className="p-4 space-y-1">
-            <div className="text-xs text-foreground-subtle">80% Spend Range Coverage</div>
+            <div className="text-xs text-foreground-subtle">Hit Rate Inside Our Range</div>
             <div className="font-mono text-xl font-semibold tabular-nums text-foreground">
               {diagnostics?.intervalCoverage80 !== null &&
               diagnostics?.intervalCoverage80 !== undefined
@@ -136,7 +136,7 @@ export function EvaluationDiagnosticsSection({
                 : '—'}
             </div>
             <p className="text-xs text-foreground-muted">
-              Share of test customers whose real spend landed inside their low-to-high range.
+              How often real sales landed between our low and high estimate (goal: ~80%).
             </p>
           </Card>
         </div>
@@ -149,18 +149,19 @@ export function EvaluationDiagnosticsSection({
             <Card className="lg:col-span-7 p-5 space-y-3 min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-medium text-foreground">Cumulative Gains Curve</h2>
+                  <h2 className="text-sm font-medium text-foreground">
+                    How Much Sales Your Top Customers Drive
+                  </h2>
                   <p className="text-xs text-foreground-muted">
-                    Share of holdout revenue captured by ranking customers from highest forecast
-                    down.
+                    Share of later sales you reach when contacting top-ranked customers first.
                   </p>
                 </div>
-                <Badge variant="accent">Out-of-time test</Badge>
+                <Badge variant="accent">Unseen orders</Badge>
               </div>
               <div
                 className="h-56 w-full min-w-0"
                 role="img"
-                aria-label="Cumulative gains chart showing future sales capture by customer decile"
+                aria-label="Chart showing share of future sales reached by top customer groups"
               >
                 <ResponsiveContainer width="100%" height="100%" minWidth={0} debounce={100}>
                   <AreaChart data={gainsSeries} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
@@ -204,10 +205,10 @@ export function EvaluationDiagnosticsSection({
             >
               <div className="space-y-1">
                 <h2 className="text-sm font-medium text-foreground">
-                  Bootstrap Statistical Check (95% CI)
+                  Is the Improvement Real or Just Luck?
                 </h2>
                 <p className="text-xs text-foreground-muted">
-                  200 paired customer resamples testing whether model MAE wins are real or luck.
+                  Re-tests 200 random mixes of customers to see if beating simple guesses holds up.
                 </p>
               </div>
               <div className="space-y-3 pt-1">
@@ -221,11 +222,11 @@ export function EvaluationDiagnosticsSection({
                         vs {b.baselineName.replace('baseline_', '')}
                       </span>
                       <Badge variant={b.significant ? 'success' : 'warning'}>
-                        {b.significant ? 'Statistically significant' : 'Inconclusive'}
+                        {b.significant ? 'Clear win' : 'Too close to call'}
                       </Badge>
                     </div>
                     <div className="font-mono text-xs text-foreground tabular-nums">
-                      Mean MAE gain: {formatCurrency(b.meanImprovement, currency)} (95% CI:{' '}
+                      Avg. saved error: {formatCurrency(b.meanImprovement, currency)} (likely{' '}
                       {formatCurrency(b.ciLow, currency)} to {formatCurrency(b.ciHigh, currency)})
                     </div>
                     <div className="h-1.5 w-full rounded-full bg-surface-hover overflow-hidden">
@@ -239,8 +240,7 @@ export function EvaluationDiagnosticsSection({
                       />
                     </div>
                     <p className="text-xs text-foreground-muted">
-                      Model beat baseline in {formatPercent(b.pModelBetter * 100)} of bootstrap
-                      resamples.
+                      Beat the simple guess in {formatPercent(b.pModelBetter * 100)} of re-checks.
                     </p>
                   </div>
                 ))}
@@ -258,26 +258,26 @@ export function EvaluationDiagnosticsSection({
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-medium text-foreground">
-                    Trained Buy Classifier vs Rule-Based Risk
+                    Repeat-Buyer Check: Model vs. Simple Rules
                   </h2>
                   <p className="text-xs text-foreground-muted">
-                    Evaluated on {formatNumber(clf.sampleCount)} holdout buyers (90d repeat rate:{' '}
-                    {formatPercent(clf.positiveRate * 100)}).
+                    Checked on {formatNumber(clf.sampleCount)} customers (
+                    {formatPercent(clf.positiveRate * 100)} bought again in 90 days).
                   </p>
                 </div>
                 <Badge
                   variant={clf.classifierRocAuc >= clf.ruleBasedRocAuc ? 'success' : 'neutral'}
                 >
-                  {clf.classifierRocAuc >= clf.ruleBasedRocAuc ? 'ML ahead' : 'Rules competitive'}
+                  {clf.classifierRocAuc >= clf.ruleBasedRocAuc ? 'Model ahead' : 'Rules close'}
                 </Badge>
               </div>
-              <Table aria-label="Classifier vs rule-based comparison">
+              <Table aria-label="Repeat-buyer model vs simple rules">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Approach</TableHead>
-                    <TableHead className="text-right">ROC-AUC</TableHead>
-                    <TableHead className="text-right">Brier</TableHead>
-                    <TableHead className="text-right">Accuracy</TableHead>
+                    <TableHead>Method</TableHead>
+                    <TableHead className="text-right">Ranking Score</TableHead>
+                    <TableHead className="text-right">Error</TableHead>
+                    <TableHead className="text-right">Right %</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -297,7 +297,7 @@ export function EvaluationDiagnosticsSection({
                   </TableRow>
                   <TableRow>
                     <TableCell className="font-medium text-foreground-muted">
-                      Rule-Based P(Active)
+                      Simple Rules
                     </TableCell>
                     <TableCell className="text-right font-mono tabular-nums">
                       {clf.ruleBasedRocAuc.toFixed(3)}
@@ -317,21 +317,23 @@ export function EvaluationDiagnosticsSection({
           {rolling.length > 0 && (
             <Card className={clf ? 'lg:col-span-6 p-5 space-y-3' : 'lg:col-span-12 p-5 space-y-3'}>
               <div>
-                <h2 className="text-sm font-medium text-foreground">Temporal Holdout Windows</h2>
+                <h2 className="text-sm font-medium text-foreground">
+                  Checks on Past 90-Day Periods
+                </h2>
                 <p className="text-xs text-foreground-muted">
-                  Rolling rows refit a fixed forest before each start date. End dates are exclusive.
-                  Validation selects settings for the final test. Bias is forecast minus actual.
+                  Each row tests the forecast on a different past window. Negative bias means
+                  forecasts ran slightly low; positive means slightly high.
                 </p>
               </div>
-              <Table aria-label="Temporal validation windows">
+              <Table aria-label="Past 90-day checks">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Window</TableHead>
+                    <TableHead>Period</TableHead>
                     <TableHead className="text-right">Customers</TableHead>
-                    <TableHead className="text-right">MAE</TableHead>
-                    <TableHead className="text-right">RMSE</TableHead>
-                    <TableHead className="text-right">Bias</TableHead>
-                    <TableHead className="text-right">Prior 90d MAE</TableHead>
+                    <TableHead className="text-right">Avg. Miss</TableHead>
+                    <TableHead className="text-right">Big-Miss Score</TableHead>
+                    <TableHead className="text-right">High / Low</TableHead>
+                    <TableHead className="text-right">Last 90d Miss</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -374,21 +376,21 @@ export function EvaluationDiagnosticsSection({
         <Card className="vyora-below-fold overflow-hidden">
           <div className="border-b border-border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-medium text-foreground">Saved Model Run History</h2>
+              <h2 className="text-sm font-medium text-foreground">Past Forecast Runs</h2>
               <p className="text-xs text-foreground-muted mt-0.5">
-                Stored artifacts with random seed and SHA-256 data fingerprint for reproducibility.
+                Every saved forecast along with the date it used and its file ID.
               </p>
             </div>
           </div>
-          <Table aria-label="Saved model runs">
+          <Table aria-label="Past forecast runs">
             <TableHeader className="bg-surface-elevated/40">
               <TableRow>
                 <TableHead>Run ID</TableHead>
                 <TableHead>Model</TableHead>
-                <TableHead>Cutoff</TableHead>
+                <TableHead>Data Ends On</TableHead>
                 <TableHead className="text-right">Seed</TableHead>
-                <TableHead>Data Hash</TableHead>
-                <TableHead className="text-right">Created</TableHead>
+                <TableHead>File ID</TableHead>
+                <TableHead className="text-right">Saved</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

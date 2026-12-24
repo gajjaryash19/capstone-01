@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { m, useReducedMotion } from 'motion/react'
 import { ArrowRight, AlertTriangle, Package } from 'lucide-react'
 import { analyticsService } from '@/services/analytics'
 import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
@@ -15,6 +16,7 @@ import { ErrorState } from '@/components/feedback/ErrorState'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { formatCurrency, formatNumber } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import { DURATION, EASINGS } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 
 type SeverityFilter = 'all' | 'high' | 'medium' | 'low'
@@ -38,6 +40,7 @@ function getInsightTargetHref(id: string, cohortTarget: string): string {
 
 export function LiveInsightsView() {
   const datasetId = useActiveDatasetId()
+  const shouldReduceMotion = useReducedMotion()
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('all')
 
   const summaryQuery = useQuery({
@@ -79,14 +82,19 @@ export function LiveInsightsView() {
   }
 
   const filterTabs: Array<{ id: SeverityFilter; label: string; count: number }> = [
-    { id: 'all', label: 'All Signals', count: counts.all },
+    { id: 'all', label: 'All Alerts', count: counts.all },
     { id: 'high', label: 'High', count: counts.high },
     { id: 'medium', label: 'Medium', count: counts.medium },
     { id: 'low', label: 'Low', count: counts.low },
   ]
 
   return (
-    <div className="space-y-6 min-w-0">
+    <m.div
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: shouldReduceMotion ? 0 : DURATION.normal, ease: EASINGS.out }}
+      className="space-y-6 min-w-0"
+    >
       <PageHeader
         title="Insights"
         description="Customers who need attention first based on order habits and returns."
@@ -103,7 +111,7 @@ export function LiveInsightsView() {
         <Card className="p-4 border-warning/40 bg-warning/10 space-y-1.5">
           <div className="flex items-center gap-2 text-xs font-medium text-foreground">
             <AlertTriangle className="h-4 w-4 text-warning shrink-0" aria-hidden="true" />
-            <span>Store Habit Drift Alert vs Previous Upload</span>
+            <span>Big Change Since Your Last Upload</span>
           </div>
           <ul className="space-y-1 text-xs text-foreground-muted list-disc pl-5">
             {summary.driftSummary.alerts.map((alert) => (
@@ -177,7 +185,7 @@ export function LiveInsightsView() {
                   onClick={() => setSeverityFilter(tab.id)}
                   aria-pressed={active}
                   className={cn(
-                    'inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                    'inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-[color,background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                     active
                       ? 'border-accent/55 bg-accent-muted text-accent'
                       : 'border-border bg-card text-foreground-muted hover-fine:hover:border-border-strong hover-fine:hover:text-foreground',
@@ -192,65 +200,72 @@ export function LiveInsightsView() {
             })}
           </div>
 
-          {filteredInsights.length > 0 ? (
-            <div className="grid gap-5 md:grid-cols-2">
-              {filteredInsights.map((item) => {
-                const targetHref = getInsightTargetHref(item.id, item.cohortTarget)
-                return (
-                  <Card
-                    key={item.id}
-                    className={cn(
-                      'p-5 flex flex-col justify-between gap-3.5 transition-colors duration-150 hover-fine:hover:border-border-strong',
-                      getInsightBorderClass(item.severity, item.type),
-                    )}
-                  >
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <Badge variant="accent" className="text-xs capitalize">
-                            {item.type}
-                          </Badge>
-                          <Badge variant="neutral" className="text-xs">
-                            {item.cohortTarget}
-                          </Badge>
+          <m.div
+            key={severityFilter}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: shouldReduceMotion ? 0 : DURATION.fast, ease: EASINGS.out }}
+          >
+            {filteredInsights.length > 0 ? (
+              <div className="grid gap-5 md:grid-cols-2">
+                {filteredInsights.map((item) => {
+                  const targetHref = getInsightTargetHref(item.id, item.cohortTarget)
+                  return (
+                    <Card
+                      key={item.id}
+                      className={cn(
+                        'p-5 flex flex-col justify-between gap-3.5 transition-colors duration-150 hover-fine:hover:border-border-strong',
+                        getInsightBorderClass(item.severity, item.type),
+                      )}
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <Badge variant="accent" className="text-xs capitalize">
+                              {item.type}
+                            </Badge>
+                            <Badge variant="neutral" className="text-xs">
+                              {item.cohortTarget}
+                            </Badge>
+                          </div>
+                          <span className="text-xs font-medium capitalize tracking-wide text-foreground-subtle">
+                            {item.severity}
+                          </span>
                         </div>
-                        <span className="text-xs font-medium capitalize tracking-wide text-foreground-subtle">
-                          {item.severity}
-                        </span>
+                        <h2 className="text-sm font-medium text-foreground">{item.title}</h2>
+                        <p className="text-xs text-foreground-muted leading-relaxed">
+                          {item.description}
+                        </p>
+                        <div className="rounded-md bg-surface-elevated/55 px-3 py-2 text-xs font-mono tabular-nums text-foreground">
+                          At stake: {item.impactEstimate}
+                        </div>
                       </div>
-                      <h2 className="text-sm font-medium text-foreground">{item.title}</h2>
-                      <p className="text-xs text-foreground-muted leading-relaxed">
-                        {item.description}
-                      </p>
-                      <div className="rounded-md bg-surface-elevated/55 px-3 py-2 text-xs font-mono tabular-nums text-foreground">
-                        Impact: {item.impactEstimate}
+                      <div className="pt-2.5 border-t border-border/60 flex items-center justify-between gap-3 text-xs">
+                        <span className="text-foreground">{item.recommendedAction}</span>
+                        <Link
+                          to={targetHref}
+                          onPointerEnter={() => prefetchRoute('customers')}
+                          className="inline-flex items-center gap-1 shrink-0 font-medium text-accent hover:text-foreground transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
+                        >
+                          <span>View customers</span>
+                          <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                        </Link>
                       </div>
-                    </div>
-                    <div className="pt-2.5 border-t border-border/60 flex items-center justify-between gap-3 text-xs">
-                      <span className="text-foreground">{item.recommendedAction}</span>
-                      <Link
-                        to={targetHref}
-                        onPointerEnter={() => prefetchRoute('customers')}
-                        className="inline-flex items-center gap-1 shrink-0 font-medium text-accent hover:text-foreground transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
-                      >
-                        <span>Inspect cohort</span>
-                        <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                      </Link>
-                    </div>
-                  </Card>
-                )
-              })}
-            </div>
-          ) : (
-            <Card className="p-8 text-center text-xs text-foreground-muted">
-              No {severityFilter} severity insights in the current snapshot.
-            </Card>
-          )}
+                    </Card>
+                  )
+                })}
+              </div>
+            ) : (
+              <Card className="p-8 text-center text-xs text-foreground-muted">
+                No {severityFilter} priority alerts right now.
+              </Card>
+            )}
+          </m.div>
         </>
       ) : (
         <LiveModuleEmptyState
-          title="No automated recommendations connected"
-          description="Automated recommendations require an active backend feed. In live mode, Vyora never generates fabricated customer alerts."
+          title="No alerts right now"
+          description="When there are clear patterns in your orders or returns, they will show up here. Vyora never makes up fake alerts."
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Button asChild variant="outline" size="sm">
@@ -267,6 +282,6 @@ export function LiveInsightsView() {
           }
         />
       )}
-    </div>
+    </m.div>
   )
 }

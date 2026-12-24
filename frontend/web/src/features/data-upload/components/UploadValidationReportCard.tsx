@@ -151,16 +151,14 @@ export function UploadValidationReportCard({
             onChange={(e) => onToggleWarningsConfirmed(e.target.checked)}
             className="mt-0.5 h-4 w-4 rounded border-border accent-accent cursor-pointer"
           />
-          <span>
-            I reviewed the format and history warnings above and still want to train on this CSV.
-          </span>
+          <span>I checked the warnings above and still want to continue with this file.</span>
         </label>
       )}
 
       {report.verdict === 'fail' && (
         <p role="alert" className="text-xs font-medium text-destructive">
-          Fix your column mapping or date/number settings above, then re-check the CSV before
-          training.
+          Fix your column choices or date/number settings above, then re-check the file before
+          continuing.
         </p>
       )}
     </Card>

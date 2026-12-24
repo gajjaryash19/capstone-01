@@ -33,8 +33,7 @@ function UploadHistoryTableComponent({
         <div>
           <h2 className="text-sm font-medium text-foreground">Recent Upload History</h2>
           <p className="text-xs text-foreground-muted mt-0.5">
-            Completed datasets remain saved in your account history; open details to inspect missing
-            or dropped rows.
+            Finished files stay saved here. Click Details to see skipped or bad rows.
           </p>
         </div>
       </div>
@@ -43,11 +42,11 @@ function UploadHistoryTableComponent({
           <TableRow>
             <TableHead>File</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead className="text-right">Clean / Raw</TableHead>
+            <TableHead className="text-right">Kept / Total</TableHead>
             <TableHead className="text-right">Customers</TableHead>
-            <TableHead>Mode</TableHead>
+            <TableHead>Method</TableHead>
             <TableHead>Uploaded</TableHead>
-            <TableHead className="text-right">Cleaning</TableHead>
+            <TableHead className="text-right">More</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
