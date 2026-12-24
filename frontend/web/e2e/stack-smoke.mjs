@@ -42,8 +42,8 @@ try {
   await page.route('**/auth/v1/user', (route) => route.fulfill({ json: user }))
   await page.goto('http://127.0.0.1:8080/app/profile')
   const workspace = page.locator('#workspace-datasets')
-  const first = workspace.getByLabel('Currency for Worker smoke')
-  const second = workspace.getByLabel('Currency for Second shop')
+  const first = workspace.getByLabel('Forecast horizon days for Worker smoke')
+  const second = workspace.getByLabel('Forecast horizon days for Second shop')
   await expect(first).toBeVisible({ timeout: 20000 })
   await expect(second).toBeVisible()
   await workspace.getByRole('button', { name: 'Use in Dashboard' }).click()
@@ -51,11 +51,11 @@ try {
     'Active',
   )
   const row = second.locator('xpath=ancestor::div[.//button[contains(., "Delete Dataset")]][1]')
-  await second.selectOption('USD')
+  await second.fill('120')
   await row.getByRole('button', { name: 'Save Dataset Settings' }).click()
   await expect(row.getByText('Dataset settings saved.')).toBeVisible()
   await page.reload()
-  await expect(second).toHaveValue('USD')
+  await expect(second).toHaveValue('120')
   await row.getByRole('button', { name: 'Delete Dataset' }).click()
   const deleted = page.waitForResponse(
     (response) =>
@@ -64,9 +64,9 @@ try {
   await row.getByRole('button', { name: 'Confirm Delete' }).click()
   expect((await deleted).status()).toBe(204)
   await page.reload()
-  await expect(first).toHaveValue('GBP')
+  await expect(first).toHaveValue('90')
   await expect(second).toHaveCount(0)
-  console.log('Verified switching, saved currency, scoped deletion and persistence after reload')
+  console.log('Verified switching, saved horizon, scoped deletion and persistence after reload')
 } finally {
   await browser.close()
 }

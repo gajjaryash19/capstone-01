@@ -212,7 +212,9 @@ export function CustomCursor() {
         return
       }
       if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return
-      document.documentElement.classList.add('has-custom-cursor')
+      if (!document.documentElement.classList.contains('has-custom-cursor')) {
+        document.documentElement.classList.add('has-custom-cursor')
+      }
 
       const nextX = e.clientX
       const nextY = e.clientY

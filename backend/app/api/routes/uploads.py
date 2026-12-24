@@ -323,6 +323,7 @@ def retry_upload(
     db: Session = Depends(get_tenant_db),
 ):
     """Retry a failed or cancelled CSV upload job using its stored CSV payload."""
+    enforce_upload_rate_limit(db, current_user.user_id)
     try:
         job, mapping = reset_job_for_retry(db, owner_id=current_user.user_id, job_id=job_id)
     except ValueError:

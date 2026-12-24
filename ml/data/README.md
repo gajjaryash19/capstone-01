@@ -23,4 +23,4 @@ python ml/src/rerun_local.py
 
 ## Committed Baseline Exports (`ml/data/exports/`)
 
-Small CSV and JSON output artifacts (~4.0 MB total) generated from a historical UCI Online Retail II run are committed here so the backend database can be seeded immediately with `python -m backend.app.cli.seed` without requiring the raw Excel workbook. See [`../../docs/data/output_contract.md`](../../docs/data/output_contract.md) for the field-by-field contract.
+Small CSV and JSON output artifacts (5.45 MB total) generated from the verified `m2-rf-v2` UCI Online Retail II run (`2026-12-22`) are committed here so the backend database can be seeded immediately with `python -m backend.app.cli.seed` without requiring the raw Excel workbook. See [`../../docs/data/output_contract.md`](../../docs/data/output_contract.md) for the field-by-field contract.

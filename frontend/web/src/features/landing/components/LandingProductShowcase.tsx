@@ -78,8 +78,8 @@ export function LandingProductShowcase() {
             </span>
           </h2>
           <p className="lg:col-span-4 lg:col-start-9 text-base leading-[1.65] text-foreground-muted text-pretty">
-            Move the cutoff day across 40 sample retail buyers right here in your browser to see how
-            past spend compares with the following 90 days.
+            Move the cutoff day across 520 sample retail buyers right here in your browser to see
+            how past spend compares with the following 90 days.
           </p>
         </div>
 
@@ -97,6 +97,7 @@ export function LandingProductShowcase() {
             <Link
               key={view.to}
               to={user ? view.to : '/login'}
+              state={user ? undefined : { from: { pathname: view.to } }}
               data-cursor-label="Open"
               onPointerEnter={() => handlePrefetch(view.prefetchKey)}
               onFocus={() => handlePrefetch(view.prefetchKey)}

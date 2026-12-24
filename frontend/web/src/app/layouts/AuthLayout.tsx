@@ -178,6 +178,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
                     <Link
                       key={tab.to}
                       to={tab.to}
+                      aria-current={active ? 'page' : undefined}
                       onPointerEnter={() => prefetchRoute(tab.key)}
                       className={cn(
                         'relative rounded-full px-4 py-1.5 text-center text-xs font-medium whitespace-nowrap transition-colors duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
@@ -241,6 +242,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
                   <Link
                     key={tab.to}
                     to={tab.to}
+                    aria-current={active ? 'page' : undefined}
                     onPointerEnter={() => prefetchRoute(tab.key)}
                     className={cn(
                       'relative rounded-full py-2 text-center text-xs font-medium transition-colors duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-ring',

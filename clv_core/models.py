@@ -158,16 +158,17 @@ class BGNBDModel:
         hyp_arg = t_horizon / (alpha + eT + t_horizon)
         ratio = np.power((alpha + eT) / (alpha + eT + t_horizon), r + ex)
         hyp_val = hyp2f1(r + ex, b + ex, a + b + ex - 1.0, hyp_arg)
-        exp_purchases = p_alive * (
-            (a + b + ex - 1.0) / np.maximum(a - 1.0, 1e-3)
-        ) * (1.0 - ratio * hyp_val)
-        exp_purchases = np.where(
-            np.isfinite(exp_purchases) & (exp_purchases >= 0),
-            np.minimum(exp_purchases, 50.0),
-            p_alive * (ex + r) / (alpha + eT) * t_horizon,
-        )
         if abs(a - 1.0) < 1e-3:
             exp_purchases = p_alive * (r + ex) / (alpha + eT) * t_horizon
+        else:
+            exp_purchases = (
+                p_alive * ((a + b + ex - 1.0) / (a - 1.0)) * (1.0 - ratio * hyp_val)
+            )
+            exp_purchases = np.where(
+                np.isfinite(exp_purchases) & (exp_purchases >= 0),
+                np.minimum(exp_purchases, 50.0),
+                p_alive * (ex + r) / (alpha + eT) * t_horizon,
+            )
 
         pop_mean_m = max(0.0, float(v * p / max(q - 1.0, 0.25)))
         weight = (p * efreq) / (p * efreq + max(q - 1.0, 0.25))
@@ -368,21 +369,30 @@ def compute_gains_and_lift(
     """Compute 10-decile cumulative revenue capture and lift vs random ordering."""
     if len(actual) < 10:
         return []
-    frame = pd.DataFrame(
-        {"actual": actual.to_numpy(dtype=float), "pred": predicted.to_numpy(dtype=float)}
-    ).sort_values("pred", ascending=False, kind="mergesort")
+    actual_arr = actual.to_numpy(dtype=float)
+    pred_arr = predicted.to_numpy(dtype=float)
+    is_constant = bool(np.ptp(pred_arr) == 0.0)
+    frame = pd.DataFrame({"actual": actual_arr, "pred": pred_arr}).sort_values(
+        "pred", ascending=False, kind="mergesort"
+    )
     frame = frame.reset_index(drop=True)
     n = len(frame)
     total_actual = float(frame["actual"].sum())
     rows: List[Dict[str, Any]] = []
     for decile in range(1, 11):
         cutoff_idx = max(1, min(n, int(np.ceil(decile * n / 10.0))))
-        sub = frame.iloc[:cutoff_idx]
         cum_cust_share = cutoff_idx / n
-        cum_rev = float(sub["actual"].sum())
-        share = cum_rev / total_actual if total_actual > 0 else None
-        capture = round(share, 4) if share is not None else None
-        lift = round(share / cum_cust_share, 3) if share is not None else None
+        if total_actual <= 0:
+            capture = None
+            lift = None
+        elif is_constant:
+            capture = round(cum_cust_share, 4)
+            lift = 1.0
+        else:
+            cum_rev = float(frame["actual"].iloc[:cutoff_idx].sum())
+            share = cum_rev / total_actual
+            capture = round(share, 4)
+            lift = round(share / cum_cust_share, 3)
         rows.append(
             {
                 "stage": stage,
@@ -416,12 +426,15 @@ def bootstrap_model_vs_baseline(
     if n < 10:
         return None
     rng = np.random.default_rng(seed)
-    err_model = np.abs(model_pred.to_numpy(dtype=float) - actual.to_numpy(dtype=float))
-    err_base = np.abs(baseline_pred.to_numpy(dtype=float) - actual.to_numpy(dtype=float))
+    delta = np.abs(baseline_pred.to_numpy(dtype=float) - actual.to_numpy(dtype=float)) - np.abs(
+        model_pred.to_numpy(dtype=float) - actual.to_numpy(dtype=float)
+    )
     diffs = np.empty(n_bootstrap, dtype=float)
-    for idx in range(n_bootstrap):
-        sample_idx = rng.integers(0, n, size=n)
-        diffs[idx] = float(err_base[sample_idx].mean() - err_model[sample_idx].mean())
+    chunk_size = max(1, min(n_bootstrap, 250_000 // max(n, 1)))
+    for start in range(0, n_bootstrap, chunk_size):
+        stop = min(n_bootstrap, start + chunk_size)
+        sample_idx = rng.integers(0, n, size=(stop - start, n))
+        diffs[start:stop] = delta[sample_idx].mean(axis=1)
 
     ci_low, ci_high = np.percentile(diffs, [2.5, 97.5])
     mean_gain = float(diffs.mean())
@@ -495,7 +508,12 @@ def fit_random_forest(
 ) -> RandomForestRegressor:
     """Fit a deterministic RandomForestRegressor on configured CLV features."""
     default_jobs = min(4, os.cpu_count() or 2)
-    n_jobs = max(1, int(os.environ.get("ML_N_JOBS", str(default_jobs))))
+    raw_jobs = os.environ.get("ML_N_JOBS")
+    try:
+        parsed_jobs = int(raw_jobs) if raw_jobs is not None and raw_jobs.strip() else default_jobs
+    except ValueError:
+        parsed_jobs = default_jobs
+    n_jobs = max(1, parsed_jobs)
     model = RandomForestRegressor(
         n_estimators=n_estimators,
         min_samples_leaf=min_samples_leaf,
@@ -507,11 +525,11 @@ def fit_random_forest(
     return model
 
 
-def tune_random_forest_temporal(
+def _tune_random_forest_with_model(
     train_df: pd.DataFrame,
     val_df: pd.DataFrame,
-) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
-    """Perform leakage-free temporal hyperparameter selection strictly on train -> validation."""
+) -> Tuple[Dict[str, Any], List[Dict[str, Any]], RandomForestRegressor]:
+    """Perform leakage-free temporal hyperparameter selection and return the best fitted estimator."""
     candidates = [
         {"n_estimators": 100, "min_samples_leaf": 3, "max_depth": 8},
         {"n_estimators": 120, "min_samples_leaf": 3, "max_depth": None},
@@ -520,6 +538,7 @@ def tune_random_forest_temporal(
     ]
     trials: List[Dict[str, Any]] = []
     best_params = candidates[1]
+    best_model: Optional[RandomForestRegressor] = None
     best_mae = float("inf")
 
     for idx, params in enumerate(candidates, start=1):
@@ -542,7 +561,19 @@ def tune_random_forest_temporal(
         if m["MAE"] < best_mae:
             best_mae = m["MAE"]
             best_params = params
+            best_model = model
 
+    if best_model is None:
+        best_model = fit_random_forest(train_df, **best_params)
+    return best_params, trials, best_model
+
+
+def tune_random_forest_temporal(
+    train_df: pd.DataFrame,
+    val_df: pd.DataFrame,
+) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+    """Perform leakage-free temporal hyperparameter selection strictly on train -> validation."""
+    best_params, trials, _ = _tune_random_forest_with_model(train_df, val_df)
     return best_params, trials
 
 
@@ -610,37 +641,50 @@ def compute_permutation_drivers(
     if sum(weights.values()) <= 0:
         weights = {feat_name: float(w) for feat_name, w in zip(FEATURE_COLUMNS, model.feature_importances_)}
 
-    medians = {feat: float(snap[feat].median()) for feat in FEATURE_COLUMNS}
-    stds = {feat: max(1e-6, float(snap[feat].std(ddof=0))) for feat in FEATURE_COLUMNS}
+    medians_arr = np.array([float(snap[feat].median()) for feat in FEATURE_COLUMNS], dtype=float)
+    stds_arr = np.array(
+        [max(1e-6, float(snap[feat].std(ddof=0))) for feat in FEATURE_COLUMNS], dtype=float
+    )
+    weights_arr = np.array([weights.get(feat, 0.05) for feat in FEATURE_COLUMNS], dtype=float)
+    labels = [_FEATURE_LABELS.get(feat, feat) for feat in FEATURE_COLUMNS]
+    medians_rounded = [round(float(m), 2) for m in medians_arr]
+    recency_idx = FEATURE_COLUMNS.index("recency_days") if "recency_days" in FEATURE_COLUMNS else -1
 
+    values = snap[FEATURE_COLUMNS].to_numpy(dtype=float)
+    z_matrix = (values - medians_arr) / stds_arr
+    impacts = np.abs(z_matrix) * weights_arr
+    valid_impacts = np.where(np.isfinite(impacts) & (impacts > 0), impacts, -np.inf)
+
+    n_feats = len(FEATURE_COLUMNS)
+    top_k = min(3, n_feats)
+    cids = snap["customer_id"].astype(str).tolist()
     drivers_by_customer: Dict[str, List[Dict[str, Any]]] = {}
-    for row in snap.itertuples(index=False):
-        cid = str(row.customer_id)
-        scored: List[Tuple[float, Dict[str, Any]]] = []
-        for feat in FEATURE_COLUMNS:
-            val = float(getattr(row, feat))
-            z = (val - medians[feat]) / stds[feat]
-            if feat == "recency_days":
+    for row_idx, cid in enumerate(cids):
+        row_imp = valid_impacts[row_idx]
+        if top_k < n_feats:
+            top_indices = np.argpartition(row_imp, -top_k)[-top_k:]
+            top_indices = top_indices[np.argsort(row_imp[top_indices])[::-1]]
+        else:
+            top_indices = np.argsort(row_imp)[::-1]
+        row_drivers: List[Dict[str, Any]] = []
+        for f_idx in top_indices:
+            if row_imp[f_idx] == -np.inf:
+                continue
+            z = float(z_matrix[row_idx, f_idx])
+            if f_idx == recency_idx:
                 direction = "down" if z > 0.25 else ("up" if z < -0.25 else "neutral")
             else:
                 direction = "up" if z > 0.25 else ("down" if z < -0.25 else "neutral")
-            impact = abs(z) * weights.get(feat, 0.05)
-            if not np.isfinite(impact) or impact <= 0:
-                continue
-            scored.append(
-                (
-                    impact,
-                    {
-                        "feature": feat,
-                        "label": _FEATURE_LABELS.get(feat, feat),
-                        "value": round(val, 2),
-                        "cohortMedian": round(medians[feat], 2),
-                        "direction": direction,
-                    },
-                )
+            row_drivers.append(
+                {
+                    "feature": FEATURE_COLUMNS[f_idx],
+                    "label": labels[f_idx],
+                    "value": round(float(values[row_idx, f_idx]), 2),
+                    "cohortMedian": medians_rounded[f_idx],
+                    "direction": direction,
+                }
             )
-        scored.sort(key=lambda item: item[0], reverse=True)
-        drivers_by_customer[cid] = [item[1] for item in scored[:3]]
+        drivers_by_customer[cid] = row_drivers
 
     return global_imp, drivers_by_customer
 
@@ -754,10 +798,11 @@ def train_and_predict_clv(
     if len(snap) == 0:
         raise ValueError("No eligible customer purchase history found to score.")
 
-    insufficient_history_map = {
-        str(row.customer_id): bool(int(row.frequency) < 2 or int(row.tenure_days) < 14)
-        for row in snap.itertuples(index=False)
-    }
+    insufficient_flags = (
+        (snap["frequency"].to_numpy(dtype=float) < 2)
+        | (snap["tenure_days"].to_numpy(dtype=float) < 14)
+    ).tolist()
+    insufficient_history_map = dict(zip(snap["customer_id"].astype(str).tolist(), insufficient_flags))
 
     eval_records: List[Dict[str, Any]] = []
     test_cutoff = max_date - pd.Timedelta(days=horizon_days - 1)
@@ -789,10 +834,12 @@ def train_and_predict_clv(
 
         if len(train_df) >= 20 and len(val_df) >= 15 and len(test_df) >= 15:
             _notify("training")
-            best_params, tuning_trials = tune_random_forest_temporal(train_df, val_df)
+            best_params, tuning_trials, best_rf_model = _tune_random_forest_with_model(
+                train_df, val_df
+            )
             val_candidates: Dict[str, Any] = {
                 GRADIENT_BOOSTING_NAME: fit_gradient_boosting(train_df),
-                MODEL_NAME: fit_random_forest(train_df, **best_params),
+                MODEL_NAME: best_rf_model,
                 BGNBD_BASELINE_NAME: fit_bgnbd_gamma_gamma(train_df, horizon_days),
             }
 

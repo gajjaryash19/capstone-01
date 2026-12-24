@@ -5,7 +5,7 @@ import json
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, asc, desc, false, func, or_, select
+from sqlalchemy import and_, asc, case, desc, false, func, or_, select
 from sqlalchemy.orm import Session
 
 from backend.app.db.models import Customer, CustomerMetric, Prediction, SYSTEM_OWNER_ID
@@ -163,6 +163,12 @@ def list_customers_paginated(
 
     query = query.where(*filters)
 
+    risk_rank_expr = case(
+        (func.lower(CustomerMetric.churn_risk) == "high", 3),
+        (func.lower(CustomerMetric.churn_risk) == "moderate", 2),
+        (func.lower(CustomerMetric.churn_risk) == "low", 1),
+        else_=None,
+    )
     sort_column_map = {
         "id": Customer.customer_id,
         "name": Customer.name,
@@ -170,7 +176,7 @@ def list_customers_paginated(
         "totalOrders": CustomerMetric.total_orders,
         "averageOrderValue": CustomerMetric.monetary_value,
         "lastPurchaseDate": CustomerMetric.last_purchase_date,
-        "churnRisk": CustomerMetric.churn_risk,
+        "churnRisk": risk_rank_expr,
         "predictedClv": Prediction.predicted_90d_revenue,
     }
 

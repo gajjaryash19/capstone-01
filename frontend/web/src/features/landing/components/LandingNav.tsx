@@ -9,6 +9,7 @@ import { prefetchRoute } from '@/lib/router/prefetch'
 import { VyoraStaticLogo } from '@/components/brand/VyoraStaticLogo'
 import { ThemeSwitcher } from '@/components/navigation/ThemeToggle'
 import { useAuth } from '@/context/AuthContext'
+import { EASINGS } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 
 interface NavLinkItem {
@@ -30,6 +31,7 @@ export interface LandingNavProps {
 
 export function LandingNav({ isRevealed = true }: LandingNavProps) {
   const [isHidden, setIsHidden] = useState(false)
+  const [pastHero, setPastHero] = useState(false)
   const [activeHref, setActiveHref] = useState<string>('#hero-stage')
   const [menuOpen, setMenuOpen] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
@@ -98,6 +100,12 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
         hiddenState = nextHidden
         setIsHidden(nextHidden)
       }
+
+      const heroEl = document.getElementById('hero-stage')
+      const nextPastHero = heroEl
+        ? heroEl.getBoundingClientRect().bottom <= 0
+        : y >= window.innerHeight
+      setPastHero((prev) => (prev === nextPastHero ? prev : nextPastHero))
 
       // Hero is md:sticky so IntersectionObserver won't re-fire when returning above #why-vyora
       const nextSection = document.getElementById('why-vyora')
@@ -269,21 +277,30 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
         ref={headerRef}
         data-landing-header="true"
         onFocusCapture={() => setIsHidden(false)}
-        className={cn(
-          'pointer-events-none fixed inset-x-0 top-0 z-50 select-none px-6 pt-[max(1rem,env(safe-area-inset-top))] sm:px-10 sm:pt-[max(1.25rem,env(safe-area-inset-top))] lg:px-14',
-          'transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-          isHidden && !menuOpen
-            ? '-translate-y-[calc(100%+1.5rem)] opacity-0'
-            : 'translate-y-0 opacity-100',
-        )}
+        className="pointer-events-none fixed inset-x-0 top-0 z-50 select-none px-6 pt-[max(1rem,env(safe-area-inset-top))] sm:px-10 sm:pt-[max(1.25rem,env(safe-area-inset-top))] lg:px-14"
       >
-        <div className="mx-auto flex w-full max-w-350 items-center justify-between gap-3">
+        <m.div
+          animate={
+            isHidden && !menuOpen
+              ? isReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: -22, scale: 0.985, filter: 'blur(4px)' }
+              : isReducedMotion
+                ? { opacity: 1 }
+                : { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }
+          }
+          transition={{
+            duration: isReducedMotion ? 0.14 : isHidden && !menuOpen ? 0.38 : 0.54,
+            ease: isHidden && !menuOpen ? EASINGS.drawer : EASINGS.out,
+          }}
+          className="mx-auto flex w-full max-w-350 items-center justify-between gap-3 will-change-transform"
+        >
           {/* Left: Clean Borderless Brand Wordmark */}
           <Link
             to="/"
             onClick={(e) => handleNavClick(e, '#hero-stage')}
             className={cn(
-              'pointer-events-auto inline-flex shrink-0 items-center py-1 transition-opacity hover:opacity-70 outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm',
+              'pointer-events-auto inline-flex shrink-0 items-center py-1 transition-opacity duration-200 hover:opacity-70 outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm',
               isHidden && !menuOpen && 'pointer-events-none',
             )}
             aria-label="Vyora Home"
@@ -296,23 +313,78 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
             <div
               className={cn('pointer-events-auto', isHidden && !menuOpen && 'pointer-events-none')}
             >
-              <ThemeSwitcher className="h-9 w-9 border border-border-strong/70 bg-background/80 backdrop-blur-md text-foreground hover-fine:hover:border-foreground/40 hover-fine:hover:bg-surface-elevated" />
+              <ThemeSwitcher className="h-9 w-9 border border-border-strong/70 bg-background/80 backdrop-blur-md text-foreground transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:border-foreground/40 hover-fine:hover:bg-surface-elevated active:scale-[0.95]" />
             </div>
 
-            <Link
-              to={user ? '/app' : '/login'}
-              onPointerEnter={() => (user ? prefetchApp() : prefetchAuth())}
-              onFocus={() => (user ? prefetchApp() : prefetchAuth())}
-              onClick={() => setMenuOpen(false)}
-              aria-label={user ? 'Open Workspace' : 'Try Vyora'}
+            <div
+              aria-hidden={!pastHero}
               className={cn(
-                'pointer-events-auto hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4.5 text-xs font-medium text-primary-foreground transition-[background-color,color,transform] duration-200 hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.98] whitespace-nowrap outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-                isHidden && !menuOpen && 'pointer-events-none',
+                'hidden sm:grid shrink-0 transition-[grid-template-columns,margin] motion-reduce:transition-none',
+                pastHero
+                  ? 'grid-cols-[1fr] ml-0 duration-460 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                  : 'grid-cols-[0fr] -ml-2 duration-320 ease-[cubic-bezier(0.32,0.72,0,1)] pointer-events-none',
               )}
             >
-              <span>{user ? 'Open Workspace' : 'Try Vyora'}</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
+              <div className="min-w-0 overflow-hidden">
+                <AnimatePresence initial={false}>
+                  {pastHero && (
+                    <m.div
+                      key="nav-workspace-cta"
+                      initial={
+                        isReducedMotion
+                          ? { opacity: 0 }
+                          : { opacity: 0, x: 10, scale: 0.94, filter: 'blur(3px)' }
+                      }
+                      animate={
+                        isReducedMotion
+                          ? { opacity: 1 }
+                          : { opacity: 1, x: 0, scale: 1, filter: 'blur(0px)' }
+                      }
+                      exit={
+                        isReducedMotion
+                          ? { opacity: 0 }
+                          : { opacity: 0, x: 8, scale: 0.95, filter: 'blur(2px)' }
+                      }
+                      transition={{
+                        duration: isReducedMotion ? 0.14 : 0.44,
+                        delay: isReducedMotion ? 0 : 0.05,
+                        ease: EASINGS.out,
+                      }}
+                      className="flex shrink-0"
+                    >
+                      <Link
+                        to={user ? '/app' : '/login'}
+                        onPointerEnter={() => (user ? prefetchApp() : prefetchAuth())}
+                        onFocus={() => (user ? prefetchApp() : prefetchAuth())}
+                        onClick={() => setMenuOpen(false)}
+                        aria-label={user ? 'Open Workspace' : 'Try Vyora'}
+                        className={cn(
+                          'group pointer-events-auto inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4.5 text-xs font-medium text-primary-foreground transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.96] whitespace-nowrap outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                          isHidden && !menuOpen && 'pointer-events-none',
+                        )}
+                      >
+                        <span>{user ? 'Open Workspace' : 'Try Vyora'}</span>
+                        <m.span
+                          initial={isReducedMotion ? false : { x: -3, opacity: 0 }}
+                          animate={{ x: 0, opacity: 1 }}
+                          transition={{
+                            duration: isReducedMotion ? 0 : 0.34,
+                            delay: isReducedMotion ? 0 : 0.14,
+                            ease: EASINGS.out,
+                          }}
+                          className="inline-flex"
+                        >
+                          <ArrowRight
+                            className="h-3.5 w-3.5 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:translate-x-0.5"
+                            aria-hidden="true"
+                          />
+                        </m.span>
+                      </Link>
+                    </m.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
 
             <button
               ref={menuTriggerRef}
@@ -391,17 +463,24 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                     {navLinks.map((link, idx) => {
                       const isActive = activeHref === link.href
                       return (
-                        <a
+                        <m.a
                           key={link.href}
                           ref={idx === 0 ? firstMenuLinkRef : undefined}
                           href={link.href}
                           onClick={(e) => handleNavClick(e, link.href)}
                           aria-current={isActive ? 'location' : undefined}
+                          initial={isReducedMotion ? false : { opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{
+                            duration: isReducedMotion ? 0 : 0.3,
+                            delay: isReducedMotion ? 0 : 0.04 + idx * 0.032,
+                            ease: EASINGS.out,
+                          }}
                           className="group flex items-baseline justify-between py-3.5 outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
                         >
                           <span
                             className={cn(
-                              'font-display text-xl tracking-tight transition-colors duration-150',
+                              'font-display text-xl tracking-tight transition-[color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:translate-x-0.5',
                               isActive
                                 ? 'text-accent'
                                 : 'text-foreground hover-fine:group-hover:text-accent',
@@ -412,19 +491,28 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                           <span className="text-xs tabular-nums text-foreground-subtle">
                             0{idx + 1}
                           </span>
-                        </a>
+                        </m.a>
                       )
                     })}
                   </nav>
 
                   {!isLoading && (
-                    <div className="mt-5 pt-5 border-t border-border flex flex-col gap-2.5">
+                    <m.div
+                      initial={isReducedMotion ? false : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: isReducedMotion ? 0 : 0.32,
+                        delay: isReducedMotion ? 0 : 0.2,
+                        ease: EASINGS.out,
+                      }}
+                      className="mt-5 pt-5 border-t border-border flex flex-col gap-2.5"
+                    >
                       <Link
                         to={user ? '/app' : '/login'}
                         onPointerEnter={() => (user ? prefetchApp() : prefetchAuth())}
                         onFocus={() => (user ? prefetchApp() : prefetchAuth())}
                         onClick={() => setMenuOpen(false)}
-                        className="group flex h-10 items-center justify-between rounded-full bg-primary px-4.5 text-xs font-medium text-primary-foreground transition-colors hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground"
+                        className="group flex sm:hidden h-10 items-center justify-between rounded-full bg-primary px-4.5 text-xs font-medium text-primary-foreground transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.97]"
                       >
                         <span>{user ? 'Open Workspace' : 'Sign in'}</span>
                         <ArrowRight
@@ -441,7 +529,7 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                             : (prefetchRoute('authLayout'), prefetchRoute('signup'))
                         }
                         onClick={() => setMenuOpen(false)}
-                        className="group flex h-9 items-center justify-between px-2 text-xs text-foreground-muted transition-colors hover-fine:hover:text-foreground"
+                        className="group flex h-10 items-center justify-between rounded-full border border-border-strong bg-surface-elevated px-4.5 text-xs font-medium text-foreground transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] sm:border-transparent sm:bg-primary sm:text-primary-foreground hover-fine:hover:border-accent hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.97]"
                       >
                         <span>{user ? 'Profile & Settings' : 'Create Account'}</span>
                         <ArrowUpRight
@@ -449,13 +537,13 @@ export function LandingNav({ isRevealed = true }: LandingNavProps) {
                           aria-hidden="true"
                         />
                       </Link>
-                    </div>
+                    </m.div>
                   )}
                 </m.div>
               )}
             </AnimatePresence>
           </div>
-        </div>
+        </m.div>
       </header>
     </>
   )

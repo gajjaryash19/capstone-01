@@ -14,8 +14,6 @@ import { Badge } from '@/components/ui/Badge'
 import { Input } from '@/components/ui/Input'
 import { formatDate, formatNumber } from '@/lib/formatters'
 
-const CURRENCIES = ['GBP', 'USD', 'EUR', 'INR'] as const
-
 function EditableDatasetRow({
   dataset,
   isActive,
@@ -31,7 +29,6 @@ function EditableDatasetRow({
 }) {
   const { user } = useAuth()
   const [name, setName] = useState(dataset.name)
-  const [currency, setCurrency] = useState(dataset.currency)
   const [horizonDays, setHorizonDays] = useState(String(dataset.horizonDays))
   const [retrainSchedule, setRetrainSchedule] = useState<'manual' | 'weekly' | 'monthly'>(
     dataset.retrainSchedule === 'weekly' || dataset.retrainSchedule === 'monthly'
@@ -46,7 +43,6 @@ function EditableDatasetRow({
     mutationFn: () =>
       analyticsService.updateDataset(dataset.datasetId, {
         name: name.trim() || dataset.name,
-        currency,
         horizonDays: Math.min(365, Math.max(30, Number.parseInt(horizonDays, 10) || 90)),
         retrainSchedule,
       }),
@@ -110,7 +106,7 @@ function EditableDatasetRow({
 
       {dataset.isEditable ? (
         <div className="space-y-3 border-t border-border/70 pt-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <label className="space-y-1 block">
               <span className="text-xs font-medium text-foreground-subtle">Dataset Name</span>
               <Input
@@ -123,25 +119,6 @@ function EditableDatasetRow({
                 className="h-9 text-xs bg-background border-border"
                 aria-label={`Dataset name for ${dataset.name}`}
               />
-            </label>
-
-            <label className="space-y-1 block">
-              <span className="text-xs font-medium text-foreground-subtle">Currency</span>
-              <select
-                value={currency}
-                onChange={(e) => {
-                  setCurrency(e.target.value)
-                  setFeedback(null)
-                }}
-                aria-label={`Currency for ${dataset.name}`}
-                className="w-full h-9 rounded-md border border-border bg-background px-2.5 text-xs text-foreground"
-              >
-                {CURRENCIES.map((cur) => (
-                  <option key={cur} value={cur}>
-                    {cur}
-                  </option>
-                ))}
-              </select>
             </label>
 
             <label className="space-y-1 block">
@@ -279,8 +256,8 @@ export function WorkspaceDatasetsCard() {
           <CardTitle>Workspace Datasets &amp; Settings</CardTitle>
         </div>
         <CardDescription>
-          Switch which store file is active, change currency or forecast length (30–365 days), or
-          delete uploaded files.
+          Switch which store file is active, rename it, change forecast length (30–365 days), or
+          delete uploaded files. The currency stays whatever was in your CSV.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">

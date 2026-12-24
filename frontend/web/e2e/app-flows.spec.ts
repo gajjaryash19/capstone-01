@@ -313,7 +313,11 @@ async function setupVyoraMocks(page: Page, state: MockState) {
       })
     }
     if (path.startsWith('/api/v1/datasets/') && request.method() === 'PATCH') {
-      const body = JSON.parse(request.postData() || '{}') as { currency?: string; name?: string }
+      const body = JSON.parse(request.postData() || '{}') as {
+        currency?: string
+        horizonDays?: number
+        name?: string
+      }
       if (body.currency) state.uploadedCurrency = body.currency
       return route.fulfill({
         status: 200,
@@ -324,7 +328,7 @@ async function setupVyoraMocks(page: Page, state: MockState) {
           name: body.name ?? 'Spring Store Orders',
           sourceFilename: 'vyora_sample_orders.csv',
           currency: state.uploadedCurrency ?? 'GBP',
-          horizonDays: 90,
+          horizonDays: body.horizonDays ?? 90,
           dateMin: '2025-01-01',
           dateMax: '2025-11-26',
           status: 'ready',
@@ -809,12 +813,13 @@ test.describe('Vyora E2E core deployment and user flows', () => {
     await switcher.click()
     await page.getByText('Demo: Online Retail II (Reference)').click()
 
-    // Navigate to Profile & Settings to change currency and delete uploaded dataset
+    // Navigate to Profile & Settings to update forecast window and delete uploaded dataset
     await page.goto('/app/profile')
     await expect(page.locator('#workspace-datasets').getByText('Spring Store Orders')).toBeVisible()
+    await expect(page.getByLabel('Currency for Spring Store Orders')).toHaveCount(0)
 
-    const currencySelect = page.getByLabel('Currency for Spring Store Orders')
-    await currencySelect.selectOption('USD')
+    const horizonInput = page.getByLabel('Forecast horizon days for Spring Store Orders')
+    await horizonInput.fill('120')
     await page.getByRole('button', { name: /Save Dataset Settings/i }).click()
     await expect(page.getByText('Dataset settings saved.')).toBeVisible()
 

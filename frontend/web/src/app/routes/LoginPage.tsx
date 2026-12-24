@@ -16,6 +16,7 @@ import {
   AuthOrDivider,
   SupabaseSetupNotice,
 } from '@/features/auth/components/AuthStatusBanners'
+import { AUTH_PUBLIC_PATHS } from '@/config/constants'
 import { PasswordInput } from '@/features/auth/components/PasswordInput'
 
 export function LoginPage() {
@@ -41,8 +42,14 @@ export function LoginPage() {
   const state = location.state as {
     from?: { pathname: string; search?: string; hash?: string }
   } | null
-  const redirectPath = state?.from
-    ? `${state.from.pathname}${state.from.search ?? ''}${state.from.hash ?? ''}`
+  const rawFrom = state?.from
+  const isSafeRedirect =
+    Boolean(rawFrom?.pathname) &&
+    rawFrom!.pathname.startsWith('/') &&
+    !rawFrom!.pathname.startsWith('//') &&
+    !AUTH_PUBLIC_PATHS.has(rawFrom!.pathname)
+  const redirectPath = isSafeRedirect
+    ? `${rawFrom!.pathname}${rawFrom!.search ?? ''}${rawFrom!.hash ?? ''}`
     : '/app'
 
   const prefetchWorkspaceTarget = () => {

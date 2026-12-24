@@ -92,6 +92,19 @@ export function WorkspaceActivityCard() {
       <CardContent>
         {auditQuery.isPending ? (
           <p className="text-xs text-muted-foreground">Loading activity log…</p>
+        ) : auditQuery.isError ? (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-xs text-destructive"
+          >
+            <span>
+              Could not load activity log:{' '}
+              {auditQuery.error instanceof Error ? auditQuery.error.message : 'Unexpected error.'}
+            </span>
+            <Button variant="outline" size="sm" onClick={() => void auditQuery.refetch()}>
+              Retry
+            </Button>
+          </div>
         ) : events.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             No workspace activity recorded yet. Uploads, edits, and deletions will appear here.

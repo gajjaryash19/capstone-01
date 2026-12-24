@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { m, useReducedMotion } from 'motion/react'
@@ -54,6 +54,15 @@ export function ActionCenterCard() {
   const [exported, setExported] = useState(false)
   const [emailExported, setEmailExported] = useState(false)
   const [winBackRate, setWinBackRate] = useState(15)
+  const exportTimerRef = useRef<number | null>(null)
+  const emailTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (exportTimerRef.current !== null) window.clearTimeout(exportTimerRef.current)
+      if (emailTimerRef.current !== null) window.clearTimeout(emailTimerRef.current)
+    }
+  }, [])
 
   const actionsQuery = useQuery({
     queryKey: datasetId ? ['analytics', 'actions', datasetId] : ['analytics', 'actions'],
@@ -103,7 +112,11 @@ export function ActionCenterCard() {
       ]),
     })
     setExported(true)
-    window.setTimeout(() => setExported(false), 2000)
+    if (exportTimerRef.current !== null) window.clearTimeout(exportTimerRef.current)
+    exportTimerRef.current = window.setTimeout(() => {
+      setExported(false)
+      exportTimerRef.current = null
+    }, 2000)
   }
 
   const contacts = new Map<string, string>()
@@ -133,7 +146,11 @@ export function ActionCenterCard() {
       rows: Array.from(contacts.values(), (email) => [email, 'vyora_' + selectedQueue]),
     })
     setEmailExported(true)
-    window.setTimeout(() => setEmailExported(false), 2000)
+    if (emailTimerRef.current !== null) window.clearTimeout(emailTimerRef.current)
+    emailTimerRef.current = window.setTimeout(() => {
+      setEmailExported(false)
+      emailTimerRef.current = null
+    }, 2000)
   }
 
   const sleepingPool = data?.sleepingCustomers ?? []

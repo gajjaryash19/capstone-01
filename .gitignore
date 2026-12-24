@@ -23,6 +23,7 @@ test-results/
 *.xls
 data/raw/
 data/processed/
+data/model_artifacts/
 ml/data/raw/
 ml/data/processed/
 ml/models/*.joblib

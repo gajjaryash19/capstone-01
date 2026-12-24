@@ -1,11 +1,17 @@
+import { lazy, Suspense } from 'react'
 import { Providers } from './app/providers'
 import { Router } from './app/router'
-import { CustomCursor } from './components/ui/CustomCursor'
+
+const CustomCursor = lazy(() =>
+  import('./components/ui/CustomCursor').then((m) => ({ default: m.CustomCursor })),
+)
 
 function App() {
   return (
     <Providers>
-      <CustomCursor />
+      <Suspense fallback={null}>
+        <CustomCursor />
+      </Suspense>
       <Router />
     </Providers>
   )

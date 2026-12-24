@@ -122,7 +122,11 @@ export function CsvUploadView() {
     [queryClient],
   )
 
+  const sampleTriggeredRef = useRef(false)
+  const previewSeqRef = useRef(0)
+
   const loadCsvPreview = useCallback(async (filename: string, text: string) => {
+    const seq = ++previewSeqRef.current
     setErrorMsg(null)
     setActiveJobId(null)
     setWarningsConfirmed(false)
@@ -133,6 +137,7 @@ export function CsvUploadView() {
     setIsPreviewLoading(true)
     try {
       const res = await uploadsService.previewCsv(filename, text)
+      if (seq !== previewSeqRef.current) return
       setCsvText(text)
       setPreview(res)
       if (res.savedPreferences) {
@@ -163,11 +168,14 @@ export function CsvUploadView() {
         })
       }
     } catch (err) {
+      if (seq !== previewSeqRef.current) return
       setPreview(null)
       setCsvText(null)
       setErrorMsg(err instanceof Error ? err.message : 'Unable to parse CSV file.')
     } finally {
-      setIsPreviewLoading(false)
+      if (seq === previewSeqRef.current) {
+        setIsPreviewLoading(false)
+      }
     }
   }, [])
 
@@ -177,7 +185,6 @@ export function CsvUploadView() {
   }, [loadCsvPreview])
 
   const isSampleQuery = searchParams.get('sample') === '1'
-  const sampleTriggeredRef = useRef(false)
 
   useEffect(() => {
     if (!isSampleQuery || sampleTriggeredRef.current) return
@@ -448,6 +455,25 @@ export function CsvUploadView() {
             onRetry={(jobId) => void handleRetryJob(jobId)}
           />
         </m.div>
+      )}
+
+      {jobsQuery.isError && (
+        <div
+          role="alert"
+          className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive flex flex-wrap items-center justify-between gap-2"
+        >
+          <span>
+            Could not load upload history:{' '}
+            {jobsQuery.error instanceof Error ? jobsQuery.error.message : 'Unexpected error.'}
+          </span>
+          <button
+            type="button"
+            onClick={() => void jobsQuery.refetch()}
+            className="underline underline-offset-2 font-medium cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
       )}
 
       {jobsQuery.data && jobsQuery.data.length > 0 && (

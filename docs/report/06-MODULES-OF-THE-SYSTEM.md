@@ -226,15 +226,15 @@ Vyora trains and evaluates a supervised regression model (`RandomForestRegressor
   - Positive sign on cancellation invoice: `1` row normalized to negative (`-373.57 GBP`).
   - Unit price `<= 0`: `6,207` rows excluded (5 negative, 6,202 zero).
   - Non-product stock codes (`POST`, `D`, `DOT`, `M`, `BANK CHARGES`, `AMAZONFEE`, etc.): `5,830` rows excluded.
-  - Cross-sheet exact duplicates: `22,523` rows excluded; within-sheet exact duplicates (`12,133` rows) retained in primary policy and tested in sensitivity runs.
-  - **Resulting clean rows:** `805,830` lines (`16,411,931.33 GBP`) across `5,875` unique customers and `43,876` invoices.
+  - Cross-sheet exact duplicates: `22,202` rows excluded (`376,266.82 GBP`); within-sheet exact duplicates (`12,133` rows) retained in primary policy and tested in sensitivity runs.
+  - **Resulting clean rows:** `806,150` lines (`16,413,152.96 GBP`) across `5,875` unique customers and `43,876` invoices.
 - **Feature set (11 features computed strictly `< cutoff`):** `recency_days`, `tenure_days`, `frequency`, `net_revenue`, `sales_revenue`, `return_revenue`, `avg_order_value`, `rev_last_90d`, `rev_last_180d`, `orders_last_90d`, `orders_last_180d`.
 - **Target balance / zero-spend share:** `66.28%` of validation customers and `56.10%` of test customers have **zero** net revenue in the 90-day target window. Signed negative targets occur from returns and are never clipped.
 - **Privacy:** UCI contains anonymized numeric IDs and country strings only (no PII).
 
 ### 6.10.3 Model Choice and Justification
 
-- **Production model:** `sklearn.ensemble.RandomForestRegressor` (`200` trees, `min_samples_leaf=5`, fixed `random_state=42`). Chosen because it captures non-linear interactions between recency, frequency, trailing windows, and returns on zero-inflated tabular data, produces native feature importances, supports tree-quantile uncertainty intervals, runs fast on CPU, and requires no external GPU infrastructure.
+- **Production model:** `sklearn.ensemble.RandomForestRegressor` (`200` trees, `min_samples_leaf=5`, fixed `random_state=42`). Chosen because it captures non-linear interactions between recency, frequency, trailing windows, and returns on zero-inflated tabular data, produces native feature importances, runs fast on CPU, and requires no external GPU infrastructure. In the live `clv_core` pipeline, `out_of_time_rf` selects the best validation-MAE candidate across `RandomForestRegressor`, `GradientBoostingRegressor`, and `BGNBD_GammaGamma` and attaches split-conformal 80% prediction intervals (`single_split_rf` falls back to tree quantiles).
 - **Baselines & alternatives implemented:**
   - `baseline_prev90` — repeats trailing 90-day signed net revenue.
   - `baseline_rate` — extrapolates lifetime daily revenue rate × 90.
@@ -256,24 +256,28 @@ Vyora trains and evaluates a supervised regression model (`RandomForestRegressor
 
 ### 6.10.5 Evaluation
 
-> **Note:** The checked-in UCI exports in `ml/data/exports/` come from the recorded historical `m2-rf-v1` run (see `docs/data/model_evaluation_report.md` and `ml/data/exports/model_run.json`).
+> **Note:** The checked-in UCI exports in `ml/data/exports/` come from the verified **`m2-rf-v2`** run (`2026-12-22`, see `docs/data/model_evaluation_report.md` and `ml/data/exports/model_run.json`).
 
 #### Model comparison (UCI Online Retail II, GBP)
 
 | Split | Model | Customers | Zero-spend share | MAE (GBP) | RMSE (GBP) | Bias (GBP) |
 |---|---|---:|---:|---:|---:|---:|
-| Validation | **RandomForestRegressor** | 4,908 | 0.6628 | 272.59 | 1,043.69 | -7.05 |
-| Validation | `baseline_prev90` | 4,908 | 0.6628 | **265.75** | 1,118.53 | -3.74 |
-| Validation | `baseline_rate` | 4,908 | 0.6628 | 351.71 | **954.17** | +183.43 |
-| Validation | `baseline_zero` | 4,908 | 0.6628 | 331.44 | 2,044.80 | -330.62 |
-| Test | **RandomForestRegressor** | 5,253 | 0.5610 | **382.65** | 1,935.87 | -168.39 |
-| Test | `baseline_prev90` | 5,253 | 0.5610 | 402.97 | 2,069.08 | -180.64 |
-| Test | `baseline_rate` | 5,253 | 0.5610 | 412.87 | **1,884.69** | -35.72 |
-| Test | `baseline_zero` | 5,253 | 0.5610 | 516.67 | 3,120.09 | -515.59 |
+| Validation | **RandomForestRegressor** | 4,908 | 0.6628 | 273.22 | 1,035.72 | -4.19 |
+| Validation | `GradientBoostingRegressor` | 4,908 | 0.6628 | **258.70** | 1,244.98 | -82.67 |
+| Validation | `TwoStepBuySpend` | 4,908 | 0.6628 | 275.28 | 1,242.47 | -40.76 |
+| Validation | `baseline_prev90` | 4,908 | 0.6628 | 266.28 | 1,119.26 | -3.68 |
+| Validation | `baseline_rate` | 4,908 | 0.6628 | 353.25 | **955.09** | +184.78 |
+| Validation | `baseline_zero` | 4,908 | 0.6628 | 332.08 | 2,046.17 | -331.26 |
+| Test | **RandomForestRegressor** | 5,253 | 0.5610 | 386.99 | 1,960.91 | -168.50 |
+| Test | `GradientBoostingRegressor` | 5,253 | 0.5610 | **381.44** | 1,944.71 | -238.82 |
+| Test | `TwoStepBuySpend` | 5,253 | 0.5610 | 383.28 | 1,962.64 | -203.79 |
+| Test | `baseline_prev90` | 5,253 | 0.5610 | 404.94 | 2,070.37 | -181.24 |
+| Test | `baseline_rate` | 5,253 | 0.5610 | 414.07 | **1,885.14** | -35.35 |
+| Test | `baseline_zero` | 5,253 | 0.5610 | 517.95 | 3,119.51 | -516.89 |
 
 #### Top feature importances (`ml/data/exports/feature_importance.csv`)
 
-`rev_last_180d` (`0.5559`), `net_revenue` (`0.1577`), `sales_revenue` (`0.0880`), `rev_last_90d` (`0.0838`), `avg_order_value` (`0.0418`), `tenure_days` (`0.0223`), `recency_days` (`0.0182`), `return_revenue` (`0.0101`), `orders_last_180d` (`0.0096`), `orders_last_90d` (`0.0077`), `frequency` (`0.0050`).
+`rev_last_180d` (`0.5119`), `net_revenue` (`0.1866`), `sales_revenue` (`0.0984`), `rev_last_90d` (`0.0751`), `avg_order_value` (`0.0529`), `tenure_days` (`0.0227`), `recency_days` (`0.0167`), `orders_last_90d` (`0.0109`), `return_revenue` (`0.0099`), `orders_last_180d` (`0.0096`), `frequency` (`0.0053`).
 
 #### Error analysis (where the model fails)
 

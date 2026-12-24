@@ -53,6 +53,9 @@ export function AppLayout() {
           first.focus()
         }
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        const target = e.target as HTMLElement | null
+        const tag = target?.tagName
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || target?.isContentEditable) return
         e.preventDefault()
         setCollapsed((prev) => !prev)
       }

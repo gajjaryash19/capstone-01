@@ -1,14 +1,12 @@
 /**
  * Vyora GSAP Registration & Signature Animation Primitives
  *
- * Registers ScrollTrigger, DrawSVGPlugin, ScrambleTextPlugin, and CustomEase
- * once per client session cleanly with SSR & test-environment safety.
+ * Registers ScrollTrigger and CustomEase once per client session cleanly
+ * with SSR & test-environment safety.
  */
 
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin'
-import { ScrambleTextPlugin } from 'gsap/ScrambleTextPlugin'
 import { CustomEase } from 'gsap/CustomEase'
 
 let isConfigured = false
@@ -19,11 +17,9 @@ function configureGsap(): typeof gsap {
   }
 
   if (!isConfigured) {
-    gsap.registerPlugin(ScrollTrigger, DrawSVGPlugin, ScrambleTextPlugin, CustomEase)
+    gsap.registerPlugin(ScrollTrigger, CustomEase)
 
     CustomEase.create('vyoraExpo', 'M0,0 C0.16,1 0.3,1 1,1')
-    CustomEase.create('vyoraEditorial', 'M0,0 C0.22,0.61 0.36,1 1,1')
-    CustomEase.create('vyoraCurtain', 'M0,0 C0.76,0 0.24,1 1,1')
 
     gsap.defaults({
       ease: 'vyoraExpo',
@@ -46,4 +42,4 @@ if (typeof window !== 'undefined') {
   configureGsap()
 }
 
-export { gsap, ScrollTrigger, DrawSVGPlugin, ScrambleTextPlugin, CustomEase }
+export { gsap, ScrollTrigger, CustomEase }

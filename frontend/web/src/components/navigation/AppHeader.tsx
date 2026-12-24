@@ -348,7 +348,7 @@ export function AppHeader({
                 className="flex items-center gap-2 px-2.5 py-2 text-xs text-foreground-muted rounded-sm cursor-pointer"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Dataset settings &amp; currency</span>
+                <span>Dataset settings</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -371,6 +371,7 @@ export function AppHeader({
         {user ? (
           <DropdownMenu>
             <DropdownMenuTrigger
+              aria-label={`Account menu for ${rawDisplayName}`}
               aria-describedby="account-menu-description"
               className="flex items-center gap-2 rounded-full border border-border bg-surface p-1 min-h-9 min-w-9 md:pr-3 text-xs text-foreground hover:border-border-strong transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -414,6 +415,7 @@ export function AppHeader({
                   </span>
                   <button
                     type="button"
+                    role="menuitem"
                     onClick={() =>
                       setReducedMotionPreference(
                         reducedMotionPreference === 'reduce' ? 'no-preference' : 'reduce',
@@ -432,6 +434,7 @@ export function AppHeader({
                   </span>
                   <button
                     type="button"
+                    role="menuitem"
                     onClick={handleToggleGuide}
                     className="rounded-full border border-border bg-background/70 px-2.5 py-0.5 text-xs font-medium text-foreground hover:border-border-strong hover:bg-primary-light/70 cursor-pointer transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >

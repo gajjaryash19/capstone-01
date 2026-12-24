@@ -5,7 +5,7 @@ export interface RouteMeta {
 }
 
 const DEFAULT_META: RouteMeta = {
-  title: 'Vyora — 90-Day Customer Revenue Forecasting',
+  title: 'Vyora',
   description:
     'Forecast next 90-day customer sales with returns included, honest checks on past orders, and simple customer groups.',
   robots: 'index, follow',

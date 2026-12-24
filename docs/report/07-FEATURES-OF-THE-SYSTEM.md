@@ -74,7 +74,7 @@
 
 In accordance with transparent capstone engineering, the following limitations remain:
 
-1. **In-memory rate limiter:** `SlidingWindowRateLimiter` (`backend/app/core/rate_limit.py`) is process-local. Running multiple API replicas (`WEB_CONCURRENCY > 1`) multiplies effective burst allowance until backed by Redis or PostgreSQL.
+1. **Process-local preview rate limiter:** Upload concurrency and burst window limits are enforced atomically in PostgreSQL (`pg_advisory_xact_lock` in `backend/app/core/rate_limit.py`). Only CSV preview throttling and the secondary analyze check use the in-memory `SlidingWindowRateLimiter`, so preview burst allowance scales per worker until backed by Redis or PostgreSQL.
 2. **Stored raw CSV payload in `upload_jobs.csv_text`:** Retaining the uploaded CSV text enables one-click Retry and scheduled retrains, but increases PostgreSQL storage footprint and keeps raw uploaded lines at rest until the job/workspace is deleted (recommended future encryption-at-rest / object-storage TTL policy).
 3. **Verified-email hook dependency:** Standard Supabase email/password JWTs omit top-level `email_verified` until the operator installs the `custom_access_token_hook` SQL function (`docs/guides/SUPABASE_AUTH_SETUP.md`). It fails closed safely, meaning email/password team sharing is inactive without that hook.
 4. **No MFA enforcement or IP allowlisting:** Multi-factor authentication depends on external Supabase Auth project settings rather than application-enforced policy.

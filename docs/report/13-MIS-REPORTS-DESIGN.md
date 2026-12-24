@@ -41,9 +41,9 @@ Management Information System (MIS) reports turn Vyora's stored transaction snap
 | Metric | Measured Value | Notes |
 |---|---:|---|
 | Snapshot Accounts | 5,852 | Eligible customers with ≥1 non-cancellation order pre-cutoff |
-| Historical Net Revenue (GBP) | 16,360,035.42 | Signed sum including returns & cancellations |
-| Expected 90-Day Spend (GBP) | 3,071,073.90 | `RandomForestRegressor` (`m2-rf-v1`) |
-| Mean Expected 90-Day Spend (GBP) | 524.79 | Mean across scored accounts |
+| Historical Net Revenue (GBP) | 16,414,559.09 | Signed sum including returns & cancellations (`m2-rf-v2` exports) |
+| Expected 90-Day Spend (GBP) | 3,080,486.53 | `RandomForestRegressor` (`m2-rf-v2`) |
+| Mean Expected 90-Day Spend (GBP) | 526.40 | Mean across scored accounts |
 | Repeat Purchase Rate | 72.4% | Accounts with `total_orders > 1` |
 
 **Simplified SQL query**
@@ -114,14 +114,18 @@ WHERE cm.owner_id = :owner_id
 | **Source tables** | `model_runs`, `evaluation_metrics` |
 | **Endpoints** | `GET /api/v1/model/evaluation`, `GET /api/v1/model/runs` |
 
-**Sample layout (Test split, `n = 5,253`, cutoff `2011-09-09`, GBP)**
+**Sample layout (Test split, `n = 5,253`, cutoff `2011-09-09`, GBP, `m2-rf-v2` exports)**
 
 | Model | MAE (GBP) | RMSE (GBP) | Bias (GBP) | Zero-Spend Share | Is Baseline |
 |---|---:|---:|---:|---:|:---:|
-| `RandomForestRegressor` | **382.65** | 1,935.87 | -168.39 | 0.5610 | No |
-| `baseline_prev90` | 402.97 | 2,069.08 | -180.64 | 0.5610 | Yes |
-| `baseline_rate` | 412.87 | **1,884.69** | -35.72 | 0.5610 | Yes |
-| `baseline_zero` | 516.67 | 3,120.09 | -515.59 | 0.5610 | Yes |
+| `RandomForestRegressor` | 386.99 | 1,960.91 | -168.50 | 0.5610 | No |
+| `GradientBoostingRegressor` | **381.44** | 1,944.71 | -238.82 | 0.5610 | Yes* |
+| `TwoStepBuySpend` | 383.28 | 1,962.64 | -203.79 | 0.5610 | Yes* |
+| `baseline_prev90` | 404.94 | 2,070.37 | -181.24 | 0.5610 | Yes |
+| `baseline_rate` | 414.07 | **1,885.14** | -35.35 | 0.5610 | Yes |
+| `baseline_zero` | 517.95 | 3,119.51 | -516.89 | 0.5610 | Yes |
+
+*(In `model_evaluation.json`, `is_baseline` marks rows other than the primary published model `RandomForestRegressor`.)*
 
 **Simplified SQL query**
 
@@ -151,8 +155,8 @@ ORDER BY split_name, is_baseline, metric_name;
 | Cancellation invoices (`C` prefix) *(retained, signed)* | 19,494 | 1.83% | -1,527,415.00 |
 | Unit price ≤ 0 *(excluded)* | 6,207 | 0.58% | -158,676.14 |
 | Non-product stock codes *(excluded)* | 5,830 | 0.55% | -98,844.79 |
-| Cross-sheet exact duplicates *(excluded)* | 22,523 | 2.11% | 377,488.45 |
-| **Rows kept after cleaning** | **805,830** | **—** | **16,411,931.33** |
+| Cross-sheet exact duplicates *(excluded)* | 22,202 | 2.08% | 376,266.82 |
+| **Rows kept after cleaning** | **806,150** | **—** | **16,413,152.96** |
 
 *(Rules overlap; individual counts do not sum linearly to the excluded row total.)*
 

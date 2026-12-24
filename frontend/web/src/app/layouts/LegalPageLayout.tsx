@@ -113,7 +113,9 @@ export function LegalPageLayout({
                     href={`#${section.id}`}
                     className="inline-flex items-baseline gap-2 text-foreground-muted hover:text-accent transition-colors rounded-xs outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <span className="text-xs text-foreground-subtle tabular-nums">0{idx + 1}</span>
+                    <span className="text-xs text-foreground-subtle tabular-nums">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
                     <span>{section.heading}</span>
                   </a>
                 </li>
@@ -129,7 +131,9 @@ export function LegalPageLayout({
                 className="scroll-mt-24 space-y-3 border-b border-border/70 pb-8 last:border-b-0 last:pb-0"
               >
                 <div className="flex items-baseline gap-3">
-                  <span className="text-xs font-medium text-accent tabular-nums">0{idx + 1}</span>
+                  <span className="text-xs font-medium text-accent tabular-nums">
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
                   <h2 className="font-display text-xl sm:text-2xl tracking-[-0.025em] text-foreground">
                     {section.heading}
                   </h2>

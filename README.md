@@ -116,7 +116,7 @@ capstone-01/
 │   ├── requirements.txt
 │   └── README.md
 │
-├── scripts/                        # check_secrets, check_openapi, check_bundle_size, dev_all, deploy_smoke, load_smoke
+├── scripts/                        # check_secrets, check_openapi, check_bundle_size, dev_all, deploy_smoke, load_smoke, worker_smoke, restore_smoke
 │
 └── docs/
     ├── README.md                   # Documentation hub & directory map
@@ -242,7 +242,7 @@ pip install -r backend/requirements-dev.txt -r ml/requirements.txt
 python scripts/check_secrets.py
 python scripts/check_openapi.py
 python -m alembic upgrade head
-python -m pytest --cov=backend --cov=clv_core --cov-report=term-missing --cov-fail-under=75
+python -m pytest --cov=backend --cov=clv_core --cov-report=term-missing --cov-fail-under=80
 ```
 
 See [`docs/testing/README.md`](docs/testing/README.md), [`docs/guides/setup.md`](docs/guides/setup.md), [`docs/guides/SUPABASE_AUTH_SETUP.md`](docs/guides/SUPABASE_AUTH_SETUP.md), and [`docs/guides/DEPLOYMENT_AND_HOSTING.md`](docs/guides/DEPLOYMENT_AND_HOSTING.md) for detailed instructions.

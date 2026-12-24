@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { ArrowUpRight, X } from 'lucide-react'
 import { analyticsService } from '@/services/analytics'
+import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
 import { CustomerRiskBadge } from './CustomerRiskBadge'
 import { Button } from '@/components/ui/Button'
 import { formatCurrency, formatDate, formatNumber, formatPercent } from '@/lib/formatters'
@@ -71,10 +72,13 @@ function QuickInspectPanel({
   const closeBtnRef = useRef<HTMLButtonElement>(null)
   const drawerRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
+  const datasetId = useActiveDatasetId()
 
   const detailQuery = useQuery({
-    queryKey: ['analytics', 'customer', customer.id],
-    queryFn: () => analyticsService.getCustomer(customer.id),
+    queryKey: datasetId
+      ? ['analytics', 'customer', customer.id, datasetId]
+      : ['analytics', 'customer', customer.id],
+    queryFn: () => analyticsService.getCustomer(customer.id, datasetId),
     enabled: Boolean(customer.id),
     staleTime: 30_000,
   })

@@ -89,10 +89,11 @@ export function LiveEvaluationView() {
 
   const evaluation = evaluationQuery.data
   const refetchEvaluation = evaluationQuery.refetch
+  const refetchRuns = runsQuery.refetch
 
   const refresh = useCallback(async () => {
-    await refetchEvaluation()
-  }, [refetchEvaluation])
+    await Promise.all([refetchEvaluation(), refetchRuns()])
+  }, [refetchEvaluation, refetchRuns])
 
   const evaluationRows = useMemo(
     () =>

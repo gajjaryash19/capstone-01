@@ -5,6 +5,7 @@ import csv
 import hashlib
 import io
 import json
+import logging
 import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
@@ -12,6 +13,7 @@ from decimal import Decimal
 from typing import Any, Dict, List, Optional, Tuple
 
 import pandas as pd
+from pydantic import ValidationError
 from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.orm import Session
 
@@ -44,6 +46,8 @@ from backend.app.services.model_artifact_service import (
     delete_model_artifact,
     save_model_artifact,
 )
+
+logger = logging.getLogger(__name__)
 from backend.app.services.segmentation import classify_rfm_customer
 from clv_core.cleaning import clean_csv_transactions, validate_csv_transactions
 
@@ -937,11 +941,17 @@ def process_csv_upload_job(
         db.rollback()
         if artifact_info:
             delete_model_artifact(artifact_info["artifact_path"])
+        logger.exception("CSV upload job %s failed (%s)", job_id, type(exc).__name__)
+        safe_message = (
+            str(exc)[:500]
+            if isinstance(exc, ValueError)
+            else "Processing failed due to an unexpected server error. Please retry or contact support."
+        )
         failed_job = db.get(UploadJob, job_id)
         if failed_job:
             failed_job.status = "failed"
             failed_job.stage = "failed"
-            failed_job.error_message = str(exc)[:500]
+            failed_job.error_message = safe_message
             failed_job.completed_at = datetime.now(timezone.utc)
             record_audit_event(
                 db,
@@ -950,7 +960,7 @@ def process_csv_upload_job(
                 resource_type="upload_job",
                 resource_id=job_id,
                 resource_name=failed_job.filename,
-                details={"error": str(exc)[:200]},
+                details={"error": type(exc).__name__ if not isinstance(exc, ValueError) else safe_message[:200]},
             )
             db.commit()
 
@@ -1031,7 +1041,10 @@ def reset_job_for_retry(db: Session, *, owner_id: str, job_id: str) -> tuple[Upl
     if not job.csv_text or not job.mapping_json:
         raise RuntimeError("This upload job does not have stored CSV data to retry.")
 
-    mapping = CsvColumnMapping(**json.loads(job.mapping_json))
+    try:
+        mapping = CsvColumnMapping(**json.loads(job.mapping_json))
+    except (json.JSONDecodeError, TypeError, ValidationError) as exc:
+        raise RuntimeError("Stored column mapping for this job is corrupted and cannot be retried.") from exc
     job.status = "queued"
     job.stage = "queued"
     job.cancel_requested = False

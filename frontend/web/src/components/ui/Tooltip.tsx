@@ -65,10 +65,14 @@ export function SimpleTooltip({
 }: SimpleTooltipProps) {
   const hasRootProvider = React.useContext(TooltipProviderPresenceContext)
 
+  if (disabled) {
+    return <>{children}</>
+  }
+
   const tooltipTree = (
-    <Tooltip open={disabled ? false : undefined}>
+    <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      {!disabled && <TooltipContent side={side}>{content}</TooltipContent>}
+      <TooltipContent side={side}>{content}</TooltipContent>
     </Tooltip>
   )
 

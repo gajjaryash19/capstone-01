@@ -130,6 +130,8 @@ describe('SceneTransitionCurtain, VyoraLoader & Dropdown polish', () => {
 
     const header = container.querySelector('header')!
     expect(header.textContent).not.toContain('01 / 05')
+    // Top-bar Open Workspace pill stays hidden until scrolled past the hero section
+    expect(screen.queryByRole('link', { name: 'Open Workspace' })).not.toBeInTheDocument()
 
     const trigger = screen.getByRole('button', { name: 'Open navigation menu' })
     fireEvent.click(trigger)
@@ -142,6 +144,8 @@ describe('SceneTransitionCurtain, VyoraLoader & Dropdown polish', () => {
       'href',
       '/app/profile',
     )
+    expect(screen.getByRole('link', { name: /Profile & Settings/i })).toHaveClass('rounded-full')
+    expect(screen.getByRole('link', { name: 'Open Workspace' })).toHaveClass('sm:hidden')
     expect(screen.queryByText('Upload Orders CSV')).not.toBeInTheDocument()
   })
 

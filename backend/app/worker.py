@@ -5,6 +5,7 @@ import signal
 import socket
 import sys
 import time
+from time import monotonic
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -211,10 +212,15 @@ def run_worker_loop() -> int:
         worker_id,
         settings.worker_poll_interval_seconds,
     )
+    last_retrain_check: Optional[float] = None
+    retrain_interval_seconds = 30.0
     while not stopping:
         try:
-            with SessionLocal() as scheduler_db:
-                enqueue_due_retrain_jobs(scheduler_db)
+            now = monotonic()
+            if last_retrain_check is None or now - last_retrain_check >= retrain_interval_seconds:
+                with SessionLocal() as scheduler_db:
+                    enqueue_due_retrain_jobs(scheduler_db)
+                last_retrain_check = now
             processed = process_one_queued_job(SessionLocal, worker_id=worker_id)
             if not processed:
                 time.sleep(settings.worker_poll_interval_seconds)

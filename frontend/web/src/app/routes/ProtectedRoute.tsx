@@ -7,11 +7,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, Outlet } from 'react-router-dom'
+import { AUTH_PUBLIC_PATHS } from '@/config/constants'
 import { useAuth } from '@/context/AuthContext'
 import { useSmoothNavigate } from '@/experience/SceneTransitionContext'
 import { SceneCurtainHold, SceneRedirect } from '@/experience/SceneRedirect'
-
-const AUTH_PUBLIC_PATHS = new Set(['/login', '/signup', '/forgot-password', '/auth/callback'])
 
 function resolvePostAuthDestination(
   state: { from?: { pathname: string; search?: string; hash?: string } } | null,

@@ -37,7 +37,7 @@ Core interface principles:
 
 **Purpose:** Introduce Vyora's forecasting approach, signed net-revenue guarantee, and live sample cohort workbench before sign-in.
 
-**Key elements:** Persistent top bar (theme toggle, `Try Vyora`, navigation drawer), interactive WebGL2 dot-matrix field (lazy-loaded), hero typography, CTA links, and scroll storytelling sections.
+**Key elements:** Scroll-aware floating top bar (theme toggle, `Menu` drawer with pill-styled `Profile & Settings` / `Create Account`, and an eased `Open Workspace` / `Try Vyora` pill that appears smoothly once the hero scrolls past so only one primary CTA is visible at a time), reactive WebGL2 dot-matrix field (lazy-loaded), bottom-left hero typography with rotating accent text, and scroll storytelling sections.
 
 ## 12.4 Sign In
 
@@ -69,7 +69,7 @@ Core interface principles:
 
 **Purpose:** Deliver the primary executive snapshot of the active dataset (`UCI Online Retail Demo`, `GBP`).
 
-**Main elements:** Collapsible numbered sidebar (`01 Overview`–`07 Upload CSV`), header dataset switcher, quick lookup dialog, dismissible 3-step onboarding card, hero KPIs (`£3,071,073.90` expected 90-day spend, `£16,360,035.42` signed historical net revenue, `5,852` accounts, `72.4%` repeat rate), and Cohort Value Share preview.
+**Main elements:** Collapsible numbered sidebar (`01 Overview`–`07 Upload CSV`), header dataset switcher, quick lookup dialog, dismissible 3-step onboarding card, hero KPIs (screenshot reflects earlier `m2-rf-v1` seed; current `m2-rf-v2` exports report `£3,080,486.53` expected 90-day spend and `£16,414,559.09` signed historical net revenue across `5,852` accounts), and Cohort Value Share preview.
 
 **Related endpoints:** `GET /api/v1/summary`, `GET /api/v1/datasets`.
 
@@ -99,7 +99,7 @@ Core interface principles:
 
 **Purpose:** Present honest out-of-time model error benchmarks against simple baselines, run history provenance, and scope limitations.
 
-**Main elements:** Active model card (`RandomForestRegressor`, `m2-rf-v1`), test MAE (`382.65 GBP`), policy status (`approved`), percentage-delta badges (explicitly highlighting where `baseline_rate` wins RMSE by `2.7%`!), grouped MAE/RMSE bar chart, and Saved Model Run History.
+**Main elements:** Active model card (`RandomForestRegressor`; screenshot reflects earlier `m2-rf-v1` seed, while current `m2-rf-v2` exports report test MAE `386.99 GBP`), policy status (`approved`), percentage-delta badges (explicitly highlighting where `baseline_rate` wins RMSE!), grouped MAE/RMSE bar chart, and Saved Model Run History.
 
 **Related endpoints:** `GET /api/v1/model/evaluation`, `GET /api/v1/model/runs`.
 

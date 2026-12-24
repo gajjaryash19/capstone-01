@@ -16,7 +16,7 @@ Never reference deprecated/non-existent table names (such as `pipeline_runs`). T
 ## Code-Aligned Presentation Slide Outline (`F-104`)
 1. **Title**: Vyora — Customer Lifetime Value & Retention Intelligence Platform.
 2. **Problem**: Small e-commerce stores rely on spreadsheets or raw revenue totals that ignore returns, repeat-buying cadence, and churn timing.
-3. **Architecture**: React/Vite SPA + FastAPI API (`backend/app/main.py`) + PostgreSQL-backed background worker (`backend/app/worker.py`) + shared `clv_core` ML package + Supabase Auth (JWKS) & RLS (`0007`/`0008`).
+3. **Architecture**: React/Vite SPA + FastAPI API (`backend/app/main.py`) + PostgreSQL-backed background worker (`backend/app/worker.py`) + shared `clv_core` ML package + Supabase Auth (JWKS) & RLS (`0007`/`0008`/`0009`).
 4. **Data Policy & Cleaning**: Signed net revenue preserved (returns/cancellations stay negative), pre-flight CSV checks (`validate_csv_transactions`), remembered `column_mapping_presets`, mixed-currency warnings, and drift detection (`drift_service.py`).
 5. **Leakage-Free Modeling**: Strict `< cutoff` features and `[cutoff, cutoff + horizon_days)` targets in `clv_core/features.py`, `RandomForestRegressor` with temporal `train -> validation` tuning, benchmarked against `LinearRidgeBaseline`, `BGNBD_GammaGamma`, `baseline_prev90`, `baseline_rate`, and `baseline_zero`.
 6. **Honest Evaluation Diagnostics**: Gains/Lift curves, Spearman rank correlation, nominal 80% spend intervals and measured coverage, trained purchase classifier vs. rule-based comparison, paired bootstrap 95% CI significance checks, and artifact provenance (`seed`, `data_hash`).

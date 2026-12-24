@@ -21,7 +21,7 @@ The previously merged M2 work established the offline pipeline and M3 import for
 - `docs/data/data_policy.md`, `docs/data/output_contract.md`, `docs/data/model_card.md`, and `docs/data/model_evaluation_report.md` explain policy, field meanings, intended use, limitations, and measured results.
 - The source workbook and processed transaction lines are local-only inputs and are excluded from Git.
 
-The current shared policy identifier in `clv_core/config.py` is `m1-cleaning-policy-approved-v1`. M1's merged repository documents mark this policy approved. Generated baseline exports from the earlier `m2-rf-v1` run remain historical snapshots; they do not become current v2 results just because the current policy is approved.
+The current shared policy identifier in `clv_core/config.py` is `m1-cleaning-policy-approved-v1`. The committed exports in `ml/data/exports/` reflect the verified `m2-rf-v2` rerun (2026-12-22); older `m2-rf-v1` numbers are historical only.
 
 ## 3. M2 modeling and cleaning work merged in PR #55
 
@@ -81,7 +81,7 @@ Generated exports under `ml/data/exports/` include customer metrics, forecasts, 
 - M2 suite run from this checkout: `.venv\Scripts\python.exe -m pytest ml/tests -q -o addopts=` — **33 passed**. The suite emitted 300 scikit-learn parallel-worker warnings during phase-three analytics.
 - `git diff --check` passed for the earlier working changes in the implementation session; `main` had since been pulled and the new feature branch started clean.
 - Workbook cleaning succeeded using the local workbook path. It regenerated the audit report and ignored `ml/data/processed/clean_lines.csv.gz`.
-- The full real-workbook modeling command exited before writing new model exports in this environment. The checked-in files under `ml/data/exports/` still identify run `m2-rf-v1`, generated 2026-12-16 under the earlier draft policy. Do not present those values as results from the approved policy or candidate suite.
+- The checked-in files under `ml/data/exports/` have since been refreshed to the verified **`m2-rf-v2`** run (2026-12-22) under `m1-cleaning-policy-approved-v1` (see the banner at the top and [model_evaluation_report.md](model_evaluation_report.md)).
 - Full repository pytest with its default `--cov` options did not start because the local `.venv` lacks `pytest-cov`. M2 tests were run with `-o addopts=` and passed.
 - No commit or push has been made from `feature/m2-final-artifacts`.
 

@@ -18,7 +18,7 @@ Mapping directly back to the numbered objectives defined in section 2.2:
 | **O4 — Self-Service CSV Ingestion & Worker** | Achieved | `/app/upload` + `POST /api/v1/uploads/preview` & `analyze`, remembered presets, 5-row date/amount check, 6-stage `worker.py` (`SKIP LOCKED`), cancel/retry |
 | **O5 — Multi-Tenant Security & Sharing** | Achieved | Supabase JWKS JWT verification, composite PK/FKs, PostgreSQL RLS on all 12 tables (`0007`–`0009`), verified-email `viewer`/`editor` collaboration |
 | **O6 — Diagnostics, Exports & Action Queues** | Achieved | Provenance hashes (`seed`, `data_hash`, `.joblib` SHA-256), Gains/Lift, bootstrap, drift, formula-safe CSV export, `/app/insights` outreach queues |
-| **O7 — Accessible Production Web Client** | Achieved | React 19 SPA, dark/light themes, reduced-motion mode, empty/404 states, ESLint + Prettier + 126 Vitest tests + `37.67 kB` gzip entry JS budget |
+| **O7 — Accessible Production Web Client** | Achieved | React 19 SPA, dark/light themes, reduced-motion mode, empty/404 states, ESLint + Prettier + 144 Vitest tests + `< 40 kB` gzip entry JS budget |
 | **O8 — Reproducible Setup & Capstone Docs** | Achieved | Docker Compose, Alembic `0001`–`0009`, `.env.example` templates, CI pipeline, `docs/api/openapi.yaml`, 14 numbered docs, 8 PNG diagrams, 15 PNG screenshots |
 
 ## 14.3 Testing and Quality Assurance
@@ -43,7 +43,7 @@ Vyora uses a layered verification pyramid spanning:
 
 ### 14.3.3 Model Evaluation Summary
 
-On the held-out UCI Online Retail II test split (`2011-09-09`, `n = 5,253`, GBP), `RandomForestRegressor` achieved the lowest **MAE (`382.65 GBP`)** compared with `baseline_prev90` (`402.97`), `baseline_rate` (`412.87`), and `baseline_zero` (`516.67`). `baseline_rate` achieved the lowest **RMSE (`1,884.69 GBP` vs RF `1,935.87 GBP`)**. On the synthetic EUR B2B cross-business validation (`ml/src/validate_second_dataset.py`, `n = 120`), RF achieved MAE `97.42 EUR` vs `BGNBD_GammaGamma` `135.19 EUR`, `baseline_prev90` `136.83 EUR`, Spearman rank `0.9414`, and 80% interval coverage `85.0%` (see section 6.10.5).
+On the held-out UCI Online Retail II test split (`2011-09-09`, `n = 5,253`, GBP, committed `m2-rf-v2` exports), `GradientBoostingRegressor` achieved the lowest overall **MAE (`381.44 GBP`)**, followed by `RandomForestRegressor` (`386.99 GBP`), `baseline_prev90` (`404.94 GBP`), `baseline_rate` (`414.07 GBP`), and `baseline_zero` (`517.95 GBP`). `baseline_rate` achieved the lowest **RMSE (`1,885.14 GBP` vs RF `1,960.91 GBP` and GBR `1,944.71 GBP`)**. See [model_evaluation_report.md](../data/model_evaluation_report.md) for full validation, rolling-origin, and Gains/Lift results, and [second_dataset_validation.md](../data/second_dataset_validation.md) for synthetic B2B and real H&M 54K / AVS 52K benchmarks.
 
 ### 14.3.4 Frontend Verification Results (Verified 2026-12-20)
 
@@ -63,22 +63,21 @@ Full setup and test commands are documented in [`README.md`](../../README.md) an
 
 | Gate | Configured Threshold (`.github/workflows/ci.yml`) | Latest Measured Local Result |
 |---|---|---|
-| Backend + `clv_core` branch coverage (`pytest-cov`) | `>= 75%` | **90.69%** (`138/138` passed) |
-| Frontend line coverage (Vitest V8) | `>= 65%` | `126/126` unit tests passed *(coverage flag runs in CI)* |
+| Backend + `clv_core` branch coverage (`pytest-cov`) | `>= 80%` | See section 14.3.2 *(latest full DB-backed CI run enforces `>= 80%`)* |
+| Frontend line coverage (Vitest V8) | `>= 70%` | `144/144` unit tests passed *(coverage flag runs in CI)* |
 | Backend Docker image size | `<= 1.5 GiB` | Checked in CI |
 | Frontend Docker image size | `<= 200 MiB` | Checked in CI |
 | Container CVEs (Trivy) | `0` unfixed-excluded `CRITICAL` vulnerabilities | Checked in CI |
 
 ## 14.4 Limitations
 
-1. **Historical baseline provenance:** The committed `ml/data/exports/` files reflect the earlier `m2-rf-v1` UCI run (`2011-12-10` cutoff). Regenerating them under the latest `m2-rf-v2` extended candidate suite requires supplying the raw `online_retail_II.xlsx` workbook locally.
-2. **Single-retailer & seasonal test window:** The UCI test split (`Sep–Dec 2011`) captures a seasonal retail peak from one UK wholesaler and does not prove generalization to all industries.
-3. **Revenue proxy, not profit:** Without unit cost, margin, discount, or marketing spend data, forecasts represent signed gross-margin-blind net revenue.
-4. **Cold-start exclusion:** Customers without at least one qualifying non-cancellation order before the cutoff cannot be forecast.
-5. **No multi-currency FX conversion:** Mixed-currency CSVs trigger warnings rather than automatic FX conversion.
-6. **Rule-based RFM & churn scores:** Segments and `p_active` / `churn_risk` are deterministic heuristics rather than calibrated supervised churn classifiers.
-7. **In-memory rate limiting & raw CSV retention:** See section 7.5.6 for the complete list of known security and scaling gaps.
-8. **Missing institutional certificate / metadata:** `docs/Certificate.pdf` and student/institution fields in section 3 must be supplied externally after guide review.
+1. **Single-retailer & seasonal test window:** The UCI test split (`Sep–Dec 2011`, committed `m2-rf-v2` exports) captures a seasonal retail peak from one UK wholesaler and does not prove generalization to all industries.
+2. **Revenue proxy, not profit:** Without unit cost, margin, discount, or marketing spend data, forecasts represent signed gross-margin-blind net revenue.
+3. **Cold-start exclusion:** Customers without at least one qualifying non-cancellation order before the cutoff cannot be forecast.
+4. **No multi-currency FX conversion:** Mixed-currency CSVs trigger warnings rather than automatic FX conversion.
+5. **Rule-based RFM & churn scores:** Segments and `p_active` / `churn_risk` are deterministic heuristics rather than calibrated supervised churn classifiers.
+6. **Process-local preview limiter & raw CSV retention:** Upload concurrency/window limits are enforced in PostgreSQL (`pg_advisory_xact_lock`), while CSV preview throttling and the secondary analyze check remain in-memory per process. See section 7.5.6 for the complete list of known security and scaling gaps.
+7. **Missing institutional certificate / metadata:** `docs/Certificate.pdf` and student/institution fields in section 3 must be supplied externally after guide review.
 
 ## 14.5 Future Scope
 

@@ -30,9 +30,8 @@ import { useAuth } from '@/context/AuthContext'
 import type { Theme } from '@/context/theme-types'
 import { useExperienceStore } from '@/experience/store/useExperienceStore'
 import { useTheme } from '@/hooks/useTheme'
+import { ONBOARDING_DISMISSED_KEY } from '@/components/feedback/FirstTimeGuideCard'
 import { useSmoothNavigate } from '@/experience/SceneTransitionContext'
-
-const ONBOARDING_DISMISSED_KEY = 'vyora_onboarding_dismissed'
 
 type MotionOptionId = 'system' | 'reduce' | 'no-preference'
 

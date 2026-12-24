@@ -7,6 +7,7 @@
     "lint": "npm --prefix frontend/web run lint",
     "test": "npm --prefix frontend/web test",
     "test:watch": "npm --prefix frontend/web run test:watch",
+    "test:e2e": "npm --prefix frontend/web run test:e2e",
     "format": "npm --prefix frontend/web run format",
     "format:check": "npm --prefix frontend/web run format:check",
     "preview": "node scripts/dev_all.mjs preview",

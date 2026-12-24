@@ -26,8 +26,8 @@ def test_m3_json_handoff_preserves_signed_values_and_source_ids(tmp_path):
         "n_customers": 4,
     }])
     metadata = {
-        "model_version": "m2-rf-v1",
-        "policy_version": "m2-cleaning-policy-proposed-v1",
+        "model_version": "m2-rf-v2",
+        "policy_version": "m1-cleaning-policy-approved-v1",
         "model_name": "RandomForestRegressor",
         "prediction_cutoff": "2011-12-10",
         "horizon_days": 90,
@@ -77,7 +77,7 @@ def test_m3_handoff_does_not_invent_customer_attributes(tmp_path):
         "n_customers": 1,
     }])
     metadata = {
-        "model_version": "m2-rf-v1", "policy_version": "m2-cleaning-policy-proposed-v1",
+        "model_version": "m2-rf-v2", "policy_version": "m1-cleaning-policy-approved-v1",
         "model_name": "RandomForestRegressor",
         "prediction_cutoff": "2011-12-10", "horizon_days": 90,
         "sample_counts": {"train": 1, "validation": 1, "test": 1},

@@ -444,49 +444,53 @@ describe('M7 Workspace Dataset Switcher, Validation Report, Action Center, and S
     wrapWithProviders(<WorkspaceDatasetsCard />)
     expect(await screen.findByText('Shared orders')).toBeVisible()
     expect(screen.getByText(/read-only/i)).toBeVisible()
+    expect(screen.queryByLabelText('Dataset name for Shared orders')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Currency for Shared orders')).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: /Save Dataset Settings|Delete Dataset/i }),
     ).not.toBeInTheDocument()
   })
 
-  it('preserves the currency selection after a failed save and clears the alert on retry', async () => {
+  it('preserves the horizon input after a failed save and clears the alert on retry', async () => {
     const user = userEvent.setup()
     const item = {
       ...mockDatasetsResponse.datasets[0],
       name: 'Retry store',
       currency: 'GBP',
+      horizonDays: 90,
       isDemo: false,
       isEditable: true,
     }
-    const requests: string[] = []
+    const requests: number[] = []
     server.use(
       http.get(API_BASE_URL + '/api/v1/datasets', () =>
         HttpResponse.json({ ...mockDatasetsResponse, datasets: [item] }),
       ),
       http.patch(API_BASE_URL + '/api/v1/datasets/:datasetId', async ({ request }) => {
-        const { currency } = (await request.json()) as { currency: string }
-        requests.push(currency)
+        const { horizonDays } = (await request.json()) as { horizonDays: number }
+        requests.push(horizonDays)
         if (requests.length === 1)
           return HttpResponse.json(
             { error: { code: 'CONFLICT', message: 'Please retry' } },
             { status: 409 },
           )
-        return HttpResponse.json({ ...item, currency })
+        return HttpResponse.json({ ...item, horizonDays })
       }),
     )
     wrapWithProviders(<WorkspaceDatasetsCard />)
-    const select = await screen.findByLabelText('Currency for Retry store')
-    await user.selectOptions(select, 'USD')
+    expect(screen.queryByLabelText('Currency for Retry store')).not.toBeInTheDocument()
+    const input = await screen.findByLabelText('Forecast horizon days for Retry store')
+    await user.clear(input)
+    await user.type(input, '120')
     const save = screen.getByRole('button', { name: 'Save Dataset Settings' })
     await user.click(save)
     expect(await screen.findByRole('alert')).toBeVisible()
-    expect(select).toHaveValue('USD')
+    expect(input).toHaveValue(120)
     expect(screen.queryByText('Dataset settings saved.')).not.toBeInTheDocument()
     await user.click(save)
     expect(await screen.findByText('Dataset settings saved.')).toBeVisible()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(requests).toEqual(['USD', 'USD'])
+    expect(requests).toEqual([120, 120])
   })
 
   it('allows shared editors to edit settings without offering owner deletion', async () => {
@@ -514,7 +518,7 @@ describe('M7 Workspace Dataset Switcher, Validation Report, Action Center, and S
   it('updates and deletes editable dataset in WorkspaceDatasetsCard', async () => {
     const user = userEvent.setup()
     let deletedCalled = false
-    let patchedCurrency = ''
+    let patchedHorizon = 0
 
     server.use(
       http.get(`${API_BASE_URL}/api/v1/datasets`, () =>
@@ -543,15 +547,16 @@ describe('M7 Workspace Dataset Switcher, Validation Report, Action Center, and S
         }),
       ),
       http.patch(`${API_BASE_URL}/api/v1/datasets/:datasetId`, async ({ request }) => {
-        const body = (await request.json()) as { currency: string }
-        patchedCurrency = body.currency
+        const body = (await request.json()) as { horizonDays: number; currency?: string }
+        expect(body.currency).toBeUndefined()
+        patchedHorizon = body.horizonDays
         return HttpResponse.json({
           datasetId: 'job-edit-1',
           ownerId: 'user-m7',
           name: 'Autumn CSV',
           sourceFilename: 'autumn.csv',
-          currency: body.currency,
-          horizonDays: 90,
+          currency: 'GBP',
+          horizonDays: body.horizonDays,
           dateMin: '2025-01-01',
           dateMax: '2025-11-26',
           status: 'ready',
@@ -570,12 +575,14 @@ describe('M7 Workspace Dataset Switcher, Validation Report, Action Center, and S
 
     wrapWithProviders(<WorkspaceDatasetsCard />)
 
-    const currencySelect = await screen.findByLabelText('Currency for Autumn CSV')
-    await user.selectOptions(currencySelect, 'USD')
+    expect(screen.queryByLabelText('Currency for Autumn CSV')).not.toBeInTheDocument()
+    const horizonInput = await screen.findByLabelText('Forecast horizon days for Autumn CSV')
+    await user.clear(horizonInput)
+    await user.type(horizonInput, '120')
     await user.click(screen.getByRole('button', { name: /Save Dataset Settings/i }))
 
     expect(await screen.findByText('Dataset settings saved.')).toBeInTheDocument()
-    expect(patchedCurrency).toBe('USD')
+    expect(patchedHorizon).toBe(120)
 
     await user.click(screen.getByRole('button', { name: /Delete Dataset/i }))
     const confirmDeleteBtn = screen.getByRole('button', { name: /Confirm Delete/i })

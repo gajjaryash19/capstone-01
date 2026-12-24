@@ -8,6 +8,7 @@ Usage (from the repository root):
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import subprocess
@@ -141,6 +142,13 @@ def rerun_pipeline(
     cleaned, report = clean.profile_and_clean(raw)
     config.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     cleaned.to_csv(config.CLEAN_LINES_CSV, index=False)
+    if (
+        importlib.util.find_spec("pyarrow") is not None
+        or importlib.util.find_spec("fastparquet") is not None
+    ):
+        cleaned.to_parquet(config.CLEAN_LINES_PARQUET, index=False)
+    elif config.CLEAN_LINES_PARQUET.exists():
+        config.CLEAN_LINES_PARQUET.unlink()
     clean.write_report(report)
     clean.write_data_dictionary()
     print(f"      Saved {len(cleaned):,} clean rows -> {config.CLEAN_LINES_CSV}")

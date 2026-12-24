@@ -268,6 +268,15 @@ function WorkspaceLookupPanel({
           <input
             ref={inputRef}
             type="search"
+            role="combobox"
+            aria-expanded={options.length > 0}
+            aria-controls="workspace-lookup-listbox"
+            aria-activedescendant={
+              safeActiveIdx >= 0 && options[safeActiveIdx]
+                ? `lookup-opt-${options[safeActiveIdx].id}`
+                : undefined
+            }
+            aria-autocomplete="list"
             name="workspace-lookup"
             autoComplete="off"
             spellCheck={false}
@@ -291,6 +300,7 @@ function WorkspaceLookupPanel({
         </div>
 
         <div
+          id="workspace-lookup-listbox"
           role="listbox"
           aria-label="Lookup results"
           className="max-h-[52vh] overflow-y-auto overscroll-contain p-2"
@@ -310,6 +320,7 @@ function WorkspaceLookupPanel({
                 return (
                   <button
                     key={opt.id}
+                    id={`lookup-opt-${opt.id}`}
                     type="button"
                     role="option"
                     aria-selected={isSelected}

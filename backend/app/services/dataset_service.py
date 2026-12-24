@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import re
 from typing import Optional
 import uuid
 
@@ -576,6 +577,9 @@ def list_workspace_members(db: Session, *, user_id: str) -> WorkspaceMemberListR
     )
 
 
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s.]+\.[^@\s]+$")
+
+
 def invite_workspace_member(
     db: Session,
     *,
@@ -584,7 +588,7 @@ def invite_workspace_member(
 ) -> WorkspaceMemberItem:
     """Invite or update a team collaborator in the user's store workspace."""
     normalized_email = payload.email.strip().lower()
-    if "@" not in normalized_email or "." not in normalized_email.split("@")[-1]:
+    if len(normalized_email) > 254 or not _EMAIL_RE.match(normalized_email):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
