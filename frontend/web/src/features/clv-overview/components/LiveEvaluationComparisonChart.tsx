@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react'
-import { useReducedMotion } from 'motion/react'
+import { m, useReducedMotion } from 'motion/react'
 import {
   ResponsiveContainer,
   BarChart,
@@ -14,7 +14,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Badge } from '@/components/ui/Badge'
 import { useChartTheme } from '@/hooks/useChartTheme'
 import { formatCurrency, formatCompactAxisTick } from '@/lib/formatters'
-import { getChartAnimationProps } from '@/styles/motion'
+import { DURATION, EASINGS, getChartAnimationProps } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 import type { ModelEvaluationResponse } from '@/services/analytics'
 
@@ -58,20 +58,20 @@ function ComparisonTooltip({ active, payload, currency, splitLabel }: ChartToolt
       </div>
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-4">
-          <span className="text-foreground-muted">Model error</span>
+          <span className="text-foreground-muted">Model miss</span>
           <span className="font-mono font-semibold tabular-nums text-foreground">
             {formatCurrency(point.model, currency)}
           </span>
         </div>
         <div className="flex items-center justify-between gap-4">
-          <span className="text-foreground-muted">Baseline error</span>
+          <span className="text-foreground-muted">Simple guess miss</span>
           <span className="font-mono font-semibold tabular-nums text-foreground">
             {formatCurrency(point.baseline, currency)}
           </span>
         </div>
         {point.improvementPct !== null && (
           <div className="flex items-center justify-between gap-4 pt-1 border-t border-border/60">
-            <span className="text-foreground-muted">Error delta</span>
+            <span className="text-foreground-muted">Difference</span>
             <span
               className={cn(
                 'font-mono font-semibold',
@@ -166,7 +166,7 @@ function LiveEvaluationComparisonChartComponent({
   const activeSplit: 'test' | 'validation' =
     selectedSplit === 'validation' && validationChartData.length > 0 ? 'validation' : 'test'
   const chartData = activeSplit === 'validation' ? validationChartData : testChartData
-  const splitLabel = activeSplit === 'validation' ? 'Validation' : 'Test Split'
+  const splitLabel = activeSplit === 'validation' ? 'Practice Check' : 'Final Test'
 
   if (testChartData.length === 0 && validationChartData.length === 0) return null
 
@@ -174,17 +174,16 @@ function LiveEvaluationComparisonChartComponent({
     <Card className="min-w-0 overflow-hidden">
       <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-border/80">
         <div>
-          <CardTitle>Holdout Error Comparison (Lower is Better)</CardTitle>
+          <CardTitle>How Close Were the Forecasts? (Lower is Better)</CardTitle>
           <CardDescription className="mt-1">
-            Measured MAE and RMSE comparing {modelName ?? 'trained model'} against historical
-            baselines in {currency}.
+            Comparing {modelName ?? 'our model'} against simple guesses in {currency}.
           </CardDescription>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           {hasValidationSplit && validationChartData.length > 0 ? (
             <div
-              className="relative grid grid-cols-2 items-center rounded-full border border-border bg-surface p-0.5 text-[11px]"
+              className="relative grid grid-cols-2 items-center rounded-full border border-border bg-surface p-0.5 text-xs"
               role="group"
               aria-label="Evaluation split selector"
             >
@@ -200,7 +199,7 @@ function LiveEvaluationComparisonChartComponent({
                 onClick={() => setSelectedSplit('test')}
                 aria-pressed={activeSplit === 'test'}
                 className={cn(
-                  'relative z-10 rounded-full px-3 py-1 font-mono text-[11px] transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  'relative z-10 rounded-full px-3 py-1 text-xs transition-[color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                   activeSplit === 'test'
                     ? 'text-background font-medium'
                     : 'text-foreground-muted hover:text-foreground',
@@ -213,7 +212,7 @@ function LiveEvaluationComparisonChartComponent({
                 onClick={() => setSelectedSplit('validation')}
                 aria-pressed={activeSplit === 'validation'}
                 className={cn(
-                  'relative z-10 rounded-full px-3 py-1 font-mono text-[11px] transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  'relative z-10 rounded-full px-3 py-1 text-xs transition-[color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                   activeSplit === 'validation'
                     ? 'text-background font-medium'
                     : 'text-foreground-muted hover:text-foreground',
@@ -223,7 +222,7 @@ function LiveEvaluationComparisonChartComponent({
               </button>
             </div>
           ) : (
-            <Badge variant="neutral" className="font-mono text-[10px]">
+            <Badge variant="neutral" className="text-xs">
               Test Split · {currency}
             </Badge>
           )}
@@ -232,7 +231,13 @@ function LiveEvaluationComparisonChartComponent({
 
       <CardContent className="pt-4 min-w-0 space-y-4">
         {chartData.some((d) => d.improvementPct !== null) && (
-          <div className="flex flex-wrap items-center gap-2">
+          <m.div
+            key={activeSplit}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: shouldReduceMotion ? 0 : DURATION.fast, ease: EASINGS.out }}
+            className="flex flex-wrap items-center gap-2"
+          >
             {chartData
               .filter((d) => d.improvementPct !== null)
               .map((d) => {
@@ -242,7 +247,7 @@ function LiveEvaluationComparisonChartComponent({
                   <Badge
                     key={`${d.metric}-${d.baselineName}`}
                     variant={better ? 'accent' : 'warning'}
-                    className="font-mono text-[11px] tabular-nums"
+                    className="font-mono text-xs tabular-nums"
                   >
                     {d.metric}{' '}
                     {better ? `-${delta.toFixed(1)}%` : `+${Math.abs(delta).toFixed(1)}%`} vs{' '}
@@ -250,7 +255,7 @@ function LiveEvaluationComparisonChartComponent({
                   </Badge>
                 )
               })}
-          </div>
+          </m.div>
         )}
         <div
           className="h-64 sm:h-72 w-full min-w-0"
@@ -281,7 +286,7 @@ function LiveEvaluationComparisonChartComponent({
               <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
               <Bar
                 dataKey="model"
-                name={modelName ?? 'Trained Model'}
+                name={modelName ?? 'Our Model'}
                 fill={chartHex.series2}
                 radius={[3, 3, 0, 0]}
                 maxBarSize={38}
@@ -289,7 +294,7 @@ function LiveEvaluationComparisonChartComponent({
               />
               <Bar
                 dataKey="baseline"
-                name="Baseline Benchmark"
+                name="Simple Guess"
                 fill={chartHex.series3}
                 radius={[3, 3, 0, 0]}
                 maxBarSize={38}

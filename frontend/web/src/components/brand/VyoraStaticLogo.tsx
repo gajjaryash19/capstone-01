@@ -84,13 +84,7 @@ export function VyoraStaticLogo({
       className={cn('inline-flex items-center select-none', layout.gap, palette.ink, className)}
     >
       {variant === 'primary' && <VyoraStaticSymbol size={size} tone={tone} svgRef={svgRef} />}
-      <span
-        className={cn(
-          'font-display font-semibold uppercase leading-none',
-          layout.text,
-          wordmarkClassName,
-        )}
-      >
+      <span className={cn('font-display uppercase leading-none', layout.text, wordmarkClassName)}>
         Vyora
       </span>
     </span>

@@ -4,6 +4,8 @@ import { ArrowRight } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
+import { FieldValidTick } from '@/components/ui/FieldValidTick'
+import { isValidEmail } from '@/lib/validation'
 import { Input } from '@/components/ui/Input'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { useSmoothNavigate } from '@/experience/SceneTransitionContext'
@@ -143,7 +145,7 @@ export function SignupPage() {
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
-        <h1 className="font-display text-3xl sm:text-[2rem] font-semibold tracking-[-0.036em] leading-tight text-foreground">
+        <h1 className="font-display text-3xl sm:text-[2.15rem] tracking-[-0.04em] leading-tight text-foreground">
           Create your{' '}
           <span className="whitespace-nowrap">
             account
@@ -171,35 +173,41 @@ export function SignupPage() {
           <label htmlFor="signup-name" className="block text-xs font-medium text-foreground-muted">
             Full name
           </label>
-          <Input
-            id="signup-name"
-            name="fullName"
-            type="text"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            placeholder="Full name"
-            autoComplete="name"
-            required
-            className="h-11 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
-          />
+          <div className="relative">
+            <Input
+              id="signup-name"
+              name="fullName"
+              type="text"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="Full name"
+              autoComplete="name"
+              required
+              className="h-11 pr-10 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
+            />
+            <FieldValidTick visible={fullName.trim().length >= 2} />
+          </div>
         </div>
 
         <div className="space-y-1">
           <label htmlFor="signup-email" className="block text-xs font-medium text-foreground-muted">
             Work email
           </label>
-          <Input
-            id="signup-email"
-            name="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@company.com"
-            autoComplete="email"
-            spellCheck={false}
-            required
-            className="h-11 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
-          />
+          <div className="relative">
+            <Input
+              id="signup-email"
+              name="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@company.com"
+              autoComplete="email"
+              spellCheck={false}
+              required
+              className="h-11 pr-10 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
+            />
+            <FieldValidTick visible={isValidEmail(email)} />
+          </div>
         </div>
 
         <div className="space-y-1">
@@ -218,6 +226,7 @@ export function SignupPage() {
             onToggleShowPassword={() => setShowPassword((prev) => !prev)}
             placeholder="Minimum 8 characters"
             autoComplete="new-password"
+            isValid={password.length >= 8}
             className="h-11"
           />
           {password.length > 0 && (
@@ -232,7 +241,7 @@ export function SignupPage() {
                   />
                 ))}
               </div>
-              <div className="flex justify-between font-mono text-xs text-foreground-subtle">
+              <div className="flex justify-between text-xs text-foreground-subtle">
                 <span>Password strength</span>
                 <span>{passwordStrength.label}</span>
               </div>
@@ -256,6 +265,7 @@ export function SignupPage() {
             onToggleShowPassword={() => setShowConfirmPassword((prev) => !prev)}
             placeholder="Repeat your password"
             autoComplete="new-password"
+            isValid={confirmPassword.length >= 8 && confirmPassword === password}
             className="h-11"
           />
         </div>

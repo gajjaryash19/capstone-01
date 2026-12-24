@@ -93,7 +93,6 @@ def train_candidate(history, report, folder, prior, compare):
             report["additional_benchmarks"] = {
                 name: scores(actual, forecasts)
                 for name, forecasts in predict_model_candidates(candidates, test).items()
-                if name != MODEL_NAME
             }
             matched_forecast(prior, history, folder, test, predicted, report)
 
@@ -116,7 +115,7 @@ def train_candidate(history, report, folder, prior, compare):
         snapshot_bytes=int(snapshot.memory_usage(deep=True).sum()),
     )
     report["validation_mae"] = next(r["metric_value"] for r in records if
-                                    r["split_name"] == "validation" and r["metric_name"] == MODEL_NAME + ".MAE")
+                                    r["split_name"] == "validation" and r["metric_name"] == meta["model_name"] + ".MAE")
     report["test_minus_validation_mae"] = report["test"]["MAE"] - report["validation_mae"]
     forecast_path = folder / "forecast.csv"
     forecasts.rename_axis("customer_id").rename("prediction").to_csv(forecast_path)

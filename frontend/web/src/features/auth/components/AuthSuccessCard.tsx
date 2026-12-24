@@ -16,9 +16,7 @@ export function AuthSuccessCard({ title, description }: AuthSuccessCardProps) {
         <CheckCircle className="h-5 w-5" />
       </div>
       <div className="space-y-2">
-        <h1 className="font-display text-2xl font-semibold tracking-[-0.03em] text-foreground">
-          {title}
-        </h1>
+        <h1 className="font-display text-2xl tracking-[-0.03em] text-foreground">{title}</h1>
         <p className="text-xs text-foreground-muted leading-relaxed max-w-sm mx-auto">
           {description}
         </p>

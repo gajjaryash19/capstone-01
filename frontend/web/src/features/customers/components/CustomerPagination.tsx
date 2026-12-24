@@ -57,7 +57,7 @@ export function CustomerPagination({
     <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-border/80 text-xs min-w-0">
       {/* Left: Results count and page size selector */}
       <div className="flex items-center gap-3 text-muted-foreground w-full sm:w-auto justify-between sm:justify-start">
-        <span className="tabular-nums font-mono text-[11px]">
+        <span className="tabular-nums text-xs">
           Showing{' '}
           <strong className="text-foreground font-semibold">{formatNumber(startIndex)}</strong> to{' '}
           <strong className="text-foreground font-semibold">{formatNumber(endIndex)}</strong> of{' '}
@@ -66,7 +66,7 @@ export function CustomerPagination({
         </span>
 
         <div className="flex items-center gap-1.5 pl-2.5 border-l border-border/60">
-          <label htmlFor="page-size-select" className="text-[11px] text-muted-foreground shrink-0">
+          <label htmlFor="page-size-select" className="text-xs text-muted-foreground shrink-0">
             Per page:
           </label>
           <select
@@ -74,7 +74,7 @@ export function CustomerPagination({
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
             aria-label="Select number of items per page"
-            className="h-8 rounded-md border border-border bg-surface-elevated/60 px-2 text-[11px] text-foreground hover:border-border-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+            className="h-8 rounded-md border border-border bg-surface-elevated/60 px-2 text-xs text-foreground hover:border-border-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             <option value={10} className="bg-popover text-popover-foreground">
               10

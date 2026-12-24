@@ -20,20 +20,20 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        'flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between pb-5 border-b border-border/80',
+        'flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between pb-5 border-b border-border/75',
         className,
       )}
       {...props}
     >
       <div className="space-y-1.5 min-w-0">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="font-sans text-2xl sm:text-[1.65rem] font-semibold tracking-tight leading-tight text-foreground">
+          <h1 className="font-sans text-2xl sm:text-[1.75rem] font-semibold tracking-[-0.028em] leading-[1.12] text-foreground">
             {title}
           </h1>
           {badge}
         </div>
         {description && (
-          <p className="text-xs sm:text-sm text-foreground-muted leading-relaxed max-w-2xl">
+          <p className="text-xs sm:text-sm text-foreground-muted leading-[1.6] max-w-2xl">
             {description}
           </p>
         )}

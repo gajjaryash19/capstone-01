@@ -31,13 +31,11 @@ The M2 offline pipeline estimates a customer's signed net revenue during the 90 
 
 ## Model and evaluation
 
-- Model: scikit-learn `RandomForestRegressor`, fixed random seed, 200 trees, minimum leaf size 5.
-- Candidate comparisons: `GradientBoostingRegressor` and `TwoStepBuySpend`; the two-step model estimates purchase probability and multiplies it by conditional signed revenue among customers with a non-cancellation purchase.
-- Baselines: previous-90-day revenue, historical daily rate, and zero forecast.
-- Evaluation: fixed train/validation/test and three non-overlapping 90-day rolling-origin windows. Training labels are available only if their complete target period ends by that evaluation cutoff.
+- **Offline UCI benchmark (`ml/data/exports/`, `m2-rf-v2`):** scikit-learn `RandomForestRegressor` (fixed random seed `42`, `200` trees, minimum leaf size `5`), compared against `GradientBoostingRegressor` (Huber loss), `TwoStepBuySpend`, and three naive baselines (`baseline_prev90`, `baseline_rate`, `baseline_zero`).
+- **Live upload trainer (`clv_core/models.py`, `train_and_predict_clv`):** For uploads with enough history for `train → validation → test`, trains and scores **`GradientBoostingRegressor` (Huber loss)**, **`RandomForestRegressor` (temporally tuned)**, and **`BGNBD_GammaGamma`** (`BGNBDModel`) strictly on `train → validation`, selects the winner by **`validation.MAE`** (never touching `test`), evaluates all candidates and naive baselines on the untouched `test` cohort, and calibrates symmetric **split-conformal 80% prediction intervals** (`split_conformal_80`) strictly on `validation` residuals before refitting the winner on all labelled cohorts. Short histories fall back to `single_split_rf` (no validation-based switching) or `run_rate_short_history`.
+- Evaluation: fixed train/validation/test and non-overlapping 90-day rolling-origin windows. Training labels are available only if their complete target period ends by that evaluation cutoff.
 - Gains/lift: cumulative decile gains and lift are undefined when total signed revenue is not positive; the report writes N/A instead of a misleading ratio.
-- Existing checked-in measurements predate the current candidate suite, cleaning policy v2, and provenance fields. Rerun with the local source workbook before reporting results.
-- Random Forest remains the production forecast until a candidate clearly beats the baselines under the approved selection rule. Do not claim a model wins every metric or split.
+- The historical UCI `ml/data/exports/` snapshot remains labeled `m2-rf-v2` (`RandomForestRegressor`) until regenerated locally from `online_retail_II.xlsx`.
 
 ## Limitations and risks
 

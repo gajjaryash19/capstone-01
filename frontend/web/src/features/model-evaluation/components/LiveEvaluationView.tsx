@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { m, useReducedMotion } from 'motion/react'
 import { analyticsService } from '@/services/analytics'
 import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
 import { ConfidenceQualityBadges } from '@/features/datasets/ConfidenceQualityBadges'
@@ -21,6 +22,7 @@ import {
   TableCell,
 } from '@/components/ui/Table'
 import { formatCurrency, formatDate, formatNumber, formatPercent } from '@/lib/formatters'
+import { DURATION, EASINGS } from '@/styles/motion'
 
 function isDimensionlessRatioMetric(metricName: string): boolean {
   const lower = metricName.toLowerCase()
@@ -48,30 +50,31 @@ const EvaluationDiagnosticsSection = lazy(() =>
 
 const METRIC_GLOSSARY = [
   {
-    term: 'MAE (Average Miss in Money)',
+    term: 'Average miss (MAE)',
     detail:
-      'Mean absolute difference between expected 90-day net revenue and realized holdout spend per customer. Expressed directly in the dataset ledger currency; lower is better.',
+      'How far off our 90-day sales guesses were per customer, in your currency. Lower is better.',
   },
   {
-    term: 'RMSE (Miss Size Weighting Large Errors)',
+    term: 'Big-miss score (RMSE)',
     detail:
-      'Square root of average squared prediction errors. Penalizes rare large revenue misses more heavily than small variances; lower is better.',
+      'Like average miss, except very large misses count more heavily. Helps spot surprise big orders or returns. Lower is better.',
   },
   {
-    term: 'Baseline Comparison (Simple Guesses)',
+    term: 'Simple guesses (baselines)',
     detail:
-      'Out-of-time validation against naive baselines (last 90 days of spend and historical daily rate) shows whether the model adds accuracy over simple rules.',
+      'Easy rules of thumb (like repeating each customer’s last 90 days of spend or daily average). We show them side by side so you can tell if the model actually helps.',
   },
 ] as const
 
 const DEFAULT_SCOPE_LIMITATIONS = [
-  '90-day signed net-revenue forecast only — not total customer lifetime value or profit.',
-  'Customer risk tiers, P(active), and RFM segments use rule-based scoring rather than a trained churn classifier.',
-  'Forecasts extend historical order patterns and carry higher error on outliers or short-history (< 135 day) uploads.',
+  'Estimates sales (orders minus returns) for the next 90 days only — not lifetime value or profit.',
+  'Customer groups, risk levels, and “likely still active” scores use simple rules, not a separate AI model.',
+  'Estimates follow past shopping habits, so rare huge orders or short files (under 135 days) have larger misses.',
 ] as const
 
 export function LiveEvaluationView() {
   const datasetId = useActiveDatasetId()
+  const shouldReduceMotion = useReducedMotion()
   const evaluationQuery = useQuery({
     queryKey: datasetId
       ? ['analytics', 'model-evaluation', datasetId]
@@ -86,10 +89,11 @@ export function LiveEvaluationView() {
 
   const evaluation = evaluationQuery.data
   const refetchEvaluation = evaluationQuery.refetch
+  const refetchRuns = runsQuery.refetch
 
   const refresh = useCallback(async () => {
-    await refetchEvaluation()
-  }, [refetchEvaluation])
+    await Promise.all([refetchEvaluation(), refetchRuns()])
+  }, [refetchEvaluation, refetchRuns])
 
   const evaluationRows = useMemo(
     () =>
@@ -100,7 +104,7 @@ export function LiveEvaluationView() {
   )
 
   if (evaluationQuery.isPending && !evaluation) {
-    return <LoadingState message="Loading model evaluation benchmarks…" />
+    return <LoadingState message="Loading accuracy checks…" />
   }
 
   if (evaluationQuery.error && !evaluation) {
@@ -122,11 +126,11 @@ export function LiveEvaluationView() {
       <div className="space-y-6">
         <PageHeader
           title="Model Evaluation"
-          description="Temporal holdout error benchmarks comparing model predictions against naive baselines."
+          description="How close past forecasts were to real sales, compared with simple guesses."
         />
         <EmptyState
-          title="No evaluation metrics imported"
-          description="No holdout validation or test evaluation run has been recorded in the connected database. Short-history uploads fall back to a rate-based forecast without out-of-time accuracy claims."
+          title="No accuracy check yet"
+          description="No past-order accuracy test has been saved yet. Short files use a simple daily average without a test score."
           action={
             <Button variant="outline" size="sm" onClick={() => void refresh()}>
               Retry check
@@ -136,9 +140,9 @@ export function LiveEvaluationView() {
 
         <Card id="limitations" className="scroll-mt-20 p-5 space-y-3">
           <div className="space-y-1">
-            <h2 className="text-sm font-medium text-foreground">Known Limitations &amp; Scope</h2>
+            <h2 className="text-sm font-medium text-foreground">What This Cannot Tell You</h2>
             <p className="text-xs text-foreground-muted">
-              Boundaries that apply to all Vyora forecasts and customer scores.
+              Limits to keep in mind when reading Vyora forecasts.
             </p>
           </div>
           <ul className="space-y-2 border-t border-border/70 pt-3">
@@ -161,11 +165,16 @@ export function LiveEvaluationView() {
   const testBestMae = evaluation.comparison.find((c) => c.metric.toUpperCase() === 'MAE')
 
   return (
-    <div className="space-y-6 min-w-0">
+    <m.div
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: shouldReduceMotion ? 0 : DURATION.normal, ease: EASINGS.out }}
+      className="space-y-6 min-w-0"
+    >
       <div>
         <PageHeader
           title="Model Evaluation"
-          description="Measured holdout error benchmarks across Validation and Test splits comparing trained forecasts directly against baseline heuristics."
+          description="How close forecasts were to real later orders, compared with simple guesses."
           badge={
             <Badge variant="neutral" dot>
               {evaluation.status}
@@ -180,35 +189,36 @@ export function LiveEvaluationView() {
       </div>
 
       {/* Top Specification Bento Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden">
-        <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="text-xs font-medium text-foreground-subtle">Active Model</div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border/80 rounded-2xl border border-border/85 bg-card shadow-xs overflow-hidden">
+        <div className="p-5 sm:p-6 flex flex-col justify-between gap-2">
+          <div className="text-xs font-medium text-foreground-subtle">Model Used</div>
           <div className="text-sm sm:text-base font-medium text-foreground wrap-break-word">
             {evaluation.modelName ?? 'Unavailable'}{' '}
             {evaluation.version ? `(${evaluation.version})` : ''}
           </div>
           <div className="text-xs text-foreground-muted">
-            {formatNumber(evaluation.horizonDays)}d forward revenue target
+            Predicts next {formatNumber(evaluation.horizonDays)} days of sales
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-1.5">
+        <div className="p-5 sm:p-6 flex flex-col justify-between gap-2">
           <div className="text-xs font-medium text-foreground-subtle">
-            <GlossaryTerm termKey="cutoff_date" label="Cutoff Boundary" />
+            <GlossaryTerm termKey="cutoff_date" label="Data Ends On" />
           </div>
           <div className="text-sm sm:text-base font-mono font-medium text-foreground tabular-nums">
             {formatDate(evaluation.cutoffDate)}
           </div>
           <div className="text-xs text-foreground-muted">
-            Training cohort: {formatNumber(evaluation.trainingCohortSize)} accounts
+            Learned from {formatNumber(evaluation.trainingCohortSize)} customers
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="text-xs font-medium text-foreground-subtle">
-            <GlossaryTerm termKey="mae" label={`Benchmark MAE (${currency})`} />
+        <div className="relative p-5 sm:p-6 flex flex-col justify-between gap-2">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-accent" />
+          <div className="text-xs font-medium text-accent">
+            <GlossaryTerm termKey="mae" label={`Average Miss (${currency})`} />
           </div>
-          <div className="text-sm sm:text-base font-mono font-medium text-foreground tabular-nums">
+          <div className="font-sans text-xl sm:text-2xl font-semibold leading-none tracking-[-0.025em] text-foreground tabular-nums">
             {testBestMae ? (
               <AnimatedMetricValue
                 value={testBestMae.model}
@@ -223,12 +233,12 @@ export function LiveEvaluationView() {
           <div className="text-xs text-foreground-muted">
             {testBestMae?.improvementPct !== null && testBestMae?.improvementPct !== undefined
               ? `${testBestMae.improvementPct.toFixed(1)}% vs ${testBestMae.baselineName.replace('baseline_', '')}`
-              : 'Measured on test split'}
+              : 'Measured on unseen orders'}
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="text-xs font-medium text-foreground-subtle">Policy &amp; Source</div>
+        <div className="p-5 sm:p-6 flex flex-col justify-between gap-2">
+          <div className="text-xs font-medium text-foreground-subtle">Source &amp; Run</div>
           <div className="text-sm sm:text-base font-medium text-foreground">
             {evaluation.policyStatus ?? 'Recorded'}
           </div>
@@ -265,9 +275,9 @@ export function LiveEvaluationView() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <Card className="lg:col-span-7 p-5 space-y-4">
           <div className="space-y-1">
-            <h2 className="text-sm font-medium text-foreground">Reading Evaluation Metrics</h2>
+            <h2 className="text-sm font-medium text-foreground">What These Numbers Mean</h2>
             <p className="text-xs text-foreground-muted">
-              What each reported holdout benchmark tells your team in plain language.
+              Plain-English guide to every score on this page.
             </p>
           </div>
           <div className="divide-y divide-border/70 border-t border-border/70">
@@ -282,11 +292,9 @@ export function LiveEvaluationView() {
 
         <Card id="limitations" className="lg:col-span-5 scroll-mt-20 p-5 space-y-4">
           <div className="space-y-1">
-            <h2 className="text-sm font-medium text-foreground">
-              Known Limitations &amp; Scope Boundaries
-            </h2>
+            <h2 className="text-sm font-medium text-foreground">What This Cannot Tell You</h2>
             <p className="text-xs text-foreground-muted">
-              Explicit boundaries reported alongside this model run artifact.
+              Important limits saved with this forecast.
             </p>
           </div>
           <ul className="space-y-2.5 border-t border-border/70 pt-3.5">
@@ -310,9 +318,9 @@ export function LiveEvaluationView() {
       <Card className="vyora-below-fold overflow-hidden">
         <div className="border-b border-border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-medium text-foreground">Verified Split Metrics Ledger</h2>
+            <h2 className="text-sm font-medium text-foreground">Full Test Results Table</h2>
             <p className="text-xs text-foreground-muted mt-0.5">
-              Exact per-split metric values without synthetic rounding or omitted baselines.
+              Exact numbers from each test period alongside simple guesses.
             </p>
           </div>
           <span className="font-mono text-xs text-foreground-subtle">Currency: {currency}</span>
@@ -321,12 +329,12 @@ export function LiveEvaluationView() {
         <Table aria-label="Model evaluation split breakdown">
           <TableHeader className="bg-surface-elevated/40">
             <TableRow className="hover:bg-transparent">
-              <TableHead>Split</TableHead>
-              <TableHead>Metric Identifier</TableHead>
-              <TableHead className="text-right">Measured Value</TableHead>
-              <TableHead className="text-right">Holdout Samples</TableHead>
+              <TableHead>Period</TableHead>
+              <TableHead>Check Name</TableHead>
+              <TableHead className="text-right">Score</TableHead>
+              <TableHead className="text-right">Customers Tested</TableHead>
               <TableHead>
-                <GlossaryTerm termKey="baseline" label="Role" />
+                <GlossaryTerm termKey="baseline" label="Type" />
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -340,7 +348,7 @@ export function LiveEvaluationView() {
                   <div className="flex items-center gap-2">
                     <span>{row.metricName}</span>
                     {isDimensionlessRatioMetric(row.metricName) && (
-                      <Badge variant="neutral" className="text-[10px] px-1.5 py-0 font-mono">
+                      <Badge variant="neutral" className="text-xs px-1.5 py-0 font-mono">
                         %
                       </Badge>
                     )}
@@ -354,7 +362,7 @@ export function LiveEvaluationView() {
                 </TableCell>
                 <TableCell>
                   <Badge variant={row.isBaseline ? 'neutral' : 'accent'} className="text-xs">
-                    {row.isBaseline ? 'Baseline' : 'Trained Model'}
+                    {row.isBaseline ? 'Simple Guess' : 'Our Model'}
                   </Badge>
                 </TableCell>
               </TableRow>
@@ -362,6 +370,6 @@ export function LiveEvaluationView() {
           </TableBody>
         </Table>
       </Card>
-    </div>
+    </m.div>
   )
 }

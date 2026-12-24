@@ -4,7 +4,7 @@ import { ThemeProvider } from '@/context/ThemeProvider'
 import { useExperienceStore } from '@/experience/store/useExperienceStore'
 import { CustomCursor } from '../ui/CustomCursor'
 
-describe('CustomCursor Stage scoping & reticle behavior', () => {
+describe('CustomCursor Stage scoping & drafting-blade behavior', () => {
   const originalMatchMedia = window.matchMedia
 
   beforeEach(() => {
@@ -27,7 +27,7 @@ describe('CustomCursor Stage scoping & reticle behavior', () => {
     useExperienceStore.getState().setActiveScene('landing')
   })
 
-  it('mounts zero-lag dot, lerped ring, and label badge on Stage routes and enables has-custom-cursor', () => {
+  it('mounts drafting blade, text caret, and label tag on Stage routes and enables has-custom-cursor', () => {
     const { container } = render(
       <ThemeProvider>
         <CustomCursor />
@@ -35,8 +35,8 @@ describe('CustomCursor Stage scoping & reticle behavior', () => {
     )
 
     expect(document.documentElement.classList.contains('has-custom-cursor')).toBe(true)
-    expect(container.querySelector('[data-custom-cursor="dot"]')).toBeInTheDocument()
-    expect(container.querySelector('[data-custom-cursor="ring"]')).toBeInTheDocument()
+    expect(container.querySelector('[data-custom-cursor="blade"]')).toBeInTheDocument()
+    expect(container.querySelector('[data-custom-cursor="caret"]')).toBeInTheDocument()
     expect(container.querySelector('[data-custom-cursor="label"]')).toBeInTheDocument()
   })
 
@@ -53,25 +53,38 @@ describe('CustomCursor Stage scoping & reticle behavior', () => {
     })
 
     expect(document.documentElement.classList.contains('has-custom-cursor')).toBe(false)
-    expect(container.querySelector('[data-custom-cursor="dot"]')).not.toBeInTheDocument()
-    expect(container.querySelector('[data-custom-cursor="ring"]')).not.toBeInTheDocument()
+    expect(container.querySelector('[data-custom-cursor="blade"]')).not.toBeInTheDocument()
+    expect(container.querySelector('[data-custom-cursor="caret"]')).not.toBeInTheDocument()
   })
 
-  it('displays contextual [data-cursor-label] text on Stage targets without extra React re-renders', () => {
+  it('swaps blade to accent on interactive targets, shows caret on text inputs, and renders [data-cursor-label]', () => {
     const { container } = render(
       <ThemeProvider>
         <CustomCursor />
-        <button type="button" data-cursor-label="INSPECT">
+        <button type="button" data-cursor-label="Inspect">
           Hover Target
         </button>
+        <input type="text" aria-label="Text input" />
       </ThemeProvider>,
     )
 
-    const target = container.querySelector('[data-cursor-label="INSPECT"]') as HTMLElement
-    const labelBadge = container.querySelector('[data-custom-cursor="label"]') as HTMLElement
+    const target = container.querySelector('[data-cursor-label="Inspect"]') as HTMLElement
+    const input = container.querySelector('input') as HTMLElement
+    const blade = container.querySelector('[data-custom-cursor="blade"]') as HTMLElement
+    const bladePath = blade.querySelector('path') as SVGPathElement
+    const caret = container.querySelector('[data-custom-cursor="caret"]') as HTMLElement
+    const labelTag = container.querySelector('[data-custom-cursor="label"]') as HTMLElement
 
     fireEvent.pointerMove(target, { clientX: 120, clientY: 200, pointerType: 'mouse' })
-    expect(labelBadge.textContent).toBe('INSPECT')
-    expect(labelBadge.style.opacity).toBe('1')
+    expect(bladePath.getAttribute('fill')).toBe('var(--accent)')
+    expect(blade.style.opacity).toBe('1')
+    expect(caret.style.opacity).toBe('0')
+    expect(labelTag.textContent).toBe('Inspect')
+    expect(labelTag.style.opacity).toBe('1')
+
+    fireEvent.pointerMove(input, { clientX: 160, clientY: 240, pointerType: 'mouse' })
+    expect(blade.style.opacity).toBe('0')
+    expect(caret.style.opacity).toBe('1')
+    expect(labelTag.style.opacity).toBe('0')
   })
 })

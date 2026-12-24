@@ -45,7 +45,7 @@ function CustomerCardListComponent({
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 space-y-0.5">
                 <div className="font-medium text-foreground text-sm truncate">{displayName}</div>
-                <div className="flex items-center gap-1.5 text-[11px] text-foreground-muted tabular-nums">
+                <div className="flex items-center gap-1.5 text-xs text-foreground-muted tabular-nums">
                   <span className="font-mono">{customer.id}</span>
                   {secondaryMeta && (
                     <>
@@ -65,16 +65,14 @@ function CustomerCardListComponent({
 
             <div className="mt-3.5 grid grid-cols-2 gap-3 rounded-lg bg-surface-elevated/55 p-3 text-xs border border-border/75">
               <div>
-                <span className="text-xs font-medium text-foreground-subtle block">
-                  Expected 90d
-                </span>
+                <span className="text-xs font-medium text-foreground-subtle block">Next 90d</span>
                 <div className="text-xs font-semibold text-accent font-mono tabular-nums mt-0.5">
                   {formatCurrency(customer.predictedClv, customer.currency)}
                 </div>
               </div>
 
               <div>
-                <span className="text-xs font-medium text-foreground-subtle block">Hist. Net</span>
+                <span className="text-xs font-medium text-foreground-subtle block">Past Sales</span>
                 <div className="text-xs font-semibold text-foreground font-mono tabular-nums mt-0.5">
                   {formatCurrency(customer.historicalRevenue, customer.currency)}
                 </div>
@@ -82,7 +80,7 @@ function CustomerCardListComponent({
 
               <div>
                 <span className="text-xs font-medium text-foreground-subtle block">
-                  Orders / AOV
+                  Orders / Avg. Order
                 </span>
                 <div className="text-xs text-foreground-muted font-mono tabular-nums mt-0.5">
                   {formatNumber(customer.totalOrders)} ·{' '}
@@ -99,7 +97,7 @@ function CustomerCardListComponent({
             </div>
 
             <div className="mt-3 flex items-center justify-between pt-2.5 border-t border-border/60 text-xs">
-              <span className="font-mono text-[11px] text-foreground-muted">
+              <span className="text-xs text-foreground-muted">
                 {customer.segment ?? 'No segment'}
               </span>
 
@@ -117,14 +115,14 @@ function CustomerCardListComponent({
                       }
                     }}
                     aria-label={`Quick inspect ${displayName}`}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-surface-elevated px-2.5 text-[11px] font-medium text-foreground-muted transition-colors hover:border-border-strong hover:text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-surface-elevated px-2.5 text-xs font-medium text-foreground-muted transition-colors hover:border-border-strong hover:text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Plus className="h-3 w-3 text-accent" aria-hidden="true" />
                     <span>Quick inspect</span>
                   </button>
                 )}
 
-                <div className="flex items-center gap-1 text-[11px] text-foreground font-medium">
+                <div className="flex items-center gap-1 text-xs text-foreground font-medium">
                   <span>Inspect Profile</span>
                   <ChevronRight className="h-3.5 w-3.5 text-foreground-muted" aria-hidden="true" />
                 </div>

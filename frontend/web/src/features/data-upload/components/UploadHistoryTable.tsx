@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, memo, useState } from 'react'
 import { ChevronDown, ChevronRight, RotateCcw, XCircle } from 'lucide-react'
 import type { UploadJobResponse } from '@/services/uploads'
 import { Badge } from '@/components/ui/Badge'
@@ -16,7 +16,7 @@ import { formatDate, formatNumber } from '@/lib/formatters'
 import { summarizeUploadQuality } from '../utils/uploadQuality'
 import { UploadQualityBreakdown } from './UploadQualityBreakdown'
 
-export function UploadHistoryTable({
+function UploadHistoryTableComponent({
   jobs,
   onCancel,
   onRetry,
@@ -33,8 +33,7 @@ export function UploadHistoryTable({
         <div>
           <h2 className="text-sm font-medium text-foreground">Recent Upload History</h2>
           <p className="text-xs text-foreground-muted mt-0.5">
-            Completed datasets remain saved in your account history; open details to inspect missing
-            or dropped rows.
+            Finished files stay saved here. Click Details to see skipped or bad rows.
           </p>
         </div>
       </div>
@@ -43,11 +42,11 @@ export function UploadHistoryTable({
           <TableRow>
             <TableHead>File</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead className="text-right">Clean / Raw</TableHead>
+            <TableHead className="text-right">Kept / Total</TableHead>
             <TableHead className="text-right">Customers</TableHead>
-            <TableHead>Mode</TableHead>
+            <TableHead>Method</TableHead>
             <TableHead>Uploaded</TableHead>
-            <TableHead className="text-right">Cleaning</TableHead>
+            <TableHead className="text-right">More</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -77,7 +76,7 @@ export function UploadHistoryTable({
                       ? `${formatNumber(quality.cleanRows)} / ${formatNumber(quality.rawRows)}`
                       : '—'}
                     {quality.totalDropped !== null && quality.totalDropped > 0 && (
-                      <span className="ml-1.5 text-[11px] text-warning">
+                      <span className="ml-1.5 text-xs text-warning">
                         (-{formatNumber(quality.totalDropped)})
                       </span>
                     )}
@@ -146,7 +145,7 @@ export function UploadHistoryTable({
                       <div className="animate-disclosure-enter">
                         <div className="vyora-collapse-inner">
                           <div className="p-4 space-y-3 border-t border-border/70">
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-foreground-muted">
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-foreground-muted tabular-nums">
                               <span>
                                 Currency:{' '}
                                 <strong className="text-foreground">{job.currency}</strong> ·
@@ -175,3 +174,5 @@ export function UploadHistoryTable({
     </Card>
   )
 }
+
+export const UploadHistoryTable = memo(UploadHistoryTableComponent)

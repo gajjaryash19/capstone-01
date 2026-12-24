@@ -55,7 +55,7 @@ describe('FirstTimeGuideCard, GlossaryTerm, and empty Overview onboarding', () =
     const trigger = screen.getByRole('button', { name: 'Explain Cutoff Date' })
     expect(trigger).toHaveFocus()
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
-      /reference date splitting history from the 90-day test window/i,
+      /last day of past orders we look at before predicting the next 90 days/i,
     )
   })
 
@@ -101,7 +101,7 @@ describe('FirstTimeGuideCard, GlossaryTerm, and empty Overview onboarding', () =
       </MotionConfig>,
     )
 
-    expect(await screen.findByText('No live analytics imported')).toBeInTheDocument()
+    expect(await screen.findByText('No store data yet')).toBeInTheDocument()
     expect(screen.getByText('How Vyora works in 3 steps')).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: /Try Sample CSV/i })[0]).toHaveAttribute(
       'href',

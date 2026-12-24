@@ -79,8 +79,8 @@ const PRIVACY_SECTIONS: LegalSection[] = [
           <li>Authentication session tokens issued by Supabase Auth so you stay signed in.</li>
           <li>
             UI preference keys in <code className="font-mono text-xs">localStorage</code> for theme
-            selection, reduced-motion preference, onboarding guide dismissal, and your currently
-            selected dataset.
+            selection, reduced-motion preference, and onboarding guide dismissal. Your active
+            dataset selection is kept in memory only during the session.
           </li>
         </ul>
       </>

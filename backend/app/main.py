@@ -27,7 +27,9 @@ _SECURITY_HEADERS = [
     (b"x-content-type-options", b"nosniff"),
     (b"x-frame-options", b"DENY"),
     (b"referrer-policy", b"strict-origin-when-cross-origin"),
+    (b"content-security-policy", b"default-src 'none'; frame-ancestors 'none'"),
 ]
+_PROD_HSTS_HEADER = (b"strict-transport-security", b"max-age=31536000; includeSubDomains")
 
 
 class RequestIdMiddleware:
@@ -100,6 +102,11 @@ class SecurityHeadersMiddleware:
                 for key, value in _SECURITY_HEADERS:
                     if key not in present:
                         raw_headers.append((key, value))
+                if settings.is_production and _PROD_HSTS_HEADER[0] not in present:
+                    raw_headers.append(_PROD_HSTS_HEADER)
+                path = scope.get("path", "")
+                if path.startswith("/api/v1/") and b"cache-control" not in present:
+                    raw_headers.append((b"cache-control", b"private, no-store"))
                 message = {**message, "headers": raw_headers}
             await send(message)
 
@@ -147,7 +154,7 @@ def create_app(app_settings: Settings = settings) -> FastAPI:
         finally:
             request_id_ctx.reset(token)
 
-    # Middleware (LIFO: RequestId -> CORSMiddleware runs outermost)
+    # Middleware (LIFO: RequestIdMiddleware added last runs outermost, wrapping CORSMiddleware)
     application.add_middleware(GZipMiddleware, minimum_size=1024)
     application.add_middleware(SecurityHeadersMiddleware)
     application.add_middleware(

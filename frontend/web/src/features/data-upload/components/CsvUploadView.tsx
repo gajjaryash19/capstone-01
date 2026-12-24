@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { m, useReducedMotion } from 'motion/react'
 import {
   uploadsService,
   type CsvColumnMapping,
@@ -13,7 +14,7 @@ import { setActiveDatasetId } from '@/features/datasets/useActiveDataset'
 import { UploadValidationReportCard } from './UploadValidationReportCard'
 import { Check, ShieldAlert } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { Badge } from '@/components/ui/Badge'
+import { DURATION, EASINGS } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 import { FirstTimeGuideCard } from '@/components/feedback/FirstTimeGuideCard'
 import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
@@ -43,6 +44,7 @@ const emptyMapping: CsvColumnMapping = {
 export function CsvUploadView() {
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
+  const shouldReduceMotion = useReducedMotion()
 
   const [csvText, setCsvText] = useState<string | null>(null)
   const [preview, setPreview] = useState<CsvPreviewResponse | null>(null)
@@ -120,7 +122,11 @@ export function CsvUploadView() {
     [queryClient],
   )
 
+  const sampleTriggeredRef = useRef(false)
+  const previewSeqRef = useRef(0)
+
   const loadCsvPreview = useCallback(async (filename: string, text: string) => {
+    const seq = ++previewSeqRef.current
     setErrorMsg(null)
     setActiveJobId(null)
     setWarningsConfirmed(false)
@@ -131,6 +137,7 @@ export function CsvUploadView() {
     setIsPreviewLoading(true)
     try {
       const res = await uploadsService.previewCsv(filename, text)
+      if (seq !== previewSeqRef.current) return
       setCsvText(text)
       setPreview(res)
       if (res.savedPreferences) {
@@ -161,11 +168,14 @@ export function CsvUploadView() {
         })
       }
     } catch (err) {
+      if (seq !== previewSeqRef.current) return
       setPreview(null)
       setCsvText(null)
       setErrorMsg(err instanceof Error ? err.message : 'Unable to parse CSV file.')
     } finally {
-      setIsPreviewLoading(false)
+      if (seq === previewSeqRef.current) {
+        setIsPreviewLoading(false)
+      }
     }
   }, [])
 
@@ -175,7 +185,6 @@ export function CsvUploadView() {
   }, [loadCsvPreview])
 
   const isSampleQuery = searchParams.get('sample') === '1'
-  const sampleTriggeredRef = useRef(false)
 
   useEffect(() => {
     if (!isSampleQuery || sampleTriggeredRef.current) return
@@ -281,21 +290,16 @@ export function CsvUploadView() {
   const stepIndex = activeJob ? (activeJob.status === 'completed' ? 3 : 2) : preview ? 1 : 0
 
   const pipelineSteps = [
-    { step: '01', label: 'Select / Sample CSV' },
-    { step: '02', label: 'Map & Validate Columns' },
-    { step: '03', label: 'Train & Explore' },
+    { step: '01', label: 'Choose / Sample File' },
+    { step: '02', label: 'Match Columns & Check' },
+    { step: '03', label: 'Build Forecast' },
   ] as const
 
   return (
     <div className="space-y-6 max-w-5xl">
       <PageHeader
         title="Upload CSV"
-        description="Import a transaction CSV, map columns, train the 90-day net-revenue forecast model, and review cleaning counts."
-        badge={
-          <Badge variant="accent" dot>
-            Live Pipeline
-          </Badge>
-        }
+        description="Upload an order file, match your columns, and build fresh 90-day forecasts."
         actions={<KnownLimitationsLink />}
       />
 
@@ -320,7 +324,7 @@ export function CsvUploadView() {
               <div className="flex items-center gap-2.5 min-w-0">
                 <span
                   className={cn(
-                    'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px]',
+                    'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-xs',
                     isComplete
                       ? 'bg-accent text-accent-foreground'
                       : isActive
@@ -332,11 +336,7 @@ export function CsvUploadView() {
                 </span>
                 <span className="truncate">{item.label}</span>
               </div>
-              {isActive && (
-                <span className="font-mono text-[10px] uppercase tracking-wider text-accent shrink-0">
-                  Active
-                </span>
-              )}
+              {isActive && <span className="text-xs font-medium text-accent shrink-0">Active</span>}
             </li>
           )
         })}
@@ -350,13 +350,13 @@ export function CsvUploadView() {
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
         <div className="space-y-1 leading-relaxed">
           <p className="font-medium text-foreground">
-            Before uploading your own CSV: isolated model training &amp; data safety
+            Your data stays private inside your own account
           </p>
           <p className="text-foreground-muted">
-            Uploaded rows are used to train a RandomForest model strictly inside your own workspace
-            — never pooled across accounts or used for a shared model. Avoid payment card numbers,
-            passwords, or unnecessary personal details (anonymized customer IDs work fine). You can
-            delete any dataset anytime in{' '}
+            Your orders are used to build your own sales forecast strictly inside your account —
+            never mixed with other stores. Do not upload card numbers, passwords, or private info
+            you don&apos;t need (anonymous customer IDs work great). You can delete any file anytime
+            in{' '}
             <Link
               to="/app/profile#delete-account-data"
               className="font-medium text-foreground underline underline-offset-4 hover:text-accent transition-colors"
@@ -387,7 +387,13 @@ export function CsvUploadView() {
       />
 
       {preview && (
-        <>
+        <m.div
+          key={preview.filename}
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: shouldReduceMotion ? 0 : DURATION.normal, ease: EASINGS.out }}
+          className="space-y-6"
+        >
           <ColumnMappingForm
             preview={preview}
             mapping={mapping}
@@ -433,15 +439,41 @@ export function CsvUploadView() {
               onToggleWarningsConfirmed={setWarningsConfirmed}
             />
           )}
-        </>
+        </m.div>
       )}
 
       {activeJob && (
-        <UploadJobStatusCard
-          job={activeJob}
-          onCancel={(jobId) => void handleCancelJob(jobId)}
-          onRetry={(jobId) => void handleRetryJob(jobId)}
-        />
+        <m.div
+          key={activeJob.jobId}
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: shouldReduceMotion ? 0 : DURATION.normal, ease: EASINGS.out }}
+        >
+          <UploadJobStatusCard
+            job={activeJob}
+            onCancel={(jobId) => void handleCancelJob(jobId)}
+            onRetry={(jobId) => void handleRetryJob(jobId)}
+          />
+        </m.div>
+      )}
+
+      {jobsQuery.isError && (
+        <div
+          role="alert"
+          className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive flex flex-wrap items-center justify-between gap-2"
+        >
+          <span>
+            Could not load upload history:{' '}
+            {jobsQuery.error instanceof Error ? jobsQuery.error.message : 'Unexpected error.'}
+          </span>
+          <button
+            type="button"
+            onClick={() => void jobsQuery.refetch()}
+            className="underline underline-offset-2 font-medium cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
       )}
 
       {jobsQuery.data && jobsQuery.data.length > 0 && (

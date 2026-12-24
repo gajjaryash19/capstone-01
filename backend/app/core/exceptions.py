@@ -73,7 +73,7 @@ async def handle_unhandled_exception(
     exc: Exception,
 ) -> JSONResponse:
     req_id = request_id_ctx.get()
-    logger.error(
+    logger.exception(
         "Unhandled server exception on %s %s (%s)",
         request.method,
         getattr(request.scope.get("route"), "path", "<unmatched>"),

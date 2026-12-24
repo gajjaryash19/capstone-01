@@ -35,7 +35,7 @@ Retail and e-commerce teams often struggle with analytics tools that drop cancel
 | **Testing & QA** | Pytest, Vitest, MSW, Playwright, Axe, Lighthouse CI, Trivy |
 | **Deployment** | Docker Compose v2, Nginx (unprivileged), Vercel/Netlify/Cloudflare Pages (web), Render/Fly/Railway (API + worker), Supabase (DB + Auth) |
 
-See [section 4 (`docs/04-TOOLS-AND-TECHNOLOGY.md`)](docs/04-TOOLS-AND-TECHNOLOGY.md) for stack justifications and trade-offs.
+See [section 4 (`docs/report/04-TOOLS-AND-TECHNOLOGY.md`)](docs/report/04-TOOLS-AND-TECHNOLOGY.md) for stack justifications and trade-offs.
 
 ---
 
@@ -116,17 +116,18 @@ capstone-01/
 │   ├── requirements.txt
 │   └── README.md
 │
-├── scripts/                        # check_secrets, check_openapi, check_bundle_size, dev_all, deploy_smoke, load_smoke
+├── scripts/                        # check_secrets, check_openapi, check_bundle_size, dev_all, deploy_smoke, load_smoke, worker_smoke, restore_smoke
 │
 └── docs/
-    ├── 01-INTRODUCTION.md ... 14-CONCLUSION-AND-FUTURE-SCOPE.md
-    ├── openapi.yaml                # OpenAPI 3.1 specification (synced with live FastAPI routes)
-    ├── diagrams/                   # 8 PNG architecture & UML diagrams
-    ├── screens/                    # 15 PNG real UI screenshots (including empty & 404 states)
-    ├── api/                        # openapi.json snapshot + API integration notes
+    ├── README.md                   # Documentation hub & directory map
+    ├── report/                     # 14-section capstone report (01–14)
+    ├── api/                        # openapi.yaml & openapi.json + API integration notes
     ├── data/                       # Data policy, dictionary, quality & model evaluation reports
+    ├── demo/                       # Offline HTML slides, PDF, walkthrough video & viva guide
+    ├── diagrams/                   # 8 PNG architecture & UML diagrams
     ├── guides/                     # Setup, deployment, Supabase auth, CSV guide, runbooks, ADRs
-    └── testing/                    # Detailed backend & frontend testing guide
+    ├── screens/                    # 15 PNG real UI screenshots (including empty & 404 states)
+    └── testing/                    # Testing guide, release validation & roadmap audit
 ```
 
 > This project has a responsive web client only (`frontend/web/`); there is no `frontend/mobile/` folder. Once approved by the project guide, the signed certificate is committed as `docs/Certificate.pdf`.
@@ -154,7 +155,7 @@ Copy-Item .env.example .env
 Copy-Item frontend\web\.env.example frontend\web\.env
 ```
 
-Key variables (names only; see `docs/04-TOOLS-AND-TECHNOLOGY.md` section 4.4.1 for the full table):
+Key variables (names only; see `docs/report/04-TOOLS-AND-TECHNOLOGY.md` section 4.4.1 for the full table):
 - **Root `.env` / Backend (`backend/.env.example`):** `DATABASE_URL` (PostgreSQL URL), `CORS_ORIGINS`, `SUPABASE_URL`, `SUPABASE_KEY` *(optional `SUPABASE_JWT_SECRET` for legacy HS256)*, `USE_EXTERNAL_WORKER`.
 - **Frontend (`frontend/web/.env`):** `VITE_API_BASE_URL` (default `http://localhost:8000`), `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` *(public `anon`/publishable key only)*.
 
@@ -219,7 +220,7 @@ python ml/src/rerun_local.py --input path/to/online_retail_II.xlsx
 python ml/src/validate_second_dataset.py   # Synthetic EU B2B cross-business check
 ```
 
-For a new authorized store export, use the [private intake and retraining CLI](docs/data/dataset_intake.md). Review the [single-week rejection example](docs/data/week_200607_assessment.md) before attempting to pool data.
+For a new authorized store export, use the [private intake and retraining CLI](docs/data/dataset_intake.md) before attempting to pool data.
 
 ---
 
@@ -241,7 +242,7 @@ pip install -r backend/requirements-dev.txt -r ml/requirements.txt
 python scripts/check_secrets.py
 python scripts/check_openapi.py
 python -m alembic upgrade head
-python -m pytest --cov=backend --cov=clv_core --cov-report=term-missing --cov-fail-under=75
+python -m pytest --cov=backend --cov=clv_core --cov-report=term-missing --cov-fail-under=80
 ```
 
 See [`docs/testing/README.md`](docs/testing/README.md), [`docs/guides/setup.md`](docs/guides/setup.md), [`docs/guides/SUPABASE_AUTH_SETUP.md`](docs/guides/SUPABASE_AUTH_SETUP.md), and [`docs/guides/DEPLOYMENT_AND_HOSTING.md`](docs/guides/DEPLOYMENT_AND_HOSTING.md) for detailed instructions.
@@ -260,24 +261,26 @@ Verify live deploys with `python scripts/deploy_smoke.py --base-url https://<api
 
 ## Documentation Index
 
+Browse the full [Documentation Hub](docs/README.md) or jump straight to a capstone report chapter in [`docs/report/`](docs/report/README.md):
+
 | Section | Document | Covers |
 |---|---|---|
-| 1 | [Introduction](docs/01-INTRODUCTION.md) | Background, purpose, overview, audience |
-| 2 | [Project Definition](docs/02-PROJECT-DEFINITION.md) | Problem statement, objectives, scope, constraints |
-| 3 | [Project Profile](docs/03-PROJECT-PROFILE.md) | Key project facts at a glance |
-| 4 | [Tools and Technology](docs/04-TOOLS-AND-TECHNOLOGY.md) | Stack justifications, requirements, deployment |
-| 5 | [Feasibility Study](docs/05-FEASIBILITY-STUDY.md) | Technical, economic, operational, schedule, legal, risks |
-| 6 | [Modules of the System](docs/06-MODULES-OF-THE-SYSTEM.md) | Modules, API conventions/endpoints, ML module |
-| 7 | [Features of the System](docs/07-FEATURES-OF-THE-SYSTEM.md) | Role features, platform features, security & known gaps |
-| 8 | [Users of the System](docs/08-USERS-OF-THE-SYSTEM.md) | Roles, permissions matrix, access patterns |
-| 9 | [Architecture Diagram](docs/09-ARCHITECTURE-DIAGRAM.md) | System architecture, ML pipeline, ADRs |
-| 10 | [UML Diagrams](docs/10-UML-DIAGRAMS.md) | Class, use case, sequence, and activity diagrams |
-| 11 | [Database Design](docs/11-DATABASE-DESIGN.md) | ER diagram, 12-table data dictionary, RLS & indexes |
-| 12 | [GUI Design](docs/12-GUI-DESIGN.md) | Real UI screenshots (public, workspace, empty & 404) |
-| 13 | [MIS Reports Design](docs/13-MIS-REPORTS-DESIGN.md) | Management reports, sample layouts & SQL queries |
-| 14 | [Conclusion and Future Scope](docs/14-CONCLUSION-AND-FUTURE-SCOPE.md) | Objectives achieved, test results, limitations, roadmap |
+| 1 | [Introduction](docs/report/01-INTRODUCTION.md) | Background, purpose, overview, audience |
+| 2 | [Project Definition](docs/report/02-PROJECT-DEFINITION.md) | Problem statement, objectives, scope, constraints |
+| 3 | [Project Profile](docs/report/03-PROJECT-PROFILE.md) | Key project facts at a glance |
+| 4 | [Tools and Technology](docs/report/04-TOOLS-AND-TECHNOLOGY.md) | Stack justifications, requirements, deployment |
+| 5 | [Feasibility Study](docs/report/05-FEASIBILITY-STUDY.md) | Technical, economic, operational, schedule, legal, risks |
+| 6 | [Modules of the System](docs/report/06-MODULES-OF-THE-SYSTEM.md) | Modules, API conventions/endpoints, ML module |
+| 7 | [Features of the System](docs/report/07-FEATURES-OF-THE-SYSTEM.md) | Role features, platform features, security & known gaps |
+| 8 | [Users of the System](docs/report/08-USERS-OF-THE-SYSTEM.md) | Roles, permissions matrix, access patterns |
+| 9 | [Architecture Diagram](docs/report/09-ARCHITECTURE-DIAGRAM.md) | System architecture, ML pipeline, ADRs |
+| 10 | [UML Diagrams](docs/report/10-UML-DIAGRAMS.md) | Class, use case, sequence, and activity diagrams |
+| 11 | [Database Design](docs/report/11-DATABASE-DESIGN.md) | ER diagram, 12-table data dictionary, RLS & indexes |
+| 12 | [GUI Design](docs/report/12-GUI-DESIGN.md) | Real UI screenshots (public, workspace, empty & 404) |
+| 13 | [MIS Reports Design](docs/report/13-MIS-REPORTS-DESIGN.md) | Management reports, sample layouts & SQL queries |
+| 14 | [Conclusion and Future Scope](docs/report/14-CONCLUSION-AND-FUTURE-SCOPE.md) | Objectives achieved, test results, limitations, roadmap |
 
-API specification: [`docs/openapi.yaml`](docs/openapi.yaml) (and [`docs/api/openapi.json`](docs/api/openapi.json)).
+API specification: [`docs/api/openapi.yaml`](docs/api/openapi.yaml) (and [`docs/api/openapi.json`](docs/api/openapi.json)). Demo & viva guide: [`docs/demo/DEMO_AND_VIVA_GUIDE.md`](docs/demo/DEMO_AND_VIVA_GUIDE.md).
 
 ---
 

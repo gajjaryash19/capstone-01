@@ -28,14 +28,14 @@ Source names refer to backend/app, its services and API routes, clv_core/models.
 | F-37 | COMPLETE AND VERIFIED | Ridge and repeat purchase benchmarks | models.fit_ridge_baseline, fit_predict_bgnbd_gamma_gamma | roadmap_sections_3_to_9, phase3_analytics | None |
 | F-38 | COMPLETE AND VERIFIED | Temporal trials | models.tune_random_forest_temporal | phase3_ml, roadmap_sections_3_to_9 | None |
 | F-39 | COMPLETE AND VERIFIED | Purchase classification vs rules | models.evaluate_purchase_classifier_vs_rules, EvaluationDiagnosticsSection | roadmap_sections_3_to_9, EvaluationDiagnosticsSection | Keep rule tiers labeled |
-| F-40 | COMPLETE AND VERIFIED | Intervals and coverage | models.predict_with_intervals, LiveCustomerProfileView | roadmap_sections_3_to_9, release_analytics | Coverage is empirical |
+| F-40 | COMPLETE AND VERIFIED | Intervals and coverage | models.compute_conformal_half_width, predict_with_conformal_intervals, predict_with_intervals, LiveCustomerProfileView | roadmap_sections_3_to_9, release_analytics | Live uploads use validation split-conformal 80% intervals; coverage is empirical |
 | F-41 | COMPLETE AND VERIFIED | Gains, lift and ranking | models.compute_gains_and_lift, compute_spearman_rank, EvaluationDiagnosticsSection | release_analytics, EvaluationDiagnosticsSection | Requires positive net denominator |
 | F-61 | COMPLETE AND VERIFIED | Rolling origins | models._rolling_backtest, evaluation_service, EvaluationDiagnosticsSection | phase3_analytics, EvaluationDiagnosticsSection | Retrain older snapshots for new windows |
 | F-42 | COMPLETE AND VERIFIED | Bootstrap comparison | models.bootstrap_model_vs_baseline, EvaluationDiagnosticsSection | release_analytics, roadmap_sections_3_to_9 | None |
 | F-43 | COMPLETE AND VERIFIED | Drivers and insufficient history | models.compute_permutation_drivers, LiveCustomerProfileView | release_analytics, LiveCustomerProfileView | None |
 | F-44 | COMPLETE AND VERIFIED | Drivers and insufficient history | models.compute_permutation_drivers, LiveCustomerProfileView | release_analytics, LiveCustomerProfileView | None |
 | F-47 | COMPLETE AND VERIFIED | Drift warnings | drift_service.detect_upload_drift, csv_upload_service | release_analytics | Requires comparable prior upload |
-| F-46 | BLOCKED BY EXTERNAL DEPENDENCY | Independent validation | validate_second_dataset.run_validation | phase3_analytics, roadmap_sections_3_to_9 | The dunnhumby sample is simulated. Supply authorized real history and provenance. Follow docs/data/second_dataset_validation.md |
+| F-46 | BLOCKED BY EXTERNAL DEPENDENCY | Independent validation | validate_second_dataset.run_validation | phase3_analytics, roadmap_sections_3_to_9 | Public H&M (54,431 real buyers) and Acquire Valued Shoppers (51,942 real buyers) stress tests are documented in docs/data/second_dataset_validation.md, but lack verified unscaled currency, native invoice IDs, or complete uncensored returns together. Supply an authorized real single-currency export with returns and provenance to close F-46 |
 | F-50 | COMPLETE AND VERIFIED | Request correlation | main.py, core/logging.py | test_api, Actions [51050722606](https://github.com/gajjaryash19/capstone-01/actions/runs/51050722606) | Correlates container access log and response. Local 200, 401, 404 and 500 cases verify sanitized templates |
 | F-52 | COMPLETE AND VERIFIED | OpenAPI sync | scripts/check_openapi.py, docs/api/openapi.json | openapi_check | None |
 | F-53 | COMPLETE AND VERIFIED | Safe server CSV | routes/datasets.py, CustomersDirectoryView | release_boundaries, workspace_sharing | None |
@@ -64,7 +64,7 @@ Source names refer to backend/app, its services and API routes, clv_core/models.
 | F-103 | COMPLETE AND VERIFIED | User guide, operations and decisions | docs/guides/USER_CSV_UPLOAD_GUIDE.md, RUNBOOKS.md, ADR.md, DEPLOYMENT_AND_HOSTING.md | Document review against upload, worker and migration code | Rehearse before launch |
 | F-104 | COMPLETE AND VERIFIED | Presentation | docs/demo/index.html | Slide layout, PDF pagination and forecast values | Rehearse on presentation hardware |
 | F-105 | COMPLETE AND VERIFIED | Fallback demo | docs/demo/workflow.webm | Chromium playback and simulated sign-in, upload, export and customer inspection | Rehearse on presentation hardware |
-| F-106 | COMPLETE AND VERIFIED | Viva preparation | docs/DEMO_AND_VIVA_GUIDE.md | Reviewed leakage, isolation and signed target answers | Rehearse |
+| F-106 | COMPLETE AND VERIFIED | Viva preparation | docs/demo/DEMO_AND_VIVA_GUIDE.md | Reviewed leakage, isolation and signed target answers | Rehearse |
 | F-107 | MANUAL TASK | Release | CHANGELOG.md, CITATION.cff | No release performed | Confirm license, approvals, CI and tag v1.0.0 |
 | F-108 | COMPLETE AND VERIFIED | Win-back scenario | ActionCenterCard simulatedRecoveredSales | M7DatasetAndActionFlows | Scenario assumption only |
 | F-109 | PARTIALLY COMPLETE | Scheduled refresh | worker.enqueue_due_retrain_jobs, WorkspaceDatasetsCard | worker_retrain | Supply approved fresh-order source. Current jobs reuse saved upload |
@@ -106,5 +106,5 @@ The initial branch was qa-format-replacement at f0ceb50 with a clean tree. The w
 - [ ] Confirm the deployment and restore evidence in [the deployment guide](../guides/DEPLOYMENT_AND_HOSTING.md), including API role and artifact access.
 - [ ] Resolve outstanding browser performance checks and rerun the complete CI matrix including Docker scans on the release commit.
 - [ ] Review signed benchmark exports, model provenance, real-data permissions and retention limits. Keep workbooks, credentials and pickled models out of Git.
-- [ ] Rehearse [the demo](../DEMO_AND_VIVA_GUIDE.md) on presentation hardware using disposable accounts. The offline fallback uses synthetic records.
+- [ ] Rehearse [the demo](../demo/DEMO_AND_VIVA_GUIDE.md) on presentation hardware using disposable accounts. The offline fallback uses synthetic records.
 - [ ] Review license and attribution, approve the changelog and obtain explicit authority before tagging, publishing or deploying.

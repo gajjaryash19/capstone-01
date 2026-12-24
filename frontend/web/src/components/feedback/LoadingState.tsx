@@ -9,7 +9,7 @@ interface LoadingStateProps {
   branded?: boolean
 }
 
-export function FullPageLoadingState({
+function FullPageLoadingState({
   message = 'Loading…',
   className,
 }: Pick<LoadingStateProps, 'message' | 'className'>) {
@@ -40,10 +40,11 @@ export function FullPageLoadingState({
   )
 }
 
-export function BrandedInlineLoadingState({
+function InlineLoadingState({
   message = 'Loading…',
   className,
-}: Pick<LoadingStateProps, 'message' | 'className'>) {
+  branded = false,
+}: Pick<LoadingStateProps, 'message' | 'className' | 'branded'>) {
   return (
     <div
       role="status"
@@ -53,31 +54,19 @@ export function BrandedInlineLoadingState({
         className,
       )}
     >
-      <div className="flex flex-col items-center gap-3">
-        <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden="true" />
-        <span className="font-mono text-xs font-medium tracking-[0.06em] text-foreground-muted">
-          {message}
-        </span>
-      </div>
-    </div>
-  )
-}
-
-export function SimpleInlineLoadingState({
-  message = 'Loading…',
-  className,
-}: Pick<LoadingStateProps, 'message' | 'className'>) {
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className={cn(
-        'animate-soft-enter flex flex-col items-center justify-center text-center p-8 text-xs text-muted-foreground select-none h-48',
-        className,
+      {branded ? (
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden="true" />
+          <span className="font-mono text-xs font-medium tracking-[0.06em] text-foreground-muted">
+            {message}
+          </span>
+        </div>
+      ) : (
+        <>
+          <Loader2 className="h-4 w-4 animate-spin text-foreground mb-2.5" aria-hidden="true" />
+          <span className="text-xs text-foreground-muted">{message}</span>
+        </>
       )}
-    >
-      <Loader2 className="h-4 w-4 animate-spin text-foreground mb-2.5" aria-hidden="true" />
-      <span className="text-xs text-foreground-muted">{message}</span>
     </div>
   )
 }
@@ -91,8 +80,5 @@ export function LoadingState({
   if (fullPage) {
     return <FullPageLoadingState message={message} className={className} />
   }
-  if (branded) {
-    return <BrandedInlineLoadingState message={message} className={className} />
-  }
-  return <SimpleInlineLoadingState message={message} className={className} />
+  return <InlineLoadingState message={message} className={className} branded={branded} />
 }

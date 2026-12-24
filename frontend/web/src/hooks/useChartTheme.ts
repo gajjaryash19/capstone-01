@@ -18,7 +18,7 @@ export interface ChartThemeColors {
   negative: string
 }
 
-export const chartThemes: Record<ResolvedTheme, ChartThemeColors> = {
+const chartThemes: Record<ResolvedTheme, ChartThemeColors> = {
   dark: {
     series1: '#fafafa', // Crisp White Foreground / Observed CLV
     series2: '#a4b7ff', // Subtle Accent / ML Projected

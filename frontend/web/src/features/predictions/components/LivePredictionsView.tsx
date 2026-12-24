@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useReducedMotion } from 'motion/react'
+import { m, useReducedMotion } from 'motion/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowUp,
@@ -53,7 +53,7 @@ import { useDebounce } from '@/hooks/useDebounce'
 import { downloadCsvReport } from '@/lib/csv'
 import { formatCompactAxisTick, formatCurrency, formatDate, formatNumber } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
-import { getChartAnimationProps } from '@/styles/motion'
+import { DURATION, EASINGS, getChartAnimationProps } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 
 type PredictionSortKey = 'predictedClv' | 'historicalRevenue' | 'totalOrders' | 'lastPurchaseDate'
@@ -82,13 +82,13 @@ function PredictionBarTooltip({
     <div className="rounded-md border border-border bg-popover p-2.5 text-xs text-popover-foreground shadow-sm">
       <div className="font-medium text-foreground mb-1">{pt.fullName}</div>
       <div className="flex items-center justify-between gap-4">
-        <span className="text-foreground-muted">Predicted 90d</span>
+        <span className="text-foreground-muted">Next 90 days</span>
         <span className="font-mono font-semibold text-accent">
           {formatCurrency(pt.predicted90d, currency)}
         </span>
       </div>
       <div className="flex items-center justify-between gap-4">
-        <span className="text-foreground-muted">Historical Net</span>
+        <span className="text-foreground-muted">Past sales</span>
         <span className="font-mono font-medium text-foreground">
           {formatCurrency(pt.historicalNet, currency)}
         </span>
@@ -262,7 +262,7 @@ export function LivePredictionsView() {
       <div className="space-y-6">
         <PageHeader
           title="Predictions"
-          description="90-day signed net-revenue forecasts generated from the active workspace snapshot."
+          description="Expected sales for each customer over the next 90 days (after returns)."
           actions={
             <Button
               variant="outline"
@@ -285,8 +285,8 @@ export function LivePredictionsView() {
           }
         />
         <EmptyState
-          title="No model predictions imported"
-          description="No 90-day customer forecasts exist in the connected backend yet. Upload an orders CSV or try the built-in sample dataset."
+          title="No forecasts yet"
+          description="Upload an orders file or try the sample dataset to see 90-day sales predictions."
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Button asChild size="sm">
@@ -337,15 +337,20 @@ export function LivePredictionsView() {
   const chartMotion = getChartAnimationProps(shouldReduceMotion)
 
   return (
-    <div className="space-y-6 min-w-0">
+    <m.div
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: shouldReduceMotion ? 0 : DURATION.normal, ease: EASINGS.out }}
+      className="space-y-6 min-w-0"
+    >
       <div>
         <PageHeader
           title="Predictions"
-          description="90-day signed net-revenue forecasts per customer account (tested on held-out later orders)."
+          description="Expected sales per customer over the next 90 days (after returns)."
           badge={
             summary?.modelMetadata ? (
               <Badge variant="neutral" className="font-mono text-xs">
-                {summary.modelMetadata.name} · {summary.modelMetadata.horizonDays}d
+                {summary.modelMetadata.horizonDays}d
               </Badge>
             ) : undefined
           }
@@ -391,45 +396,44 @@ export function LivePredictionsView() {
       )}
 
       {/* Portfolio Prediction Totals Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden">
-        <div className="p-4 sm:p-5 space-y-1.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border/80 rounded-2xl border border-border/85 bg-card shadow-xs overflow-hidden">
+        <div className="relative p-5 sm:p-6 flex flex-col justify-between gap-2.5">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-accent" />
           <div className="text-xs font-medium text-accent">
             <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
           </div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+          <div className="font-sans text-2xl sm:text-[2rem] font-semibold leading-none tabular-nums tracking-[-0.03em] text-foreground">
             <AnimatedMetricValue
               value={summary?.predictedClvTotal}
               formatter={(v) => formatCurrency(v, currency)}
             />
           </div>
           <div className="text-xs text-foreground-muted">
-            Expected net revenue across {formatNumber(summary?.totalCustomers)} scored accounts
+            Total across {formatNumber(summary?.totalCustomers)} customers
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-1.5">
-          <div className="text-xs font-medium text-foreground-subtle">Mean Account Forecast</div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+        <div className="p-5 sm:p-6 flex flex-col justify-between gap-2.5">
+          <div className="text-xs font-medium text-foreground-subtle">Average per Customer</div>
+          <div className="font-sans text-2xl sm:text-[1.9rem] font-semibold leading-none tabular-nums tracking-[-0.03em] text-foreground">
             <AnimatedMetricValue
               value={summary?.averageClv}
               formatter={(v) => formatCurrency(v, currency)}
             />
           </div>
-          <div className="text-xs text-foreground-muted">
-            Average 90-day prediction per customer record
-          </div>
+          <div className="text-xs text-foreground-muted">Typical 90-day forecast per buyer</div>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-1.5">
+        <div className="p-5 sm:p-6 flex flex-col justify-between gap-2.5">
           <div className="text-xs font-medium text-foreground-subtle">
-            <GlossaryTerm termKey="cutoff_date" label="Cutoff Discipline" />
+            <GlossaryTerm termKey="cutoff_date" label="Data Ends On" />
           </div>
-          <div className="font-sans text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+          <div className="font-sans text-2xl sm:text-[1.9rem] font-semibold leading-none tabular-nums tracking-[-0.03em] text-foreground">
             {formatDate(summary?.cutoffDate)}
           </div>
           <div className="text-xs text-foreground-muted">
-            Pre-cutoff features predict next{' '}
-            {formatNumber(summary?.modelMetadata?.horizonDays ?? 90)} days
+            Predicts the next {formatNumber(summary?.modelMetadata?.horizonDays ?? 90)} days after
+            this date
           </div>
         </div>
       </div>
@@ -439,10 +443,9 @@ export function LivePredictionsView() {
         <Card className="min-w-0 overflow-hidden">
           <CardHeader className="pb-4 border-b border-border/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
-              <CardTitle>Account Forecast Comparison (Current View)</CardTitle>
+              <CardTitle>Next 90 Days vs. Past Sales (This Page)</CardTitle>
               <CardDescription className="mt-1">
-                Comparing backend 90-day revenue predictions against observed historical net revenue
-                for the displayed accounts.
+                Compares each customer&apos;s forecast against what they actually spent before.
               </CardDescription>
             </div>
             <Badge variant="neutral" className="font-mono text-xs shrink-0">
@@ -479,7 +482,7 @@ export function LivePredictionsView() {
                   />
                   <Bar
                     dataKey="predicted90d"
-                    name="Predicted 90d Revenue"
+                    name="Next 90 Days"
                     fill={chartHex.series2}
                     radius={[3, 3, 0, 0]}
                     maxBarSize={32}
@@ -492,7 +495,7 @@ export function LivePredictionsView() {
                   />
                   <Bar
                     dataKey="historicalNet"
-                    name="Historical Net"
+                    name="Past Sales"
                     fill={chartHex.series1}
                     radius={[3, 3, 0, 0]}
                     maxBarSize={32}
@@ -528,7 +531,7 @@ export function LivePredictionsView() {
                 setSearchInput(e.target.value)
                 setPage(1)
               }}
-              placeholder="Search predicted accounts by ID, name, or country…"
+              placeholder="Search customers by name, ID, or country…"
               aria-label="Search predicted accounts"
               className="pl-9 pr-9 h-9 text-xs bg-background border-border"
             />
@@ -547,8 +550,8 @@ export function LivePredictionsView() {
             )}
           </div>
 
-          <span className="font-mono text-[11px] text-foreground-muted tabular-nums">
-            {formatNumber(totalCustomers)} Matching Records
+          <span className="text-xs text-foreground-muted tabular-nums">
+            {formatNumber(totalCustomers)} customers
           </span>
         </div>
 
@@ -559,8 +562,8 @@ export function LivePredictionsView() {
                 <TableHead>
                   <span className="text-xs font-medium text-foreground-subtle">Customer</span>
                 </TableHead>
-                {renderSortBtn('predictedClv', 'Expected 90d Spend', true)}
-                {renderSortBtn('historicalRevenue', 'Historical Net', true)}
+                {renderSortBtn('predictedClv', 'Next 90 Days', true)}
+                {renderSortBtn('historicalRevenue', 'Past Sales', true)}
                 {renderSortBtn('totalOrders', 'Orders', true)}
                 {renderSortBtn('lastPurchaseDate', 'Last Order', false)}
                 <TableHead className="text-right">
@@ -598,7 +601,7 @@ export function LivePredictionsView() {
                     >
                       <TableCell>
                         <div className="font-medium text-foreground text-xs">{label}</div>
-                        <div className="font-mono text-[11px] text-foreground-muted tabular-nums">
+                        <div className="font-mono text-xs text-foreground-muted tabular-nums">
                           {row.id}
                           {row.country ? ` · ${row.country}` : ''}
                         </div>
@@ -608,24 +611,33 @@ export function LivePredictionsView() {
                         {row.predictedClv !== null &&
                           row.historicalRevenue !== null &&
                           row.historicalRevenue > 0 && (
-                            <div className="mt-1 inline-flex items-center justify-end gap-1.5 font-mono text-[10px] font-normal text-foreground-muted">
+                            <div className="mt-1 inline-flex items-center justify-end gap-1.5 font-mono text-xs font-normal text-foreground-muted">
                               <span
                                 aria-hidden="true"
                                 className="inline-block h-1 w-10 rounded-full bg-surface-hover overflow-hidden"
                               >
-                                <span
-                                  className="block h-full rounded-full bg-accent"
-                                  style={{
-                                    width: `${Math.min(
-                                      100,
-                                      Math.max(4, (row.predictedClv / row.historicalRevenue) * 100),
-                                    )}%`,
+                                <m.span
+                                  initial={shouldReduceMotion ? false : { scaleX: 0 }}
+                                  animate={{
+                                    scaleX:
+                                      Math.min(
+                                        100,
+                                        Math.max(
+                                          4,
+                                          (row.predictedClv / row.historicalRevenue) * 100,
+                                        ),
+                                      ) / 100,
                                   }}
+                                  transition={{
+                                    duration: shouldReduceMotion ? 0 : DURATION.normal,
+                                    ease: EASINGS.out,
+                                  }}
+                                  className="block h-full w-full origin-left rounded-full bg-accent will-change-transform"
                                 />
                               </span>
                               <span>
                                 {Math.round((row.predictedClv / row.historicalRevenue) * 100)}% of
-                                hist.
+                                past
                               </span>
                             </div>
                           )}
@@ -636,7 +648,7 @@ export function LivePredictionsView() {
                       <TableCell className="text-right font-mono tabular-nums text-foreground-muted">
                         {formatNumber(row.totalOrders)}
                       </TableCell>
-                      <TableCell className="font-mono text-[11px] text-foreground-muted tabular-nums">
+                      <TableCell className="font-mono text-xs text-foreground-muted tabular-nums">
                         {formatDate(row.lastPurchaseDate)}
                       </TableCell>
                       <TableCell className="text-right">
@@ -649,7 +661,7 @@ export function LivePredictionsView() {
                                 setPreviewCustomer(row)
                               }}
                               aria-label={`Quick preview ${label}`}
-                              className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border bg-surface text-foreground-muted transition-colors hover-fine:hover:border-accent hover-fine:hover:text-accent cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                              className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border bg-surface text-foreground-muted transition-[border-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:border-accent hover-fine:hover:text-accent active:scale-95 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                             >
                               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
@@ -693,6 +705,6 @@ export function LivePredictionsView() {
           onPageSizeChange={handlePageSizeChange}
         />
       )}
-    </div>
+    </m.div>
   )
 }

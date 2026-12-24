@@ -52,13 +52,13 @@ function ForecastAccountTooltip({ active, payload, currency }: TooltipProps) {
       </div>
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-4">
-          <span className="text-foreground-muted">Predicted 90d</span>
+          <span className="text-foreground-muted">Next 90 days</span>
           <span className="font-mono font-semibold tabular-nums text-accent">
             {formatCurrency(point.predicted90d, currency)}
           </span>
         </div>
         <div className="flex items-center justify-between gap-4">
-          <span className="text-foreground-muted">Historical Net</span>
+          <span className="text-foreground-muted">Past sales</span>
           <span className="font-mono font-semibold tabular-nums text-foreground">
             {formatCurrency(point.historicalRevenue, currency)}
           </span>
@@ -112,10 +112,9 @@ function LiveTopForecastsChartComponent({ customers, currency }: LiveTopForecast
     <Card className="min-w-0 overflow-hidden">
       <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-border/80">
         <div>
-          <CardTitle>Highest Predicted 90-Day Accounts</CardTitle>
+          <CardTitle>Top Expected Customers (Next 90 Days)</CardTitle>
           <CardDescription className="mt-1">
-            Live backend top accounts ranked by expected 90-day net revenue against historical net
-            ledger totals.
+            Your highest-forecasted customers compared to their past sales (after returns).
           </CardDescription>
         </div>
 
@@ -161,7 +160,7 @@ function LiveTopForecastsChartComponent({ customers, currency }: LiveTopForecast
               <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
               <Bar
                 dataKey="predicted90d"
-                name="Predicted 90d Revenue"
+                name="Next 90 Days"
                 fill={chartHex.series2}
                 radius={[3, 3, 0, 0]}
                 maxBarSize={32}
@@ -174,7 +173,7 @@ function LiveTopForecastsChartComponent({ customers, currency }: LiveTopForecast
               />
               <Bar
                 dataKey="historicalRevenue"
-                name="Historical Net Revenue"
+                name="Past Sales (After Returns)"
                 fill={chartHex.series1}
                 radius={[3, 3, 0, 0]}
                 maxBarSize={32}

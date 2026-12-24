@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { ArrowUpRight, X } from 'lucide-react'
 import { analyticsService } from '@/services/analytics'
+import { useActiveDatasetId } from '@/features/datasets/useActiveDataset'
 import { CustomerRiskBadge } from './CustomerRiskBadge'
 import { Button } from '@/components/ui/Button'
 import { formatCurrency, formatDate, formatNumber, formatPercent } from '@/lib/formatters'
@@ -71,10 +72,13 @@ function QuickInspectPanel({
   const closeBtnRef = useRef<HTMLButtonElement>(null)
   const drawerRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
+  const datasetId = useActiveDatasetId()
 
   const detailQuery = useQuery({
-    queryKey: ['analytics', 'customer', customer.id],
-    queryFn: () => analyticsService.getCustomer(customer.id),
+    queryKey: datasetId
+      ? ['analytics', 'customer', customer.id, datasetId]
+      : ['analytics', 'customer', customer.id],
+    queryFn: () => analyticsService.getCustomer(customer.id, datasetId),
     enabled: Boolean(customer.id),
     staleTime: 30_000,
   })
@@ -158,7 +162,7 @@ function QuickInspectPanel({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs text-accent">{customer.id}</span>
                 {segment && (
-                  <span className="rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 text-[11px] font-medium text-foreground">
+                  <span className="rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 text-xs font-medium text-foreground">
                     {segment}
                   </span>
                 )}
@@ -169,7 +173,7 @@ function QuickInspectPanel({
               <p className="text-xs text-foreground-muted">
                 {[detail?.company ?? customer.company, detail?.country ?? customer.country]
                   .filter(Boolean)
-                  .join(' · ') || 'Customer ledger record'}
+                  .join(' · ') || 'Customer details'}
               </p>
             </div>
 
@@ -190,13 +194,13 @@ function QuickInspectPanel({
           {/* Primary Forecast vs Net Spend */}
           <div className="grid grid-cols-2 divide-x divide-border rounded-xl border border-border bg-surface-elevated">
             <div className="p-4 space-y-1">
-              <div className="text-[11px] text-foreground-subtle">Expected 90d Revenue</div>
+              <div className="text-xs text-foreground-subtle">Next 90 Days</div>
               <div className="font-mono text-lg font-semibold tabular-nums text-accent">
                 {formatCurrency(pred90, currency)}
               </div>
             </div>
             <div className="p-4 space-y-1">
-              <div className="text-[11px] text-foreground-subtle">Historical Signed Net</div>
+              <div className="text-xs text-foreground-subtle">Past Sales (After Returns)</div>
               <div className="font-mono text-lg font-semibold tabular-nums text-foreground">
                 {formatCurrency(histNet, currency)}
               </div>
@@ -206,31 +210,29 @@ function QuickInspectPanel({
           {/* Detailed RFM & Risk Signals */}
           <div className="rounded-xl border border-border bg-surface-elevated/65 p-4 space-y-3">
             <div className="flex items-center justify-between border-b border-border/75 pb-2">
-              <span className="font-mono text-[11px] text-foreground-subtle">
-                Pre-Cutoff Signals
-              </span>
+              <span className="text-xs font-medium text-foreground-subtle">Order History</span>
               {risk ? (
                 <CustomerRiskBadge risk={risk} format="lowercase" />
               ) : (
-                <span className="font-mono text-[11px] text-foreground-subtle">Risk —</span>
+                <span className="text-xs text-foreground-subtle">Risk —</span>
               )}
             </div>
 
             <dl className="grid grid-cols-2 gap-4 text-xs tabular-nums">
               <div>
-                <dt className="text-foreground-subtle">Order Count</dt>
+                <dt className="text-foreground-subtle">Total Orders</dt>
                 <dd className="mt-0.5 font-mono font-medium text-foreground">
                   {formatNumber(orders)}
                 </dd>
               </div>
               <div>
-                <dt className="text-foreground-subtle">Avg Order Value</dt>
+                <dt className="text-foreground-subtle">Average Order Size</dt>
                 <dd className="mt-0.5 font-mono font-medium text-foreground">
                   {formatCurrency(aov, currency)}
                 </dd>
               </div>
               <div>
-                <dt className="text-foreground-subtle">Recency Days</dt>
+                <dt className="text-foreground-subtle">Days Since Last Order</dt>
                 <dd className="mt-0.5 font-mono font-medium text-foreground">
                   {detail?.rfm?.recencyDays !== undefined ? `${detail.rfm.recencyDays}d` : '—'}
                 </dd>
@@ -242,7 +244,7 @@ function QuickInspectPanel({
                 </dd>
               </div>
               <div>
-                <dt className="text-foreground-subtle">Rule P(Active)</dt>
+                <dt className="text-foreground-subtle">Likely Still Active</dt>
                 <dd className="mt-0.5 font-mono font-medium text-foreground">
                   {detail?.rfm?.pActive !== null && detail?.rfm?.pActive !== undefined
                     ? formatPercent(detail.rfm.pActive * 100)
@@ -250,7 +252,7 @@ function QuickInspectPanel({
                 </dd>
               </div>
               <div>
-                <dt className="text-foreground-subtle">Cutoff Date</dt>
+                <dt className="text-foreground-subtle">Data Ends On</dt>
                 <dd className="mt-0.5 font-mono font-medium text-foreground">
                   {formatDate(detail?.prediction?.cutoffDate ?? null)}
                 </dd>

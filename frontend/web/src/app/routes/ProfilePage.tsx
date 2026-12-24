@@ -23,15 +23,15 @@ import {
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
+import { FieldValidTick } from '@/components/ui/FieldValidTick'
 import { Input } from '@/components/ui/Input'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useAuth } from '@/context/AuthContext'
 import type { Theme } from '@/context/theme-types'
 import { useExperienceStore } from '@/experience/store/useExperienceStore'
 import { useTheme } from '@/hooks/useTheme'
+import { ONBOARDING_DISMISSED_KEY } from '@/components/feedback/FirstTimeGuideCard'
 import { useSmoothNavigate } from '@/experience/SceneTransitionContext'
-
-const ONBOARDING_DISMISSED_KEY = 'vyora_onboarding_dismissed'
 
 type MotionOptionId = 'system' | 'reduce' | 'no-preference'
 
@@ -45,19 +45,19 @@ const THEME_OPTIONS: ReadonlyArray<RadioOption<Theme> & { icon: typeof Moon }> =
   {
     id: 'dark',
     label: 'Dark',
-    description: 'Low-glare precision slate workspace',
+    description: 'Easy on the eyes in low light',
     icon: Moon,
   },
   {
     id: 'light',
     label: 'Light',
-    description: 'High-clarity daytime analytical canvas',
+    description: 'Bright and clear for daytime',
     icon: Sun,
   },
   {
     id: 'system',
     label: 'System',
-    description: 'Follows your operating system appearance',
+    description: 'Matches your device setting',
     icon: Monitor,
   },
 ]
@@ -66,17 +66,17 @@ const MOTION_OPTIONS: ReadonlyArray<RadioOption<MotionOptionId>> = [
   {
     id: 'system',
     label: 'Match OS',
-    description: 'Follows your device reduced-motion preference',
+    description: 'Follows your device animation setting',
   },
   {
     id: 'reduce',
     label: 'Reduced',
-    description: 'Minimizes transitions and particle motion',
+    description: 'Turns down animations and moving effects',
   },
   {
     id: 'no-preference',
     label: 'Full',
-    description: 'Enables standard transitions and ambient depth',
+    description: 'Turns on smooth animations',
   },
 ]
 
@@ -451,7 +451,7 @@ export function ProfilePage() {
                   aria-hidden="true"
                 />
                 <span className="text-muted-foreground">Account ID:</span>
-                <code className="truncate font-mono text-[11px] text-foreground">
+                <code className="truncate font-mono text-xs text-foreground">
                   {user?.id ?? 'unavailable'}
                 </code>
               </div>
@@ -510,20 +510,23 @@ export function ProfilePage() {
                 >
                   New password
                 </label>
-                <Input
-                  id="profile-new-password"
-                  name="newPassword"
-                  type="password"
-                  value={newPassword}
-                  onChange={(event) => {
-                    setNewPassword(event.target.value)
-                    if (passwordStatus) setPasswordStatus(null)
-                  }}
-                  placeholder="At least 8 characters"
-                  autoComplete="new-password"
-                  disabled={!isConfigured || isSavingPassword}
-                  className="min-h-11"
-                />
+                <div className="relative">
+                  <Input
+                    id="profile-new-password"
+                    name="newPassword"
+                    type="password"
+                    value={newPassword}
+                    onChange={(event) => {
+                      setNewPassword(event.target.value)
+                      if (passwordStatus) setPasswordStatus(null)
+                    }}
+                    placeholder="At least 8 characters"
+                    autoComplete="new-password"
+                    disabled={!isConfigured || isSavingPassword}
+                    className="min-h-11 pr-10"
+                  />
+                  <FieldValidTick visible={newPassword.length >= 8} />
+                </div>
               </div>
 
               <div className="space-y-1.5">
@@ -533,20 +536,25 @@ export function ProfilePage() {
                 >
                   Confirm password
                 </label>
-                <Input
-                  id="profile-confirm-password"
-                  name="confirmPassword"
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(event) => {
-                    setConfirmPassword(event.target.value)
-                    if (passwordStatus) setPasswordStatus(null)
-                  }}
-                  placeholder="Repeat new password"
-                  autoComplete="new-password"
-                  disabled={!isConfigured || isSavingPassword}
-                  className="min-h-11"
-                />
+                <div className="relative">
+                  <Input
+                    id="profile-confirm-password"
+                    name="confirmPassword"
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(event) => {
+                      setConfirmPassword(event.target.value)
+                      if (passwordStatus) setPasswordStatus(null)
+                    }}
+                    placeholder="Repeat new password"
+                    autoComplete="new-password"
+                    disabled={!isConfigured || isSavingPassword}
+                    className="min-h-11 pr-10"
+                  />
+                  <FieldValidTick
+                    visible={confirmPassword.length >= 8 && confirmPassword === newPassword}
+                  />
+                </div>
               </div>
 
               <Button
@@ -596,9 +604,7 @@ export function ProfilePage() {
               <CardTitle>Appearance</CardTitle>
               <Badge variant="outline">Active: {resolvedTheme}</Badge>
             </div>
-            <CardDescription>
-              Choose how Vyora renders across analytical views and exports.
-            </CardDescription>
+            <CardDescription>Choose how Vyora looks across the dashboard.</CardDescription>
           </CardHeader>
           <CardContent>
             <div
@@ -641,7 +647,7 @@ export function ProfilePage() {
                       <span className="text-xs font-medium text-foreground">{option.label}</span>
                       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     </div>
-                    <span className="text-[11px] leading-snug text-muted-foreground">
+                    <span className="text-xs leading-snug text-muted-foreground">
                       {option.description}
                     </span>
                   </button>
@@ -658,7 +664,7 @@ export function ProfilePage() {
               <CardTitle>Motion & Guided Setup</CardTitle>
             </div>
             <CardDescription>
-              Adjust visual motion sensitivity and workspace onboarding visibility.
+              Control animations and whether the 3-step welcome guide shows up.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -702,7 +708,7 @@ export function ProfilePage() {
                       ].join(' ')}
                     >
                       <span className="text-xs font-medium text-foreground">{option.label}</span>
-                      <span className="text-[11px] leading-snug text-muted-foreground">
+                      <span className="text-xs leading-snug text-muted-foreground">
                         {option.description}
                       </span>
                     </button>
@@ -719,10 +725,10 @@ export function ProfilePage() {
                 />
                 <div className="space-y-0.5">
                   <p className="text-xs font-medium text-foreground">3-Step Workspace Guide</p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {guideDismissed
-                      ? 'Hidden on the overview dashboard.'
-                      : 'Visible on the overview dashboard for quick CSV onboarding.'}
+                      ? 'Hidden on Overview.'
+                      : 'Shown on Overview to help you get started.'}
                   </p>
                 </div>
               </div>

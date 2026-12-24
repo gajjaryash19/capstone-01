@@ -35,26 +35,26 @@ export function ConfidenceQualityBadges({
         <Badge
           variant="warning"
           dot
-          title="Smaller customer lists have wider swings. Look at patterns across several weeks before taking big actions."
+          title="Smaller customer lists can swing more. Look at patterns over several weeks before making big changes."
         >
-          Small dataset ({formatNumber(totalCustomers)} customers — noisier patterns)
+          Small list ({formatNumber(totalCustomers)} customers — rougher estimates)
         </Badge>
       )}
       {isFallbackRate && (
         <Badge
           variant="warning"
           dot
-          title="This dataset covers too short a time span for holdout model training, so Vyora uses historical daily spend rate."
+          title="This file does not cover enough months to train a full forecast, so Vyora uses each customer's past daily average."
         >
-          Short-history estimate (daily spend rate)
+          Short date range (using daily average)
         </Badge>
       )}
       {showRuleBasedNote && (
         <Badge
           variant="neutral"
-          title="Segments and risk labels come from simple recency and order rules. Expected 90-day spend uses the forecast model."
+          title="Customer groups and risk labels use simple rules based on recent orders. Expected 90-day sales come from the forecast model."
         >
-          Rule-based segments &amp; risk
+          Simple-rule groups &amp; risk
         </Badge>
       )}
     </div>

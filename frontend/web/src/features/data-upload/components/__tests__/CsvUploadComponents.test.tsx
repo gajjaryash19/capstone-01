@@ -53,7 +53,7 @@ describe('CsvUploadView and upload job status components', () => {
       />,
     )
 
-    const dropArea = screen.getByText('Drop a transaction CSV file here').parentElement
+    const dropArea = screen.getByText('Drop an orders CSV file here').parentElement
     if (!dropArea) throw new Error('CSV drop area was not rendered.')
     fireEvent.dragOver(dropArea)
     expect(dropArea).toHaveClass('border-accent')
@@ -149,7 +149,7 @@ describe('CsvUploadView and upload job status components', () => {
     await user.upload(fileInput, csvFile)
 
     expect(await screen.findByText('Map Columns')).toBeInTheDocument()
-    expect(screen.getByText(/Detected 120 rows and 4 columns/)).toBeInTheDocument()
+    expect(screen.getByText(/Found 120 rows and 4 columns/)).toBeInTheDocument()
 
     const currencySelect = screen.getByLabelText('Currency')
     await user.selectOptions(currencySelect, 'USD')
@@ -186,7 +186,7 @@ describe('CsvUploadView and upload job status components', () => {
     renderUploadView()
 
     const notice = screen.getByRole('note', { name: 'Data privacy and model training notice' })
-    expect(notice).toHaveTextContent(/strictly inside your own workspace/i)
+    expect(notice).toHaveTextContent(/strictly inside your account/i)
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
     expect(screen.getByRole('link', { name: 'Profile & Settings' })).toHaveAttribute(
       'href',
@@ -447,6 +447,6 @@ describe('CsvUploadView and upload job status components', () => {
 
     await user.click(screen.getByRole('button', { name: /Retry/i }))
     expect(onRetry).toHaveBeenCalledWith(mockCompletedJob.jobId)
-    expect(screen.getByText(/Store Habit Shift Detected/i)).toBeInTheDocument()
+    expect(screen.getByText(/Big Change Since Your Last Upload/i)).toBeInTheDocument()
   })
 })

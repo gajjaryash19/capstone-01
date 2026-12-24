@@ -1,17 +1,17 @@
 export const GLOSSARY_DEFINITIONS = {
   expected_90d:
-    'Expected spend in the next 90 days: signed net revenue (orders minus returns) forecasted after the cutoff date. Not total lifetime value or profit.',
+    'Estimated sales from this customer over the next 90 days, with returns subtracted. This is not profit or lifetime value.',
   cutoff_date:
-    'Cutoff date: the reference date splitting history from the 90-day test window. Only orders before this date build features, preventing data leakage.',
+    'The last day of past orders we look at before predicting the next 90 days. Newer orders are kept separate so the check stays fair.',
   rule_risk:
-    'Rule-based risk score: tier assigned from recency, order frequency, and net spend thresholds — not a trained churn ML model.',
+    'Risk level based on simple rules: how long since their last order, how often they buy, and how much they spent. It is not a separate AI model.',
   p_active:
-    'Chance still buying (rule-based): heuristic estimate derived from how recently the buyer ordered compared to their cadence.',
-  rfm: 'RFM stands for Recency (days since last order), Frequency (order count), and Monetary (signed historical net spend).',
-  mae: 'Average miss in money (MAE): mean absolute gap between predicted 90-day spend and actual holdout spend. Lower is better.',
-  rmse: 'Miss size weighting large errors (RMSE): root mean squared error; penalizes large misses more heavily than small ones. Lower is better.',
+    'A simple guess at whether this buyer is likely to come back, based on how long it has been since their last order compared to their usual gap.',
+  rfm: 'Your customer summary: how recently they bought, how many orders they placed, and how much they spent after returns.',
+  mae: 'How far off forecasts were on average, in your currency. Lower is better.',
+  rmse: 'An error score that counts big misses more heavily than small ones. Lower is better.',
   baseline:
-    'Simple baseline guess: naive rules (last 90 days of spend and historical daily rate) shown beside the model to test real lift.',
+    'Simple guesses (like repeating their last 90 days of spend or average daily spend) shown beside our forecast so you can see if the model actually helps.',
 } as const
 
 export type GlossaryTermKey = keyof typeof GLOSSARY_DEFINITIONS

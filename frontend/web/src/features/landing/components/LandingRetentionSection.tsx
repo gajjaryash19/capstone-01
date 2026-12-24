@@ -1,57 +1,13 @@
-import { useState, useRef } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { ArrowRight, Plus } from 'lucide-react'
-import { gsap, ScrollTrigger } from '@/lib/motion/gsap'
-import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimation'
-import { prefersReducedMotion } from '@/lib/motion/device'
 import { useAuth } from '@/context/AuthContext'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
+import { EASINGS } from '@/styles/motion'
 import { cn } from '@/lib/utils'
-
-interface DecisionTier {
-  id: string
-  cadence: string
-  title: string
-  action: string
-  summary: string
-}
-
-const DECISION_TIERS: DecisionTier[] = [
-  {
-    id: 'compounders',
-    cadence: 'Steady Repeat',
-    title: 'Protect High-Cadence Accounts',
-    action: 'Retain & deepen replenishment timing',
-    summary:
-      'Customers who order frequently and spend consistently drive the most dependable sales over the next 90 days.',
-  },
-  {
-    id: 'drift',
-    cadence: 'Widening Gap',
-    title: 'Catch Silent Drift Early',
-    action: 'Trigger win-back outreach before churn',
-    summary:
-      'Flag buyers whose elapsed days since last order are stretching noticeably past personal cadence.',
-  },
-  {
-    id: 'returns',
-    cadence: 'Return Adjusted',
-    title: 'Separate Gross Hype from Net Reality',
-    action: 'Avoid over-investing in high-credit baskets',
-    summary:
-      'Accounts inflated by large cancelled orders are leveled accurately once returns are subtracted.',
-  },
-]
-
-const TICKER_ITEMS = [
-  'Returns Included',
-  'No Peeking at Future Orders',
-  'Next 90-Day Forecast',
-  'Refunds Subtracted Honestly',
-  'Tested on Past Months',
-  'Missing Data Shown Clearly',
-] as const
+import { DepthBand } from './DepthBand'
 
 interface FaqItem {
   id: string
@@ -62,357 +18,191 @@ interface FaqItem {
 const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'csv-format',
-    question: 'What order file format does Vyora expect?',
+    question: 'What files can I upload?',
     answer:
-      'Upload any retail transaction CSV or TSV containing a customer ID, order date, and transaction amount. Vyora previews your column mapping, keeps negative return rows intact, and logs excluded rows cleanly before training.',
+      'Any retail CSV or TSV up to 20 MB (250,000 rows) containing a customer ID, order date, and transaction amount. You preview your column mapping first, and mapping presets are remembered for future runs.',
   },
   {
     id: 'horizon-scope',
-    question: 'Why predict 90 days instead of full customer lifetime value?',
+    question: 'Why forecast 90 days instead of lifetime value?',
     answer:
-      'Multi-year lifetime value assumes customers stay forever and guesses unknown profit margins. Predicting the next 90 days of sales keeps expectations grounded in real order habits you can verify.',
+      'Multi-year lifetime value assumes how long customers stay and requires product margin costs most order exports do not include. A 90-day revenue forecast can actually be checked against real orders.',
   },
   {
     id: 'returns',
-    question: 'How are cancellations and refunds handled?',
+    question: 'Are refunds and cancellations removed?',
     answer:
-      'Negative credit rows lower total past spend instead of being removed, so high-return buyers are ranked below steady repeat customers.',
+      'No. Negative return rows stay negative so net historical revenue reflects what customers actually kept — never inflated gross totals.',
   },
   {
-    id: 'validation',
-    question: 'How can our team trust model accuracy?',
+    id: 'accuracy',
+    question: 'How do I know if the model beats a simple guess?',
     answer:
-      'Every full run tests on later months the model never saw and shows error numbers beside simple comparison rules (like repeating the last 90 days or daily spend rate).',
+      'Every run with enough history evaluates on unseen later months and displays MAE, RMSE, and bias right next to simple daily spend and last-90-day baselines.',
   },
   {
-    id: 'risk-labels',
-    question: 'What appears when optional risk scores are unavailable?',
+    id: 'privacy',
+    question: 'Is my uploaded store data kept separate?',
     answer:
-      'Vyora shows measured days since last order, repeat order counts, and a dash (—) instead of making up numbers.',
+      'Yes. Each account is isolated in PostgreSQL with Row-Level Security across all tables, authenticated via Supabase Auth, and you can delete datasets or your entire workspace anytime.',
   },
 ]
 
+/**
+ * Chapter 4 — Precision Editorial FAQ Ledger.
+ * Sticky index rail paired with fluid Motion v14 hairline accordions.
+ */
 export function LandingRetentionSection() {
-  const sectionRef = useRef<HTMLElement>(null)
-  const headingRef = useRef<HTMLHeadingElement>(null)
-  const tiersRef = useRef<HTMLDivElement>(null)
-  const tickerTrackRef = useRef<HTMLDivElement>(null)
-  const faqHeadingRef = useRef<HTMLHeadingElement>(null)
   const [openFaqId, setOpenFaqId] = useState<string>(FAQ_ITEMS[0].id)
+  const shouldReduceMotion = Boolean(useReducedMotion())
   const { user } = useAuth()
 
-  useGsapAnimation(
-    () => {
-      if (!sectionRef.current || prefersReducedMotion()) return
-
-      if (headingRef.current) {
-        revealClipHeading(headingRef.current, {
-          duration: 0.78,
-          scrollTrigger: {
-            trigger: headingRef.current,
-            start: 'top 86%',
-            once: true,
-          },
-        })
-      }
-
-      if (tiersRef.current) {
-        gsap.fromTo(
-          tiersRef.current.children,
-          { opacity: 0, y: 24 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.62,
-            stagger: 0.09,
-            ease: 'vyoraExpo',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: tiersRef.current,
-              start: 'top 84%',
-              once: true,
-            },
-          },
-        )
-      }
-
-      if (faqHeadingRef.current) {
-        revealClipHeading(faqHeadingRef.current, {
-          duration: 0.78,
-          scrollTrigger: {
-            trigger: faqHeadingRef.current,
-            start: 'top 86%',
-            once: true,
-          },
-        })
-      }
-
-      // Velocity-responsive seamless ambient ticker ribbon (paused whenever offscreen)
-      if (tickerTrackRef.current) {
-        const track = tickerTrackRef.current
-        let xPct = 0
-        let velocityBoost = 0
-        let isTickerActive = false
-
-        const scrollWatch = ScrollTrigger.create({
-          trigger: track,
-          start: 'top bottom',
-          end: 'bottom top',
-          onUpdate: (self) => {
-            if (!isTickerActive) return
-            const v = Math.max(-1800, Math.min(1800, self.getVelocity()))
-            velocityBoost = v * 0.00018
-          },
-        })
-
-        const tick = () => {
-          velocityBoost *= 0.92
-          xPct = gsap.utils.wrap(-50, 0, xPct - 0.028 - velocityBoost)
-          gsap.set(track, { xPercent: xPct })
-        }
-
-        const observer =
-          typeof IntersectionObserver !== 'undefined'
-            ? new IntersectionObserver(([entry]) => {
-                const nextActive = Boolean(entry?.isIntersecting)
-                if (nextActive === isTickerActive) return
-                isTickerActive = nextActive
-                if (isTickerActive) {
-                  gsap.ticker.add(tick)
-                } else {
-                  gsap.ticker.remove(tick)
-                }
-              })
-            : null
-
-        if (observer) {
-          observer.observe(track)
-        } else {
-          isTickerActive = true
-          gsap.ticker.add(tick)
-        }
-
-        return () => {
-          observer?.disconnect()
-          gsap.ticker.remove(tick)
-          scrollWatch.kill()
-        }
-      }
-    },
-    { scope: sectionRef },
-  )
-
-  const targetHref = user ? '/app' : '/login'
-
-  const handlePrefetch = () => {
-    if (user) {
-      prefetchRoute('appLayout')
-      prefetchRoute('overview')
-    } else {
-      prefetchRoute('authLayout')
-      prefetchRoute('login')
-    }
-  }
+  const activeIdx = FAQ_ITEMS.findIndex((item) => item.id === openFaqId)
+  const displayIndex = activeIdx >= 0 ? `0${activeIdx + 1}` : '—'
 
   return (
-    <section
+    <DepthBand
       id="retention"
-      ref={sectionRef}
-      aria-label="Retention decisions and common questions"
-      className="relative z-40 scroll-mt-24 border-t border-border bg-background text-foreground"
+      ariaLabel="Frequently asked questions"
+      zClass="z-40"
+      surfaceClass="bg-background"
+      recedeOnExit={false}
     >
-      {/* Retention Action Framework — Asymmetric Sticky Left / Numbered Ledger Right */}
-      <div className="mx-auto max-w-340 px-5 sm:px-8 lg:px-12 pt-24 pb-20 sm:pt-28 sm:pb-24">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          <div className="lg:col-span-5 lg:sticky lg:top-28 lg:self-start space-y-6">
-            <div className="font-mono text-xs uppercase tracking-[0.14em] text-foreground-subtle">
-              04 · Retention Priorities
-            </div>
-            <h2
-              ref={headingRef}
-              className="font-display text-[clamp(2.2rem,4.1vw,3.7rem)] font-semibold tracking-[-0.04em] leading-[1.03] text-balance"
-            >
-              Know which buyers to protect, win back, or{' '}
+      <div className="mx-auto max-w-350 px-6 sm:px-10 lg:px-14 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+        {/* Sticky Editorial Rail */}
+        <div className="lg:col-span-4 lg:sticky lg:top-28 space-y-8">
+          <div className="space-y-5">
+            <h2 className="font-display text-[clamp(2.25rem,4.4vw,4rem)] tracking-[-0.042em] leading-[1.02] text-balance">
+              Before you{' '}
               <span className="whitespace-nowrap">
-                deprioritize
+                upload
                 <DisplayPeriod />
               </span>
             </h2>
-            <p className="max-w-md text-sm sm:text-base leading-[1.68] text-foreground-muted text-pretty">
-              Signed 90-day projections sort active accounts from dormant outliers so retention
-              offers reach buyers still in cycle.
+            <p className="text-base leading-[1.65] text-foreground-muted text-pretty">
+              Direct answers on file limits, return handling, baseline checks, and workspace
+              isolation.
             </p>
-            <div>
-              <Link
-                to={targetHref}
-                onPointerEnter={handlePrefetch}
-                onFocus={handlePrefetch}
-                className="group inline-flex h-11 items-center gap-2.5 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.97] outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <span>{user ? 'Open Workspace' : 'Try Vyora'}</span>
-                <ArrowRight
-                  className="h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:translate-x-0.5"
-                  aria-hidden="true"
-                />
-              </Link>
-            </div>
           </div>
 
-          <div
-            ref={tiersRef}
-            className="lg:col-span-7 divide-y divide-border border-t border-b border-border"
-          >
-            {DECISION_TIERS.map((tier, idx) => (
-              <div
-                key={tier.id}
-                className="group relative py-6 sm:py-7 pl-4 sm:pl-5 pr-2 transition-colors duration-200 hover-fine:hover:bg-surface/65"
-              >
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-y-4 left-0 w-0.5 origin-top scale-y-0 bg-accent transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:scale-y-100"
-                />
+          <div className="flex items-center justify-between border-t border-border pt-5 text-xs">
+            <span className="text-foreground-subtle">Open item</span>
+            <span className="font-mono tabular-nums text-foreground">
+              <AnimatePresence mode="wait" initial={false}>
+                <m.span
+                  key={displayIndex}
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
+                  transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: EASINGS.out }}
+                  className="inline-block"
+                >
+                  {displayIndex}
+                </m.span>
+              </AnimatePresence>
+              <span className="text-foreground-subtle"> / 0{FAQ_ITEMS.length}</span>
+            </span>
+          </div>
 
-                <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-2.5">
-                  <div className="flex items-baseline gap-3">
-                    <span className="font-mono text-xs text-foreground-subtle tabular-nums">
+          <Link
+            to={user ? '/app/upload?sample=1' : '/login'}
+            onPointerEnter={() => prefetchRoute(user ? 'upload' : 'login')}
+            className="group inline-flex h-11 items-center gap-2 text-sm font-medium text-foreground transition-colors hover-fine:hover:text-accent outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
+          >
+            <span>{user ? 'Load sample CSV' : 'Open workspace'}</span>
+            <ArrowRight
+              className="h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:translate-x-1"
+              aria-hidden="true"
+            />
+          </Link>
+        </div>
+
+        {/* Hairline Motion Accordion */}
+        <div className="lg:col-span-7 lg:col-start-6 divide-y divide-border border-t border-b border-border">
+          {FAQ_ITEMS.map((item, idx) => {
+            const isOpen = openFaqId === item.id
+            return (
+              <div key={item.id} className="group relative">
+                <button
+                  type="button"
+                  onClick={() => setOpenFaqId(isOpen ? '' : item.id)}
+                  aria-expanded={isOpen}
+                  aria-controls={`faq-panel-${item.id}`}
+                  id={`faq-trigger-${item.id}`}
+                  className="flex w-full items-center justify-between gap-6 py-7 text-left cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset rounded-sm"
+                >
+                  <div className="flex items-baseline gap-5 sm:gap-7 min-w-0">
+                    <span
+                      className={cn(
+                        'font-mono text-xs tabular-nums shrink-0 transition-colors duration-200',
+                        isOpen ? 'text-accent' : 'text-foreground-subtle',
+                      )}
+                    >
                       0{idx + 1}
                     </span>
-                    <h3 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
-                      {tier.title}
-                    </h3>
-                  </div>
-                  <span className="font-mono text-xs text-accent">{tier.cadence}</span>
-                </div>
-
-                <p className="text-sm leading-relaxed text-foreground-muted text-pretty sm:pl-7">
-                  {tier.summary}
-                </p>
-
-                <div className="mt-3 pt-2.5 border-t border-border/60 sm:ml-7 font-mono text-[11px] text-foreground-subtle">
-                  {tier.action}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Scroll-Velocity-Responsive Architectural Telemetry Ribbon */}
-      <div
-        aria-hidden="true"
-        className="overflow-hidden border-t border-border/70 bg-surface/40 py-4 select-none"
-      >
-        <div
-          ref={tickerTrackRef}
-          className="flex w-max items-center whitespace-nowrap will-change-transform"
-        >
-          {[0, 1].map((dupIdx) => (
-            <div key={dupIdx} className="flex items-center">
-              {TICKER_ITEMS.map((item) => (
-                <span
-                  key={`${dupIdx}-${item}`}
-                  className="inline-flex items-center gap-6 px-4 font-mono text-[11px] uppercase tracking-[0.18em] text-foreground-subtle"
-                >
-                  <span>{item}</span>
-                  <span className="h-1 w-1 rounded-full bg-accent/60" />
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Focused FAQ Accordion */}
-      <div className="border-t border-border bg-surface/60 py-20 sm:py-24">
-        <div className="mx-auto max-w-340 px-5 sm:px-8 lg:px-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-            <div className="lg:col-span-5 space-y-3">
-              <div className="font-mono text-xs uppercase tracking-[0.14em] text-foreground-subtle">
-                Common Questions
-              </div>
-              <h2
-                ref={faqHeadingRef}
-                className="font-display text-[clamp(2rem,3.6vw,3.15rem)] font-semibold tracking-[-0.04em] leading-[1.06] text-balance"
-              >
-                Clear scope, zero black-box promises.
-              </h2>
-              <p className="text-sm sm:text-base leading-[1.68] text-foreground-muted text-pretty">
-                Direct answers on preparing your CSV, handling returns, and checking forecast
-                accuracy.
-              </p>
-            </div>
-
-            <div className="vyora-below-fold lg:col-span-7 divide-y divide-border border-t border-b border-border">
-              {FAQ_ITEMS.map((item, idx) => {
-                const isOpen = openFaqId === item.id
-                return (
-                  <div key={item.id} className="group">
-                    <button
-                      type="button"
-                      onClick={() => setOpenFaqId(isOpen ? '' : item.id)}
-                      aria-expanded={isOpen}
-                      aria-controls={`faq-panel-${item.id}`}
-                      id={`faq-trigger-${item.id}`}
-                      className="flex w-full items-center justify-between gap-6 py-5 text-left cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset rounded-sm"
+                    <span
+                      className={cn(
+                        'font-display text-xl sm:text-2xl tracking-[-0.025em] leading-[1.2] transition-colors duration-200',
+                        isOpen
+                          ? 'text-foreground'
+                          : 'text-foreground-muted hover-fine:group-hover:text-foreground',
+                      )}
                     >
-                      <div className="flex items-baseline gap-4 pr-4">
-                        <span className="font-mono text-xs tabular-nums text-foreground-subtle">
-                          0{idx + 1}
-                        </span>
-                        <span
-                          className={cn(
-                            'font-display text-base sm:text-lg font-medium tracking-tight transition-colors duration-200',
-                            isOpen
-                              ? 'text-foreground'
-                              : 'text-foreground-muted hover-fine:group-hover:text-foreground',
-                          )}
-                        >
-                          {item.question}
-                        </span>
-                      </div>
+                      {item.question}
+                    </span>
+                  </div>
 
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-[border-color,background-color,color,transform] duration-200 group-active:scale-95',
-                          isOpen
-                            ? 'border-accent/60 bg-accent-muted text-accent'
-                            : 'border-border text-foreground-subtle hover-fine:group-hover:border-border-strong hover-fine:group-hover:text-foreground',
-                        )}
-                      >
-                        <Plus
-                          className={cn(
-                            'h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
-                            isOpen && 'rotate-45',
-                          )}
-                          aria-hidden="true"
-                        />
-                      </span>
-                    </button>
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'flex h-7 w-7 shrink-0 items-center justify-center transition-colors duration-200',
+                      isOpen
+                        ? 'text-accent'
+                        : 'text-foreground-subtle hover-fine:group-hover:text-foreground',
+                    )}
+                  >
+                    <Plus
+                      className={cn(
+                        'h-4 w-4 transition-transform duration-240 ease-[cubic-bezier(0.23,1,0.32,1)]',
+                        isOpen && 'rotate-45',
+                      )}
+                      aria-hidden="true"
+                    />
+                  </span>
+                </button>
 
-                    <div
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <m.div
                       id={`faq-panel-${item.id}`}
                       role="region"
                       aria-labelledby={`faq-trigger-${item.id}`}
-                      aria-hidden={!isOpen}
-                      className="vyora-collapse"
-                      data-open={isOpen ? 'true' : 'false'}
-                      inert={!isOpen || undefined}
+                      initial={shouldReduceMotion ? false : { height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={shouldReduceMotion ? undefined : { height: 0, opacity: 0 }}
+                      transition={{ duration: shouldReduceMotion ? 0 : 0.28, ease: EASINGS.out }}
+                      className="overflow-hidden"
                     >
-                      <div className="vyora-collapse-inner">
-                        <div className="pl-9 sm:pl-10 pb-6 pr-6 text-sm leading-[1.7] text-foreground-muted max-w-2xl">
-                          {item.answer}
-                        </div>
+                      <div className="pb-8 pl-9 sm:pl-12 pr-6 text-base leading-[1.65] text-foreground-muted max-w-2xl">
+                        {item.answer}
                       </div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
+                    </m.div>
+                  )}
+                </AnimatePresence>
+
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'pointer-events-none absolute inset-x-0 bottom-0 h-px origin-left bg-accent transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]',
+                    isOpen ? 'scale-x-100' : 'scale-x-0 hover-fine:group-hover:scale-x-100',
+                  )}
+                />
+              </div>
+            )
+          })}
         </div>
       </div>
-    </section>
+    </DepthBand>
   )
 }
 

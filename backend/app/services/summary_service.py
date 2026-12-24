@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from backend.app.core.cache import summary_cache
 from backend.app.core.config import settings
 from backend.app.db.models import CustomerMetric, EvaluationMetric, ModelRun, Prediction, SYSTEM_OWNER_ID
-from backend.app.db.queries import resolve_workspace_scope, resolve_workspace_with_run
+from backend.app.db.queries import resolve_workspace_with_run
 from backend.app.schemas.summary import (
     DashboardSummaryResponse,
     KpiItem,
@@ -137,6 +137,7 @@ def _build_kpis(
     repeat_rate: Optional[float],
     cutoff_date: Optional[date],
     latest_run: Optional[ModelRun],
+    currency: str = "GBP",
 ) -> list[KpiItem]:
     if total_customers <= 0 or cutoff_date is None:
         return []
@@ -146,7 +147,7 @@ def _build_kpis(
         KpiItem(
             id="historical-revenue",
             title="Historical net revenue",
-            value=f"GBP {historical_value:,.2f}",
+            value=f"{currency} {historical_value:,.2f}",
             numericValue=round(historical_value, 2),
             period="through cutoff",
             secondaryContext=f"Observed through {cutoff_date.isoformat()}",
@@ -168,7 +169,7 @@ def _build_kpis(
             KpiItem(
                 id="forecast-revenue",
                 title=f"Predicted revenue ({latest_run.horizon_days} days)",
-                value=f"GBP {predicted_value:,.2f}",
+                value=f"{currency} {predicted_value:,.2f}",
                 numericValue=round(predicted_value, 2),
                 period="forecast",
                 secondaryContext=(
@@ -440,6 +441,7 @@ def build_dashboard_summary(
         else None
     )
 
+    currency = latest_run.currency if latest_run else "GBP"
     kpis = _build_kpis(
         total_customers=total_customers,
         has_predictions=prediction_count > 0,
@@ -448,6 +450,7 @@ def build_dashboard_summary(
         repeat_rate=repeat_rate,
         cutoff_date=cutoff_date,
         latest_run=latest_run,
+        currency=currency,
     )
 
     model_metadata = None
@@ -465,7 +468,6 @@ def build_dashboard_summary(
             currency=latest_run.currency,
         )
 
-    currency = latest_run.currency if latest_run else "GBP"
     actionable_insights = (
         generate_actionable_insights_from_aggregates(insight_agg, currency=currency)
         if insight_agg is not None

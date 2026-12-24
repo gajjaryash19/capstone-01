@@ -52,8 +52,8 @@ describe('Customer profile currency, rule-based labels, and known limitations', 
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
     expect(screen.getByText(/include returns and are shown in USD/i)).toBeInTheDocument()
     expect(await screen.findByText('$210.00')).toBeInTheDocument()
-    expect(screen.getByText('Rule-based risk score')).toBeInTheDocument()
-    expect(screen.getByText('Risk tier (rule-based)')).toBeInTheDocument()
+    expect(screen.getByText('Simple-rule risk score')).toBeInTheDocument()
+    expect(screen.getByText('Risk level (simple rule)')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'ada@example.test' })).toHaveAttribute(
       'href',
       'mailto:ada@example.test',
@@ -88,11 +88,11 @@ describe('Customer profile currency, rule-based labels, and known limitations', 
       </QueryClientProvider>,
     )
 
-    expect(await screen.findByText('No evaluation metrics imported')).toBeInTheDocument()
+    expect(await screen.findByText('No accuracy check yet')).toBeInTheDocument()
     expect(container.querySelector('#limitations')).toBeInTheDocument()
     expect(
       screen.getByText(
-        /90-day signed net-revenue forecast only — not total customer lifetime value/i,
+        /Estimates sales \(orders minus returns\) for the next 90 days only — not lifetime value/i,
       ),
     ).toBeInTheDocument()
   })

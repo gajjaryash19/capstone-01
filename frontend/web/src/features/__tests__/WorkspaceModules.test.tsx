@@ -74,7 +74,7 @@ describe('Phase 6 Workspace Modules', () => {
       </ThemeProvider>,
     )
 
-    expect(await screen.findByText('Measured Value')).toBeInTheDocument()
+    expect(await screen.findByText('Score')).toBeInTheDocument()
     expect(screen.getByText('42.3%')).toBeInTheDocument()
   })
 
@@ -123,8 +123,8 @@ describe('Phase 6 Workspace Modules', () => {
       </ThemeProvider>,
     )
 
-    expect(await screen.findByText('Total Classified Segments')).toBeInTheDocument()
-    expect(screen.getByText('62.5% revenue share · 14 buyers')).toBeInTheDocument()
+    expect(await screen.findByText('Customer Groups')).toBeInTheDocument()
+    expect(screen.getByText('62.5% of sales · 14 buyers')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Filter' })).toHaveAttribute(
       'href',
       '/app/customers?segment=Champions',
@@ -176,7 +176,7 @@ describe('Phase 6 Workspace Modules', () => {
     expect(await screen.findByText('At-risk repeat cohort requires outreach')).toBeInTheDocument()
     expect(screen.getByText('Non-positive net revenue accounts detected')).toBeInTheDocument()
 
-    const links = screen.getAllByRole('link', { name: /Inspect cohort/i })
+    const links = screen.getAllByRole('link', { name: /View customers/i })
     expect(links[1]).toHaveAttribute('href', '/app/customers?sort=historicalRevenue&dir=asc')
 
     const filterGroup = screen.getByRole('group', { name: 'Filter insights by severity' })
@@ -265,7 +265,7 @@ describe('Phase 6 Workspace Modules', () => {
     )
 
     expect(
-      (await screen.findAllByText('Chance still buying (rule-based)')).length,
+      (await screen.findAllByText('Likely still active (simple rule)')).length,
     ).toBeGreaterThanOrEqual(1)
     await user.click(screen.getByRole('button', { name: /All Customers/i }))
     expect(await screen.findByTestId('customers-location')).toHaveTextContent(

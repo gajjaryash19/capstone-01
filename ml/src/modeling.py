@@ -306,7 +306,9 @@ def decile_gains(stage, df, predictions):
     cutoff = pd.Timestamp(df["cutoff_date"].iloc[0]).date().isoformat()
     rows = []
     for model_name, predicted in predictions.items():
-        order = np.argsort(-np.asarray(predicted, dtype=float), kind="mergesort")
+        pred_arr = np.asarray(predicted, dtype=float)
+        is_constant = bool(np.ptp(pred_arr) == 0.0)
+        order = np.argsort(-pred_arr, kind="mergesort")
         rank = np.empty(n, dtype=int)
         rank[order] = np.arange(n)
         decile = np.minimum(10, rank * 10 // n + 1)
@@ -322,7 +324,15 @@ def decile_gains(stage, df, predictions):
             cumulative_revenue += group["actual"]
             cumulative_customers += group["n_customers"]
             population_share = cumulative_customers / n
-            revenue_share = cumulative_revenue / total_signed_revenue if total_signed_revenue > 0 else None
+            if total_signed_revenue <= 0:
+                revenue_share = None
+                lift = None
+            elif is_constant:
+                revenue_share = population_share
+                lift = 1.0
+            else:
+                revenue_share = cumulative_revenue / total_signed_revenue
+                lift = revenue_share / population_share if population_share else None
             rows.append({
                 "stage": stage, "cutoff_date": cutoff, "model": model_name,
                 "decile": group["decile"], "n_customers": group["n_customers"],
@@ -331,7 +341,7 @@ def decile_gains(stage, df, predictions):
                 "decile_actual_net_revenue": group["actual"],
                 "total_actual_net_revenue": total_signed_revenue,
                 "cumulative_revenue_capture_share": revenue_share,
-                "lift_vs_random": revenue_share / population_share if revenue_share is not None and population_share else None,
+                "lift_vs_random": lift,
                 "capture_interpretable": total_signed_revenue > 0,
             })
     return rows

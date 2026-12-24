@@ -33,7 +33,7 @@ interface CustomerTableProps {
 function getRiskCell(risk: string | null) {
   if (!risk) {
     return (
-      <SimpleTooltip content="Risk score not supplied in snapshot">
+      <SimpleTooltip content="No risk score saved for this customer yet">
         <span className="font-mono text-xs text-foreground-subtle">—</span>
       </SimpleTooltip>
     )
@@ -87,7 +87,7 @@ const CustomerTableRow = memo(function CustomerTableRow({
       <TableCell className="px-3.5 py-3">
         <div className="min-w-0 space-y-0.5">
           <div className="font-medium text-foreground truncate text-xs">{displayName}</div>
-          <div className="flex items-center gap-1.5 text-[11px] text-foreground-muted tabular-nums">
+          <div className="flex items-center gap-1.5 text-xs text-foreground-muted tabular-nums">
             <span className="font-mono">{customer.id}</span>
             {secondaryMeta && (
               <>
@@ -121,7 +121,7 @@ const CustomerTableRow = memo(function CustomerTableRow({
         {formatCurrency(customer.averageOrderValue, customer.currency)}
       </TableCell>
 
-      <TableCell className="px-3 py-3 text-foreground-muted whitespace-nowrap text-[11px] font-mono tabular-nums">
+      <TableCell className="px-3 py-3 text-foreground-muted whitespace-nowrap text-xs font-mono tabular-nums">
         {formatDate(customer.lastPurchaseDate)}
       </TableCell>
 
@@ -140,7 +140,7 @@ const CustomerTableRow = memo(function CustomerTableRow({
                   onPreviewCustomer(customer)
                 }}
                 aria-label={`Quick preview ${displayName}`}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border bg-surface text-foreground-muted transition-colors hover-fine:hover:border-accent hover-fine:hover:text-accent cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border bg-surface text-foreground-muted transition-[border-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:border-accent hover-fine:hover:text-accent active:scale-95 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -221,21 +221,21 @@ function CustomerTableComponent({
       <div className="overflow-x-auto max-h-[68vh] overflow-y-auto">
         <Table aria-label="Customer directory table" className="w-full text-xs">
           <caption className="sr-only">
-            Customer directory with predicted 90-day revenue, historical net revenue, order counts,
-            and retention risk
+            Customer list with expected 90-day sales, past sales after returns, order counts, and
+            risk level
           </caption>
           <TableHeader className="sticky top-0 z-10 bg-surface-elevated border-b border-border-strong">
             <TableRow className="hover:bg-transparent">
               {renderSortableHeader('name', 'Customer')}
               <TableHead scope="col" className="px-3 h-10 text-left">
-                <span className="text-xs font-medium text-foreground-subtle">Segment</span>
+                <span className="text-xs font-medium text-foreground-subtle">Group</span>
               </TableHead>
-              {renderSortableHeader('predictedClv', 'Expected 90d', true)}
-              {renderSortableHeader('historicalRevenue', 'Hist. Net', true)}
+              {renderSortableHeader('predictedClv', 'Next 90d', true)}
+              {renderSortableHeader('historicalRevenue', 'Past Sales', true)}
               {renderSortableHeader('totalOrders', 'Orders', true)}
-              {renderSortableHeader('averageOrderValue', 'AOV', true)}
+              {renderSortableHeader('averageOrderValue', 'Avg. Order', true)}
               {renderSortableHeader('lastPurchaseDate', 'Last Order')}
-              {renderSortableHeader('churnRisk', 'Risk (Rule)')}
+              {renderSortableHeader('churnRisk', 'Risk')}
               <TableHead scope="col" className="text-right px-3.5">
                 <span className="text-xs font-medium text-foreground-subtle">Profile</span>
               </TableHead>
@@ -263,8 +263,8 @@ function CustomerTableComponent({
                     {!isLoading && !isError && (
                       <p className="text-xs text-foreground-muted max-w-sm">
                         {hasActiveFilters
-                          ? 'Clear search terms or broaden filters to see records.'
-                          : 'Import customer ledger metrics to populate the directory.'}
+                          ? 'Try clearing your search or changing filters.'
+                          : 'Upload an orders CSV file to see your customers here.'}
                       </p>
                     )}
                     {hasActiveFilters && !isError ? (

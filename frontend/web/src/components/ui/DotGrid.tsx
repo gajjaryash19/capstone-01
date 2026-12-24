@@ -45,6 +45,10 @@ export interface DotGridProps {
   clickShock?: boolean
   /** Freezes the animation. Default: false */
   paused?: boolean
+  /** Enables a continuous harmonic living swell & counter-ripple when idle. Default: false */
+  ambient?: boolean
+  /** Emits gentle autonomous sonar pulses across the lattice when visible. Default: false */
+  autoPulse?: boolean
   /** Maximum device pixel ratio, capped at 2. */
   dpr?: number
   /** Invoked once initial WebGL2 buffers and first frame are ready (or immediately if unavailable). */
@@ -79,6 +83,8 @@ interface DotGridSettings {
   mouseInteraction: boolean
   clickShock: boolean
   paused: boolean
+  ambient: boolean
+  autoPulse: boolean
   dpr?: number
 }
 
@@ -274,6 +280,8 @@ export function DotGrid({
   mouseInteraction = true,
   clickShock = true,
   paused = false,
+  ambient = false,
+  autoPulse = false,
   dpr,
   onReady,
   className = '',
@@ -308,6 +316,8 @@ export function DotGrid({
     mouseInteraction,
     clickShock,
     paused,
+    ambient,
+    autoPulse,
     dpr,
   })
 
@@ -334,6 +344,8 @@ export function DotGrid({
       mouseInteraction,
       clickShock,
       paused,
+      ambient,
+      autoPulse,
       dpr,
     }
   }, [
@@ -358,6 +370,8 @@ export function DotGrid({
     mouseInteraction,
     clickShock,
     paused,
+    ambient,
+    autoPulse,
     dpr,
   ])
 
@@ -652,27 +666,43 @@ export function DotGrid({
         introStart === null ? Infinity : introStart < 0 ? 0 : (now - introStart) / 1000
       const introFront = introAge * grid.reach * 1.25
       const introBand = grid.cell * 4
+      const t = now * 0.001
+      const ambientOn = s.ambient && !reduced
       for (let i = 0; i < grid.count; i++) {
         const index = i * 2
         const source = i * 4
-        const x = rest[index] + offset[index] + wave[source]
-        const y = rest[index + 1] + offset[index + 1] + wave[source + 1]
+        const rx = rest[index]
+        const ry = rest[index + 1]
+        let x = rx + offset[index] + wave[source]
+        let y = ry + offset[index + 1] + wave[source + 1]
         let glowing = energy[i]
+        let ambientScale = 0
+        if (ambientOn) {
+          // Coupled harmonic breath: travelling silk swell + counter-diagonal interference
+          const phaseA = rx * 0.0072 + ry * 0.0046 - t * 0.72
+          const phaseB = rx * 0.0044 - ry * 0.0068 + t * 0.48
+          const swellWave = Math.sin(phaseA) * 0.55 + Math.cos(phaseB) * 0.45
+          const crest = Math.max(0, swellWave - 0.12)
+          x += Math.cos(phaseA) * 2.2
+          y += Math.sin(phaseB) * 2.8
+          ambientScale = crest * 0.24
+          glowing = Math.max(glowing, crest * 0.42)
+        }
         if (pointer.presence > 0.001) {
           const distance = Math.hypot(x - pointer.x, y - pointer.y)
           if (distance < radius) {
             glowing = Math.max(
               glowing,
-              smootherstep(1 - distance / radius) * 0.4 * pointer.presence,
+              smootherstep(1 - distance / radius) * 0.48 * pointer.presence,
             )
           }
         }
-        let scale = 1
+        let scale = 1 + ambientScale
         if (introStart !== null) {
-          const distance = Math.hypot(rest[index] - grid.centerX, rest[index + 1] - grid.centerY)
+          const distance = Math.hypot(rx - grid.centerX, ry - grid.centerY)
           const appear = Math.min(1, Math.max(0, (introFront - distance) / introBand))
-          scale = appear >= 1 ? 1 : Math.max(0, backOut(appear))
-          glowing = Math.max(glowing, Math.sin(appear * Math.PI) * 0.6)
+          scale = appear >= 1 ? 1 + ambientScale : Math.max(0, backOut(appear))
+          glowing = Math.max(glowing, Math.sin(appear * Math.PI) * 0.65)
         }
         const target = i * 6
         instances[target] = x
@@ -718,6 +748,8 @@ export function DotGrid({
     }
 
     const settled = (now: number): boolean => {
+      if (settingsRef.current.ambient && !reduced && !settingsRef.current.paused && visible)
+        return false
       if (shocks.length) return false
       if (introStart !== null) {
         if (introStart < 0 || (now - introStart) / 1000 < 1.6) return false
@@ -879,6 +911,34 @@ export function DotGrid({
     notifyReady()
     wake()
 
+    let pulseIdx = 0
+    const pulseOrigins: Array<[number, number]> = [
+      [0.28, 0.34],
+      [0.74, 0.42],
+      [0.5, 0.24],
+      [0.64, 0.7],
+    ]
+    const pulseTimer = window.setInterval(() => {
+      if (
+        !settingsRef.current.autoPulse ||
+        settingsRef.current.paused ||
+        !visible ||
+        document.hidden ||
+        reduced
+      ) {
+        return
+      }
+      const [ox, oy] = pulseOrigins[pulseIdx % pulseOrigins.length]
+      pulseIdx += 1
+      shocks.push({
+        x: view.width * ox,
+        y: view.height * oy,
+        start: performance.now(),
+      })
+      if (shocks.length > 6) shocks.shift()
+      wake()
+    }, 3600)
+
     engineRef.current = {
       rebuild: () => {
         rebuild()
@@ -899,6 +959,7 @@ export function DotGrid({
 
     return () => {
       cancelAnimationFrame(raf)
+      window.clearInterval(pulseTimer)
       if (scrollRectTimer) cancelAnimationFrame(scrollRectTimer)
       resizeObserver?.disconnect()
       visibilityObserver?.disconnect()
@@ -938,6 +999,8 @@ export function DotGrid({
     fade,
     opacity,
     paused,
+    ambient,
+    autoPulse,
     proximity,
     mouseInteraction,
   ])

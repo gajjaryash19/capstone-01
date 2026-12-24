@@ -8,7 +8,8 @@
 
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import type Lenis from 'lenis'
-import { canUseSmoothWheelScroll, isTouchOrMobileDevice, prefersReducedMotion } from './device'
+import { canUseSmoothWheelScroll, isTouchOrMobileDevice } from './device'
+import { useExperienceStore } from '@/experience/store/useExperienceStore'
 import type { SmoothScrollOptions } from './lenis'
 import { SmoothScrollContext, type SmoothScrollContextValue } from './useSmoothScroll'
 
@@ -24,7 +25,7 @@ export function SmoothScrollProvider({
   enabled = true,
 }: SmoothScrollProviderProps) {
   const isMobile = useMemo(() => isTouchOrMobileDevice(), [])
-  const isReducedMotion = useMemo(() => prefersReducedMotion(), [])
+  const isReducedMotion = useExperienceStore((s) => s.reducedMotion)
   const pendingTarget = useRef<MutationObserver | null>(null)
   const engine = useRef<typeof import('./lenis') | null>(null)
 

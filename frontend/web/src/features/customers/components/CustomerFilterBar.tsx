@@ -109,18 +109,18 @@ function CustomerFilterBarComponent({
         </div>
 
         <div className="flex items-center justify-between sm:justify-end gap-2 text-xs">
-          <span className="text-muted-foreground tabular-nums font-mono text-[11px]">
+          <span className="text-muted-foreground tabular-nums text-xs">
             Showing{' '}
             <strong className="text-foreground font-semibold">{formatNumber(totalFiltered)}</strong>{' '}
             of <strong className="text-foreground font-semibold">{formatNumber(totalAll)}</strong>{' '}
-            accounts
+            customers
           </span>
           {hasActiveFilters && (
             <Button
               variant="outline"
               size="sm"
               onClick={onResetFilters}
-              className="h-8 gap-1.5 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer border-border-strong"
+              className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground cursor-pointer border-border-strong"
               aria-label="Reset all filters"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
@@ -146,7 +146,7 @@ function CustomerFilterBarComponent({
             className="h-9 w-full sm:w-auto rounded-md border border-border bg-surface-elevated/60 px-2.5 py-1 text-xs text-foreground shadow-2xs hover:border-border-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             <option value="all" className="bg-popover text-popover-foreground">
-              All Segments
+              All Groups
             </option>
             {segmentOptions.map((seg) => (
               <option key={seg} value={seg} className="bg-popover text-popover-foreground">

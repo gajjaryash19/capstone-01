@@ -29,6 +29,13 @@ class SlidingWindowRateLimiter:
         now = self._clock()
         cutoff = now - float(window_seconds)
         with self._lock:
+            # Periodically prune stale idle buckets to bound memory usage
+            if len(self._buckets) > 256:
+                stale_keys = [
+                    k for k, dq in self._buckets.items() if not dq or dq[-1] <= cutoff
+                ]
+                for stale_key in stale_keys:
+                    del self._buckets[stale_key]
             bucket = self._buckets.setdefault(key, deque())
             while bucket and bucket[0] <= cutoff:
                 bucket.popleft()

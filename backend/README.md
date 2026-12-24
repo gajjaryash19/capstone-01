@@ -16,7 +16,7 @@ backend/app/
 │   ├── queries.py             # Shared latest-run and latest-snapshot query builders
 │   └── session.py             # Engine, SessionLocal, get_db dependency
 ├── ml/
-│   └── clv_trainer.py         # Wrapper around shared clv_core RFM snapshots, naive baselines, and RandomForestRegressor trainer
+│   └── clv_trainer.py         # Wrapper around shared clv_core RFM snapshots, baselines, and validation-selected CLV trainer (GBR/RF/BG-NBD)
 ├── schemas/                   # Pydantic request/response contracts
 └── services/                  # Business logic (customer, summary, evaluation, csv_upload, importer, segmentation, insights)
 ```
@@ -80,7 +80,7 @@ The API is mounted at both the root and `/api/v1`:
 | `DELETE /api/v1/datasets/{dataset_id}` | Permanently delete a user-owned dataset and scoped rows |
 | `GET /api/v1/actions` | Prioritized follow-up queues (`Best going quiet`, `Likely to buy soon`, `Sleeping`) |
 | `POST /api/v1/uploads/preview` | Inspect CSV headers, date/decimal formatting, sample rows, and pre-flight validation |
-| `POST /api/v1/uploads/analyze` | Queue CSV cleaning, RandomForest CLV training, RFM scoring, and DB persistence |
+| `POST /api/v1/uploads/analyze` | Queue CSV cleaning, validation-selected CLV training (GBR/RF/BG-NBD), RFM scoring, and DB persistence |
 | `GET /api/v1/uploads` | List recent CSV upload jobs |
 | `GET /api/v1/uploads/{job_id}` | Poll status and summary metrics for an upload job |
 

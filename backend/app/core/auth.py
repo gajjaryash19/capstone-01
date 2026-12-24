@@ -223,7 +223,7 @@ def verify_supabase_jwt(token: str) -> AuthenticatedUser:
                 algorithms=["HS256"],
                 audience=settings.supabase_jwt_audience,
                 issuer=settings.supabase_issuer,
-                supabase_url=settings.supabase_url,
+                supabase_url=None,
             )
     except HTTPException:
         raise
@@ -242,8 +242,8 @@ def verify_supabase_jwt(token: str) -> AuthenticatedUser:
 
     if not isinstance(sub, str) or not sub.strip() or len(sub.strip()) > 64:
         raise _unauthorized("Token missing a valid subject identifier.")
-    if role == "anon":
-        raise _unauthorized("Anonymous tokens cannot access protected workspace endpoints.")
+    if role in {"anon", "service_role"}:
+        raise _unauthorized("This token role cannot access protected workspace endpoints.")
 
     normalized_email = email.strip().lower() if isinstance(email, str) and email.strip() else None
     verified_email = (

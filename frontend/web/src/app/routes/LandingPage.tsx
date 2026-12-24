@@ -56,7 +56,7 @@ export function LandingPage() {
     <SmoothScrollProvider enabled={true}>
       <link
         rel="preload"
-        href="/fonts/bricolage-grotesque-latin.woff2"
+        href="/fonts/vercetti-regular.woff2"
         as="font"
         type="font/woff2"
         crossOrigin="anonymous"

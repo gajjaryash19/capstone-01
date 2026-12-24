@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { useTheme } from '@/hooks/useTheme'
 import { useExperienceStore } from '@/experience/store/useExperienceStore'
 import { prefersReducedMotion } from '@/lib/motion/device'
 
@@ -8,57 +7,54 @@ const INTERACTIVE_SELECTOR =
 const TEXT_INPUT_SELECTOR =
   'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]), textarea, [contenteditable="true"]'
 
-const TONE_PALETTE = {
-  paper: {
-    dot: '#09090b',
-    ring: 'rgba(9, 9, 11, 0.36)',
-    ringActive: '#3350c4',
-    badgeBg: '#09090b',
-    badgeInk: '#f8f8f6',
-  },
-  obsidian: {
-    dot: '#fafafa',
-    ring: 'rgba(250, 250, 250, 0.42)',
-    ringActive: '#a4b7ff',
-    badgeBg: '#fafafa',
-    badgeInk: '#040405',
-  },
-} as const
+interface CursorPalette {
+  ink: string
+  surface: string
+  accent: string
+  tagBorder: string
+}
+
+function readIslandPalette(island: Element | null): CursorPalette {
+  if (island && typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+    const style = window.getComputedStyle(island)
+    const ink = style.getPropertyValue('--foreground').trim()
+    const surface = style.getPropertyValue('--background').trim()
+    const accent = style.getPropertyValue('--accent').trim()
+    if (ink && surface && accent) {
+      return {
+        ink,
+        surface,
+        accent,
+        tagBorder: `color-mix(in srgb, ${ink} 18%, transparent)`,
+      }
+    }
+  }
+  return {
+    ink: 'var(--foreground)',
+    surface: 'var(--background)',
+    accent: 'var(--accent)',
+    tagBorder: 'color-mix(in srgb, var(--foreground) 18%, transparent)',
+  }
+}
 
 /**
- * Stage-only precision cursor reticle for fine-pointer desktop screens.
- * Strictly disabled inside `/app/*` (`activeScene === 'ambient'`) so workspace
- * financial tables, charts, inputs, and scroll controls retain crisp native OS cursors.
- * Combines a zero-lag 8px inner dot, a 0.22-lerped 28px outer ring, and contextual [data-cursor-label] pills.
+ * Architectural drafting-blade cursor for Stage routes only (`activeScene !== 'ambient'`).
+ * Zero circles, rings, or trailing dots: a single razor-sharp asymmetric nib pinned at its
+ * exact `(2, 2)` tip hotspot, a subtle velocity-weighted tail bank, a hairline text caret,
+ * and a sharp contextual tag that appears only on `[data-cursor-label]` targets.
+ * Disabled automatically inside `/app/*` so workspace tables, charts, and inputs keep native cursors.
  */
 export function CustomCursor() {
-  const { resolvedTheme } = useTheme()
   const activeScene = useExperienceStore((s) => s.activeScene)
-  const isLight = resolvedTheme === 'light'
   const isStageScene = activeScene !== 'ambient'
 
   const [finePointer, setFinePointer] = useState(false)
-  const dotRef = useRef<HTMLDivElement>(null)
-  const ringRef = useRef<HTMLDivElement>(null)
+  const bladeRef = useRef<HTMLDivElement>(null)
+  const bladeShapeRef = useRef<SVGPathElement>(null)
+  const caretRef = useRef<HTMLDivElement>(null)
   const labelRef = useRef<HTMLDivElement>(null)
-  const isLightRef = useRef(isLight)
 
   const enabled = finePointer && isStageScene
-
-  useEffect(() => {
-    isLightRef.current = isLight
-    const palette = isLight ? TONE_PALETTE.paper : TONE_PALETTE.obsidian
-    if (dotRef.current) {
-      dotRef.current.style.backgroundColor = palette.dot
-    }
-    if (ringRef.current) {
-      ringRef.current.style.borderColor = palette.ring
-    }
-    if (labelRef.current) {
-      labelRef.current.style.backgroundColor = palette.badgeBg
-      labelRef.current.style.color = palette.badgeInk
-    }
-  }, [isLight])
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
@@ -77,118 +73,125 @@ export function CustomCursor() {
       return
     }
 
-    const dot = dotRef.current
-    const ring = ringRef.current
-    const labelBadge = labelRef.current
-    if (!dot || !ring) return
+    const blade = bladeRef.current
+    const bladeShape = bladeShapeRef.current
+    const caret = caretRef.current
+    const labelTag = labelRef.current
+    if (!blade || !bladeShape || !caret) return
 
     document.documentElement.classList.add('has-custom-cursor')
 
-    let currentTone: 'paper' | 'obsidian' = isLightRef.current ? 'paper' : 'obsidian'
     let hoverMode: 'default' | 'interactive' | 'text' = 'default'
     let activeLabel = ''
+    let activeIsland: Element | null = null
+    let palette: CursorPalette = readIslandPalette(null)
     let reducedMotion = prefersReducedMotion()
+
     let targetX = -100
     let targetY = -100
-    let ringX = -100
-    let ringY = -100
-    let currentRingScale = 1
-    let targetRingScale = 1
+    let prevX = -100
+    let tagX = -100
+    let tagY = -100
+    let currentAngle = 0
+    let targetAngle = 0
+    let currentScale = 1
+    let targetScale = 1
     let isVisible = false
     let isHiddenZone = false
     let isPressed = false
     let rafId: number | null = null
 
-    const applyToneColors = () => {
-      const palette = TONE_PALETTE[currentTone]
-      dot.style.backgroundColor = palette.dot
-      ring.style.borderColor =
-        hoverMode === 'interactive' || activeLabel ? palette.ringActive : palette.ring
-      if (labelBadge) {
-        labelBadge.style.backgroundColor = palette.badgeBg
-        labelBadge.style.color = palette.badgeInk
+    const applyPalette = () => {
+      bladeShape.setAttribute('fill', hoverMode === 'interactive' ? palette.accent : palette.ink)
+      bladeShape.setAttribute('stroke', palette.surface)
+      caret.style.backgroundColor = palette.ink
+      caret.style.boxShadow = `0 0 0 1px ${palette.surface}`
+
+      if (labelTag) {
+        labelTag.style.backgroundColor = palette.ink
+        labelTag.style.color = palette.surface
+        labelTag.style.borderColor = palette.tagBorder
       }
     }
 
-    applyToneColors()
-    dot.style.opacity = '0'
-    ring.style.opacity = '0'
-    dot.style.transform = 'translate3d(-100px, -100px, 0) translate(-50%, -50%) scale(1)'
-    ring.style.transform = 'translate3d(-100px, -100px, 0) translate(-50%, -50%) scale(1)'
-    if (labelBadge) {
-      labelBadge.style.opacity = '0'
-      labelBadge.style.transform =
-        'translate3d(-100px, -100px, 0) translate(16px, 16px) scale(0.92)'
-    }
-
-    const updateTargetRingScale = () => {
+    const updateTargetScale = () => {
       if (isPressed) {
-        targetRingScale = hoverMode === 'interactive' ? 1.12 : 0.82
-      } else if (activeLabel) {
-        targetRingScale = 1.55
-      } else if (hoverMode === 'interactive') {
-        targetRingScale = 1.42
-      } else if (hoverMode === 'text') {
-        targetRingScale = 0.58
+        targetScale = 0.84
+      } else if (hoverMode === 'interactive' || activeLabel) {
+        targetScale = 1.08
       } else {
-        targetRingScale = 1
+        targetScale = 1
       }
     }
 
-    const applyDotImmediate = () => {
-      const dotScale = isPressed ? 0.82 : hoverMode === 'text' ? 0.7 : 1
-      dot.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%) scale(${dotScale})`
-    }
-
-    const applyRingTransform = () => {
-      ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%) scale(${currentRingScale})`
-      if (labelBadge && activeLabel) {
-        labelBadge.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(18px, -50%) scale(1)`
+    const applyTransforms = () => {
+      blade.style.transform = `translate3d(${targetX - 2}px, ${targetY - 2}px, 0) rotate(${currentAngle.toFixed(2)}deg) scale(${currentScale.toFixed(3)})`
+      caret.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%) scaleY(${isPressed ? 0.86 : 1})`
+      if (labelTag) {
+        labelTag.style.transform = `translate3d(${tagX + 18}px, ${tagY + 18}px, 0) scale(${activeLabel ? 1 : 0.94})`
       }
     }
 
     const syncVisibility = () => {
       if (!isVisible || isHiddenZone) {
-        dot.style.opacity = '0'
-        ring.style.opacity = '0'
-        if (labelBadge) labelBadge.style.opacity = '0'
+        blade.style.opacity = '0'
+        caret.style.opacity = '0'
+        if (labelTag) labelTag.style.opacity = '0'
         return
       }
-      dot.style.opacity = hoverMode === 'text' ? '0.45' : '1'
-      ring.style.opacity = hoverMode === 'text' ? '0.35' : '1'
-      if (labelBadge) {
-        labelBadge.style.opacity = activeLabel ? '1' : '0'
+      if (hoverMode === 'text') {
+        blade.style.opacity = '0'
+        caret.style.opacity = '1'
+        if (labelTag) labelTag.style.opacity = '0'
+      } else {
+        blade.style.opacity = '1'
+        caret.style.opacity = '0'
+        if (labelTag) {
+          labelTag.style.opacity = activeLabel ? '1' : '0'
+        }
       }
     }
 
+    applyPalette()
+    blade.style.opacity = '0'
+    caret.style.opacity = '0'
+    if (labelTag) labelTag.style.opacity = '0'
+    applyTransforms()
+
     const tick = () => {
       if (reducedMotion) {
-        ringX = targetX
-        ringY = targetY
-        currentRingScale = targetRingScale
-        applyRingTransform()
+        currentAngle = 0
+        currentScale = targetScale
+        tagX = targetX
+        tagY = targetY
+        applyTransforms()
         rafId = null
         return
       }
 
-      const ringEase = 0.22
-      const scaleEase = 0.24
-      ringX += (targetX - ringX) * ringEase
-      ringY += (targetY - ringY) * ringEase
-      currentRingScale += (targetRingScale - currentRingScale) * scaleEase
+      targetAngle *= 0.78
+      if (Math.abs(targetAngle) < 0.08) targetAngle = 0
 
-      applyRingTransform()
+      currentAngle += (targetAngle - currentAngle) * 0.22
+      currentScale += (targetScale - currentScale) * 0.26
+      tagX += (targetX - tagX) * 0.2
+      tagY += (targetY - tagY) * 0.2
+
+      applyTransforms()
 
       const settled =
-        Math.abs(targetX - ringX) < 0.08 &&
-        Math.abs(targetY - ringY) < 0.08 &&
-        Math.abs(targetRingScale - currentRingScale) < 0.005
+        Math.abs(targetAngle) < 0.08 &&
+        Math.abs(currentAngle) < 0.08 &&
+        Math.abs(targetScale - currentScale) < 0.004 &&
+        Math.abs(targetX - tagX) < 0.1 &&
+        Math.abs(targetY - tagY) < 0.1
 
       if (settled) {
-        ringX = targetX
-        ringY = targetY
-        currentRingScale = targetRingScale
-        applyRingTransform()
+        currentAngle = 0
+        currentScale = targetScale
+        tagX = targetX
+        tagY = targetY
+        applyTransforms()
         rafId = null
       } else {
         rafId = window.requestAnimationFrame(tick)
@@ -209,27 +212,32 @@ export function CustomCursor() {
         return
       }
       if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return
-      document.documentElement.classList.add('has-custom-cursor')
+      if (!document.documentElement.classList.contains('has-custom-cursor')) {
+        document.documentElement.classList.add('has-custom-cursor')
+      }
 
-      targetX = e.clientX
-      targetY = e.clientY
+      const nextX = e.clientX
+      const nextY = e.clientY
+
+      if (isVisible && !reducedMotion) {
+        const dx = nextX - prevX
+        targetAngle = Math.max(-9, Math.min(9, dx * 0.32))
+      }
+      prevX = nextX
+      targetX = nextX
+      targetY = nextY
 
       const target = e.target instanceof Element ? e.target : null
-      const nextTone: 'paper' | 'obsidian' = target?.closest('[data-contrast="dark"]')
-        ? 'obsidian'
-        : isLightRef.current
-          ? 'paper'
-          : 'obsidian'
-
-      const hiddenZone = Boolean(target?.closest('[data-cursor="hidden"]'))
-      isHiddenZone = hiddenZone
+      const nextIsland = target?.closest('[data-contrast="dark"]') ?? null
+      isHiddenZone = Boolean(target?.closest('[data-cursor="hidden"]'))
 
       const labelHost = target?.closest<HTMLElement>('[data-cursor-label]')
       const nextLabel = labelHost?.getAttribute('data-cursor-label')?.trim() ?? ''
-      if (nextLabel !== activeLabel) {
+      const labelChanged = nextLabel !== activeLabel
+      if (labelChanged) {
         activeLabel = nextLabel
-        if (labelBadge) {
-          labelBadge.textContent = nextLabel
+        if (labelTag) {
+          labelTag.textContent = nextLabel
         }
       }
 
@@ -239,22 +247,25 @@ export function CustomCursor() {
           ? 'interactive'
           : 'default'
 
-      if (nextTone !== currentTone || nextMode !== hoverMode) {
-        currentTone = nextTone
+      const islandChanged = nextIsland !== activeIsland
+      if (islandChanged) {
+        activeIsland = nextIsland
+        palette = readIslandPalette(nextIsland)
+      }
+
+      if (islandChanged || nextMode !== hoverMode || labelChanged) {
         hoverMode = nextMode
-        applyToneColors()
-      } else if (nextLabel) {
-        applyToneColors()
+        applyPalette()
       }
 
       if (!isVisible) {
         isVisible = true
-        ringX = targetX
-        ringY = targetY
+        tagX = targetX
+        tagY = targetY
       }
 
-      updateTargetRingScale()
-      applyDotImmediate()
+      updateTargetScale()
+      applyTransforms()
       syncVisibility()
       scheduleTick()
     }
@@ -262,16 +273,16 @@ export function CustomCursor() {
     const handlePointerDown = (e: PointerEvent) => {
       if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return
       isPressed = true
-      applyDotImmediate()
-      updateTargetRingScale()
+      updateTargetScale()
+      applyTransforms()
       scheduleTick()
     }
 
     const handlePointerUp = () => {
       if (!isPressed) return
       isPressed = false
-      applyDotImmediate()
-      updateTargetRingScale()
+      updateTargetScale()
+      applyTransforms()
       scheduleTick()
     }
 
@@ -282,6 +293,10 @@ export function CustomCursor() {
 
     const syncReducedMotion = () => {
       reducedMotion = prefersReducedMotion()
+      if (reducedMotion) {
+        targetAngle = 0
+        currentAngle = 0
+      }
     }
     const motionAttrObserver =
       typeof MutationObserver !== 'undefined' ? new MutationObserver(syncReducedMotion) : null
@@ -313,22 +328,35 @@ export function CustomCursor() {
   return (
     <>
       <div
-        ref={ringRef}
+        ref={bladeRef}
         aria-hidden="true"
-        data-custom-cursor="ring"
-        className="pointer-events-none fixed top-0 left-0 z-99998 h-7 w-7 rounded-full border transition-[border-color,opacity] duration-150 ease-out will-change-transform"
-      />
+        data-custom-cursor="blade"
+        style={{ transformOrigin: '2px 2px' }}
+        className="pointer-events-none fixed top-0 left-0 z-99999 h-5.5 w-5.5 transition-opacity duration-120 ease-out will-change-transform drop-shadow-[0_1px_2px_rgba(0,0,0,0.28)]"
+      >
+        <svg viewBox="0 0 22 22" width="22" height="22" fill="none" className="block">
+          <path
+            ref={bladeShapeRef}
+            d="M2 2 L19.2 8.9 L10.9 11.1 L8.6 19.4 Z"
+            strokeWidth="1.15"
+            strokeLinejoin="miter"
+            className="transition-[fill,stroke] duration-150 ease-out"
+          />
+        </svg>
+      </div>
+
       <div
-        ref={dotRef}
+        ref={caretRef}
         aria-hidden="true"
-        data-custom-cursor="dot"
-        className="pointer-events-none fixed top-0 left-0 z-99999 h-2 w-2 rounded-full transition-[background-color,opacity] duration-150 ease-out will-change-transform"
+        data-custom-cursor="caret"
+        className="pointer-events-none fixed top-0 left-0 z-99999 h-5 w-0.5 rounded-full transition-opacity duration-100 ease-out will-change-transform"
       />
+
       <div
         ref={labelRef}
         aria-hidden="true"
         data-custom-cursor="label"
-        className="pointer-events-none fixed top-0 left-0 z-99999 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.12em] shadow-xs transition-opacity duration-150 ease-out will-change-transform"
+        className="pointer-events-none fixed top-0 left-0 z-99998 rounded-sm border px-2 py-0.5 text-xs font-medium tracking-[0.01em] whitespace-nowrap transition-opacity duration-120 ease-out will-change-transform"
       />
     </>
   )

@@ -66,18 +66,16 @@ describe('SceneTransitionCurtain, VyoraLoader & Dropdown polish', () => {
     }
   })
 
-  it('renders identical 4-corner VyoraCurtainChrome on initial VyoraLoader boot', () => {
+  it('renders minimal luxury VyoraLoader with bare counter and single brand mark', () => {
     render(<VyoraLoader force />)
 
     expect(screen.getByText('Vyora')).toBeInTheDocument()
-    expect(screen.getByText('90D Revenue Engine')).toBeInTheDocument()
-    expect(screen.getByText('Signed Net Revenue Forecasts')).toBeInTheDocument()
-    expect(screen.getByText('Customer Spend Intelligence')).toBeInTheDocument()
-    expect(screen.getByText('Loading forecast modules')).toBeInTheDocument()
-    expect(screen.getByText('%')).toBeInTheDocument()
+    expect(screen.getByText('00')).toBeInTheDocument()
+    expect(screen.queryByText('90D Revenue Engine')).not.toBeInTheDocument()
+    expect(screen.queryByText('Loading forecast modules')).not.toBeInTheDocument()
   })
 
-  it('stays unmounted on initial load so VyoraLoader owns first reveal, then reveals identical split-mode chrome on scene change', () => {
+  it('stays unmounted on initial load so VyoraLoader owns first reveal, then reveals minimal veil chrome on scene change', () => {
     const scrollSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 
     const { container, rerender } = render(
@@ -85,7 +83,7 @@ describe('SceneTransitionCurtain, VyoraLoader & Dropdown polish', () => {
         <SceneTransitionCurtain scene="landing" pathname="/" />
       </MemoryRouter>,
     )
-    expect(screen.queryByText('Customer Spend Intelligence')).not.toBeInTheDocument()
+    expect(screen.queryByText('Opening authentication')).not.toBeInTheDocument()
 
     rerender(
       <MemoryRouter initialEntries={['/login']}>
@@ -94,10 +92,9 @@ describe('SceneTransitionCurtain, VyoraLoader & Dropdown polish', () => {
     )
     expect(scrollSpy).toHaveBeenCalled()
     expect(screen.getByText('Vyora')).toBeInTheDocument()
-    expect(screen.getByText('90D Revenue Engine')).toBeInTheDocument()
-    expect(screen.getByText('Customer Spend Intelligence')).toBeInTheDocument()
     expect(screen.getByText('Opening authentication')).toBeInTheDocument()
-    expect(container.querySelectorAll('.h-1\\/2')).toHaveLength(2)
+    expect(screen.queryByText('90D Revenue Engine')).not.toBeInTheDocument()
+    expect(container.querySelectorAll('.h-1\\/2')).toHaveLength(0)
 
     scrollSpy.mockRestore()
   })
@@ -113,12 +110,12 @@ describe('SceneTransitionCurtain, VyoraLoader & Dropdown polish', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByText('Customer Spend Intelligence')).toBeInTheDocument()
+      expect(screen.getByText('Vyora')).toBeInTheDocument()
       expect(screen.getByText('Opening authentication')).toBeInTheDocument()
     })
   })
 
-  it('omits header chapter pill & signed-in Upload CSV card and renders Profile & Security as a pill box', () => {
+  it('renders floating minimal LandingNav with single architectural Menu drawer and no 3-card stack clutter', () => {
     const { container } = render(
       <LazyMotion features={domAnimation}>
         <ThemeProvider>
@@ -133,14 +130,23 @@ describe('SceneTransitionCurtain, VyoraLoader & Dropdown polish', () => {
 
     const header = container.querySelector('header')!
     expect(header.textContent).not.toContain('01 / 05')
+    // Top-bar Open Workspace pill stays hidden until scrolled past the hero section
+    expect(screen.queryByRole('link', { name: 'Open Workspace' })).not.toBeInTheDocument()
 
     const trigger = screen.getByRole('button', { name: 'Open navigation menu' })
     fireEvent.click(trigger)
 
+    expect(screen.getByRole('link', { name: /Methodology/i })).toHaveAttribute('href', '#why-vyora')
+    expect(screen.getByRole('link', { name: /How It Works/i })).toHaveAttribute('href', '#workflow')
+    expect(screen.getByRole('link', { name: /Sandbox/i })).toHaveAttribute('href', '#sandbox')
+    expect(screen.getByRole('link', { name: /FAQ/i })).toHaveAttribute('href', '#retention')
+    expect(screen.getByRole('link', { name: /Profile & Settings/i })).toHaveAttribute(
+      'href',
+      '/app/profile',
+    )
+    expect(screen.getByRole('link', { name: /Profile & Settings/i })).toHaveClass('rounded-full')
+    expect(screen.getByRole('link', { name: 'Open Workspace' })).toHaveClass('sm:hidden')
     expect(screen.queryByText('Upload Orders CSV')).not.toBeInTheDocument()
-    const profilePill = screen.getByRole('link', { name: /Profile & Security/i })
-    expect(profilePill.className).toContain('rounded-full')
-    expect(profilePill.className).toContain('border')
   })
 
   it('uses primary-light surface highlights instead of washed-out accent fills on DropdownMenuItem', () => {

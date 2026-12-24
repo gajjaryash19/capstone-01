@@ -81,7 +81,7 @@ export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProp
               onClick={() => setTheme(option.value)}
               onKeyDown={(event) => handleSegmentKeyDown(event, index)}
               className={cn(
-                'relative inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-[color,transform] duration-150 active:scale-[0.96] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                'relative inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-[color,transform] duration-150 active:scale-[0.96] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                 isSelected
                   ? 'text-foreground'
                   : 'text-foreground-muted hover-fine:hover:text-foreground',

@@ -57,7 +57,7 @@ function describeAuditEvent(event: AuditLogItem): {
         title: `Deleted ${targetName}`,
         badge: 'Deleted',
         variant: 'warning',
-        detail: 'Dataset and scoped analytics removed',
+        detail: 'File and its customer scores removed',
       }
     default:
       return {
@@ -86,13 +86,25 @@ export function WorkspaceActivityCard() {
           <CardTitle>Activity Log</CardTitle>
         </div>
         <CardDescription>
-          Recent audit trail of CSV uploads, dataset setting changes, and deletions in your
-          workspace.
+          Recent list of file uploads, setting updates, and deletions in your workspace.
         </CardDescription>
       </CardHeader>
       <CardContent>
         {auditQuery.isPending ? (
           <p className="text-xs text-muted-foreground">Loading activity log…</p>
+        ) : auditQuery.isError ? (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-xs text-destructive"
+          >
+            <span>
+              Could not load activity log:{' '}
+              {auditQuery.error instanceof Error ? auditQuery.error.message : 'Unexpected error.'}
+            </span>
+            <Button variant="outline" size="sm" onClick={() => void auditQuery.refetch()}>
+              Retry
+            </Button>
+          </div>
         ) : events.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             No workspace activity recorded yet. Uploads, edits, and deletions will appear here.
@@ -111,13 +123,11 @@ export function WorkspaceActivityCard() {
                       <Badge variant={meta.variant}>{meta.badge}</Badge>
                       <span className="font-medium text-foreground truncate">{meta.title}</span>
                     </div>
-                    {meta.detail && (
-                      <p className="text-[11px] text-foreground-muted">{meta.detail}</p>
-                    )}
+                    {meta.detail && <p className="text-xs text-foreground-muted">{meta.detail}</p>}
                   </div>
                   <time
                     dateTime={event.createdAt}
-                    className="font-mono text-[11px] text-foreground-subtle shrink-0 tabular-nums"
+                    className="font-mono text-xs text-foreground-subtle shrink-0 tabular-nums"
                   >
                     {formatDate(event.createdAt)}
                   </time>
@@ -164,9 +174,9 @@ export function WorkspaceDangerZoneCard() {
           <CardTitle className="text-destructive">Delete Account Data</CardTitle>
         </div>
         <CardDescription>
-          Permanently remove your entire workspace, uploaded datasets, customer metrics, saved
-          column mappings, upload jobs, and activity log in one go. The shared demo dataset stays
-          read-only. Your Supabase sign-in account remains active.
+          Permanently delete all your uploaded files, customer numbers, saved column choices, upload
+          history, and activity log. The shared sample dataset stays untouched. Your sign-in account
+          stays active.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -301,8 +311,7 @@ export function WorkspaceTeamSharingCard() {
           <CardTitle>Team Sharing</CardTitle>
         </div>
         <CardDescription>
-          Invite store teammates to collaborate on this workspace with editor or read-only viewer
-          permissions.
+          Invite teammates to view your dashboard or help edit store files.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

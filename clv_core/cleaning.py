@@ -336,8 +336,7 @@ def clean_csv_transactions(
     clean["is_cancellation"] = (
         clean["invoice"].str.upper().str.startswith("C") | (clean["line_revenue"] < 0)
     )
-    sales_customers = set(clean.loc[~clean["is_cancellation"], "customer_id"].unique())
-    if not sales_customers:
+    if not bool((~clean["is_cancellation"]).any()):
         clean["is_cancellation"] = False
 
     notes = {
@@ -405,12 +404,11 @@ def _detect_currency_mix(
             }
 
     if raw_amt_col and raw_amt_col in df_raw.columns:
-        sample_series = df_raw[raw_amt_col].dropna().astype(str)
-        joined = "\n".join(sample_series.tolist())
+        sample_series = df_raw[raw_amt_col].dropna().astype(str).head(5000)
         found_symbols = [
             f"{sym} ({code})"
             for sym, code in _CURRENCY_SYMBOLS.items()
-            if sym in joined
+            if sample_series.str.contains(sym, regex=False).any()
         ]
         if len(found_symbols) > 1:
             return {
@@ -512,7 +510,7 @@ def validate_csv_transactions(
         if date_readable_rate < 0.80
         else ("warn" if date_readable_rate < 0.98 or ambiguous_slash_dates else "pass")
     )
-    for raw_val, parsed_val in list(zip(df_raw[date_col], work["invoice_date"]))[:5]:
+    for raw_val, parsed_val in zip(df_raw[date_col].iloc[:5], work["invoice_date"].iloc[:5]):
         date_samples.append(
             {
                 "raw": None if pd.isna(raw_val) else str(raw_val),
@@ -555,7 +553,7 @@ def validate_csv_transactions(
         else ("warn" if amt_readable_rate < 0.98 or decimal_comma_suspected else "pass")
     )
     if raw_amt_col:
-        for raw_val, parsed_val in list(zip(df_raw[raw_amt_col], work["line_revenue"]))[:5]:
+        for raw_val, parsed_val in zip(df_raw[raw_amt_col].iloc[:5], work["line_revenue"].iloc[:5]):
             amount_samples.append(
                 {
                     "raw": None if pd.isna(raw_val) else str(raw_val),

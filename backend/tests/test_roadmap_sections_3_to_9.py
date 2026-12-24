@@ -1,7 +1,6 @@
 """Unit and contract tests for Roadmap Sections 3, 4, 5, 6, and 9 features."""
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 

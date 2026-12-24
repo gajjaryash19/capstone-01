@@ -17,10 +17,13 @@ ml/
 │   ├── modeling.py                  # Baselines, RF, GBR, TwoStep, rolling eval, gains/lift & sensitivity
 │   ├── handoff.py                   # JSON handoff emitters matching docs/data/output_contract.md
 │   ├── rerun_local.py               # End-to-end local runner + export verifier
+│   ├── experiment.py                # Matched holdout model comparison helper
+│   ├── intake.py                    # Private dataset intake & reconciliation CLI
+│   ├── retrain.py                   # Scheduled/manual local retrain pipeline
 │   └── validate_second_dataset.py   # Synthetic EU B2B EUR cross-business validation
 ├── data/
 │   ├── README.md                    # UCI Online Retail II download & licensing instructions
-│   └── exports/                     # Small committed baseline CSV/JSON exports (~4.0 MB)
+│   └── exports/                     # Small committed baseline CSV/JSON exports (5.45 MB)
 └── tests/                           # Leakage, cutoff, zero-spend, cleaning & rerun tests
 ```
 

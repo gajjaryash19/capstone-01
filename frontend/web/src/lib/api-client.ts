@@ -76,7 +76,7 @@ export interface ApiRequestOptions extends RequestInit {
 let refreshTokenPromise: Promise<string | null> | null = null
 
 function isAbortError(error: unknown): boolean {
-  return error instanceof DOMException || (error instanceof Error && error.name === 'AbortError')
+  return (error instanceof DOMException || error instanceof Error) && error.name === 'AbortError'
 }
 
 async function getAccessToken(): Promise<string | null> {
@@ -126,7 +126,11 @@ export async function apiClient<T>(endpoint: string, options: ApiRequestOptions 
   const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`
 
   const timeoutController = new AbortController()
-  const timeoutId = globalThis.setTimeout(() => timeoutController.abort(), timeoutMs)
+  let timedOut = false
+  const timeoutId = globalThis.setTimeout(() => {
+    timedOut = true
+    timeoutController.abort()
+  }, timeoutMs)
 
   const callerSignal = fetchOptions.signal
   const onCallerAbort = () => timeoutController.abort()
@@ -187,7 +191,7 @@ export async function apiClient<T>(endpoint: string, options: ApiRequestOptions 
     }
     return JSON.parse(rawText) as T
   } catch (error) {
-    if (isAbortError(error)) {
+    if (isAbortError(error) && timedOut) {
       throw new ApiError('Request timed out while waiting for the backend API.', 408, 'TIMEOUT')
     }
     throw error

@@ -10,10 +10,10 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
     <div
       ref={ref}
       className={cn(
-        'rounded-xl border border-border/90 bg-card text-foreground shadow-xs',
-        'transition-colors duration-150 ease-[cubic-bezier(0.16,1,0.3,1)]',
+        'rounded-2xl border border-border/85 bg-card text-foreground shadow-xs',
+        'transition-[border-color,background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]',
         interactive &&
-          'hover:border-border-strong hover:bg-card-hover active:scale-[0.995] cursor-pointer',
+          'hover-fine:hover:border-border-strong hover-fine:hover:bg-card-hover active:scale-[0.995] cursor-pointer',
         className,
       )}
       {...props}
@@ -36,7 +36,7 @@ export const CardTitle = React.forwardRef<
   <h3
     ref={ref}
     className={cn(
-      'font-sans text-sm sm:text-[15px] font-semibold leading-tight tracking-[-0.015em] text-foreground',
+      'font-sans text-sm sm:text-base font-semibold leading-tight tracking-[-0.015em] text-foreground',
       className,
     )}
     {...props}

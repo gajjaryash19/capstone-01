@@ -1,5 +1,6 @@
 import { Eye, EyeOff } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
+import { FieldValidTick } from '@/components/ui/FieldValidTick'
 import { cn } from '@/lib/utils'
 
 interface PasswordInputProps {
@@ -11,6 +12,7 @@ interface PasswordInputProps {
   onToggleShowPassword: () => void
   placeholder: string
   autoComplete: 'current-password' | 'new-password'
+  isValid?: boolean
   className?: string
 }
 
@@ -23,6 +25,7 @@ export function PasswordInput({
   onToggleShowPassword,
   placeholder,
   autoComplete,
+  isValid = false,
   className,
 }: PasswordInputProps) {
   return (
@@ -38,10 +41,12 @@ export function PasswordInput({
         spellCheck={false}
         required
         className={cn(
-          'h-12 pr-11 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors',
+          'h-12 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors',
+          isValid ? 'pr-18' : 'pr-11',
           className,
         )}
       />
+      <FieldValidTick visible={isValid} className="right-11" />
       <button
         type="button"
         onClick={onToggleShowPassword}

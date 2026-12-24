@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { m, useReducedMotion } from 'motion/react'
 import {
   CheckCircle2,
   AlertCircle,
@@ -15,31 +16,32 @@ import { Card } from '@/components/ui/Card'
 import { KnownLimitationsLink } from '@/components/feedback/KnownLimitationsLink'
 import { formatDate, formatNumber } from '@/lib/formatters'
 import { prefetchRoute } from '@/lib/router/prefetch'
+import { DURATION, EASINGS } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 import { UploadQualityBreakdown } from './UploadQualityBreakdown'
 
 const STAGE_LABELS: Record<string, string> = {
-  queued: 'Queued for background processing…',
-  validating: 'Checking CSV schema, dates, and currency consistency…',
-  cleaning: 'Cleaning rows & filtering invalid orders…',
-  features: 'Building leakage-free RFM customer features…',
-  training: 'Tuning & training 90-day revenue models…',
-  evaluating: 'Computing holdout metrics, lift, & prediction intervals…',
-  saving: 'Saving model artifact & customer snapshots…',
-  modeling: 'Building RFM features & training 90-day model…',
-  scoring: 'Assigning customer segments & risk tiers…',
-  persisting: 'Saving results to PostgreSQL…',
+  queued: 'Waiting to start…',
+  validating: 'Checking file columns, dates, and currency…',
+  cleaning: 'Cleaning rows and skipping broken orders…',
+  features: 'Summarizing each customer’s order history…',
+  training: 'Building your 90-day sales forecast…',
+  evaluating: 'Testing forecast accuracy on past months…',
+  saving: 'Saving results to your account…',
+  modeling: 'Building your 90-day sales forecast…',
+  scoring: 'Sorting customers into groups and risk levels…',
+  persisting: 'Saving results to your account…',
   completed: 'Analysis complete',
   cancelled: 'Upload cancelled',
   failed: 'Analysis failed',
 }
 
 const PIPELINE_STAGES = [
-  { id: 'validating', label: '01 Validating' },
+  { id: 'validating', label: '01 Checking' },
   { id: 'cleaning', label: '02 Cleaning' },
-  { id: 'features', label: '03 Features' },
-  { id: 'training', label: '04 Training' },
-  { id: 'evaluating', label: '05 Evaluating' },
+  { id: 'features', label: '03 History' },
+  { id: 'training', label: '04 Forecasting' },
+  { id: 'evaluating', label: '05 Testing' },
   { id: 'saving', label: '06 Saving' },
 ] as const
 
@@ -52,6 +54,7 @@ export function UploadJobStatusCard({
   onCancel?: (jobId: string) => void
   onRetry?: (jobId: string) => void
 }) {
+  const shouldReduceMotion = useReducedMotion()
   const normalizedStage =
     job.stage === 'modeling'
       ? 'training'
@@ -88,9 +91,15 @@ export function UploadJobStatusCard({
             <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden="true" />
           )}
           <div>
-            <h2 className="text-sm font-medium text-foreground">
+            <m.h2
+              key={job.stage}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: shouldReduceMotion ? 0 : DURATION.fast, ease: EASINGS.out }}
+              className="text-sm font-medium text-foreground"
+            >
               {STAGE_LABELS[job.stage] ?? job.stage}
-            </h2>
+            </m.h2>
             <p className="text-xs text-foreground-muted">
               Job {job.jobId.slice(0, 8)} · {job.filename}
             </p>
@@ -137,17 +146,17 @@ export function UploadJobStatusCard({
         <div className="h-1.5 w-full rounded-full bg-surface-hover overflow-hidden">
           <div
             className={cn(
-              'h-full rounded-full transition-[width] duration-220 ease-[cubic-bezier(0.23,1,0.32,1)]',
+              'h-full w-full origin-left rounded-full transition-transform duration-220 ease-[cubic-bezier(0.23,1,0.32,1)]',
               isTerminalFail
                 ? 'bg-destructive'
                 : job.status === 'completed'
                   ? 'bg-success'
                   : 'bg-accent',
             )}
-            style={{ width: `${progressPct}%` }}
+            style={{ transform: `scaleX(${progressPct / 100})` }}
           />
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 font-mono text-[10px]">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 font-mono text-xs">
           {PIPELINE_STAGES.map((stage, idx) => {
             const isDone = job.status === 'completed' || (stageIdx > idx && !isTerminalFail)
             const isCurrent = stageIdx === idx && job.status !== 'completed'
@@ -185,9 +194,9 @@ export function UploadJobStatusCard({
         >
           <div className="flex items-center gap-2 font-medium text-foreground">
             <AlertTriangle className="h-4 w-4 text-warning shrink-0" aria-hidden="true" />
-            <span>Store Habit Shift Detected Since Previous Upload</span>
+            <span>Big Change Since Your Last Upload</span>
           </div>
-          <ul className="space-y-1 text-[11px] text-foreground-muted list-disc pl-5">
+          <ul className="space-y-1 text-xs text-foreground-muted list-disc pl-5">
             {job.driftSummary.alerts.map((alert) => (
               <li key={alert.metric}>{alert.message}</li>
             ))}
@@ -199,7 +208,7 @@ export function UploadJobStatusCard({
         <div className="space-y-4">
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs pt-2 border-t border-border/60">
             <div>
-              <dt className="text-foreground-subtle">Clean Rows</dt>
+              <dt className="text-foreground-subtle">Rows Kept</dt>
               <dd className="mt-1 font-mono text-sm text-foreground">
                 {formatNumber(job.cleanRows)} / {formatNumber(job.rawRows)}
               </dd>
@@ -211,13 +220,13 @@ export function UploadJobStatusCard({
               </dd>
             </div>
             <div>
-              <dt className="text-foreground-subtle">Snapshot Cutoff</dt>
+              <dt className="text-foreground-subtle">Data Ends On</dt>
               <dd className="mt-1 font-mono text-sm text-foreground">
                 {formatDate(job.cutoffDate)}
               </dd>
             </div>
             <div>
-              <dt className="text-foreground-subtle">Modeling Mode</dt>
+              <dt className="text-foreground-subtle">Method</dt>
               <dd className="mt-1 font-mono text-sm text-foreground">
                 {job.evaluationMode ?? '—'}
               </dd>

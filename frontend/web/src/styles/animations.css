@@ -8,8 +8,6 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-out-expo: var(--ease-out);
-  --ease-in-out-editorial: var(--ease-in-out);
 }
 
 @keyframes scaleIn {
@@ -114,27 +112,6 @@
   animation: vyoraRouteSweep 1.6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
 }
 
-.vyora-collapse {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    grid-template-rows 180ms var(--ease-out),
-    opacity 160ms var(--ease-out),
-    visibility 0s linear 180ms;
-}
-
-.vyora-collapse[data-open='true'] {
-  grid-template-rows: 1fr;
-  opacity: 1;
-  visibility: visible;
-  transition:
-    grid-template-rows 180ms var(--ease-out),
-    opacity 180ms var(--ease-out),
-    visibility 0s linear 0s;
-}
-
 .vyora-collapse-inner {
   min-height: 0;
   overflow: hidden;
@@ -156,10 +133,6 @@
     opacity: 1 !important;
     transform: none !important;
   }
-
-  .vyora-collapse {
-    transition-delay: 0s !important;
-  }
 }
 
 html[data-reduced-motion='true']::view-transition-old(root),
@@ -180,8 +153,4 @@ html[data-reduced-motion='true'] .animate-route-sweep {
   animation: none !important;
   opacity: 1 !important;
   transform: none !important;
-}
-
-html[data-reduced-motion='true'] .vyora-collapse {
-  transition-delay: 0s !important;
 }

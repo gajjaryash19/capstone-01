@@ -225,10 +225,6 @@ class PipelineImporter:
         # 3. Perform atomic database ingestion inside a transaction
         report = ImportReport(status="in_progress")
         try:
-            date_min = min(
-                (r.last_purchase_date for r in validated_metrics if r.last_purchase_date),
-                default=None,
-            )
             dataset_display_name = (
                 "UCI Online Retail Demo"
                 if (self.owner_id == SYSTEM_OWNER_ID and self.dataset_id == DEFAULT_DATASET_ID)
@@ -245,7 +241,6 @@ class PipelineImporter:
                 date_max=model_run_meta.cutoff_date,
                 dataset_status=model_run_meta.status,
             )
-            _ = date_min
 
             # Step A: Prefetch & bulk upsert Customers and CustomerMetrics
             existing_customers = {

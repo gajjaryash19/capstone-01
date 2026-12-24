@@ -58,5 +58,3 @@ Report JSON contains split metrics for the forest, Ridge, BG/NBD with Gamma-Gamm
 A direct comparison requires an earlier frozen forecast with an identical start date, population, currency and historical inputs. For example, append exactly 90 newly observed days after an earlier forecast. A correction to earlier history invalidates this comparison. Improvement percentages are calculated only for positive previous MAE and RMSE. Review absolute changes in rank, bias and R² separately. Investigate persistent validation-to-test deterioration, refund groups and new windows before recommending any model. A single window cannot establish generalization.
 
 For trained runs, candidate.joblib follows the backend model bundle structure. The CLI verifies predictions after reloading its own freshly produced file. Never load untrusted artifacts. The forecast.csv file supplies future matched comparisons. No command changes the published UCI exports, imports records to the backend or deploys a candidate.
-
-See the [week 200607 assessment](week_200607_assessment.md) for a quarantined example.

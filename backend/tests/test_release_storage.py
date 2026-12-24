@@ -75,8 +75,11 @@ def test_rollback_retains_bundle_and_no_success_audit(backend_db, tmp_path, monk
 
 
 @pytest.mark.integration
-def test_workspace_delete_is_scoped_repeatable_and_invalidates_cache(backend_db, tmp_path):
+def test_workspace_delete_is_scoped_repeatable_and_invalidates_cache(
+    backend_db, tmp_path, monkeypatch
+):
     client, sessions = backend_db
+    monkeypatch.setattr(storage.settings, "model_artifacts_dir", str(tmp_path))
     try:
         with sessions() as db:
             for owner in (OWNER, "other"):

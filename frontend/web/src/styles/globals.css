@@ -13,7 +13,6 @@
 
 html {
   font-optical-sizing: auto;
-  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   caret-color: var(--accent);
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
@@ -203,17 +202,19 @@ html:not([data-theme='light']) .bg-card {
 h1 {
   font-family: var(--font-display);
   letter-spacing: -0.04em;
-  font-weight: 600;
+  font-weight: 400;
+  font-synthesis-weight: none;
 }
 
 h2,
 h3 {
   font-family: var(--font-display);
   letter-spacing: -0.025em;
-  font-weight: 600;
+  font-weight: 400;
+  font-synthesis-weight: none;
 }
 
-/* Dashboard / Workspace enforces crisp technical sans-serif (no display serifs/Bricolage) */
+/* Dashboard / Workspace enforces crisp technical sans-serif (no display face) */
 [data-workspace='true'] {
   --font-display: var(--font-sans);
 }
@@ -223,6 +224,7 @@ h3 {
 [data-workspace='true'] h3 {
   font-family: var(--font-sans);
   letter-spacing: -0.02em;
+  font-weight: 600;
 }
 
 @layer base {

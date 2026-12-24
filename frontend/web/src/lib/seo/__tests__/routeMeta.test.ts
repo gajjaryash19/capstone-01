@@ -9,7 +9,7 @@ describe('route metadata and titles', () => {
 
   it('assigns descriptive titles, descriptions, and robots directives per route', () => {
     expect(resolveRouteMeta('/')).toMatchObject({
-      title: 'Vyora — 90-Day Customer Revenue Forecasting',
+      title: 'Vyora',
       robots: 'index, follow',
     })
     expect(resolveRouteMeta('/login')).toMatchObject({

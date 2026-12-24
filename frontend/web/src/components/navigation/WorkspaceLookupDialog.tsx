@@ -24,49 +24,49 @@ const WORKSPACE_ROUTES: RouteShortcut[] = [
   {
     id: 'r-overview',
     label: 'Overview',
-    description: '90-day portfolio forecast and KPIs',
+    description: '90-day sales forecast and key numbers',
     to: '/app',
     prefetchKey: 'overview',
   },
   {
     id: 'r-customers',
     label: 'Customers',
-    description: 'Search and filter individual customer accounts',
+    description: 'Search and filter your customers',
     to: '/app/customers',
     prefetchKey: 'customers',
   },
   {
     id: 'r-predictions',
     label: 'Predictions',
-    description: 'Compare forecasted vs historical spend',
+    description: 'Expected 90-day sales vs. past spend',
     to: '/app/predictions',
     prefetchKey: 'predictions',
   },
   {
     id: 'r-segments',
     label: 'Segments',
-    description: 'Rule-based buyer tiers and churn risk',
+    description: 'Customer groups and risk levels (rule-based)',
     to: '/app/segments',
     prefetchKey: 'segments',
   },
   {
     id: 'r-evaluation',
     label: 'Model Evaluation',
-    description: 'Past-order accuracy tests and error metrics (MAE / RMSE)',
+    description: 'How accurate forecasts were on past orders',
     to: '/app/evaluation',
     prefetchKey: 'evaluation',
   },
   {
     id: 'r-insights',
     label: 'Insights',
-    description: 'Prioritized customer retention signals',
+    description: 'Customers who need attention first',
     to: '/app/insights',
     prefetchKey: 'insights',
   },
   {
     id: 'r-upload',
     label: 'Upload CSV',
-    description: 'Import new order files and retrain pipeline',
+    description: 'Add a new order file to update forecasts',
     to: '/app/upload',
     prefetchKey: 'upload',
   },
@@ -268,6 +268,15 @@ function WorkspaceLookupPanel({
           <input
             ref={inputRef}
             type="search"
+            role="combobox"
+            aria-expanded={options.length > 0}
+            aria-controls="workspace-lookup-listbox"
+            aria-activedescendant={
+              safeActiveIdx >= 0 && options[safeActiveIdx]
+                ? `lookup-opt-${options[safeActiveIdx].id}`
+                : undefined
+            }
+            aria-autocomplete="list"
             name="workspace-lookup"
             autoComplete="off"
             spellCheck={false}
@@ -276,7 +285,7 @@ function WorkspaceLookupPanel({
               setQuery(e.target.value)
               setActiveIdx(0)
             }}
-            placeholder="Find a customer by name or ID, or jump to a view…"
+            placeholder="Find a customer by name or ID, or jump to a page…"
             aria-label="Search routes or customer accounts"
             className="w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground outline-none"
           />
@@ -291,17 +300,18 @@ function WorkspaceLookupPanel({
         </div>
 
         <div
+          id="workspace-lookup-listbox"
           role="listbox"
           aria-label="Lookup results"
           className="max-h-[52vh] overflow-y-auto overscroll-contain p-2"
         >
           {customersQuery.isFetching && options.length === 0 ? (
             <div className="py-8 text-center text-xs text-muted-foreground">
-              Searching customer accounts…
+              Searching customers…
             </div>
           ) : options.length === 0 ? (
             <div className="py-8 text-center text-xs text-muted-foreground">
-              No matching buyers or workspace views.
+              No matching customers or pages.
             </div>
           ) : (
             <div className="space-y-0.5">
@@ -310,6 +320,7 @@ function WorkspaceLookupPanel({
                 return (
                   <button
                     key={opt.id}
+                    id={`lookup-opt-${opt.id}`}
                     type="button"
                     role="option"
                     aria-selected={isSelected}
@@ -337,7 +348,7 @@ function WorkspaceLookupPanel({
                         <div className="text-xs font-medium text-foreground truncate">
                           {opt.title}
                         </div>
-                        <div className="font-mono text-[11px] text-foreground-subtle truncate">
+                        <div className="text-xs text-foreground-subtle truncate">
                           {opt.subtitle}
                         </div>
                       </div>
@@ -364,7 +375,7 @@ function WorkspaceLookupPanel({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-border bg-surface/65 px-4 py-2 font-mono text-[11px] text-foreground-subtle">
+        <div className="flex items-center justify-between border-t border-border bg-surface/65 px-4 py-2 text-xs text-foreground-subtle">
           <span>↑↓ Navigate · Enter Open</span>
           <span>Esc Close</span>
         </div>

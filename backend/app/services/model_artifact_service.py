@@ -44,23 +44,31 @@ def save_model_artifact(
         staged = Path(temp.name)
     try:
         joblib.dump(bundle, staged, compress=3)
-        raw_bytes = staged.read_bytes()
+        size_bytes = staged.stat().st_size
+        with staged.open("rb") as fh:
+            digest = hashlib.file_digest(fh, "sha256").hexdigest()
         staged.replace(target_path)
     finally:
         staged.unlink(missing_ok=True)
     return {
         "artifact_path": str(target_path.as_posix()),
-        "artifact_hash": hashlib.sha256(raw_bytes).hexdigest(),
-        "artifact_size_bytes": len(raw_bytes),
+        "artifact_hash": digest,
+        "artifact_size_bytes": size_bytes,
     }
 
 
-def delete_model_artifact(artifact_path: Optional[str]) -> None:
-    """Best-effort removal of a persisted model file when deleting datasets/workspaces."""
+def delete_model_artifact(
+    artifact_path: Optional[str],
+    artifacts_root: Optional[Path] = None,
+) -> None:
+    """Best-effort removal of a persisted model file inside the configured artifacts root."""
     if not artifact_path:
         return
     try:
-        path = Path(artifact_path)
+        root = Path(artifacts_root or settings.model_artifacts_dir).resolve()
+        path = Path(artifact_path).resolve()
+        if not path.is_relative_to(root):
+            return
         if path.is_file():
             path.unlink()
     except OSError:

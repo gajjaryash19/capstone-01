@@ -6,7 +6,7 @@ export interface DisplayPeriodProps {
 }
 
 /**
- * Optical geometric circular full stop for `Bricolage Grotesque` display headlines.
+ * Optical geometric circular full stop for display headlines.
  * Replaces the typeface's boxy squircle period glyph with an analytically anti-aliased
  * SVG circle locked cleanly to the baseline and stroke weight.
  */

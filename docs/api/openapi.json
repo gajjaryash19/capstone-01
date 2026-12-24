@@ -3,7 +3,7 @@
   "info": {
     "title": "CLV Customer Intelligence API",
     "description": "API for customer lifetime value prediction and customer analytics",
-    "version": "0.1.0"
+    "version": "1.0.0"
   },
   "paths": {
     "/api/v1/health": {

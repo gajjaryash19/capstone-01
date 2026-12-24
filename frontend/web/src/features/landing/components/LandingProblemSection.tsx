@@ -1,611 +1,342 @@
 import { useRef, useState } from 'react'
-import { ArrowDown } from 'lucide-react'
-import { gsap, DrawSVGPlugin } from '@/lib/motion/gsap'
-import { useGsapAnimation, revealClipHeading } from '@/lib/motion/useGsapAnimation'
-import { prefersReducedMotion } from '@/lib/motion/device'
+import { m, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
-import { useSmoothScroll } from '@/lib/motion/useSmoothScroll'
+import { EASINGS } from '@/styles/motion'
+import { cn } from '@/lib/utils'
+import { DepthBand } from './DepthBand'
 
-interface CubicSegment {
-  p0: [number, number]
-  p1: [number, number]
-  p2: [number, number]
-  p3: [number, number]
+type RankingView = 'gross' | 'forecast'
+
+interface BuyerCase {
+  id: string
+  role: string
+  profile: string
+  grossValue: number
+  grossLabel: string
+  returnsLabel: string
+  hasReturns: boolean
+  recency: string
+  forecastValue: number
+  forecastLabel: string
+  grossRank: number
+  forecastRank: number
+  note: string
+  isSteady: boolean
 }
 
-const OUTLIER_SEGMENTS: CubicSegment[] = [
-  { p0: [12, 96], p1: [60, 88], p2: [108, 16], p3: [150, 22] },
-  { p0: [150, 22], p1: [192, 28], p2: [224, 72], p3: [260, 80] },
-  { p0: [260, 80], p1: [340, 92], p2: [424, 98], p3: [508, 100] },
-]
-
-const STEADY_SEGMENTS: CubicSegment[] = [
-  { p0: [12, 100], p1: [96, 88], p2: [178, 72], p3: [260, 56] },
-  { p0: [260, 56], p1: [344, 40], p2: [426, 24], p3: [508, 14] },
-]
-
-const OUTLIER_PATH_D =
-  'M 12 96 C 60 88, 108 16, 150 22 C 192 28, 224 72, 260 80 C 340 92, 424 98, 508 100'
-const OUTLIER_AREA_D = `${OUTLIER_PATH_D} L 508 108 L 12 108 Z`
-const STEADY_PATH_D = 'M 12 100 C 96 88, 178 72, 260 56 C 344 40, 426 24, 508 14'
-const STEADY_AREA_D = `${STEADY_PATH_D} L 508 108 L 12 108 Z`
-
-function evaluateCubic(a: number, b: number, c: number, d: number, t: number): number {
-  const mt = 1 - t
-  return mt * mt * mt * a + 3 * mt * mt * t * b + 3 * mt * t * t * c + t * t * t * d
-}
-
-function sampleTrajectoryY(segments: CubicSegment[], xTarget: number): number {
-  const seg =
-    segments.find((item) => xTarget >= item.p0[0] && xTarget <= item.p3[0]) ??
-    segments[segments.length - 1]
-  let low = 0
-  let high = 1
-  for (let i = 0; i < 8; i += 1) {
-    const mid = (low + high) / 2
-    const midX = evaluateCubic(seg.p0[0], seg.p1[0], seg.p2[0], seg.p3[0], mid)
-    if (midX < xTarget) low = mid
-    else high = mid
-  }
-  return evaluateCubic(seg.p0[1], seg.p1[1], seg.p2[1], seg.p3[1], (low + high) / 2)
-}
-
-interface ComparisonAccount {
-  tag: string
-  name: string
-  pattern: string
-  grossOrders: string
-  returnsNet: string
-  lastOrderAge: string
-  naiveRank: string
-  vyoraForecast: string
-  interpretation: string
-  highlight?: boolean
-}
-
-const COMPARISON_ACCOUNTS: ComparisonAccount[] = [
+const BUYERS: BuyerCase[] = [
   {
-    tag: 'One-off Peak',
-    name: 'High-Return Outlier Account',
-    pattern: 'Single large seasonal order followed by credits and silence',
-    grossOrders: '£3,420.00',
-    returnsNet: '-£940.00',
-    lastOrderAge: '118d ago',
-    naiveRank: 'Ranked #1 by gross revenue',
-    vyoraForecast: '£140.00',
-    interpretation: 'Cooling demand',
+    id: 'spike',
+    role: 'Seasonal bulk buyer',
+    profile: 'One large invoice · heavy returns',
+    grossValue: 3420,
+    grossLabel: '£3,420',
+    returnsLabel: '−£940',
+    hasReturns: true,
+    recency: '118d ago',
+    forecastValue: 140,
+    forecastLabel: '£140',
+    grossRank: 1,
+    forecastRank: 2,
+    note: 'A single peak order pushes this account to the top of raw revenue tables, masking heavy refunds and four months of silence.',
+    isSteady: false,
   },
   {
-    tag: 'Steady Cadence',
-    name: 'Consistent Repeat Account',
-    pattern: 'Orders every 24 days with zero credit reversals',
-    grossOrders: '£2,180.00',
-    returnsNet: '£0.00',
-    lastOrderAge: '8d ago',
-    naiveRank: 'Ranked #2 by gross revenue',
-    vyoraForecast: '£695.00',
-    interpretation: 'Strongest 90d expectation',
-    highlight: true,
+    id: 'steady',
+    role: 'Core repeat buyer',
+    profile: '24-day cadence · zero returns',
+    grossValue: 2180,
+    grossLabel: '£2,180',
+    returnsLabel: '£0',
+    hasReturns: false,
+    recency: '8d ago',
+    forecastValue: 695,
+    forecastLabel: '£695',
+    grossRank: 2,
+    forecastRank: 1,
+    note: 'Looks smaller in historical totals, yet returns every three to four weeks without a single refund — carrying next quarter.',
+    isSteady: true,
   },
 ]
 
+const MAX_GROSS = 3420
+const MAX_FORECAST = 760
+
+const TIMELINE_ZONES = [
+  {
+    label: 'Order history',
+    detail: 'All invoices and negative return lines strictly before the cutoff date.',
+    span: 'lg:col-span-5',
+  },
+  {
+    label: 'Cutoff boundary',
+    detail: 'Sealed split point. Zero future rows touch feature building.',
+    span: 'lg:col-span-2',
+  },
+  {
+    label: 'Next 90 days',
+    detail: 'Held-out order window used to measure real forecast error.',
+    span: 'lg:col-span-5',
+  },
+] as const
+
+/**
+ * Chapter 1 — The Split Ledger.
+ * Contrasts gross revenue rankings against 90-day signed forecasts using a live
+ * interactive rank switch and scroll-linked cutoff horizon physics via Motion v14.
+ */
 export function LandingProblemSection() {
-  const sectionRef = useRef<HTMLElement>(null)
-  const headingRef = useRef<HTMLHeadingElement>(null)
-  const leftColRef = useRef<HTMLDivElement>(null)
-  const ledgerRef = useRef<HTMLDivElement>(null)
-  const progressBarRef = useRef<HTMLSpanElement>(null)
-  const cardOutlierRef = useRef<HTMLDivElement>(null)
-  const cardSteadyRef = useRef<HTMLDivElement>(null)
-  const highlightRuleRef = useRef<HTMLSpanElement>(null)
-  const curveOutlierRef = useRef<SVGPathElement>(null)
-  const curveSteadyRef = useRef<SVGPathElement>(null)
-  const phaseLabelRef = useRef<HTMLSpanElement>(null)
-  const [scrubX, setScrubX] = useState<number | null>(null)
-  const { scrollTo } = useSmoothScroll()
+  const timelineRef = useRef<HTMLDivElement>(null)
+  const [view, setView] = useState<RankingView>('forecast')
+  const shouldReduceMotion = Boolean(useReducedMotion())
 
-  useGsapAnimation(
-    () => {
-      if (!sectionRef.current || prefersReducedMotion()) return
+  const { scrollYProgress: timelineProgress } = useScroll({
+    target: timelineRef,
+    offset: ['start 88%', 'center 52%'],
+  })
 
-      if (headingRef.current) {
-        revealClipHeading(headingRef.current, {
-          duration: 0.78,
-          scrollTrigger: {
-            trigger: headingRef.current,
-            start: 'top 86%',
-            once: true,
-          },
-        })
-      }
+  const horizonScaleX = useTransform(timelineProgress, [0, 1], [shouldReduceMotion ? 1 : 0.08, 1])
+  const markerX = useTransform(timelineProgress, [0, 1], ['0%', '100%'])
 
-      const mm = gsap.matchMedia()
-
-      // Signature 1->2 Aperture Unfold as the sheet rises over the dot-grid Hero
-      mm.add('(min-width: 768px)', () => {
-        gsap.fromTo(
-          sectionRef.current,
-          { clipPath: 'inset(0% 2.4% 0% 2.4% round 32px)' },
-          {
-            clipPath: 'inset(0% 0% 0% 0% round 0px)',
-            ease: 'none',
-            clearProps: 'clipPath',
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top bottom',
-              end: 'top top',
-              scrub: true,
-            },
-          },
-        )
-      })
-
-      const setupComparisonTimeline = (isPinned: boolean) => {
-        if (
-          !cardOutlierRef.current ||
-          !cardSteadyRef.current ||
-          !curveOutlierRef.current ||
-          !curveSteadyRef.current
-        ) {
-          return
-        }
-
-        gsap.set(cardSteadyRef.current, { opacity: 0.72, y: 14, scale: 0.98 })
-        gsap.set(highlightRuleRef.current, { scaleX: 0 })
-        gsap.set(progressBarRef.current, { scaleX: 0 })
-
-        try {
-          DrawSVGPlugin.getLength(curveOutlierRef.current)
-          gsap.set([curveOutlierRef.current, curveSteadyRef.current], { drawSVG: '0%' })
-        } catch {
-          // Graceful fallback if SVG path length measurement isn't active
-        }
-
-        const tl = gsap.timeline({
-          scrollTrigger: isPinned
-            ? {
-                trigger: sectionRef.current,
-                start: 'top top',
-                end: '+=95%',
-                pin: true,
-                scrub: 0.65,
-                anticipatePin: 1,
-                onUpdate: (self) => {
-                  if (!phaseLabelRef.current) return
-                  if (self.progress < 0.3) {
-                    phaseLabelRef.current.textContent = '01 · Naive Gross Ranking'
-                  } else if (self.progress < 0.72) {
-                    phaseLabelRef.current.textContent = '02 · Strip Returns & Recency'
-                  } else {
-                    phaseLabelRef.current.textContent = '03 · 90-Day Forward Shift'
-                  }
-                },
-              }
-            : {
-                trigger: ledgerRef.current ?? sectionRef.current,
-                start: 'top 78%',
-                end: 'bottom 45%',
-                scrub: 0.65,
-                onUpdate: (self) => {
-                  if (!phaseLabelRef.current) return
-                  if (self.progress < 0.3) {
-                    phaseLabelRef.current.textContent = '01 · Naive Gross Ranking'
-                  } else if (self.progress < 0.72) {
-                    phaseLabelRef.current.textContent = '02 · Strip Returns & Recency'
-                  } else {
-                    phaseLabelRef.current.textContent = '03 · 90-Day Forward Shift'
-                  }
-                },
-              },
-        })
-
-        tl.to(progressBarRef.current, { scaleX: 1, ease: 'none', duration: 1 }, 0)
-        tl.to(curveOutlierRef.current, { drawSVG: '100%', duration: 0.45, ease: 'none' }, 0.12)
-        tl.to(curveSteadyRef.current, { drawSVG: '100%', duration: 0.45, ease: 'none' }, 0.24)
-        tl.to(cardOutlierRef.current, { opacity: 0.64, scale: 0.985, duration: 0.35 }, 0.32)
-        tl.to(
-          cardSteadyRef.current,
-          { opacity: 1, y: 0, scale: 1, duration: 0.42, ease: 'vyoraEditorial' },
-          0.32,
-        )
-        tl.to(highlightRuleRef.current, { scaleX: 1, duration: 0.35, ease: 'vyoraExpo' }, 0.42)
-
-        const steadyForecast = cardSteadyRef.current.querySelector('[data-forecast-val]')
-        const outlierForecast = cardOutlierRef.current.querySelector('[data-forecast-val]')
-        if (steadyForecast && outlierForecast) {
-          tl.to(
-            outlierForecast,
-            {
-              scrambleText: { text: '£140.00', chars: '0123456789£.', revealDelay: 0.1 },
-              duration: 0.35,
-            },
-            0.52,
-          )
-          tl.to(
-            steadyForecast,
-            {
-              scrambleText: { text: '£695.00', chars: '0123456789£.', revealDelay: 0.1 },
-              duration: 0.35,
-            },
-            0.56,
-          )
-        }
-      }
-
-      // Signature 2: Desktop Pinned Forensic Scrub only when tall enough not to clip cards
-      mm.add('(min-width: 1024px) and (min-height: 760px)', () => setupComparisonTimeline(true))
-      mm.add('(min-width: 1024px) and (max-height: 759px)', () => setupComparisonTimeline(false))
-
-      // Compact Mobile/Tablet clean scroll entrance without trapping pins
-      mm.add('(max-width: 1023px)', () => {
-        const cards = [leftColRef.current, ledgerRef.current].filter(Boolean)
-        gsap.fromTo(
-          cards,
-          { opacity: 0, y: 20 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.6,
-            stagger: 0.1,
-            ease: 'vyoraExpo',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top 80%',
-              once: true,
-            },
-          },
-        )
-      })
-    },
-    { scope: sectionRef },
-  )
+  const orderedBuyers =
+    view === 'gross'
+      ? [...BUYERS].sort((a, b) => a.grossRank - b.grossRank)
+      : [...BUYERS].sort((a, b) => a.forecastRank - b.forecastRank)
 
   return (
-    <section
+    <DepthBand
       id="why-vyora"
-      ref={sectionRef}
-      aria-label="Why historical spend totals mislead"
-      className="relative z-10 -mt-6 scroll-mt-24 rounded-t-[28px] sm:rounded-t-[36px] border-t border-border bg-surface text-foreground pt-20 pb-24 sm:pt-28 sm:pb-32 shadow-[0_-18px_48px_rgba(0,0,0,0.28)]"
+      ariaLabel="Why past sales totals mislead"
+      zClass="z-10"
+      surfaceClass="bg-surface"
     >
-      <div className="mx-auto max-w-340 px-5 sm:px-8 lg:px-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
-          {/* Left Explanation */}
-          <div ref={leftColRef} className="lg:col-span-5 space-y-6">
-            <div className="font-mono text-xs uppercase tracking-[0.14em] text-foreground-subtle">
-              01 · Why Historical Totals Mislead
-            </div>
-
-            <h2
-              ref={headingRef}
-              className="font-display text-[clamp(2.1rem,4.1vw,3.75rem)] font-semibold tracking-[-0.04em] leading-[1.04] text-balance"
-            >
-              Last quarter&apos;s biggest invoice isn&apos;t tomorrow&apos;s safest{' '}
+      <div className="mx-auto max-w-350 px-6 sm:px-10 lg:px-14 space-y-20 sm:space-y-24">
+        {/* Asymmetric Editorial Heading + Rank Lens Control */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-end">
+          <div className="lg:col-span-8 space-y-6">
+            <h2 className="font-display text-[clamp(2.25rem,4.8vw,4.5rem)] tracking-[-0.042em] leading-[1.01] text-balance">
+              Past sales don&apos;t tell you who buys{' '}
               <span className="whitespace-nowrap">
-                revenue
+                next
                 <DisplayPeriod />
               </span>
             </h2>
-
-            <p className="text-base leading-[1.7] text-foreground-muted text-pretty">
-              Basic revenue reports add up historical sales and stop there. They rank dormant buyers
-              or high-return accounts ahead of reliable repeat purchasers who are actively
-              compounding value.
+            <p className="max-w-xl text-base sm:text-lg leading-[1.65] text-foreground-muted text-pretty">
+              Raw revenue tables reward seasonal spikes and hide returns. Flip the lens below to see
+              how ranking by net 90-day expectation reverses the order.
             </p>
+          </div>
 
-            <p className="text-sm leading-[1.68] text-foreground-subtle text-pretty">
-              Vyora separates recency, repeat cadence, and signed net spend before forecasting the
-              next 90 days—never inventing speculative multi-year profit where margin cost is
-              unknown.
-            </p>
-
-            <div className="pt-2">
+          <div className="lg:col-span-4 flex lg:justify-end">
+            <div
+              role="group"
+              aria-label="Switch buyer ranking metric"
+              className="relative grid grid-cols-2 items-center rounded-full border border-border-strong bg-background p-1"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-foreground transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]',
+                  view === 'forecast' ? 'translate-x-full' : 'translate-x-0',
+                )}
+              />
               <button
                 type="button"
-                onClick={() => scrollTo('#workflow', { offset: -36 })}
-                className="group inline-flex h-10 items-center gap-2 rounded-full border border-border-strong bg-surface-elevated px-4 text-xs font-medium text-foreground transition-[transform,border-color,background-color] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:border-accent/60 hover-fine:hover:bg-surface-hover active:scale-[0.97] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => setView('gross')}
+                aria-pressed={view === 'gross'}
+                className={cn(
+                  'relative z-10 rounded-full px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  view === 'gross'
+                    ? 'text-background'
+                    : 'text-foreground-muted hover-fine:hover:text-foreground',
+                )}
               >
-                <span>See how Vyora models this</span>
-                <ArrowDown
-                  className="h-3.5 w-3.5 text-foreground-muted transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-y-0.5"
-                  aria-hidden="true"
-                />
+                Past totals
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('forecast')}
+                aria-pressed={view === 'forecast'}
+                className={cn(
+                  'relative z-10 rounded-full px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  view === 'forecast'
+                    ? 'text-background'
+                    : 'text-foreground-muted hover-fine:hover:text-foreground',
+                )}
+              >
+                Next 90 days
               </button>
             </div>
           </div>
+        </div>
 
-          {/* Right Pinned-Scrubbed Comparison Ledger + Vector Trajectory */}
-          <div ref={ledgerRef} className="lg:col-span-7">
-            <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-border-strong bg-background p-5 sm:p-7 space-y-5 shadow-sm">
-              {/* Scroll-driven top hairline progress */}
-              <span
-                ref={progressBarRef}
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-0.5 origin-left bg-accent/80"
-              />
+        {/* Open Horizontal Split Ledger (zero nested boxes) */}
+        <div className="border-t border-b border-border divide-y divide-border">
+          {orderedBuyers.map((buyer) => {
+            const rank = view === 'gross' ? buyer.grossRank : buyer.forecastRank
+            const isHighlighted = view === 'forecast' ? buyer.isSteady : !buyer.isSteady
+            const grossRatio = buyer.grossValue / MAX_GROSS
+            const forecastRatio = buyer.forecastValue / MAX_FORECAST
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
-                <div className="space-y-0.5">
-                  <div className="font-mono text-xs font-medium text-foreground">
-                    Example Account Comparison
-                  </div>
-                  <div className="text-xs text-foreground-subtle">
-                    Scroll to step through how cutoff recency &amp; returns flip forward ranking
+            return (
+              <m.article
+                key={buyer.id}
+                data-cursor-label={view === 'forecast' ? '90d view' : 'Gross view'}
+                initial={false}
+                animate={{ opacity: isHighlighted ? 1 : 0.78 }}
+                transition={{
+                  duration: shouldReduceMotion ? 0 : 0.35,
+                  ease: EASINGS.out,
+                }}
+                className="group relative py-10 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center transition-colors duration-200"
+              >
+                {/* Rank & Buyer Identity */}
+                <div className="lg:col-span-4 flex items-baseline gap-6 sm:gap-8">
+                  <span
+                    className={cn(
+                      'font-display text-4xl sm:text-5xl tracking-[-0.04em] leading-none tabular-nums transition-colors duration-300',
+                      isHighlighted ? 'text-accent' : 'text-foreground-subtle',
+                    )}
+                  >
+                    0{rank}
+                  </span>
+                  <div className="space-y-1.5 min-w-0">
+                    <h3 className="font-display text-xl sm:text-2xl tracking-[-0.025em] text-foreground">
+                      {buyer.role}
+                    </h3>
+                    <p className="text-xs text-foreground-subtle">{buyer.profile}</p>
+                    <p className="pt-2 text-sm leading-relaxed text-foreground-muted max-w-xs">
+                      {buyer.note}
+                    </p>
                   </div>
                 </div>
-                <span
-                  ref={phaseLabelRef}
-                  className="rounded-full border border-border bg-surface-elevated px-3 py-1 font-mono text-[11px] text-accent"
-                >
-                  Signed Net Scope
-                </span>
-              </div>
 
-              {/* DrawSVG 90-Day Trajectory Curves with pointer scrubber */}
-              {(() => {
-                const activeX = scrubX ?? null
-                const dayOffset =
-                  activeX === null ? null : Math.round(((activeX - 12) / 496) * 180 - 90)
-                const outlierY =
-                  activeX === null ? null : sampleTrajectoryY(OUTLIER_SEGMENTS, activeX)
-                const steadyY =
-                  activeX === null ? null : sampleTrajectoryY(STEADY_SEGMENTS, activeX)
-                const outlierIndex =
-                  outlierY === null ? null : Math.max(0, Math.round(((108 - outlierY) / 96) * 100))
-                const steadyIndex =
-                  steadyY === null ? null : Math.max(0, Math.round(((108 - steadyY) / 96) * 100))
-                const dayLabel =
-                  dayOffset === null
-                    ? null
-                    : dayOffset === 0
-                      ? 'Cutoff T0'
-                      : dayOffset < 0
-                        ? `T0${dayOffset}d`
-                        : `T0+${dayOffset}d`
-
-                return (
-                  <div
-                    className="rounded-xl border border-border bg-surface px-4 py-3.5 cursor-crosshair select-none"
-                    onPointerMove={(e) => {
-                      const rect = e.currentTarget.getBoundingClientRect()
-                      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))
-                      setScrubX(12 + ratio * 496)
-                    }}
-                    onPointerLeave={() => setScrubX(null)}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-foreground-subtle mb-2 tabular-nums">
-                      {dayLabel ? (
-                        <>
-                          <span className="text-foreground font-medium">{dayLabel}</span>
-                          <div className="flex items-center gap-3">
-                            <span>Outlier idx: {outlierIndex}</span>
-                            <span className="text-accent font-medium">
-                              Steady idx: {steadyIndex}
-                            </span>
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <span>Pre-Cutoff History</span>
-                          <span>Cutoff T0 Split</span>
-                          <span>Next 90d Trajectory</span>
-                        </>
-                      )}
+                {/* Proportional Dual Signal Bars */}
+                <div className="lg:col-span-5 space-y-5">
+                  <div className="space-y-2">
+                    <div className="flex items-baseline justify-between gap-4 text-xs">
+                      <span className="text-foreground-subtle">Past gross revenue</span>
+                      <span className="font-mono tabular-nums text-foreground">
+                        {buyer.grossLabel}
+                      </span>
                     </div>
-
-                    <svg
-                      viewBox="0 0 520 128"
-                      className="w-full h-32 overflow-visible"
-                      aria-hidden="true"
-                    >
-                      {/* Subtle horizontal grid hairlines */}
-                      <line
-                        x1="12"
-                        y1="30"
-                        x2="508"
-                        y2="30"
-                        className="stroke-border"
-                        strokeWidth="1"
-                        strokeOpacity="0.45"
+                    <div className="h-2 w-full bg-background/80 overflow-hidden">
+                      <m.div
+                        initial={false}
+                        animate={{
+                          scaleX: grossRatio,
+                          opacity: view === 'gross' ? 1 : 0.35,
+                        }}
+                        transition={{
+                          duration: shouldReduceMotion ? 0 : 0.55,
+                          ease: EASINGS.out,
+                        }}
+                        className="h-full w-full origin-left bg-foreground will-change-transform"
                       />
-                      <line
-                        x1="12"
-                        y1="69"
-                        x2="508"
-                        y2="69"
-                        className="stroke-border"
-                        strokeWidth="1"
-                        strokeOpacity="0.45"
-                      />
-                      <line
-                        x1="12"
-                        y1="108"
-                        x2="508"
-                        y2="108"
-                        className="stroke-border-strong"
-                        strokeWidth="1"
-                      />
-
-                      {/* Subtle area fills underneath trajectory paths */}
-                      <path d={OUTLIER_AREA_D} className="fill-foreground-subtle/6" stroke="none" />
-                      <path d={STEADY_AREA_D} className="fill-accent/10" stroke="none" />
-
-                      {/* Vertical T0 cutoff split line */}
-                      <line
-                        x1="260"
-                        y1="8"
-                        x2="260"
-                        y2="108"
-                        className="stroke-border-strong"
-                        strokeWidth="1"
-                        strokeDasharray="3 3"
-                      />
-
-                      {/* Outlier Spike flattening downward post-cutoff */}
-                      <path
-                        ref={curveOutlierRef}
-                        d={OUTLIER_PATH_D}
-                        fill="none"
-                        className="stroke-foreground-subtle/65"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                      />
-
-                      {/* Steady Compounding Buyer climbing steadily past cutoff */}
-                      <path
-                        ref={curveSteadyRef}
-                        d={STEADY_PATH_D}
-                        fill="none"
-                        className="stroke-accent"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                      />
-
-                      {/* Interactive hover scrubber line & trajectory points */}
-                      {activeX !== null && outlierY !== null && steadyY !== null && (
-                        <>
-                          <line
-                            x1={activeX}
-                            y1="8"
-                            x2={activeX}
-                            y2="108"
-                            className="stroke-foreground/35"
-                            strokeWidth="1"
-                          />
-                          <circle
-                            cx={activeX}
-                            cy={outlierY}
-                            r="3.5"
-                            className="fill-surface stroke-foreground-subtle"
-                            strokeWidth="2"
-                          />
-                          <circle
-                            cx={activeX}
-                            cy={steadyY}
-                            r="4"
-                            className="fill-accent stroke-surface"
-                            strokeWidth="2"
-                          />
-                        </>
-                      )}
-
-                      {/* Axis baseline ticks (-90d, T0, +90d) */}
-                      <text x="12" y="123" className="fill-foreground-subtle font-mono text-[10px]">
-                        -90d
-                      </text>
-                      <text
-                        x="260"
-                        y="123"
-                        textAnchor="middle"
-                        className="fill-foreground-muted font-mono text-[10px] font-medium"
-                      >
-                        T0
-                      </text>
-                      <text
-                        x="508"
-                        y="123"
-                        textAnchor="end"
-                        className="fill-foreground-subtle font-mono text-[10px]"
-                      >
-                        +90d
-                      </text>
-                    </svg>
+                    </div>
                   </div>
-                )
-              })()}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {COMPARISON_ACCOUNTS.map((acct) => (
-                  <div
-                    key={acct.name}
-                    ref={acct.highlight ? cardSteadyRef : cardOutlierRef}
-                    className={
-                      acct.highlight
-                        ? 'relative overflow-hidden rounded-2xl border border-accent/45 bg-surface-elevated p-5 space-y-5 transition-[border-color] duration-200 hover-fine:hover:border-accent/70'
-                        : 'rounded-2xl border border-border bg-surface p-5 space-y-5 transition-[border-color] duration-200 hover-fine:hover:border-border-strong'
-                    }
-                  >
-                    {acct.highlight && (
+                  <div className="space-y-2">
+                    <div className="flex items-baseline justify-between gap-4 text-xs">
+                      <span className="text-foreground-subtle">Expected next 90 days</span>
                       <span
-                        ref={highlightRuleRef}
-                        aria-hidden="true"
-                        className="absolute inset-x-0 top-0 h-0.5 origin-left bg-accent"
-                      />
-                    )}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={
-                            acct.highlight
-                              ? 'font-mono text-[11px] font-medium text-accent'
-                              : 'font-mono text-[11px] text-foreground-subtle'
-                          }
-                        >
-                          {acct.tag}
-                        </span>
-                        <span className="font-mono text-[11px] text-foreground-muted tabular-nums">
-                          {acct.lastOrderAge}
-                        </span>
-                      </div>
-                      <h3 className="font-display text-lg font-semibold tracking-tight text-foreground">
-                        {acct.name}
-                      </h3>
-                      <p className="text-xs leading-relaxed text-foreground-muted">
-                        {acct.pattern}
-                      </p>
-                    </div>
-
-                    <dl className="space-y-2.5 border-t border-border pt-4 font-mono text-xs tabular-nums">
-                      <div className="flex items-center justify-between">
-                        <dt className="text-foreground-subtle">Gross Orders</dt>
-                        <dd className="text-foreground">{acct.grossOrders}</dd>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <dt className="text-foreground-subtle">Credit Returns</dt>
-                        <dd
-                          className={
-                            acct.returnsNet.startsWith('-')
-                              ? 'text-warning'
-                              : 'text-foreground-muted'
-                          }
-                        >
-                          {acct.returnsNet}
-                        </dd>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <dt className="text-foreground-subtle">Naive Sort</dt>
-                        <dd className="text-foreground-muted">{acct.naiveRank}</dd>
-                      </div>
-                    </dl>
-
-                    <div className="flex items-baseline justify-between gap-3 border-t border-border pt-4">
-                      <div>
-                        <div className="font-mono text-[11px] text-foreground-subtle">
-                          Next 90d Forecast
-                        </div>
-                        <div className="text-xs text-foreground-muted mt-0.5">
-                          {acct.interpretation}
-                        </div>
-                      </div>
-                      <div
-                        data-forecast-val="true"
-                        className={
-                          acct.highlight
-                            ? 'font-mono text-xl font-semibold tabular-nums text-accent'
-                            : 'font-mono text-xl font-semibold tabular-nums text-foreground-muted'
-                        }
+                        className={cn(
+                          'font-mono tabular-nums',
+                          buyer.isSteady ? 'text-accent' : 'text-foreground-muted',
+                        )}
                       >
-                        {acct.vyoraForecast}
-                      </div>
+                        {buyer.forecastLabel}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full bg-background/80 overflow-hidden">
+                      <m.div
+                        initial={false}
+                        animate={{
+                          scaleX: forecastRatio,
+                          opacity: view === 'forecast' ? 1 : 0.4,
+                        }}
+                        transition={{
+                          duration: shouldReduceMotion ? 0 : 0.55,
+                          ease: EASINGS.out,
+                        }}
+                        className={cn(
+                          'h-full w-full origin-left will-change-transform',
+                          buyer.isSteady ? 'bg-accent' : 'bg-foreground-muted',
+                        )}
+                      />
                     </div>
                   </div>
-                ))}
-              </div>
+
+                  <dl className="flex flex-wrap items-center gap-x-8 gap-y-2 pt-1 text-xs tabular-nums">
+                    <div>
+                      <dt className="inline text-foreground-subtle mr-2">Returns</dt>
+                      <dd
+                        className={cn(
+                          'inline font-mono',
+                          buyer.hasReturns ? 'text-warning' : 'text-foreground-muted',
+                        )}
+                      >
+                        {buyer.returnsLabel}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="inline text-foreground-subtle mr-2">Last order</dt>
+                      <dd className="inline font-mono text-foreground-muted">{buyer.recency}</dd>
+                    </div>
+                  </dl>
+                </div>
+
+                {/* Monumental Active Readout */}
+                <div className="lg:col-span-3 lg:text-right space-y-1">
+                  <div className="text-xs text-foreground-subtle">
+                    {view === 'forecast' ? 'Next 90 days' : 'Historical gross'}
+                  </div>
+                  <div
+                    className={cn(
+                      'font-display text-[clamp(2.5rem,4.2vw,3.75rem)] tracking-[-0.045em] leading-none tabular-nums transition-colors duration-300',
+                      view === 'forecast' && buyer.isSteady ? 'text-accent' : 'text-foreground',
+                    )}
+                  >
+                    {view === 'forecast' ? buyer.forecastLabel : buyer.grossLabel}
+                  </div>
+                </div>
+              </m.article>
+            )
+          })}
+        </div>
+
+        {/* Scroll-Scrubbed Cutoff Horizon Beam */}
+        <div ref={timelineRef} className="space-y-6">
+          <div className="flex items-center justify-between gap-4 text-xs text-foreground-subtle">
+            <span>How Vyora separates past from future</span>
+            <span className="font-mono tabular-nums">t = cutoff</span>
+          </div>
+
+          <div className="relative pt-1">
+            <div className="relative h-px w-full bg-border-strong">
+              <m.div
+                style={{ scaleX: horizonScaleX }}
+                className="absolute inset-0 origin-left bg-accent will-change-transform"
+              />
+              <m.span
+                aria-hidden="true"
+                style={{ left: markerX }}
+                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-2.5 w-2.5 rotate-45 bg-accent will-change-transform"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 pt-6">
+              {TIMELINE_ZONES.map((zone) => (
+                <div key={zone.label} className={cn(zone.span, 'space-y-1.5')}>
+                  <div className="text-sm font-medium text-foreground">{zone.label}</div>
+                  <p className="text-sm leading-relaxed text-foreground-muted">{zone.detail}</p>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </div>
-    </section>
+    </DepthBand>
   )
 }
 

@@ -132,6 +132,10 @@ def test_failure_does_not_publish_partial_results(backend_db, tmp_path, monkeypa
         observed.append("saving")
         raise RuntimeError("controlled persistence failure")
 
+    monkeypatch.setattr(
+        "backend.app.services.model_artifact_service.settings.model_artifacts_dir",
+        str(tmp_path),
+    )
     monkeypatch.setattr(uploads, "train_and_predict_clv", train)
     monkeypatch.setattr(uploads, "save_model_artifact", save)
     if stage == "saving":

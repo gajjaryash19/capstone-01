@@ -4,6 +4,8 @@ import { ArrowRight, ArrowLeft } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
+import { FieldValidTick } from '@/components/ui/FieldValidTick'
+import { isValidEmail } from '@/lib/validation'
 import { Input } from '@/components/ui/Input'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { AuthErrorAlert, SupabaseSetupNotice } from '@/features/auth/components/AuthStatusBanners'
@@ -57,7 +59,7 @@ export function ForgotPasswordPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="font-display text-3xl sm:text-[2.15rem] font-semibold tracking-[-0.036em] leading-tight text-foreground">
+        <h1 className="font-display text-3xl sm:text-[2.15rem] tracking-[-0.04em] leading-tight text-foreground">
           Reset your{' '}
           <span className="whitespace-nowrap">
             password
@@ -77,18 +79,21 @@ export function ForgotPasswordPage() {
           <label htmlFor="reset-email" className="block text-xs font-medium text-foreground-muted">
             Account email
           </label>
-          <Input
-            id="reset-email"
-            name="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@company.com"
-            autoComplete="email"
-            spellCheck={false}
-            required
-            className="h-12 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
-          />
+          <div className="relative">
+            <Input
+              id="reset-email"
+              name="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@company.com"
+              autoComplete="email"
+              spellCheck={false}
+              required
+              className="h-12 pr-10 rounded-xl bg-surface/65 border-border-strong/65 focus:bg-surface focus:border-accent transition-colors"
+            />
+            <FieldValidTick visible={isValidEmail(email)} />
+          </div>
         </div>
 
         <Button
