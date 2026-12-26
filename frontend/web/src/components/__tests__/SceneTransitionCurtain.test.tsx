@@ -95,8 +95,123 @@ describe('SceneTransitionCurtain, VyoraLoader & Dropdown polish', () => {
     expect(screen.getByText('Opening authentication')).toBeInTheDocument()
     expect(screen.queryByText('90D Revenue Engine')).not.toBeInTheDocument()
     expect(container.querySelectorAll('.h-1\\/2')).toHaveLength(0)
+    expect(container.querySelector('[data-curtain-layer="scrim"]')).toBeInTheDocument()
+    expect(container.querySelector('[data-curtain-layer="stage"]')).toBeInTheDocument()
 
     scrollSpy.mockRestore()
+  })
+
+  it('transforms contentLayerRef with depth parallax during transition and restores inline styles cleanly', () => {
+    vi.useFakeTimers()
+    const scrollSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const contentEl = document.createElement('div')
+    const contentLayerRef = { current: contentEl }
+
+    try {
+      const { rerender, unmount } = render(
+        <MemoryRouter initialEntries={['/']}>
+          <SceneTransitionCurtain scene="landing" pathname="/" contentLayerRef={contentLayerRef} />
+        </MemoryRouter>,
+      )
+
+      rerender(
+        <MemoryRouter initialEntries={['/login']}>
+          <SceneTransitionCurtain
+            scene="auth"
+            pathname="/login"
+            contentLayerRef={contentLayerRef}
+          />
+        </MemoryRouter>,
+      )
+
+      expect(contentEl.style.willChange).toBe('transform, opacity')
+      expect(contentEl.style.transform).toContain('scale(1.018)')
+
+      act(() => {
+        vi.advanceTimersByTime(1200)
+      })
+
+      expect(contentEl.style.transform).toBe('')
+      expect(contentEl.style.transformOrigin).toBe('')
+      expect(contentEl.style.opacity).toBe('')
+      expect(contentEl.style.willChange).toBe('')
+
+      unmount()
+    } finally {
+      vi.useRealTimers()
+      scrollSpy.mockRestore()
+    }
+  })
+
+  it('skips fixed-ancestor transforms while scrolled and targets main flow nodes cleanly', () => {
+    vi.useFakeTimers()
+    const origScrollY = window.scrollY
+    Object.defineProperty(window, 'scrollY', { value: 640, configurable: true })
+    const contentEl = document.createElement('div')
+    const mainEl = document.createElement('main')
+    contentEl.appendChild(mainEl)
+    const contentLayerRef = { current: contentEl }
+    const ref = createRef<SceneTransitionCurtainHandle>()
+
+    try {
+      const { unmount } = render(
+        <MemoryRouter initialEntries={['/']}>
+          <SceneTransitionCurtain
+            ref={ref}
+            scene="landing"
+            pathname="/"
+            contentLayerRef={contentLayerRef}
+          />
+        </MemoryRouter>,
+      )
+
+      act(() => {
+        ref.current!.transitionTo('/login')
+      })
+
+      expect(contentEl.style.transform).toBe('')
+      expect(mainEl.style.willChange).toBe('transform, opacity')
+      expect(mainEl.style.transformOrigin).toContain('50% ')
+
+      unmount()
+      expect(mainEl.style.willChange).toBe('')
+      expect(mainEl.style.transformOrigin).toBe('')
+    } finally {
+      Object.defineProperty(window, 'scrollY', { value: origScrollY, configurable: true })
+      vi.useRealTimers()
+    }
+  })
+
+  it('restores contentLayerRef styles if a transition is unmounted mid-reveal', () => {
+    const scrollSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const contentEl = document.createElement('div')
+    const contentLayerRef = { current: contentEl }
+
+    try {
+      const { rerender, unmount } = render(
+        <MemoryRouter initialEntries={['/']}>
+          <SceneTransitionCurtain scene="landing" pathname="/" contentLayerRef={contentLayerRef} />
+        </MemoryRouter>,
+      )
+
+      rerender(
+        <MemoryRouter initialEntries={['/login']}>
+          <SceneTransitionCurtain
+            scene="auth"
+            pathname="/login"
+            contentLayerRef={contentLayerRef}
+          />
+        </MemoryRouter>,
+      )
+
+      expect(contentEl.style.willChange).toBe('transform, opacity')
+      unmount()
+      expect(contentEl.style.transform).toBe('')
+      expect(contentEl.style.opacity).toBe('')
+      expect(contentEl.style.willChange).toBe('')
+    } finally {
+      scrollSpy.mockRestore()
+    }
   })
 
   it('holds and transitions declaratively through SceneRedirect and SceneCurtainHold without snapping', async () => {

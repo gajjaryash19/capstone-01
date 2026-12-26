@@ -98,7 +98,7 @@ export function LandingView({ isRevealed = true, onHeroFieldReady }: LandingView
   }, [mountStage, isRevealed])
 
   return (
-    <div className="min-h-svh bg-background text-foreground antialiased selection:bg-accent selection:text-accent-foreground flex flex-col overflow-x-clip">
+    <div className="vyora-stage-grain min-h-svh bg-background text-foreground antialiased selection:bg-accent selection:text-accent-foreground flex flex-col overflow-x-clip">
       <a
         href="#landing-main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-60 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-primary-foreground focus:shadow-lg"

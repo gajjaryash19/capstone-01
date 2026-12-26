@@ -1,6 +1,5 @@
-import { useRef, useState } from 'react'
-import { m, useReducedMotion, useScroll, useTransform } from 'motion/react'
-import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { AnimatePresence, m, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { EASINGS } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 import { DepthBand } from './DepthBand'
@@ -87,6 +86,8 @@ const TIMELINE_ZONES = [
  */
 export function LandingProblemSection() {
   const timelineRef = useRef<HTMLDivElement>(null)
+  const rowRefs = useRef<Map<string, HTMLElement>>(new Map())
+  const prevTopsRef = useRef<Map<string, number>>(new Map())
   const [view, setView] = useState<RankingView>('forecast')
   const shouldReduceMotion = Boolean(useReducedMotion())
 
@@ -103,23 +104,54 @@ export function LandingProblemSection() {
       ? [...BUYERS].sort((a, b) => a.grossRank - b.grossRank)
       : [...BUYERS].sort((a, b) => a.forecastRank - b.forecastRank)
 
+  const switchView = (next: RankingView) => {
+    if (next === view) return
+    const nextTops = new Map<string, number>()
+    rowRefs.current.forEach((el, id) => {
+      nextTops.set(id, el.getBoundingClientRect().top)
+    })
+    prevTopsRef.current = nextTops
+    setView(next)
+  }
+
+  // Native compositor FLIP reorder (works cleanly with LazyMotion domAnimation — zero domMax bloat)
+  useLayoutEffect(() => {
+    const prevTops = prevTopsRef.current
+    if (prevTops.size === 0 || shouldReduceMotion) return
+    prevTopsRef.current = new Map()
+
+    rowRefs.current.forEach((el, id) => {
+      const prevTop = prevTops.get(id)
+      if (prevTop === undefined) return
+      const deltaY = prevTop - el.getBoundingClientRect().top
+      if (Math.abs(deltaY) < 1) return
+
+      if (typeof el.animate === 'function') {
+        el.animate(
+          [{ transform: `translate3d(0, ${deltaY}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
+          {
+            duration: 580,
+            easing: 'cubic-bezier(0.77, 0, 0.175, 1)',
+          },
+        )
+      }
+    })
+  }, [shouldReduceMotion, view])
+
   return (
     <DepthBand
       id="why-vyora"
       ariaLabel="Why past sales totals mislead"
       zClass="z-10"
       surfaceClass="bg-surface"
+      mode="folio"
     >
       <div className="mx-auto max-w-350 px-6 sm:px-10 lg:px-14 space-y-20 sm:space-y-24">
         {/* Asymmetric Editorial Heading + Rank Lens Control */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-end">
           <div className="lg:col-span-8 space-y-6">
             <h2 className="font-display text-[clamp(2.25rem,4.8vw,4.5rem)] tracking-[-0.042em] leading-[1.01] text-balance">
-              Past sales don&apos;t tell you who buys{' '}
-              <span className="whitespace-nowrap">
-                next
-                <DisplayPeriod />
-              </span>
+              Past sales don&apos;t tell you who buys next.
             </h2>
             <p className="max-w-xl text-base sm:text-lg leading-[1.65] text-foreground-muted text-pretty">
               Raw revenue tables reward seasonal spikes and hide returns. Flip the lens below to see
@@ -142,7 +174,7 @@ export function LandingProblemSection() {
               />
               <button
                 type="button"
-                onClick={() => setView('gross')}
+                onClick={() => switchView('gross')}
                 aria-pressed={view === 'gross'}
                 className={cn(
                   'relative z-10 rounded-full px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
@@ -155,7 +187,7 @@ export function LandingProblemSection() {
               </button>
               <button
                 type="button"
-                onClick={() => setView('forecast')}
+                onClick={() => switchView('forecast')}
                 aria-pressed={view === 'forecast'}
                 className={cn(
                   'relative z-10 rounded-full px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
@@ -181,27 +213,48 @@ export function LandingProblemSection() {
             return (
               <m.article
                 key={buyer.id}
+                ref={(el) => {
+                  if (el) {
+                    rowRefs.current.set(buyer.id, el)
+                  } else {
+                    rowRefs.current.delete(buyer.id)
+                  }
+                }}
                 data-cursor-label={view === 'forecast' ? '90d view' : 'Gross view'}
                 initial={false}
-                animate={{ opacity: isHighlighted ? 1 : 0.78 }}
+                animate={{ opacity: isHighlighted ? 1 : 0.7 }}
                 transition={{
-                  duration: shouldReduceMotion ? 0 : 0.35,
-                  ease: EASINGS.out,
+                  opacity: { duration: shouldReduceMotion ? 0 : 0.3, ease: EASINGS.out },
                 }}
-                className="group relative py-10 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center transition-colors duration-200"
+                className="group relative py-10 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center transition-colors duration-200 will-change-transform"
               >
                 {/* Rank & Buyer Identity */}
                 <div className="lg:col-span-4 flex items-baseline gap-6 sm:gap-8">
                   <span
                     className={cn(
                       'font-display text-4xl sm:text-5xl tracking-[-0.04em] leading-none tabular-nums transition-colors duration-300',
-                      isHighlighted ? 'text-accent' : 'text-foreground-subtle',
+                      isHighlighted && view === 'forecast'
+                        ? 'text-accent'
+                        : isHighlighted
+                          ? 'text-foreground'
+                          : 'text-foreground-subtle',
                     )}
                   >
-                    0{rank}
+                    <AnimatePresence mode="wait" initial={false}>
+                      <m.span
+                        key={rank}
+                        initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
+                        transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: EASINGS.out }}
+                        className="inline-block"
+                      >
+                        0{rank}
+                      </m.span>
+                    </AnimatePresence>
                   </span>
                   <div className="space-y-1.5 min-w-0">
-                    <h3 className="font-display text-xl sm:text-2xl tracking-[-0.025em] text-foreground">
+                    <h3 className="font-display text-xl sm:text-2xl tracking--0.025em text-foreground">
                       {buyer.role}
                     </h3>
                     <p className="text-xs text-foreground-subtle">{buyer.profile}</p>
@@ -316,7 +369,7 @@ export function LandingProblemSection() {
             <div className="relative h-px w-full bg-border-strong">
               <m.div
                 style={{ scaleX: horizonScaleX }}
-                className="absolute inset-0 origin-left bg-accent will-change-transform"
+                className="absolute inset-0 origin-left bg-foreground/65 will-change-transform"
               />
               <m.span
                 aria-hidden="true"

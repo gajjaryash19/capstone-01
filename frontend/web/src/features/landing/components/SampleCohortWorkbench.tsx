@@ -243,11 +243,12 @@ export function SampleCohortWorkbench() {
           aria-label="Cutoff day split"
           className="relative grid grid-cols-3 items-center rounded-full border border-border-strong bg-surface p-1 shrink-0"
         >
-          <span
-            aria-hidden="true"
-            style={{ transform: `translateX(${activeCutoffIndex * 100}%)` }}
-            className="pointer-events-none absolute inset-y-1 left-1 w-[calc(33.333333%-2.67px)] rounded-full bg-foreground transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]"
-          />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-1">
+            <span
+              style={{ transform: `translateX(${activeCutoffIndex * 100}%)` }}
+              className="block h-full w-1/3 rounded-full bg-foreground transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]"
+            />
+          </span>
           {CUTOFF_OPTIONS.map((day) => {
             const active = cutoffDay === day
             return (
@@ -270,9 +271,53 @@ export function SampleCohortWorkbench() {
         </div>
       </div>
 
-      {/* Filter Tabs + Monumental Count-Up Summary Strip */}
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-6 border-b border-border py-6">
-        <div className="flex flex-wrap items-center gap-6" role="group" aria-label="Cohort filter">
+      {/* Monumental Count-Up Summary Strip */}
+      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-5 border-b border-border py-7 tabular-nums">
+        <div className="space-y-1">
+          <dt className="text-xs text-foreground-subtle">Accounts</dt>
+          <dd className="font-display text-2xl sm:text-[1.85rem] tracking-[-0.03em] leading-none text-foreground">
+            <AnimatedMetricValue
+              value={aggregate.count}
+              formatter={formatWholeCount}
+              duration={0.36}
+            />
+          </dd>
+        </div>
+        <div className="space-y-1">
+          <dt className="text-xs text-foreground-subtle">Past Net</dt>
+          <dd className="font-display text-2xl sm:text-[1.85rem] tracking-[-0.03em] leading-none text-foreground">
+            <AnimatedMetricValue
+              value={aggregate.netPre}
+              formatter={formatCurrency}
+              duration={0.38}
+            />
+          </dd>
+        </div>
+        <div className="space-y-1">
+          <dt className="text-xs text-foreground-subtle">Returns</dt>
+          <dd className="font-display text-2xl sm:text-[1.85rem] tracking-[-0.03em] leading-none text-warning">
+            <AnimatedMetricValue
+              value={aggregate.returnsSum}
+              formatter={formatCurrency}
+              duration={0.38}
+            />
+          </dd>
+        </div>
+        <div className="space-y-1">
+          <dt className="text-xs text-foreground-subtle">Next 90d Actual</dt>
+          <dd className="font-display text-2xl sm:text-[1.85rem] tracking-[-0.03em] leading-none text-accent">
+            <AnimatedMetricValue
+              value={aggregate.post90}
+              formatter={formatCurrency}
+              duration={0.38}
+            />
+          </dd>
+        </div>
+      </dl>
+
+      {/* Unified Calm Secondary Control Rail (Filter + Sort) */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-border py-4">
+        <div className="flex flex-wrap items-center gap-5" role="group" aria-label="Cohort filter">
           {FILTER_OPTIONS.map((opt) => {
             const active = segment === opt.id
             return (
@@ -282,7 +327,7 @@ export function SampleCohortWorkbench() {
                 onClick={() => setSegment(opt.id)}
                 aria-pressed={active}
                 className={cn(
-                  'relative pb-1.5 text-sm transition-colors duration-200 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs',
+                  'relative py-1 text-xs font-medium transition-colors duration-200 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs',
                   active
                     ? 'text-foreground'
                     : 'text-foreground-muted hover-fine:hover:text-foreground',
@@ -292,7 +337,7 @@ export function SampleCohortWorkbench() {
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'absolute inset-x-0 bottom-0 h-px bg-accent origin-left transition-transform duration-250 ease-[cubic-bezier(0.23,1,0.32,1)]',
+                    'absolute inset-x-0 -bottom-px h-px bg-foreground origin-left transition-transform duration-250 ease-[cubic-bezier(0.23,1,0.32,1)]',
                     active ? 'scale-x-100' : 'scale-x-0',
                   )}
                 />
@@ -301,48 +346,32 @@ export function SampleCohortWorkbench() {
           })}
         </div>
 
-        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-3 tabular-nums">
-          <div className="space-y-0.5">
-            <dt className="text-xs text-foreground-subtle">Accounts</dt>
-            <dd className="font-display text-2xl tracking-[-0.03em] leading-none text-foreground">
-              <AnimatedMetricValue
-                value={aggregate.count}
-                formatter={formatWholeCount}
-                duration={0.36}
-              />
-            </dd>
-          </div>
-          <div className="space-y-0.5">
-            <dt className="text-xs text-foreground-subtle">Past Net</dt>
-            <dd className="font-display text-2xl tracking-[-0.03em] leading-none text-foreground">
-              <AnimatedMetricValue
-                value={aggregate.netPre}
-                formatter={formatCurrency}
-                duration={0.38}
-              />
-            </dd>
-          </div>
-          <div className="space-y-0.5">
-            <dt className="text-xs text-foreground-subtle">Returns</dt>
-            <dd className="font-display text-2xl tracking-[-0.03em] leading-none text-warning">
-              <AnimatedMetricValue
-                value={aggregate.returnsSum}
-                formatter={formatCurrency}
-                duration={0.38}
-              />
-            </dd>
-          </div>
-          <div className="space-y-0.5">
-            <dt className="text-xs text-foreground-subtle">Next 90d Actual</dt>
-            <dd className="font-display text-2xl tracking-[-0.03em] leading-none text-accent">
-              <AnimatedMetricValue
-                value={aggregate.post90}
-                formatter={formatCurrency}
-                duration={0.38}
-              />
-            </dd>
-          </div>
-        </dl>
+        <div
+          className="flex flex-wrap items-center gap-4"
+          role="group"
+          aria-label="Sort visible sample accounts"
+        >
+          <span className="text-xs text-foreground-subtle">Sort</span>
+          {SORT_OPTIONS.map((opt) => {
+            const active = sortBy === opt.id
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setSortBy(opt.id)}
+                aria-pressed={active}
+                className={cn(
+                  'text-xs font-medium transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs',
+                  active
+                    ? 'text-foreground underline underline-offset-4 decoration-border-strong'
+                    : 'text-foreground-muted hover-fine:hover:text-foreground',
+                )}
+              >
+                {opt.label}
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       {/* Hairline Table with Live Proportional Signal Bars */}
@@ -378,35 +407,14 @@ export function SampleCohortWorkbench() {
         </table>
       </div>
 
-      {/* Quiet Sort Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-border py-5">
+      {/* Quiet Count Footer */}
+      <div className="flex items-center justify-between gap-3 border-t border-border py-4">
         <p className="font-mono text-xs text-foreground-subtle tabular-nums">
           Top {visibleBuyers.length} of {filteredBuyers.length} buyers
         </p>
-        <div
-          className="flex flex-wrap items-center gap-5"
-          role="group"
-          aria-label="Sort visible sample accounts"
-        >
-          <span className="text-xs text-foreground-subtle">Sort by</span>
-          {SORT_OPTIONS.map((opt) => {
-            const active = sortBy === opt.id
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setSortBy(opt.id)}
-                aria-pressed={active}
-                className={cn(
-                  'text-xs font-medium transition-colors duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs',
-                  active ? 'text-accent' : 'text-foreground-muted hover-fine:hover:text-foreground',
-                )}
-              >
-                {opt.label}
-              </button>
-            )
-          })}
-        </div>
+        <p className="text-xs text-foreground-subtle hidden sm:block">
+          Select any row to inspect signed ledger breakdown
+        </p>
       </div>
     </div>
   )
@@ -434,7 +442,17 @@ function FragmentRow({
 
   return (
     <>
-      <tr className="transition-colors duration-150 hover-fine:hover:bg-surface/60">
+      <tr
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest('button')) return
+          onToggle()
+        }}
+        data-cursor-label="Inspect"
+        className={cn(
+          'cursor-pointer transition-colors duration-150 hover-fine:hover:bg-surface/65',
+          isExpanded && 'bg-surface/40',
+        )}
+      >
         <td className="py-4 pr-4 text-sm">
           <div className="text-foreground">{buyer.customerName}</div>
           <div className="font-mono text-xs text-foreground-subtle">
@@ -448,7 +466,7 @@ function FragmentRow({
           {buyer.recencyDays}d
         </td>
         <td className="py-4 px-3 text-right">
-          <div className="font-mono text-sm tabular-nums text-foreground">
+          <div className="font-mono text-sm tabular-nums text-foreground-muted">
             {formatCurrency(buyer.netPreSpend)}
           </div>
           <div className="mt-1.5 ml-auto h-0.5 w-24 bg-border overflow-hidden">
@@ -456,12 +474,12 @@ function FragmentRow({
               initial={false}
               animate={{ scaleX: preRatio }}
               transition={{ duration: reduced ? 0 : 0.42, ease: EASINGS.out }}
-              className="h-full w-full origin-right bg-foreground-muted will-change-transform"
+              className="h-full w-full origin-right bg-foreground/55 will-change-transform"
             />
           </div>
         </td>
         <td className="py-4 px-3 text-right">
-          <div className="font-mono text-sm tabular-nums text-accent">
+          <div className="font-mono text-sm tabular-nums text-foreground">
             {formatCurrency(buyer.post90dActual)}
           </div>
           <div className="mt-1.5 ml-auto h-0.5 w-24 bg-border overflow-hidden">
@@ -477,14 +495,13 @@ function FragmentRow({
           <button
             type="button"
             onClick={onToggle}
-            data-cursor-label="Inspect"
             aria-expanded={isExpanded}
             aria-label={
               isExpanded
                 ? `Collapse details for ${buyer.customerName}`
                 : `Inspect ${buyer.customerName}`
             }
-            className="inline-flex h-8 w-8 items-center justify-center text-foreground-muted transition-colors hover-fine:hover:text-foreground cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+            className="inline-flex h-9 w-9 items-center justify-center text-foreground-muted transition-colors hover-fine:hover:text-foreground cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
           >
             <ChevronDown
               className={cn(

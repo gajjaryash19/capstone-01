@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m, useInView, useReducedMotion, useScroll } from 'motion/react'
-import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
 import { EASINGS } from '@/styles/motion'
 import { cn } from '@/lib/utils'
 import { DepthBand } from './DepthBand'
@@ -107,55 +106,78 @@ function PrincipleSchematic({ activeId, reduced }: { activeId: string; reduced: 
 
   if (activeId === 'cutoff') {
     const pastPoints = [
-      { cx: 28, cy: 52, r: 4 },
-      { cx: 56, cy: 88, r: 5 },
-      { cx: 88, cy: 40, r: 3.5 },
-      { cx: 112, cy: 108, r: 5.5 },
-      { cx: 138, cy: 66, r: 4 },
+      { cx: 28, cy: 52, r: 3.5 },
+      { cx: 56, cy: 88, r: 4.5 },
+      { cx: 88, cy: 40, r: 3 },
+      { cx: 112, cy: 108, r: 5 },
+      { cx: 138, cy: 66, r: 3.5 },
     ]
     const futurePoints = [
-      { cx: 204, cy: 48, r: 4 },
-      { cx: 236, cy: 96, r: 5 },
-      { cx: 268, cy: 62, r: 3.5 },
-      { cx: 294, cy: 112, r: 4.5 },
+      { cx: 204, cy: 48, r: 3.5 },
+      { cx: 236, cy: 96, r: 4.5 },
+      { cx: 268, cy: 62, r: 3 },
+      { cx: 294, cy: 112, r: 4 },
     ]
+    const ticks = [28, 68, 108, 148, 208, 248, 288]
     return (
       <div className="space-y-4 py-2">
         <div className="flex items-center justify-between text-xs text-foreground-subtle">
           <span>Visible history</span>
-          <span className="text-accent font-mono">cutoff</span>
+          <span className="text-accent font-mono tabular-nums">t = cutoff</span>
           <span>Sealed holdout</span>
         </div>
-        <svg viewBox="0 0 320 150" className="w-full h-auto" aria-hidden="true">
+        <svg viewBox="0 0 320 156" className="w-full h-auto" aria-hidden="true">
           <rect
-            x="170"
-            y="8"
-            width="142"
-            height="134"
+            x="168"
+            y="10"
+            width="144"
+            height="116"
             fill="currentColor"
-            className="text-foreground/[0.04]"
+            className="text-foreground/[0.035]"
           />
           <line
             x1="16"
             y1="126"
-            x2="304"
+            x2="312"
             y2="126"
             stroke="currentColor"
             className="text-border-strong"
-            strokeWidth="1"
+            strokeWidth="0.75"
           />
-          {pastPoints.map((pt, i) => (
-            <m.circle
-              key={`p-${i}`}
-              cx={pt.cx}
-              cy={pt.cy}
-              r={pt.r}
-              fill="currentColor"
-              className="text-foreground"
-              initial={reduced ? false : { opacity: 0, scale: 0.6 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: reduced ? 0 : 0.32, delay: i * 0.04, ease }}
+          {ticks.map((x) => (
+            <line
+              key={x}
+              x1={x}
+              y1="126"
+              x2={x}
+              y2="132"
+              stroke="currentColor"
+              className="text-border-strong"
+              strokeWidth="0.75"
             />
+          ))}
+          {pastPoints.map((pt, i) => (
+            <g key={`p-${i}`}>
+              <line
+                x1={pt.cx}
+                y1={pt.cy}
+                x2={pt.cx}
+                y2="126"
+                stroke="currentColor"
+                strokeWidth="0.5"
+                className="text-border-strong/70"
+              />
+              <m.circle
+                cx={pt.cx}
+                cy={pt.cy}
+                r={pt.r}
+                fill="currentColor"
+                className="text-foreground"
+                initial={reduced ? false : { opacity: 0, scale: 0.6 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: reduced ? 0 : 0.32, delay: i * 0.04, ease }}
+              />
+            </g>
           ))}
           {futurePoints.map((pt, i) => (
             <m.circle
@@ -165,11 +187,11 @@ function PrincipleSchematic({ activeId, reduced }: { activeId: string; reduced: 
               r={pt.r}
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.25"
+              strokeWidth="1.15"
               strokeDasharray="2 2"
               className="text-foreground-subtle"
               initial={reduced ? false : { opacity: 0 }}
-              animate={{ opacity: 0.7 }}
+              animate={{ opacity: 0.72 }}
               transition={{ duration: reduced ? 0 : 0.32, delay: 0.2 + i * 0.04, ease }}
             />
           ))}
@@ -177,14 +199,44 @@ function PrincipleSchematic({ activeId, reduced }: { activeId: string; reduced: 
             x1="168"
             y1="8"
             x2="168"
-            y2="142"
+            y2="138"
             stroke="currentColor"
             className="text-accent"
-            strokeWidth="1.5"
+            strokeWidth="1.25"
             initial={reduced ? false : { pathLength: 0 }}
             animate={{ pathLength: 1 }}
             transition={{ duration: reduced ? 0 : 0.55, ease }}
           />
+          <text
+            x="24"
+            y="148"
+            fill="currentColor"
+            fontSize="9"
+            fontFamily="var(--font-mono)"
+            className="text-foreground-subtle"
+          >
+            d − 360
+          </text>
+          <text
+            x="160"
+            y="148"
+            fill="currentColor"
+            fontSize="9"
+            fontFamily="var(--font-mono)"
+            className="text-accent"
+          >
+            d 0
+          </text>
+          <text
+            x="266"
+            y="148"
+            fill="currentColor"
+            fontSize="9"
+            fontFamily="var(--font-mono)"
+            className="text-foreground-subtle"
+          >
+            d + 90
+          </text>
         </svg>
       </div>
     )
@@ -192,15 +244,15 @@ function PrincipleSchematic({ activeId, reduced }: { activeId: string; reduced: 
 
   if (activeId === 'benchmarks') {
     const rulers = [
-      { label: 'Last 90d rule', value: 0.92, tone: 'bg-foreground-subtle' },
-      { label: 'Daily rate rule', value: 0.74, tone: 'bg-foreground-muted' },
-      { label: 'Trained model', value: 0.54, tone: 'bg-accent' },
+      { label: 'Last 90d rule', metric: 'Baseline A', value: 0.92, tone: 'bg-foreground-subtle' },
+      { label: 'Daily rate rule', metric: 'Baseline B', value: 0.74, tone: 'bg-foreground-muted' },
+      { label: 'Trained model', metric: 'Lower error', value: 0.54, tone: 'bg-accent' },
     ]
     return (
       <div className="space-y-6 py-4">
         <div className="flex items-center justify-between text-xs text-foreground-subtle border-b border-border pb-3">
-          <span>Holdout error comparison</span>
-          <span>Shorter bar = lower error</span>
+          <span>Holdout error comparison (illustrative scale)</span>
+          <span>Shorter = closer</span>
         </div>
         <div className="space-y-5">
           {rulers.map((item, idx) => (
@@ -211,9 +263,9 @@ function PrincipleSchematic({ activeId, reduced }: { activeId: string; reduced: 
                 >
                   {item.label}
                 </span>
-                <span className="font-mono text-foreground-subtle">MAE / RMSE</span>
+                <span className="font-mono text-foreground-subtle tabular-nums">{item.metric}</span>
               </div>
-              <div className="h-2.5 w-full bg-surface overflow-hidden">
+              <div className="h-2 w-full bg-surface overflow-hidden">
                 <m.div
                   initial={reduced ? false : { scaleX: 0 }}
                   animate={{ scaleX: item.value }}
@@ -232,9 +284,9 @@ function PrincipleSchematic({ activeId, reduced }: { activeId: string; reduced: 
     <div className="space-y-4 py-2">
       <div className="flex items-center justify-between text-xs text-foreground-subtle">
         <span>Forecast horizon</span>
-        <span className="font-mono text-accent">90 days</span>
+        <span className="font-mono text-accent tabular-nums">90 days</span>
       </div>
-      <svg viewBox="0 0 320 150" className="w-full h-auto" aria-hidden="true">
+      <svg viewBox="0 0 320 156" className="w-full h-auto" aria-hidden="true">
         <line
           x1="20"
           y1="108"
@@ -243,8 +295,20 @@ function PrincipleSchematic({ activeId, reduced }: { activeId: string; reduced: 
           stroke="currentColor"
           strokeDasharray="3 4"
           className="text-border-strong"
-          strokeWidth="1"
+          strokeWidth="0.75"
         />
+        {[20, 76, 132, 188, 244, 300].map((x) => (
+          <line
+            key={x}
+            x1={x}
+            y1="104"
+            x2={x}
+            y2="112"
+            stroke="currentColor"
+            className="text-border-strong"
+            strokeWidth="0.75"
+          />
+        ))}
         <m.line
           x1="20"
           y1="108"
@@ -252,7 +316,7 @@ function PrincipleSchematic({ activeId, reduced }: { activeId: string; reduced: 
           y2="108"
           stroke="currentColor"
           className="text-accent"
-          strokeWidth="2"
+          strokeWidth="1.75"
           initial={reduced ? false : { pathLength: 0 }}
           animate={{ pathLength: 1 }}
           transition={{ duration: reduced ? 0 : 0.55, ease }}
@@ -267,13 +331,36 @@ function PrincipleSchematic({ activeId, reduced }: { activeId: string; reduced: 
           animate={{ pathLength: 1 }}
           transition={{ duration: reduced ? 0 : 0.65, ease }}
         />
-        <text x="20" y="132" fill="currentColor" fontSize="12" className="text-foreground-subtle">
+        <circle cx="20" cy="108" r="2.5" fill="currentColor" className="text-foreground" />
+        <circle cx="132" cy="108" r="2.5" fill="currentColor" className="text-accent" />
+        <text
+          x="18"
+          y="134"
+          fill="currentColor"
+          fontSize="10"
+          fontFamily="var(--font-mono)"
+          className="text-foreground-subtle"
+        >
           Day 0
         </text>
-        <text x="112" y="132" fill="currentColor" fontSize="12" className="text-accent">
+        <text
+          x="110"
+          y="134"
+          fill="currentColor"
+          fontSize="10"
+          fontFamily="var(--font-mono)"
+          className="text-accent"
+        >
           Day 90
         </text>
-        <text x="220" y="132" fill="currentColor" fontSize="12" className="text-foreground-subtle">
+        <text
+          x="212"
+          y="134"
+          fill="currentColor"
+          fontSize="10"
+          fontFamily="var(--font-mono)"
+          className="text-foreground-subtle"
+        >
           3–5 yrs (omitted)
         </text>
       </svg>
@@ -293,7 +380,7 @@ function PrinciplePlate({
   reduced: boolean
 }) {
   const plateRef = useRef<HTMLDivElement>(null)
-  const inCenter = useInView(plateRef, { margin: '-42% 0px -42% 0px' })
+  const inCenter = useInView(plateRef, { margin: '-24% 0px -52% 0px' })
 
   useEffect(() => {
     if (inCenter) {
@@ -311,7 +398,13 @@ function PrinciplePlate({
     >
       <button
         type="button"
-        onClick={() => onActivate(item.id)}
+        onClick={() => {
+          onActivate(item.id)
+          plateRef.current?.scrollIntoView({
+            behavior: reduced ? 'instant' : 'smooth',
+            block: 'center',
+          })
+        }}
         aria-pressed={isActive}
         className="w-full text-left space-y-5 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
       >
@@ -364,7 +457,13 @@ export function LandingClvValueSection() {
   const activePrinciple = PRINCIPLES.find((p) => p.id === activeId) ?? PRINCIPLES[0]
 
   return (
-    <DepthBand id="workflow" ariaLabel="How Vyora works" zClass="z-20" surfaceClass="bg-background">
+    <DepthBand
+      id="workflow"
+      ariaLabel="How Vyora works"
+      zClass="z-20"
+      surfaceClass="bg-background"
+      mode="gallery"
+    >
       <div
         ref={spineRef}
         className="mx-auto max-w-350 px-6 sm:px-10 lg:px-14 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start"
@@ -373,11 +472,7 @@ export function LandingClvValueSection() {
         <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-10">
           <div className="space-y-5">
             <h2 className="font-display text-[clamp(2.25rem,4.4vw,4rem)] tracking-[-0.042em] leading-[1.02] text-balance">
-              Built to be checked, not blindly{' '}
-              <span className="whitespace-nowrap">
-                trusted
-                <DisplayPeriod />
-              </span>
+              Built to be checked, not blindly trusted.
             </h2>
             <p className="max-w-md text-base leading-[1.65] text-foreground-muted text-pretty">
               One deterministic Python pipeline powers every CSV upload, benchmark check, and cohort
@@ -414,7 +509,7 @@ export function LandingClvValueSection() {
           <div className="hidden sm:block relative w-px shrink-0 bg-border">
             <m.div
               style={{ scaleY: shouldReduceMotion ? 1 : scrollYProgress }}
-              className="absolute inset-0 origin-top bg-accent will-change-transform"
+              className="absolute inset-0 origin-top bg-foreground/65 will-change-transform"
             />
           </div>
 
