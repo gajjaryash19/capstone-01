@@ -30,7 +30,7 @@
 - **Dataset switcher:** Top-header switcher lets users move instantaneously between their own uploads, shared workspaces, and the read-only UCI Online Retail II demo dataset.
 - **Quick workspace lookup:** Keyboard-accessible search dialog (`Lookup /`) for rapid navigation.
 - **Accessibility & responsiveness:** Skip-to-content link, route announcer, ARIA-labeled controls, focus restoration on dialogs, responsive breakpoints (`375 px` mobile to `1440 px+` desktop), and Playwright + Axe automated checks.
-- **Performance discipline:** Code-split routes, lazy-loaded WebGL2 dot-grid (`5.35 kB` gzip), Recharts (`122.79 kB` gzip), and GSAP/Lenis (`55.98 kB` gzip), keeping initial entry JS at `37.67 kB` gzip (well under the `82.32 kB` budget).
+- **Performance discipline:** Code-split routes, lazy-loaded WebGL2 dot-grid (`5.64 kB` gzip), Recharts (`123.22 kB` gzip), and GSAP/Lenis (`50.95 kB` gzip), keeping initial entry JS at `45.16 kB` gzip (well under the `82.32 kB` budget).
 - **Observability:** `X-Request-ID` propagation across middleware, structured logs, and JSON error payloads; opt-in Sentry integration (`send_default_pii=False`).
 
 ## 7.5 Security Features

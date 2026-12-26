@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Stage Polish, Luxury Transitions & Footer Redesign (2026-12-26)
+- Upgraded cross-scene transitions in `ExperienceShell`, `SceneTransitionCurtain`, and `VyoraCurtainChrome` using native WAAPI + `requestAnimationFrame` (depth scrim, counter-parallax inner aperture stage, leading top shimmer hairline, dual-pass progress rule, accent emblem lock glow, outgoing recess & incoming settle with scrolled fixed-header safety, mid-reveal interruption snapshots, and inline style restoration). Preserved React Router state, persistent `VyoraDotMark` WebGL canvas, and lazy chunk isolation without Barba.js MPA DOM swapping.
+- Refined landing & workspace craft (`956a810`, `7f3e382`):
+  - Locked `LandingHero` `<h1>` to a single static statement (`Forecast / next 90-day revenue.`) with accent reserved for the optical `<DisplayPeriod />` (removed `RotatingText` from the hero lockup) and added nested `0.36×` inner-content parallax inside the magnetic CTA pill.
+  - Added animated rank transitions and a native compositor WAAPI FLIP row reorder to `LandingProblemSection` (compatible with `LazyMotion` `domAnimation` with zero `domMax` bloat).
+  - Varied `DepthBand` exit pacing (`recede`, `folio`, `gallery`), widened `LandingClvValueSection` `useInView` margin with click-to-center navigation and refined SVG axis/tick schematics, applied specular gallery lighting and breathing-room separation in `LandingProductShowcase`, made full buyer rows clickable with a unified filter/sort rail in `SampleCohortWorkbench`, and restrained `--accent` usage across bands and `LandingRetentionSection`.
+  - Added static SVG noise micro-grain via CSS `.vyora-stage-grain::after` (zero extra DOM node, keeping strict E2E `[aria-hidden="true"].fixed.inset-0` veil checks passing) and `.vyora-plinth-specular` elevation highlights.
+  - Removed the duplicate outer `<m.div>` enter wrapper in `LiveOverviewView` (avoiding collision with `AppLayout`'s `.animate-workspace-enter`), aligned `Card` and `AppHeader` hairline/specular edges with the Stage, and refined `CustomCursor` contextual tags to `font-mono text-[10px] uppercase tracking-[0.1em]`.
+- Redesigned `LandingFooter` into a 4-band monograph closing cover sized to fit within laptop viewports without sticky clipping (`695px` at `1536×735`, `708px` at `1440×800`), featuring a peak-end closing CTA (`gsap.quickTo` magnetic pill), 3-column Swiss directory (+ `FAQ`), monochrome provenance colophon, calm brushed vertical gradient `VYORA` wordmark (`clamp(96px, 20svh, 204px)`) with feathered `userSpaceOnUse` hover sheen, and centered seal bottom bar.
+- Verified frontend quality: ESLint, `tsc -b && vite build` (`1.75s`), `check:size` (`45.16 kB` gzip entry JS), Vitest (`33/33` files, `147/147` tests prior to FLIP swap; `3/3` targeted files, `15/15` tests after), and Playwright E2E (`6/6` passed in `40.9s`).
+
 ## 1.0.0 — 2026-12-24
 
 ### V1 Release Polish, Fixes & Performance

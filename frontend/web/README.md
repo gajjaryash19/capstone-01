@@ -12,12 +12,13 @@ frontend/web/src/
 │   ├── providers.tsx   # ThemeProvider, AuthProvider, and TanStack QueryClientProvider
 │   └── router.tsx      # Lazy-loaded routes, protected gates, and redirect shortcuts
 ├── components/
-│   ├── brand/          # VyoraLoader, VyoraDotMark, VyoraStaticLogo, and loader session state
+│   ├── brand/          # VyoraLoader, VyoraCurtainChrome, VyoraDotMark, VyoraStaticLogo, and loader session state
 │   ├── feedback/       # EmptyState, ErrorBoundary, ErrorState, FirstTimeGuideCard
 │   ├── navigation/     # AppHeader (with dataset switcher), AppSidebar, LineSidebar, ThemeToggle
-│   └── ui/             # Radix-backed and styled primitives (Button, Card, Table, GlossaryTerm, etc.)
+│   └── ui/             # Radix-backed and styled primitives (Button, Card, Table, CustomCursor, DisplayPeriod, GlossaryTerm, etc.)
 ├── config/             # Startup/runtime env validation (__VYORA_ENV__) and domain glossary
 ├── context/            # ThemeContext/ThemeProvider and AuthContext/AuthProvider
+├── experience/         # ExperienceShell, WAAPI SceneTransitionCurtain, SceneRedirect, ReducedMotionProvider, RouteAnnouncer, Zustand store
 ├── features/           # Domain modules (auth, clv-overview, customer-segments, customers, data-upload, datasets, insights, landing, model-evaluation, predictions)
 ├── hooks/              # Shared React hooks (useTheme, useChartTheme, useDebounce)
 ├── lib/                # apiClient, CSV export sanitizer, formatters, Supabase lazy loader, motion & prefetching
@@ -38,6 +39,7 @@ Static hosting and runtime configuration:
 - **Vercel / Cloudflare / Netlify SPA routing:** Included in `frontend/web/vercel.json` (rewrites + security headers) and `frontend/web/public/_redirects`.
 - **Docker / runtime injection:** `frontend/web/public/env-config.js` exposes optional `globalThis.__VYORA_ENV__` overrides so container builds can inject environment variables at startup without rebuilding assets.
 - **Consolidated Account & Settings:** Available at `/app/profile` (`/app/settings` redirects automatically).
+- **Scene Transitions:** Cross-scene routes transition via native WAAPI + `requestAnimationFrame` in `ExperienceShell` / `SceneTransitionCurtain` (keeping `gsap`, `lenis`, `recharts`, and `DotGrid` lazily isolated and avoiding Barba.js DOM swapping against React Router).
 
 ## Commands
 

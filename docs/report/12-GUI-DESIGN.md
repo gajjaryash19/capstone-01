@@ -37,7 +37,7 @@ Core interface principles:
 
 **Purpose:** Introduce Vyora's forecasting approach, signed net-revenue guarantee, and live sample cohort workbench before sign-in.
 
-**Key elements:** Scroll-aware floating top bar (theme toggle, `Menu` drawer with pill-styled `Profile & Settings` / `Create Account`, and an eased `Open Workspace` / `Try Vyora` pill that appears smoothly once the hero scrolls past so only one primary CTA is visible at a time), reactive WebGL2 dot-matrix field (lazy-loaded), bottom-left hero typography with rotating accent text, and scroll storytelling sections.
+**Key elements:** Scroll-aware floating top bar (theme toggle, `Menu` drawer with pill-styled `Profile & Settings` / `Create Account`, and an eased `Open Workspace` / `Try Vyora` pill that appears once the hero scrolls past so only one primary CTA is visible at a time), static hero lockup (`Forecast / next 90-day revenue.`) with a single optical accent `<DisplayPeriod />` over the lazy-loaded reactive WebGL2 dot-matrix field, nested magnetic CTA parallax, subtle `.vyora-stage-grain::after` texture, WAAPI FLIP buyer comparison ledger (`LandingProblemSection`), varied `DepthBand` pacing (`folio` / `gallery` / `recede`), clickable sample cohort workbench plinth with specular edge highlights, depth-parallax WAAPI `SceneTransitionCurtain`, and a 4-band monograph closing footer (`LandingFooter`) with a brushed vertical-gradient `VYORA` wordmark and feathered hover sheen. *(Note: `01-landing.png` reflects the earlier capture before the 2026-12-26 visual pass.)*
 
 ## 12.4 Sign In
 

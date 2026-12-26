@@ -1,6 +1,20 @@
-# Vyora release validation, 23 December 2026
+# Vyora release validation, 26 December 2026
 
-## Production readiness follow-up
+## Frontend UX & transition follow-up (26 December 2026)
+
+Commits `956a810` and `7f3e382` upgraded cross-scene transitions (`SceneTransitionCurtain` / `VyoraCurtainChrome` / `ExperienceShell`), refined Stage/workspace visual craft (`LandingHero`, `LandingProblemSection` native WAAPI FLIP, `DepthBand`, `LandingClvValueSection`, `LandingProductShowcase`, `SampleCohortWorkbench`, `LandingRetentionSection`, `LiveOverviewView`, `Card`, `AppHeader`, `CustomCursor`), and redesigned `LandingFooter` into a viewport-safe 4-band monograph closing cover with brushed vertical-gradient `VYORA` typography and feathered `userSpaceOnUse` hover sheen.
+
+- **E2E regression fixed (`7f3e382`):** Playwright test `app-flows.spec.ts:657` asserts `0` elements matching `[aria-hidden="true"].fixed.inset-0` to guard against stuck curtains/loaders. Moved `.vyora-stage-grain` from a DOM `<div>` to a CSS `::after` pseudo-element on `LandingView` without modifying the test assertion.
+- **Checks run locally (Windows, Node 24):**
+  - ESLint (`npm --prefix frontend/web run lint`): passed (`0` errors).
+  - Production build (`npm --prefix frontend/web run build`): passed (`1.75 s`).
+  - Bundle size (`npm --prefix frontend/web run check:size`): passed — Entry JS `45.16 kB` gzip (`82.32 kB` limit, `37.16 kB` headroom), `DotGrid` `5.64 kB`, `vendor-recharts` `123.22 kB`, `vendor-gsap-lenis` `50.95 kB`, PWA icon `23.48 kB`; all lazy-isolation and preload guards passed.
+  - Vitest (`npm --prefix frontend/web test`): **33/33 files, 147/147 passed** (`45.34 s`) prior to the `domAnimation`-safe WAAPI FLIP swap; **3/3 targeted files, 15/15 passed** (`CustomCursor`, `LandingMotion`, `SceneTransitionCurtain`) afterward.
+  - Playwright E2E (`npm --prefix frontend/web run test:e2e`): **6/6 passed** (`40.9 s`).
+  - Visual browser check (`http://localhost:5173`): confirmed `LandingFooter` fits fully with no clipping across `1440×800` (`708px` footer, `92px` clearance, `160px` `VYORA`), `1536×735` (`695px` footer, `40px` clearance, `147px` `VYORA`), and `1150×783` (`692px` footer, `91px` clearance, `157px` `VYORA`), plus smooth hover sheen on `VYORA`.
+- **Not run in this pass:** Backend pytest, `stack-smoke.mjs` (requires disposable Compose stack + `SUPABASE_JWT_SECRET`), and repo-wide Prettier (`format:check` reported Windows CRLF warnings). Historical 22–23 December backend/CI checkpoints below remain unchanged.
+
+## Production readiness follow-up (23 December 2026)
 
 PR #75 merged at `de4f852`. [Main CI](https://github.com/gajjaryash19/capstone-01/actions/runs/51244917874) passed. The production-readiness branch continues the deployment and recovery checks without changing the model or the earlier submission package.
 
