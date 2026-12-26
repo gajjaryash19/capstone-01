@@ -18,7 +18,7 @@ Mapping directly back to the numbered objectives defined in section 2.2:
 | **O4 — Self-Service CSV Ingestion & Worker** | Achieved | `/app/upload` + `POST /api/v1/uploads/preview` & `analyze`, remembered presets, 5-row date/amount check, 6-stage `worker.py` (`SKIP LOCKED`), cancel/retry |
 | **O5 — Multi-Tenant Security & Sharing** | Achieved | Supabase JWKS JWT verification, composite PK/FKs, PostgreSQL RLS on all 12 tables (`0007`–`0009`), verified-email `viewer`/`editor` collaboration |
 | **O6 — Diagnostics, Exports & Action Queues** | Achieved | Provenance hashes (`seed`, `data_hash`, `.joblib` SHA-256), Gains/Lift, bootstrap, drift, formula-safe CSV export, `/app/insights` outreach queues |
-| **O7 — Accessible Production Web Client** | Achieved | React 19 SPA, dark/light themes, reduced-motion mode, empty/404 states, ESLint + Prettier + 144 Vitest tests + `< 40 kB` gzip entry JS budget |
+| **O7 — Accessible Production Web Client** | Achieved | React 19 SPA, dark/light themes, reduced-motion mode, depth-parallax WAAPI scene transitions, empty/404 states, ESLint + `147` Vitest tests + `6/6` Playwright E2E + `45.16 kB` gzip entry JS (`82.32 kB` budget) |
 | **O8 — Reproducible Setup & Capstone Docs** | Achieved | Docker Compose, Alembic `0001`–`0009`, `.env.example` templates, CI pipeline, `docs/api/openapi.yaml`, 14 numbered docs, 8 PNG diagrams, 15 PNG screenshots |
 
 ## 14.3 Testing and Quality Assurance
@@ -45,15 +45,16 @@ Vyora uses a layered verification pyramid spanning:
 
 On the held-out UCI Online Retail II test split (`2011-09-09`, `n = 5,253`, GBP, committed `m2-rf-v2` exports), `GradientBoostingRegressor` achieved the lowest overall **MAE (`381.44 GBP`)**, followed by `RandomForestRegressor` (`386.99 GBP`), `baseline_prev90` (`404.94 GBP`), `baseline_rate` (`414.07 GBP`), and `baseline_zero` (`517.95 GBP`). `baseline_rate` achieved the lowest **RMSE (`1,885.14 GBP` vs RF `1,960.91 GBP` and GBR `1,944.71 GBP`)**. See [model_evaluation_report.md](../data/model_evaluation_report.md) for full validation, rolling-origin, and Gains/Lift results, and [second_dataset_validation.md](../data/second_dataset_validation.md) for synthetic B2B and real H&M 54K / AVS 52K benchmarks.
 
-### 14.3.4 Frontend Verification Results (Verified 2026-12-20)
+### 14.3.4 Frontend Verification Results (Verified 2026-12-26)
 
 | Check | Command | Measured Result |
 |---|---|---|
 | ESLint | `npm --prefix frontend/web run lint` | **Passed** (`0` errors) |
-| Prettier formatting | `npm --prefix frontend/web run format:check` | **Passed** |
-| Vitest unit & component suite | `npm --prefix frontend/web test` | **31/31 test files, 126/126 tests passed** (`9.68 s`) |
-| Production build (`tsc -b && vite build`) | `npm --prefix frontend/web run build` | **Passed** (`605 ms`) |
-| Bundle-size & lazy-isolation budget | `npm --prefix frontend/web run check:size` | **Passed** — Entry JS `37.67 kB` gzip (`82.32 kB` limit), DotGrid `5.35 kB` (`25 kB`), Recharts `122.79 kB` (`150 kB`), GSAP/Lenis `55.98 kB` (`75 kB`), PWA icon `23.48 kB` (`35 kB`) |
+| Prettier formatting | `npm --prefix frontend/web run format:check` | Pre-existing CRLF/style warnings across `frontend/web` on Windows *(not reformatted repo-wide)* |
+| Vitest unit & component suite | `npm --prefix frontend/web test` | **33/33 test files, 147/147 tests passed** (`45.34 s` pre-FLIP; `3/3` targeted files, `15/15` tests re-run post-FLIP) |
+| Playwright E2E suite | `npm --prefix frontend/web run test:e2e` | **6/6 passed** (`40.9 s`) |
+| Production build (`tsc -b && vite build`) | `npm --prefix frontend/web run build` | **Passed** (`1.75 s`) |
+| Bundle-size & lazy-isolation budget | `npm --prefix frontend/web run check:size` | **Passed** — Entry JS `45.16 kB` gzip (`82.32 kB` limit), DotGrid `5.64 kB` (`25 kB`), Recharts `123.22 kB` (`150 kB`), GSAP/Lenis `50.95 kB` (`75 kB`), PWA icon `23.48 kB` (`35 kB`) |
 
 ### 14.3.5 Running Tests
 
@@ -64,7 +65,7 @@ Full setup and test commands are documented in [`README.md`](../../README.md) an
 | Gate | Configured Threshold (`.github/workflows/ci.yml`) | Latest Measured Local Result |
 |---|---|---|
 | Backend + `clv_core` branch coverage (`pytest-cov`) | `>= 80%` | See section 14.3.2 *(latest full DB-backed CI run enforces `>= 80%`)* |
-| Frontend line coverage (Vitest V8) | `>= 70%` | `144/144` unit tests passed *(coverage flag runs in CI)* |
+| Frontend line coverage (Vitest V8) | `>= 70%` | `147/147` unit tests & `6/6` E2E passed *(coverage flag runs in CI)* |
 | Backend Docker image size | `<= 1.5 GiB` | Checked in CI |
 | Frontend Docker image size | `<= 200 MiB` | Checked in CI |
 | Container CVEs (Trivy) | `0` unfixed-excluded `CRITICAL` vulnerabilities | Checked in CI |

@@ -15,3 +15,7 @@
 ## ADR-004: PostgreSQL-Backed Background Worker (`backend/app/worker.py`)
 - **Decision**: Persist upload job payloads and queue state in `upload_jobs` and process heavy CSV training via `SELECT ... FOR UPDATE SKIP LOCKED` in `backend/app/worker.py` (with `USE_EXTERNAL_WORKER=false` local fallback to `BackgroundTasks`).
 - **Rationale**: Keeps the FastAPI web process responsive during large CSV training without introducing an extra Redis/Celery broker dependency.
+
+## ADR-007: Native WAAPI Cross-Scene Transitions (No Barba.js in React SPA)
+- **Decision**: Implement cross-scene page transitions (`landing`, `auth`, `ambient`, `legal`, `404`) via `ExperienceShell`, `SceneTransitionCurtain`, and `VyoraCurtainChrome` using native Web Animations API + `requestAnimationFrame` and CSS compositor transforms rather than `@barba/core`.
+- **Rationale**: Barba.js targets multi-page server-rendered HTML by fetching full documents and swapping `[data-barba="container"]` nodes, which conflicts with this React 19 + React Router v7 SPA (rewriting all routes to `/index.html`) and would tear down `AuthProvider`, TanStack Query caches, and the persistent `VyoraDotMark` WebGL canvas. Native WAAPI runs off the main thread during lazy chunk mounts while preserving strict entry-bundle budgets and `prefers-reduced-motion` support. *(Numbered `ADR-007` to avoid colliding with `ADR-005`/`ADR-006` in `docs/report/09-ARCHITECTURE-DIAGRAM.md`.)*

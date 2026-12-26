@@ -12,7 +12,7 @@ Retail and e-commerce teams often struggle with analytics tools that drop cancel
 
 ## Main Features
 
-- **Narrative Homepage (`/`) & Legal Pages (`/privacy`, `/terms`):** Interactive WebGL2 hero, storytelling sections, sample cohort workbench, and clean 404 recovery.
+- **Narrative Homepage (`/`) & Legal Pages (`/privacy`, `/terms`):** Static monumental hero over a reactive WebGL2 dot-matrix field, FLIP buyer comparison ledger, sticky schematic spine, interactive sample cohort workbench, monograph closing footer, depth-parallax WAAPI scene transitions, and clean 404 recovery.
 - **Executive Overview (`/app`):** Signed historical net revenue, total/mean expected 90-day spend, repeat purchase rate, cohort value share, drift status, and onboarding guide.
 - **Customer Intelligence (`/app/customers`, `/app/customers/:id`):** Search, segment/risk/country filtering, sorting, pagination, quick-inspect drawer, feature drivers, and formula-safe CSV export.
 - **Model Evaluation (`/app/evaluation`):** Validation/test MAE, RMSE, Bias vs naive baselines, Gains/Lift, Spearman rank, bootstrap intervals, provenance hashes, and saved model run history.
