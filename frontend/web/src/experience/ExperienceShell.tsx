@@ -20,6 +20,7 @@ export function ExperienceShell({ children }: ExperienceShellProps) {
   const navigate = useNavigate()
   const setActiveScene = useExperienceStore((s) => s.setActiveScene)
   const curtainRef = useRef<SceneTransitionCurtainHandle>(null)
+  const contentLayerRef = useRef<HTMLDivElement>(null)
   const scene = resolveSceneForPath(pathname)
 
   useEffect(() => {
@@ -108,12 +109,17 @@ export function ExperienceShell({ children }: ExperienceShellProps) {
   return (
     <SceneTransitionContext.Provider value={contextValue}>
       {/* Routed DOM Content */}
-      <div data-experience-layer="content" className="relative min-h-full">
+      <div ref={contentLayerRef} data-experience-layer="content" className="relative min-h-full">
         {children}
       </div>
 
       {/* Continuous Two-Phase Cross-Scene Curtain */}
-      <SceneTransitionCurtain ref={curtainRef} scene={scene} pathname={pathname} />
+      <SceneTransitionCurtain
+        ref={curtainRef}
+        scene={scene}
+        pathname={pathname}
+        contentLayerRef={contentLayerRef}
+      />
 
       {/* Persistent Accessibility & Route Announcements */}
       <RouteAnnouncer />

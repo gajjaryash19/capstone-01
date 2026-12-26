@@ -10,7 +10,7 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
     <div
       ref={ref}
       className={cn(
-        'rounded-2xl border border-border/85 bg-card text-foreground shadow-xs',
+        'rounded-2xl border border-border/75 bg-card text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(9,9,11,0.04)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.045),0_1px_2px_rgba(0,0,0,0.45)]',
         'transition-[border-color,background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]',
         interactive &&
           'hover-fine:hover:border-border-strong hover-fine:hover:bg-card-hover active:scale-[0.995] cursor-pointer',

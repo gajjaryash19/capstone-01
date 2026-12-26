@@ -193,8 +193,10 @@ export function LandingRetentionSection() {
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'pointer-events-none absolute inset-x-0 bottom-0 h-px origin-left bg-accent transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]',
-                    isOpen ? 'scale-x-100' : 'scale-x-0 hover-fine:group-hover:scale-x-100',
+                    'pointer-events-none absolute inset-x-0 bottom-0 h-px origin-left transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]',
+                    isOpen
+                      ? 'scale-x-100 bg-accent'
+                      : 'scale-x-0 bg-foreground/45 hover-fine:group-hover:scale-x-100',
                   )}
                 />
               </div>

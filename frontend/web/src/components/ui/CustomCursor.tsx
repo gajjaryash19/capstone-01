@@ -356,7 +356,7 @@ export function CustomCursor() {
         ref={labelRef}
         aria-hidden="true"
         data-custom-cursor="label"
-        className="pointer-events-none fixed top-0 left-0 z-99998 rounded-sm border px-2 py-0.5 text-xs font-medium tracking-[0.01em] whitespace-nowrap transition-opacity duration-120 ease-out will-change-transform"
+        className="pointer-events-none fixed top-0 left-0 z-99998 rounded-xs border px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-0.1em whitespace-nowrap transition-opacity duration-120 ease-out will-change-transform"
       />
     </>
   )

@@ -15,19 +15,12 @@ import { useAuth } from '@/context/AuthContext'
 import { useTheme } from '@/hooks/useTheme'
 import { prefetchRoute } from '@/lib/router/prefetch'
 import { DotGrid } from '@/components/ui/DotGrid'
-import { RotatingText } from '@/components/ui/RotatingText'
+import { DisplayPeriod } from '@/components/ui/DisplayPeriod'
 
 export interface LandingHeroProps {
   isRevealed?: boolean
   onFieldReady?: () => void
 }
-
-const HERO_ROTATING_TEXTS = [
-  'next 90-day revenue.',
-  'who comes back next.',
-  'net spend, not gross.',
-  'your strongest buyers.',
-] as const
 
 const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)'
 const EASE_RULE = 'cubic-bezier(0.77, 0, 0.175, 1)'
@@ -82,11 +75,13 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
   const shiftX = useSpring(rawShiftX, { stiffness: 120, damping: 24, mass: 0.6 })
   const shiftY = useSpring(rawShiftY, { stiffness: 120, damping: 24, mass: 0.6 })
 
-  // Spring-magnetic primary CTA
+  // Spring-magnetic primary CTA with nested differential inner-content parallax
   const ctaX = useMotionValue(0)
   const ctaY = useMotionValue(0)
   const springCtaX = useSpring(ctaX, { stiffness: 240, damping: 18, mass: 0.32 })
   const springCtaY = useSpring(ctaY, { stiffness: 240, damping: 18, mass: 0.32 })
+  const springCtaInnerX = useTransform(springCtaX, (v) => v * 0.36)
+  const springCtaInnerY = useTransform(springCtaY, (v) => v * 0.36)
 
   useEffect(() => {
     let rafId = 0
@@ -303,14 +298,9 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
               className="will-change-transform"
             >
               <h1 className="font-display text-left text-[clamp(2.85rem,7.2vw,6.9rem)] leading-[0.98] tracking-[-0.048em] text-foreground">
-                <span className="sr-only">
-                  Forecast next 90-day revenue, who comes back next, net spend not gross, and your
-                  strongest buyers.
-                </span>
                 <m.span
                   style={shouldReduceMotion ? undefined : { x: lineOneX }}
                   className="block overflow-hidden pb-[0.06em] will-change-transform"
-                  aria-hidden="true"
                 >
                   <span style={riseStyle(120)} className="block will-change-transform">
                     Forecast
@@ -318,23 +308,17 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
                 </m.span>
                 <m.span
                   style={shouldReduceMotion ? undefined : { x: lineTwoX }}
-                  className="block overflow-hidden pt-[0.04em] pb-[0.26em] -mb-[0.18em] will-change-transform"
-                  aria-hidden="true"
+                  className="block overflow-hidden pt-[0.04em] pb-[0.2em] -mb-[0.12em] will-change-transform"
                 >
-                  <span style={riseStyle(210)} className="block will-change-transform">
-                    <RotatingText
-                      texts={HERO_ROTATING_TEXTS}
-                      effect="slide"
-                      direction="up"
-                      splitBy="words"
-                      staggerFrom="first"
-                      staggerDuration={0.038}
-                      splitLevelClassName="overflow-hidden pt-[0.06em] -mt-[0.06em] pb-[0.24em] -mb-[0.24em]"
-                      mainClassName="w-full justify-start font-display tracking-[-0.048em] text-accent"
-                      rotationInterval={3200}
-                      pauseOnHover
-                      auto={!shouldReduceMotion && !isHeroCovered}
-                    />
+                  <span
+                    style={riseStyle(210)}
+                    className="block text-foreground/82 will-change-transform"
+                  >
+                    next 90-day{' '}
+                    <span className="whitespace-nowrap">
+                      revenue
+                      <DisplayPeriod className="text-accent" />
+                    </span>
                   </span>
                 </m.span>
               </h1>
@@ -390,13 +374,20 @@ export function LandingHero({ isRevealed = true, onFieldReady }: LandingHeroProp
                     data-cursor-label="Open"
                     onPointerEnter={prefetchAppEntry}
                     onFocus={prefetchAppEntry}
-                    className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-primary px-7 text-sm font-medium text-primary-foreground transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.97] outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    className="group inline-flex h-12 items-center rounded-full bg-primary px-7 text-sm font-medium text-primary-foreground transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:hover:bg-accent hover-fine:hover:text-accent-foreground active:scale-[0.97] outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   >
-                    <span>{user ? 'Open Workspace' : 'Try Vyora'}</span>
-                    <ArrowRight
-                      className="h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:translate-x-0.5"
-                      aria-hidden="true"
-                    />
+                    <m.span
+                      style={
+                        shouldReduceMotion ? undefined : { x: springCtaInnerX, y: springCtaInnerY }
+                      }
+                      className="inline-flex items-center gap-2.5 will-change-transform"
+                    >
+                      <span>{user ? 'Open Workspace' : 'Try Vyora'}</span>
+                      <ArrowRight
+                        className="h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover-fine:group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    </m.span>
                   </Link>
                 </m.div>
               </div>

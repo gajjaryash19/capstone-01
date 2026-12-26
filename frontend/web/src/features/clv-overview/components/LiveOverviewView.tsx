@@ -155,12 +155,7 @@ export function LiveOverviewView() {
   )
 
   return (
-    <m.div
-      initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: shouldReduceMotion ? 0 : DURATION.normal, ease: EASINGS.out }}
-      className="space-y-6 min-w-0"
-    >
+    <div className="space-y-6 min-w-0">
       <div>
         <PageHeader
           title="Overview"
@@ -188,10 +183,10 @@ export function LiveOverviewView() {
       </div>
 
       {/* Asymmetric Focal-Hero Portfolio Telemetry */}
-      <div className="rounded-2xl border border-border/85 bg-card shadow-xs overflow-hidden">
-        <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-border/80">
+      <div className="rounded-2xl border border-border/75 bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(9,9,11,0.04)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.045),0_1px_2px_rgba(0,0,0,0.45)] overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-border/70">
           <div className="relative lg:col-span-5 p-6 sm:p-7 flex flex-col justify-between gap-4">
-            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-accent" />
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-accent/80" />
             <div className="text-xs font-medium text-accent">
               <GlossaryTerm termKey="expected_90d" label="Expected Spend (Next 90 Days)" />
             </div>
@@ -489,6 +484,6 @@ export function LiveOverviewView() {
           </Table>
         </Card>
       )}
-    </m.div>
+    </div>
   )
 }

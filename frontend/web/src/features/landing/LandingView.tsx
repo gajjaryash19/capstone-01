@@ -109,6 +109,12 @@ export function LandingView({ isRevealed = true, onHeroFieldReady }: LandingView
       <LandingNav isRevealed={isRevealed} />
       <FloatingScrollIndicator />
 
+      {/* Whisper-subtle analog film grain across Stage surfaces */}
+      <div
+        aria-hidden="true"
+        className="vyora-stage-grain pointer-events-none fixed inset-0 z-55"
+      />
+
       <main
         id="landing-main"
         tabIndex={-1}
